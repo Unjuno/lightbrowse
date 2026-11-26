@@ -1,9 +1,12 @@
 # Lightbrowse System Specification
 
-Status: active implementation target  
-Platform baseline: Windows 11; architecture should permit platform-specific builds on other desktop operating systems.  
-Browser engine: Qt WebEngine through PySide6.  
-Primary decision model: Liquid AI D1 Omni 2B Q8_0, running locally through its typed-choice interface; 600M remains an opt-in comparison model. This is a provisional engineering choice, not a release clearance.  
+Status: active implementation target
+
+Platform baseline: Windows 11; architecture should permit platform-specific builds on other desktop operating systems.
+
+Browser engine: Qt WebEngine through PySide6.
+
+Primary decision model: Liquid AI D1 Omni 2B Q8_0, running locally through its typed-choice interface; 600M remains an opt-in comparison model. This is a provisional engineering choice, not a release clearance.
 
 ## 1. Product goal
 

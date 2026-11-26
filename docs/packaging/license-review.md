@@ -1,7 +1,8 @@
 # Windows candidate license and notice review
 
-Status: **OPEN — not cleared for distribution**  
-Reviewed: 2026-11-26  
+Status: **OPEN — not cleared for distribution**
+
+Reviewed: 2026-11-26
 Latest current-source review candidate: `D:/CodexData/Lightbrowse/build-20261126-live-search-recovery-final-qt-sdk/Lightbrowse.dist/` (527 files, 702,209,348 bytes; package inventory SHA-256 `8D736D0C8C05523754DF0C386FB54B482F4638DC3DFE17F4B2784FCB9750DAE4`; `main.exe` unsigned). An independent inventory walk found 0 mismatches and 0 unexpected files. The staging script verified Qt/Chromium SDK artifacts and notice materials. This is a CPython 3.11 review build, not a release-runtime build, and supersedes earlier paths only for current-source package-content assessment.
 
 This is an engineering inventory of the current candidate and the upstream terms located so far. It is not a complete legal review. Do not treat the package as a public release until all shipped files have traceable source/license records and the required notices are assembled and checked.
