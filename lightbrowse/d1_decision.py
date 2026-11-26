@@ -701,8 +701,14 @@ class D1Planner:
                                 route_options[choice_id] = description
                                 direct_route_actions[choice_id] = choice_id
             route_options["ask_user"] = (
-                "Do not act yet. Ask the user what they want the browser to do when the utterance is a greeting, "
-                "introduction, statement, unclear speech, or unrelated to the visible page targets."
+                "Ask for a missing detail only when it is needed to choose a useful next action. "
+                "Broad content-discovery or media-finding goals can start with an exploratory search; "
+                "do not ask for an exact title or site when the user's description is sufficient."
+                if voice_intent_approved
+                else (
+                    "Do not act yet. Ask the user what they want the browser to do when the utterance is a greeting, "
+                    "introduction, statement, unclear speech, or unrelated to the visible page targets."
+                )
             )
             if "finish" in offered:
                 route_options["finish"] = (

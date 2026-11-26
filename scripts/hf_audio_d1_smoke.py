@@ -1,7 +1,8 @@
 """Run a local HF audio sample through local Japanese ASR and D1 on a safe fixture.
 
-The default expected action is clarification because this is a Common Voice-style
-self-introduction rather than a browser task. No microphone is opened.
+The expected D1 behavior depends on the selected sample: ordinary read speech
+should be clarified, while an explicit browser request should select an action.
+No physical microphone is opened. Pass ``--expected`` to state the test oracle.
 """
 
 from __future__ import annotations

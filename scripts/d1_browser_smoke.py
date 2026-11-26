@@ -170,7 +170,9 @@ def main() -> int:
             allow_public_search=allow_public_search,
         ),
         verifier.check,
-        max_actions=6 if execute_public_media_goal else (1 if execute_public_search else 4),
+        # Media discovery may need a search, provider recovery, result selection,
+        # and playback. Keep it bounded, but allow observing those later decisions.
+        max_actions=10 if execute_public_media_goal else (1 if execute_public_search else 4),
     )
     loop_started = time.perf_counter()
     loop_result = loop.run(goal)

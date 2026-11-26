@@ -328,6 +328,27 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("playing media", instructions)
         self.assertIn("Machine translation may mistranslate short Japanese action verbs", instructions)
 
+    def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.9, "navigate-search")
+        planner = D1Planner(client, lambda obs: {
+            "click:unrelated": (
+                "Open unrelated link",
+                Action("click", obs.observation_id, "unrelated"),
+            ),
+            "navigate-search": (
+                "Search the web for a suitable song",
+                Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song"}),
+            ),
+            "ask-user": ("Ask for required clarification", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        planner.decide("元気の出る曲をかけて", observation, ())
+
+        ask_description = client.requests[0][0]["questions"]["next_action"]["criteria"]["ask_user"]
+        self.assertIn("exploratory search", ask_description)
+        self.assertIn("do not ask for an exact title or site", ask_description)
+
     def test_hierarchical_route_and_exact_action_choice_both_receive_screenshot(self):
         observation = Observation(
             "multimodal", "https://example.test/", candidates=("docs",), screenshot=b"image",
