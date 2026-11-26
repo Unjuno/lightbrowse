@@ -1,0 +1,2 @@
+# Windows x64 packaging tool, used by scripts/build_windows.ps1.
+Nuitka==4.1.1

@@ -1,0 +1,185 @@
+import unittest
+
+from lightbrowse.agent_loop import Observation
+from lightbrowse.browser_actions import offer_browser_actions
+
+
+class BrowserActionTests(unittest.TestCase):
+    def test_navigation_uses_only_the_url_from_a_compound_request(self):
+        observation = Observation("obs", "https://example.test/")
+        destination = "https://example.test/watch?v=42"
+        for goal in (f"{destination} を開いて動画を再生して", f"Open {destination} and play the video"):
+            with self.subTest(goal=goal):
+                _, action = offer_browser_actions(observation, goal)["navigate-url"]
+                self.assertEqual(action.parameters["destination"], destination)
+                self.assertNotIn("navigate-url", offer_browser_actions(Observation("arrived", destination), goal))
+                normalized = "https://EXAMPLE.TEST/watch/?v=42"
+                self.assertNotIn("navigate-url", offer_browser_actions(Observation("normalized", normalized), goal))
+                self.assertIn("navigate-url", offer_browser_actions(Observation("other", destination.replace("42", "43")), goal))
+        self.assertNotIn("navigate-url", offer_browser_actions(observation, f"Open {destination} or https://example.test/other"))
+
+    def test_youtube_theme_refresh_keeps_the_video_identity(self):
+        destination = "https://www.youtube.com/watch?v=original"
+        for url, needs_navigation in (
+            (destination + "&themeRefresh=1", False),
+            (destination + "&v=other&themeRefresh=1", True),
+            (destination.replace("original", "other") + "&themeRefresh=1", True),
+        ):
+            with self.subTest(url=url):
+                offered = offer_browser_actions(Observation("obs", url), f"Open {destination} and play")
+                self.assertEqual("navigate-url" in offered, needs_navigation)
+
+    def test_playback_wait_is_offered_only_at_the_requested_page_without_a_player(self):
+        destination = "https://example.test/watch"
+        goal = f"Open {destination} and play the video"
+        self.assertIn("wait-player", offer_browser_actions(Observation("obs", destination), goal))
+        self.assertNotIn("wait-player", offer_browser_actions(Observation("obs", "https://elsewhere.test/"), goal))
+        player = Observation("obs", destination, candidate_media_state={"video": {"paused": True}})
+        self.assertNotIn("wait-player", offer_browser_actions(player, goal))
+
+    def test_wait_is_offered_while_the_current_page_is_loading(self):
+        observation = Observation("loading", "https://example.test/", is_loading=True)
+
+        offered = offer_browser_actions(observation, "Open https://www.gnu.org/")
+
+        self.assertIn("wait-load", offered)
+        self.assertEqual(offered["wait-load"][1].action_type, "wait")
+        self.assertGreaterEqual(offered["wait-load"][1].parameters["milliseconds"], 100)
+        self.assertIn("stop-loading", offered)
+        self.assertNotIn("wait-load", offer_browser_actions(
+            Observation("idle", "https://example.test/", is_loading=False), "Open https://www.gnu.org/"
+        ))
+
+    def test_model_gets_generic_navigation_click_text_and_page_controls(self):
+        observation = Observation(
+            observation_id="obs-8",
+            url="https://example.test/",
+            candidates=("search-field", "downloads-link"),
+            candidate_descriptions={
+                "search-field": "textbox Search site",
+                "downloads-link": "link Downloads",
+            },
+            candidate_roles={"search-field": "textbox", "downloads-link": "link"},
+            screenshot=b"synthetic screenshot",
+            viewport_size=(800, 600),
+            can_go_back=True,
+            can_go_forward=False,
+            can_scroll_down=True,
+            focused_candidate="downloads-link",
+        )
+
+        offered = offer_browser_actions(observation, "Search for \"blue whales\"")
+
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "blue whales")
+        self.assertIn("when the requested content is not already available", offered["navigate-search"][0])
+        self.assertIn("click:downloads-link", offered)
+        self.assertIn("type:search-field:quoted-0", offered)
+        self.assertNotIn("type:search-field:request", offered)
+        self.assertEqual(offered["type:search-field:quoted-0"][1].parameters["text"], "blue whales")
+        self.assertIn("browser-back", offered)
+        self.assertNotIn("browser-forward", offered)
+        self.assertIn("scroll-down", offered)
+        self.assertIn("screen:r1:c1", offered)
+        self.assertFalse(any(key.startswith("key:") for key in offered))
+        self.assertIn("ask-user", offered)
+        self.assertIn("finish", offered)
+
+    def test_japanese_search_uses_the_query_without_the_command(self):
+        observation = Observation("search", "https://example.test/")
+        offered = offer_browser_actions(observation, "「富士山の登山ルート」を検索してください。")
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "富士山の登山ルート")
+
+    def test_explicit_youtube_search_preserves_the_site_and_exact_query(self):
+        observation = Observation("search", "https://example.test/")
+        for goal in ("YouTubeで「猫の動画」を検索して", 'Search for "猫の動画" on YouTube.'):
+            with self.subTest(goal=goal):
+                action = offer_browser_actions(observation, goal)["navigate-search"][1]
+                self.assertEqual(action.parameters["destination"], "猫の動画")
+                self.assertEqual(action.parameters["search_site"], "youtube")
+
+    def test_unquoted_text_remains_available_as_exact_user_data(self):
+        observation = Observation(
+            "obs-text", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "textbox Search"},
+            candidate_roles={"search-field": "textbox"},
+        )
+
+        offered = offer_browser_actions(observation, "blue whales")
+
+        self.assertIn("type:search-field:request", offered)
+        self.assertEqual(
+            offered["type:search-field:request"][1].parameters["text"], "blue whales"
+        )
+
+    def test_dictated_japanese_field_value_is_offered_without_the_command(self):
+        observation = Observation(
+            "dictated", "https://example.test/",
+            candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+        )
+        offered = offer_browser_actions(observation, "検索欄に猫の動画と入力して")
+        self.assertEqual(offered["type:search-field:dictated"][1].parameters["text"], "猫の動画")
+        self.assertNotIn("type:search-field:request", offered)
+
+    def test_browser_action_choices_are_bound_to_the_observed_page(self):
+        observation = Observation("obs-42", "https://example.test/")
+
+        offered = offer_browser_actions(observation, "Open this URL")
+
+        for _description, action in offered.values():
+            self.assertEqual(action.observation_id, "obs-42")
+        self.assertFalse(any(key.startswith("screen:") for key in offered))
+
+    def test_visual_coordinate_choices_are_offered_when_dom_has_no_targets(self):
+        observation = Observation(
+            "visual-1", "https://canvas.test", screenshot=b"image", viewport_size=(900, 600)
+        )
+
+        offered = offer_browser_actions(observation, "Click the visible control")
+
+        self.assertEqual(sum(key.startswith("screen:") for key in offered), 9)
+        action = offered["screen:r1:c1"][1]
+        self.assertEqual(action.parameters["coordinate"], {"x": 450, "y": 300, "observation_id": "visual-1"})
+        top_left = offered["screen:r0:c0"][1]
+        self.assertEqual(top_left.parameters["coordinate"], {"x": 150, "y": 100, "observation_id": "visual-1"})
+
+    def test_visual_coordinate_choices_are_also_offered_with_dom_targets(self):
+        observation = Observation(
+            "visual-and-dom", "https://canvas.test",
+            candidates=("dom-link",),
+            candidate_descriptions={"dom-link": "link Documentation"},
+            candidate_roles={"dom-link": "link"},
+            screenshot=b"image",
+            viewport_size=(900, 600),
+        )
+
+        offered = offer_browser_actions(observation, "Click the yellow canvas button")
+
+        self.assertIn("click:dom-link", offered)
+        self.assertIn("screen:r1:c1", offered)
+        self.assertEqual(
+            offered["screen:r1:c1"][1].parameters["coordinate"]["observation_id"],
+            "visual-and-dom",
+        )
+
+    def test_focused_text_control_offers_common_editing_shortcuts(self):
+        observation = Observation(
+            "keyboard-1",
+            "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+            focused_candidate="search-field",
+        )
+
+        offered = offer_browser_actions(observation, "Select and replace this search text")
+
+        self.assertIn("key:ctrl-a", offered)
+        self.assertIn("key:shift-tab", offered)
+        self.assertIn("key:backspace", offered)
+        self.assertEqual(offered["key:ctrl-a"][1].parameters["key"], "CTRL+A")
+
+
+if __name__ == "__main__":
+    unittest.main()

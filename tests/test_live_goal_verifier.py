@@ -1,0 +1,560 @@
+import unittest
+
+from lightbrowse.agent_loop import MediaSeek, Observation
+from lightbrowse.live_goal_verifier import LiveGoalVerifier, needs_form_values
+
+
+class LiveGoalVerifierTests(unittest.TestCase):
+    def setUp(self):
+        self.verifier = LiveGoalVerifier()
+
+    def test_japanese_named_text_field_accepts_the_spoken_field_suffix(self):
+        current = Observation("obs", "https://example.test/", candidate_descriptions={"city": "textbox 居住地"},
+                              form_values={"city": "札幌"})
+        self.assertTrue(self.verifier.check("「札幌」を居住地欄に入力して", current).achieved)
+
+    def test_reload_requires_fresh_successful_load_at_the_same_url(self):
+        goal = "このページをもう一度読み込んで"
+        url = "https://example.test/current"
+        self.assertFalse(self.verifier.check(goal, Observation("start", url, successful_page_loads=4)).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("loading", url, is_loading=True, successful_page_loads=5)).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("failed", url, page_load_failed=True, successful_page_loads=5)).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("other", url + "/other", successful_page_loads=5)).achieved)
+        self.assertTrue(self.verifier.check(goal, Observation("reloaded", url, successful_page_loads=5)).achieved)
+
+    def test_stop_requires_cancellation_of_the_original_active_load(self):
+        goal = "読み込みを止めて"
+        url = "https://example.test/"
+        self.assertFalse(self.verifier.check(goal, Observation("start", url, is_loading=True, load_attempt=2)).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("natural", url, load_attempt=2)).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("later", url, load_attempt=3, stopped_load_attempt=3)).achieved)
+        self.assertTrue(self.verifier.check(goal, Observation("stop", url, load_attempt=2, stopped_load_attempt=2)).achieved)
+        self.verifier.begin_goal(goal)
+        self.assertFalse(self.verifier.check(goal, Observation("idle", url, load_attempt=2, stopped_load_attempt=2)).achieved)
+
+    def test_named_option_requires_one_matching_select_with_the_exact_value(self):
+        goal = "「日本語」を言語欄で選択して"
+        self.assertTrue(needs_form_values(goal))
+        for descriptions, roles, values, expected in (
+            ({"a": "combobox 言語"}, {"a": "combobox"}, {"a": "日本語"}, True),
+            ({"a": "combobox 言語"}, {"a": "combobox"}, {"a": "英語"}, False),
+            ({"a": "textbox 言語"}, {"a": "textbox"}, {"a": "日本語"}, False),
+            ({"a": "combobox 言語", "b": "combobox 言語"},
+             {"a": "combobox", "b": "combobox"}, {"a": "日本語", "b": "英語"}, False),
+        ):
+            with self.subTest(descriptions=descriptions, values=values):
+                observation = Observation("obs", "https://example.test/", candidate_descriptions=descriptions,
+                                          candidate_roles=roles, form_values=values)
+                self.assertEqual(self.verifier.check(goal, observation).achieved, expected)
+
+    def test_verifies_exact_explicit_url_without_consulting_d1(self):
+        goal = "Open https://example.com/docs/"
+        observation = Observation("o1", "https://example.com/docs")
+        result = self.verifier.check(goal, observation)
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_explicit_url_evidence_does_not_reveal_either_url(self):
+        result = self.verifier.check(
+            "Open https://private.example/request-token",
+            Observation("o1", "https://another.example/session-token"),
+        )
+        self.assertFalse(result.achieved)
+        for value in ("private.example", "another.example", "request-token", "session-token"):
+            self.assertNotIn(value, result.evidence)
+
+    def test_url_and_playback_request_requires_both_destination_and_media_state(self):
+        goal = "https://example.test/watch を開いて動画を再生して"
+        for url, paused, advanced, expected in (
+            ("https://example.test/other", False, True, False),
+            ("https://example.test/watch", True, False, False),
+            ("https://example.test/watch", False, False, False),
+            ("https://example.test/watch", False, True, True),
+        ):
+            with self.subTest(url=url, paused=paused):
+                obs = Observation("obs", url, candidate_roles={"player": "video"},
+                                  candidate_media_state={"player": {"paused": paused, "clockAdvanced": advanced}})
+                self.assertEqual(self.verifier.check(goal, obs).achieved, expected)
+
+    def test_matching_url_is_unmet_while_loading_or_after_load_failure(self):
+        url = "https://example.test/"
+        for status in ({"is_loading": True}, {"page_load_failed": True}):
+            with self.subTest(status=status):
+                self.assertFalse(self.verifier.check(f"Open {url}", Observation("obs", url, **status)).achieved)
+
+    def test_explicit_url_requires_requested_fragment(self):
+        goal = "Open https://example.com/docs#downloads"
+        for suffix in ("", "#intro", "#downloads"):
+            with self.subTest(suffix=suffix):
+                observation = Observation("o1", "https://example.com/docs" + suffix)
+                self.assertEqual(self.verifier.check(goal, observation).achieved, suffix == "#downloads")
+
+    def test_explicit_url_mismatch_is_verifiable_but_unachieved(self):
+        result = self.verifier.check(
+            "Open https://example.com/docs/",
+            Observation("o1", "https://example.com/"),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_explicit_https_url_accepts_same_site_canonical_redirect(self):
+        cases = (
+            ("https://www.rust-lang.org/", "https://rust-lang.org/"),
+            ("https://www.gnome.org/", "https://www.gnome.org/ja/"),
+        )
+        for requested, final in cases:
+            with self.subTest(requested=requested, final=final):
+                result = self.verifier.check(
+                    f"Open {requested}",
+                    Observation("o1", final, original_history_url=requested),
+                )
+                self.assertTrue(result.achieved)
+                self.assertTrue(result.verifiable)
+
+    def test_explicit_https_url_still_confirms_cross_site_redirect(self):
+        requested = "https://www.openssh.com/"
+        result = self.verifier.check(
+            f"Open {requested}",
+            Observation("o1", "https://www.openssh.org/", original_history_url=requested),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.requires_user)
+
+    def test_explicit_https_url_does_not_accept_http_downgrade_or_lookalike_host(self):
+        requested = "https://example.com/docs"
+        for final in ("http://example.com/docs", "https://example.com.evil.test/docs",
+                      "https://www.example.com.evil.test/docs"):
+            with self.subTest(final=final):
+                result = self.verifier.check(
+                    f"Open {requested}",
+                    Observation("o1", final, original_history_url=requested),
+                )
+                self.assertFalse(result.achieved)
+                self.assertTrue(result.requires_user)
+
+    def test_https_redirect_preserves_explicit_query_and_fragment(self):
+        requested = "https://example.com/watch?id=42#player"
+        for final, expected in (("https://example.com/watch?id=43#player", False),
+                                ("https://example.com/watch?id=42#other", False),
+                                ("https://example.com/video?id=42#player", True)):
+            with self.subTest(final=final):
+                result = self.verifier.check(
+                    f"Open {requested}",
+                    Observation("o1", final, original_history_url=requested),
+                )
+                self.assertEqual(result.achieved, expected)
+
+    def test_verifies_named_destination_from_url_and_title(self):
+        result = self.verifier.check(
+            "Open the Python downloads page",
+            Observation("o1", "https://www.python.org/downloads/", title="Download Python"),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_verifies_common_japanese_named_destination(self):
+        result = self.verifier.check(
+            "Pythonのダウンロードページを開いて",
+            Observation("o1", "https://www.python.org/downloads/", title="Download Python"),
+        )
+        self.assertTrue(result.achieved)
+
+    def test_recognized_python_name_still_requires_download_destination(self):
+        goal = "パイソンの公式サイトからダウンロードページを開いてください。"
+        homepage = Observation("home", "https://www.python.org/", title="Welcome to Python.org")
+        downloads = Observation(
+            "downloads", "https://www.python.org/downloads/", title="Download Python"
+        )
+        self.assertFalse(self.verifier.check(goal, homepage).achieved)
+        self.assertTrue(self.verifier.check(goal, downloads).achieved)
+
+    def test_explicit_quoted_form_text_is_verified_locally_against_named_field(self):
+        self.assertTrue(needs_form_values('検索欄に「猫」を入力して'))
+        result = self.verifier.check(
+            '検索欄に「猫」を入力して',
+            Observation(
+                "o1",
+                "https://example.test/",
+                candidate_descriptions={"o1:e0": "searchbox Search"},
+                form_values={"o1:e0": "猫"},
+            ),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_combined_url_and_form_goal_requires_both_conditions(self):
+        goal = 'Open https://example.test/contact and type "hello" into the message field'
+        for url, value, expected in (
+            ("https://example.test/contact", "", False),
+            ("https://example.test/other", "hello", False),
+            ("https://example.test/contact", "hello", True),
+        ):
+            with self.subTest(url=url, value=value):
+                observation = Observation(
+                    "o1", url,
+                    candidate_descriptions={"o1:e0": "textbox Message"},
+                    form_values={"o1:e0": value},
+                )
+                self.assertEqual(self.verifier.check(goal, observation).achieved, expected)
+
+    def test_form_postcondition_requires_exact_value_and_unambiguous_field(self):
+        wrong_value = self.verifier.check(
+            'Type "hello" into the message field',
+            Observation("o1", "https://example.test/", candidate_descriptions={"o1:e0": "textbox Message"}, form_values={"o1:e0": "hello!"}),
+        )
+        ambiguous = self.verifier.check(
+            'Type "hello" into the message field',
+            Observation("o1", "https://example.test/", candidate_descriptions={"o1:e0": "textbox Message", "o1:e1": "textbox Message"}, form_values={"o1:e0": "hello", "o1:e1": "different"}),
+        )
+        self.assertFalse(wrong_value.achieved)
+        self.assertFalse(ambiguous.achieved)
+
+    def test_exact_named_contenteditable_text_is_verified_locally(self):
+        goal = 'Type "Hello world" into the article editor'
+        self.assertTrue(needs_form_values(goal))
+        result = self.verifier.check(
+            goal,
+            Observation(
+                "o1",
+                "https://example.test/editor",
+                candidate_descriptions={"o1:e0": "textbox article editor"},
+                candidate_roles={"o1:e0": "textbox"},
+                form_values={"o1:e0": "Hello world"},
+            ),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_typed_text_does_not_complete_a_goal_that_also_requests_submission(self):
+        goal = '「Hello world」をmessage fieldに入力して送信して'
+        result = self.verifier.check(
+            goal,
+            Observation(
+                "o1",
+                "https://example.test/contact",
+                candidate_descriptions={"o1:e0": "textbox message field"},
+                form_values={"o1:e0": "Hello world"},
+            ),
+        )
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+        self.assertIn("also requests submission", result.evidence)
+
+    def test_submission_requires_new_explicit_status_confirmation(self):
+        goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        initial = Observation(
+            "o1",
+            "https://example.test/contact",
+            candidate_descriptions={"o1:e0": "textbox message field"},
+            form_values={"o1:e0": ""},
+            status_messages=("Ready to send",),
+        )
+        typed = Observation(
+            "o2",
+            "https://example.test/contact",
+            candidate_descriptions={"o2:e0": "textbox message field"},
+            form_values={"o2:e0": "Hello world"},
+            status_messages=("Ready to send",),
+        )
+        submitted = Observation(
+            "o3",
+            "https://example.test/contact",
+            candidate_descriptions={"o3:e0": "textbox message field"},
+            form_values={"o3:e0": "Hello world"},
+            status_messages=("Message sent",),
+        )
+
+        self.assertFalse(verifier.check(goal, initial).achieved)
+        self.assertFalse(verifier.check(goal, typed).achieved)
+        result = verifier.check(goal, submitted)
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_submission_confirmation_inside_error_text_is_not_success(self):
+        goal = 'Type "hello" into the message field and send. Confirm "Message sent"'
+        verifier = LiveGoalVerifier()
+        verifier.check(goal, Observation("before", "https://example.test/contact"))
+        error = Observation(
+            "after", "https://example.test/contact",
+            status_messages=("Error: Message sent confirmation was not received",),
+        )
+        result = verifier.check(goal, error)
+        self.assertTrue(result.verifiable)
+        self.assertFalse(result.achieved)
+
+    def test_preexisting_confirmation_does_not_complete_submission_goal(self):
+        goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        already_there = Observation(
+            "o1",
+            "https://example.test/contact",
+            status_messages=("Message sent",),
+        )
+        still_there = Observation(
+            "o2",
+            "https://example.test/contact",
+            status_messages=("Message sent",),
+        )
+
+        self.assertFalse(verifier.check(goal, already_there).achieved)
+        self.assertFalse(verifier.check(goal, still_there).achieved)
+
+    def test_japanese_explicit_submission_confirmation_is_supported(self):
+        goal = '「Hello world」をmessage fieldに入力して送信して、「送信しました」を確認して'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        verifier.check(
+            goal,
+            Observation("o1", "https://example.test/contact", status_messages=("準備完了",)),
+        )
+        result = verifier.check(
+            goal,
+            Observation("o2", "https://example.test/contact", status_messages=("送信しました",)),
+        )
+        self.assertTrue(result.achieved)
+
+    def test_japanese_scroll_to_bottom_requires_current_viewport_at_page_end(self):
+        goal = "ページの一番下までスクロールして"
+        verifier = LiveGoalVerifier()
+        above_bottom = Observation(
+            "o1", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=300, scroll_height=1800,
+        )
+        at_bottom = Observation(
+            "o2", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=1200, scroll_height=1800,
+        )
+
+        self.assertFalse(verifier.check(goal, above_bottom).achieved)
+        self.assertTrue(verifier.check(goal, at_bottom).achieved)
+
+    def test_scroll_to_top_is_independently_verified(self):
+        goal = "scroll to the top of the page"
+        verifier = LiveGoalVerifier()
+        mid_page = Observation(
+            "o1", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=20, scroll_height=1800,
+        )
+        top = Observation(
+            "o2", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=0, scroll_height=1800,
+        )
+
+        self.assertFalse(verifier.check(goal, mid_page).achieved)
+        self.assertTrue(verifier.check(goal, top).achieved)
+
+    def test_negated_scroll_goal_is_not_reported_as_achieved(self):
+        goal = "Don't scroll to the bottom of the page"
+        verifier = LiveGoalVerifier()
+        already_at_bottom = Observation(
+            "o1", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=1200, scroll_height=1800,
+        )
+
+        result = verifier.check(goal, already_at_bottom)
+
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+
+    def test_body_text_does_not_count_as_submission_status(self):
+        goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        result = verifier.check(
+            goal,
+            Observation(
+                "o1",
+                "https://example.test/contact",
+                dom_summary="Page text: Message sent",
+            ),
+        )
+        self.assertFalse(result.achieved)
+
+    def test_named_destination_requires_every_requested_term(self):
+        result = self.verifier.check(
+            "Open the Python downloads page",
+            Observation("o1", "https://www.python.org/", title="Python"),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_verifies_explicit_japanese_web_search_query_from_current_url(self):
+        result = self.verifier.check(
+            "猫 動画を検索して",
+            Observation("o1", "https://html.duckduckgo.com/html/?q=%E7%8C%AB+%E5%8B%95%E7%94%BB"),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_verifies_search_query_on_a_site_specific_search_url(self):
+        goal = "YouTubeで猫の動画を検索して"
+        result = self.verifier.check(
+            goal,
+            Observation("o1", "https://www.youtube.com/results?search_query=%E7%8C%AB%E3%81%AE%E5%8B%95%E7%94%BB"),
+        )
+        self.assertTrue(result.achieved)
+        self.assertFalse(self.verifier.check(
+            goal,
+            Observation("o2", "https://html.duckduckgo.com/html/?q=%E7%8C%AB%E3%81%AE%E5%8B%95%E7%94%BB"),
+        ).achieved)
+
+    def test_search_url_does_not_verify_loading_or_human_challenge(self):
+        url = "https://html.duckduckgo.com/html/?q=Mount+Fuji"
+        for observation in (
+            Observation("loading", url, is_loading=True),
+            Observation("challenge", url, dom_summary="Unfortunately, bots use DuckDuckGo too."),
+        ):
+            with self.subTest(state=observation.observation_id):
+                self.assertFalse(self.verifier.check("Search for Mount Fuji", observation).achieved)
+
+    def test_youtube_search_title_does_not_verify_opening_a_named_video(self):
+        goal = "Open Big Buck Bunny"
+        results = Observation(
+            "results", "https://www.youtube.com/results?search_query=Big+Buck+Bunny",
+            title="Big Buck Bunny - YouTube",
+        )
+        watch = Observation(
+            "watch", "https://www.youtube.com/watch?v=fixture",
+            title="Big Buck Bunny - YouTube",
+        )
+        self.assertFalse(self.verifier.check(goal, results).achieved)
+        self.assertTrue(self.verifier.check(goal, watch).achieved)
+
+    def test_verifies_requested_media_pause_from_visible_media_state(self):
+        result = self.verifier.check(
+            "動画を一時停止して",
+            Observation("o1", "https://example.test/watch", candidate_media_state={"video-1": {"paused": True}}),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_verifies_japanese_song_play_request_from_current_media_state(self):
+        goal = "元気の出る曲をかけて"
+        observation = Observation(
+            "playing-song", "https://www.youtube.com/watch?v=fixture",
+            candidate_roles={"player": "video"},
+            candidate_media_state={"player": {"paused": False, "clockAdvanced": True}},
+        )
+        result = self.verifier.check(goal, observation)
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+        paused = Observation(
+            "paused-song", observation.url,
+            candidate_roles={"player": "video"},
+            candidate_media_state={"player": {"paused": True}},
+        )
+        self.assertFalse(self.verifier.check(goal, paused).achieved)
+
+    def test_text_selection_requires_a_focused_field_and_full_selection(self):
+        goal = "入力欄の文字をすべて選択して"
+        empty = Observation("e", "https://example.test/", focused_candidate="query")
+        selected = Observation(
+            "s", empty.url, focused_candidate="query", focused_text_selected_all=True
+        )
+        self.assertFalse(self.verifier.check(goal, empty).achieved)
+        self.assertTrue(self.verifier.check(goal, selected).achieved)
+
+    def test_spoken_percent_requires_the_observed_media_volume(self):
+        goal = "動画の音量を３０パーセントにして"
+        for actual, expected in ((1.0, False), (0.3, True)):
+            observation = Observation(
+                "media", "https://example.test/watch",
+                candidate_roles={"v": "video"},
+                candidate_media_state={"v": {"volume": actual}},
+            )
+            self.assertEqual(self.verifier.check(goal, observation).achieved, expected)
+
+    def test_relative_seek_requires_new_observed_playback_position(self):
+        goal = "動画を10秒戻して"
+        url = "https://example.test/watch"
+        previous = MediaSeek("old", 40, 30, 120, "video")
+        wrong = MediaSeek("wrong", 35, 45, 120, "video")
+        correct = MediaSeek("new", 35, 25.1, 120, "video")
+        for seek, expected in ((previous, False), (wrong, False), (correct, True)):
+            observation = Observation(
+                seek.observation_id, url, media_seek=seek,
+                candidate_media_state={"video": {"currentTime": seek.position}},
+            )
+            self.assertEqual(self.verifier.check(goal, observation).achieved, expected)
+
+    def test_paused_audio_does_not_satisfy_pause_video_request(self):
+        observation = Observation(
+            "o1", "https://example.test/watch",
+            candidate_roles={"audio-1": "audio", "video-1": "video"},
+            candidate_media_state={"audio-1": {"paused": True}, "video-1": {"paused": False}},
+        )
+        result = self.verifier.check("動画を一時停止して", observation)
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_one_paused_video_cannot_verify_an_ambiguous_multi_video_request(self):
+        observation = Observation(
+            "o1", "https://example.test/watch",
+            candidate_roles={"video-1": "video", "video-2": "video"},
+            candidate_media_state={"video-1": {"paused": True}, "video-2": {"paused": False}},
+        )
+        result = self.verifier.check("動画を一時停止して", observation)
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+
+    def test_quoted_media_label_distinguishes_players(self):
+        observation = Observation(
+            "o1", "https://example.test/watch",
+            candidate_roles={"v1": "video", "v2": "video"},
+            candidate_descriptions={
+                "v1": "video 広告 media_state={'paused': True}",
+                "v2": "video 本編 media_state={'paused': False}",
+            },
+            candidate_media_state={"v1": {"paused": True}, "v2": {"paused": False}},
+        )
+        self.assertTrue(self.verifier.check("「広告」の動画を一時停止して", observation).achieved)
+        self.assertFalse(self.verifier.check("「本編」の動画を一時停止して", observation).achieved)
+        self.assertFalse(self.verifier.check("「予告」の動画を一時停止して", observation).achieved)
+
+    def test_media_goal_does_not_match_the_opposite_state(self):
+        result = self.verifier.check(
+            "動画を一時停止して",
+            Observation("o1", "https://example.test/watch", candidate_media_state={"video-1": {"paused": False}}),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_negated_media_instruction_is_never_verified_as_a_positive_goal(self):
+        result = self.verifier.check(
+            "動画を一時停止しないで",
+            Observation("o1", "https://example.test/watch", candidate_media_state={"video-1": {"paused": True}}),
+        )
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+
+    def test_back_checks_the_original_history_entry_and_index(self):
+        goal = "前のページに戻って"
+        current = "https://example.test/current"
+        prior = "https://example.test/prior"
+        initial = Observation("start", current, history_index=2, previous_history_url=prior)
+        self.assertFalse(self.verifier.check(goal, initial).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("wrong", prior, history_index=3)).achieved)
+        self.assertTrue(self.verifier.check(goal, Observation("back", prior, history_index=1)).achieved)
+
+    def test_forward_checks_the_original_next_history_entry(self):
+        goal = "次のページに進んで"
+        target = "https://example.test/next"
+        initial = Observation("start", "https://example.test/current", history_index=0, next_history_url=target)
+        self.assertFalse(self.verifier.check(goal, initial).achieved)
+        self.assertFalse(self.verifier.check(goal, Observation("wrong", target, history_index=2)).achieved)
+        self.assertTrue(self.verifier.check(goal, Observation("forward", target, history_index=1)).achieved)
+
+    def test_unknown_free_form_goal_is_explicitly_unverifiable(self):
+        result = self.verifier.check(
+            "Make this page more useful", Observation("o1", "https://example.com/")
+        )
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+
+
+if __name__ == "__main__":
+    unittest.main()

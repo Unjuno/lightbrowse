@@ -1,0 +1,449 @@
+"""Model-led browser action loop with independent goal verification."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from enum import Enum
+from typing import Any, Callable, Iterable, Mapping, Protocol
+from urllib.parse import urlsplit, urlunsplit
+
+
+SUPPORTED_ACTIONS = frozenset(
+    {
+        "click",
+        "type_text",
+        "press_key",
+        "scroll",
+        "navigate",
+        "browser_back",
+        "browser_forward",
+        "reload",
+        "stop_loading",
+        "media",
+        "select_option",
+        "wait",
+        "ask_user",
+        "finish",
+    }
+)
+
+
+class LoopStatus(str, Enum):
+    COMPLETED = "completed"
+    NEEDS_USER = "needs_user"
+    BUDGET_EXHAUSTED = "budget_exhausted"
+    CANCELLED = "cancelled"
+
+
+@dataclass(frozen=True)
+class MediaSeek:
+    observation_id: str
+    origin: float
+    position: float
+    duration: float | None
+    role: str
+
+
+@dataclass(frozen=True)
+class Observation:
+    observation_id: str
+    url: str
+    candidates: tuple[str, ...] = ()
+    title: str = ""
+    screenshot: bytes | None = field(default=None, repr=False, compare=False)
+    screenshot_mime: str = "image/png"
+    dom_summary: str = ""
+    viewport_size: tuple[int, int] | None = None
+    candidate_descriptions: Mapping[str, str] = field(default_factory=dict)
+    candidate_roles: Mapping[str, str] = field(default_factory=dict)
+    candidate_options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    candidate_media_state: Mapping[str, Mapping[str, Any]] = field(
+        default_factory=dict, repr=False, compare=False
+    )
+    media_seek: MediaSeek | None = field(default=None, repr=False, compare=False)
+    # Local-only page feedback for independent postcondition checks. This is
+    # deliberately separate from the model-visible DOM summary.
+    status_messages: tuple[str, ...] = field(default_factory=tuple, repr=False, compare=False)
+    history_index: int | None = None
+    previous_history_url: str | None = field(default=None, repr=False)
+    next_history_url: str | None = field(default=None, repr=False)
+    can_go_back: bool = False
+    can_go_forward: bool = False
+    can_scroll_up: bool = False
+    can_scroll_down: bool = False
+    scroll_y: float = 0.0
+    scroll_height: float = 0.0
+    focused_candidate: str | None = None
+    focused_text_selected_all: bool = False
+    is_loading: bool = False
+    page_load_failed: bool = False
+    successful_page_loads: int = 0
+    load_attempt: int = 0
+    stopped_load_attempt: int | None = None
+    page_load_error: str | None = None
+    original_history_url: str | None = None
+    # Sensitive form values are excluded from repr and model requests, and the
+    # browser only fills this when an explicit local postcondition asks for it.
+    form_values: Mapping[str, str] = field(default_factory=dict, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class Action:
+    action_type: str
+    observation_id: str
+    target_id: str | None = None
+    parameters: dict[str, Any] = field(default_factory=dict)
+    raw_response: str | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class ActionResult:
+    success: bool
+    state_changed: bool
+    message: str = ""
+
+
+@dataclass(frozen=True)
+class GoalCheck:
+    achieved: bool
+    evidence: str = ""
+    # False means this verifier has no declared, observable postcondition for
+    # this request. Such a result must never be presented as a verified success.
+    verifiable: bool = True
+    requires_user: bool = False
+
+
+@dataclass(frozen=True)
+class AgentStep:
+    action: Action
+    observation_before: Observation
+    result: ActionResult | None = None
+    observation_after: Observation | None = None
+    goal_check_after: GoalCheck | None = None
+    validation_error: str | None = None
+
+
+@dataclass(frozen=True)
+class LoopResult:
+    status: LoopStatus
+    steps: tuple[AgentStep, ...]
+    final_observation: Observation
+    goal_check: GoalCheck
+    reason: str = ""
+
+
+def _goal_outcome(
+    observation: Observation, check: GoalCheck, steps: list[AgentStep]
+) -> LoopResult | None:
+    if check.requires_user:
+        return LoopResult(LoopStatus.NEEDS_USER, tuple(steps), observation, check, reason=check.evidence)
+    if check.achieved:
+        return LoopResult(LoopStatus.COMPLETED, tuple(steps), observation, check)
+    return None
+
+
+class Planner(Protocol):
+    def decide(
+        self, goal: str, observation: Observation, history: tuple[AgentStep, ...]
+    ) -> Action: ...
+
+
+def _validate_action(action: Action, observation: Observation) -> str | None:
+    if action.action_type not in SUPPORTED_ACTIONS:
+        return "unsupported_action"
+    if action.observation_id != observation.observation_id:
+        return "stale_observation"
+    if action.action_type == "click" and not action.target_id:
+        coordinate = action.parameters.get("coordinate")
+        if not isinstance(coordinate, dict):
+            return "missing_target"
+        if coordinate.get("observation_id") != observation.observation_id:
+            return "stale_observation"
+        if observation.viewport_size is None:
+            return "coordinate_viewport_missing"
+        x, y = coordinate.get("x"), coordinate.get("y")
+        width, height = observation.viewport_size
+        if (
+            isinstance(x, bool)
+            or isinstance(y, bool)
+            or not isinstance(x, (int, float))
+            or not isinstance(y, (int, float))
+            or not (0 <= x < width and 0 <= y < height)
+        ):
+            return "coordinate_out_of_bounds"
+    if action.action_type in {"click", "type_text", "select_option"} and not (
+        action.action_type == "click" and not action.target_id
+    ):
+        if not action.target_id:
+            return "missing_target"
+        if action.target_id not in observation.candidates:
+            return "target_not_available"
+    return None
+
+
+def _action_identity(action: Action, observation: Observation) -> tuple[str, str | None, str]:
+    """Compare repeated actions across fresh observations without ephemeral IDs."""
+    target = action.target_id
+    if target is not None:
+        description = observation.candidate_descriptions.get(target)
+        if description:
+            target = description.split(" media_state=", 1)[0]
+    parameters = dict(action.parameters)
+    # Confidence is diagnostic; a new score does not make the attempted action new.
+    parameters.pop("decision_confidence", None)
+    # Searching the same goal through the same browser search route is one
+    # recovery action even if D1 paraphrases the query on each attempt. Otherwise
+    # near-duplicate queries can bypass the no-progress guard indefinitely.
+    if action.action_type == "navigate" and parameters.get("mode") == "search":
+        parameters.pop("destination", None)
+    coordinate = parameters.get("coordinate")
+    if isinstance(coordinate, dict):
+        parameters["coordinate"] = {
+            key: value for key, value in coordinate.items() if key != "observation_id"
+        }
+    return action.action_type, target, json.dumps(parameters, sort_keys=True, default=str)
+
+
+def _search_observation_signature(observation: Observation) -> tuple[str, str, tuple[str, ...]]:
+    """Compare search-result content while ignoring query URLs and transient geometry."""
+    try:
+        parts = urlsplit(observation.url)
+        page = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+    except ValueError:
+        page = observation.url
+    _, _, controls = observation.dom_summary.partition("Visible actionable elements (")
+    descriptions = tuple(
+        line.split(" rect=", 1)[0]
+        for line in controls.splitlines()[1:]
+        if line.strip()
+    )
+    return page, observation.title, descriptions
+
+
+class AgentLoop:
+    """Execute only fresh actions selected by the planner; never guess a replacement."""
+
+    def __init__(
+        self,
+        observe: Callable[[], Observation],
+        planner: Planner,
+        execute: Callable[[Action, Observation], ActionResult],
+        verify: Callable[[str, Observation], GoalCheck],
+        *,
+        max_actions: int = 12,
+        is_cancelled: Callable[[], bool] | None = None,
+    ) -> None:
+        if max_actions < 0:
+            raise ValueError("max_actions must be non-negative")
+        self._observe = observe
+        self._planner = planner
+        self._execute = execute
+        self._verify = verify
+        self._max_actions = max_actions
+        self._is_cancelled = is_cancelled or (lambda: False)
+
+    @staticmethod
+    def _cancelled_result(
+        observation: Observation, goal_check: GoalCheck, steps: list[AgentStep]
+    ) -> LoopResult:
+        return LoopResult(
+            LoopStatus.CANCELLED,
+            tuple(steps),
+            observation,
+            goal_check,
+            reason="request cancelled; no further browser actions will be started",
+        )
+
+    def run(self, goal: str) -> LoopResult:
+        if not goal.strip():
+            raise ValueError("goal must not be empty")
+
+        verifier_owner = getattr(self._verify, "__self__", None)
+        begin_goal = getattr(verifier_owner, "begin_goal", None)
+        if callable(begin_goal):
+            begin_goal(goal)
+
+        observation = self._observe()
+        goal_check = self._verify(goal, observation)
+        if self._is_cancelled():
+            return self._cancelled_result(observation, goal_check, [])
+        steps: list[AgentStep] = []
+        if outcome := _goal_outcome(observation, goal_check, steps):
+            return outcome
+        action_count = 0
+        decision_count = 0
+        no_progress = 0
+        unchanged_finish_count = 0
+        repeated_action_key: tuple[str, str | None, str] | None = None
+        # Invalid/stale decisions and unverified `finish` responses also consume this
+        # limit, preventing a broken model from creating an unbounded retry loop.
+        max_decisions = max(1, self._max_actions * 3)
+
+        while action_count < self._max_actions and decision_count < max_decisions:
+            if self._is_cancelled():
+                return self._cancelled_result(observation, goal_check, steps)
+            action = self._planner.decide(goal, observation, tuple(steps))
+            decision_count += 1
+            if self._is_cancelled():
+                return self._cancelled_result(observation, goal_check, steps)
+
+            if action.action_type == "ask_user":
+                steps.append(AgentStep(action, observation))
+                return LoopResult(
+                    LoopStatus.NEEDS_USER,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason=str(action.parameters.get("question", "clarification requested")),
+                )
+
+            if action.action_type == "finish":
+                after = self._observe()
+                unchanged_page = (
+                    after.url == observation.url
+                    and after.title == observation.title
+                    and after.dom_summary == observation.dom_summary
+                    and after.form_values == observation.form_values
+                )
+                unchanged_finish_count = unchanged_finish_count + 1 if unchanged_page else 0
+                checked = self._verify(goal, after)
+                steps.append(
+                    AgentStep(
+                        action=action,
+                        observation_before=observation,
+                        observation_after=after,
+                        goal_check_after=checked,
+                    )
+                )
+                observation, goal_check = after, checked
+                if self._is_cancelled():
+                    return self._cancelled_result(observation, goal_check, steps)
+                if outcome := _goal_outcome(after, checked, steps):
+                    return outcome
+                if not checked.verifiable:
+                    return LoopResult(
+                        LoopStatus.NEEDS_USER,
+                        tuple(steps),
+                        after,
+                        checked,
+                        reason=(
+                            "the request has no independent, machine-checkable success condition; "
+                            "review the visible page and confirm or refine the request"
+                        ),
+                    )
+                if unchanged_finish_count >= 2:
+                    return LoopResult(
+                        LoopStatus.NEEDS_USER,
+                        tuple(steps),
+                        after,
+                        checked,
+                        reason="repeated completion proposals could not be verified; please clarify the request",
+                    )
+                continue
+
+            unchanged_finish_count = 0
+            validation_error = _validate_action(action, observation)
+            if validation_error:
+                # Refresh state and send the new observation to the planner. No
+                # deterministic target substitution is performed here.
+                after = self._observe()
+                checked = self._verify(goal, after)
+                steps.append(
+                    AgentStep(
+                        action=action,
+                        observation_before=observation,
+                        observation_after=after,
+                        goal_check_after=checked,
+                        validation_error=validation_error,
+                    )
+                )
+                observation, goal_check = after, checked
+                if self._is_cancelled():
+                    return self._cancelled_result(observation, goal_check, steps)
+                if outcome := _goal_outcome(after, checked, steps):
+                    return outcome
+                continue
+
+            result = self._execute(action, observation)
+            action_count += 1
+            after = self._observe()
+            checked = self._verify(goal, after)
+            previous_observation = observation
+            steps.append(
+                AgentStep(
+                    action=action,
+                    observation_before=observation,
+                    result=result,
+                    observation_after=after,
+                    goal_check_after=checked,
+                )
+            )
+            observation, goal_check = after, checked
+            if self._is_cancelled():
+                return self._cancelled_result(observation, goal_check, steps)
+            if outcome := _goal_outcome(after, checked, steps):
+                return outcome
+
+            # A model may confidently repeat a failed navigation or click. The
+            # loop must not turn that into repeated network side effects. Stop
+            # after two consecutive actions with no observable progress and
+            # surface the failure to the user for correction.
+            action_key = _action_identity(action, previous_observation)
+            progressed = (
+                result.state_changed
+                and (
+                    (after.url, after.title, after.dom_summary)
+                    != (previous_observation.url, previous_observation.title, previous_observation.dom_summary)
+                    or (
+                        action.action_type == "type_text"
+                        and tuple(after.form_values.values())
+                        != tuple(previous_observation.form_values.values())
+                    )
+                )
+            )
+            if action.action_type == "navigate" and action.parameters.get("mode") == "search":
+                # A changing q= URL alone is not task progress. Count a search
+                # retry as progress only if the rendered result page actually
+                # changes; otherwise paraphrased retries could run indefinitely.
+                progressed = _search_observation_signature(after) != _search_observation_signature(previous_observation)
+                search_host = (urlsplit(after.url).hostname or "").casefold()
+                visible_links = sum(role == "link" for role in after.candidate_roles.values())
+                visible_media = any(role in {"video", "audio"} for role in after.candidate_roles.values())
+                if (
+                    search_host in {"html.duckduckgo.com", "www.google.com", "www.youtube.com", "en.wikipedia.org", "ja.wikipedia.org"}
+                    and visible_links <= 1
+                    and not visible_media
+                ):
+                    # A nearly empty search page has not exposed a useful result
+                    # to act on. Give the model one recovery decision, but do
+                    # not let query paraphrases masquerade as task progress.
+                    progressed = False
+            if action.action_type == "media" and not result.success and after.url != previous_observation.url:
+                # A page transition can replace the player during inference.
+                # A new document location warrants re-observation within the same action budget.
+                progressed = True
+            if progressed:
+                no_progress = 0
+                repeated_action_key = None
+            elif action_key == repeated_action_key:
+                no_progress += 1
+            else:
+                repeated_action_key = action_key
+                no_progress = 1
+            if no_progress >= 2:
+                return LoopResult(
+                    LoopStatus.NEEDS_USER,
+                    tuple(steps),
+                    after,
+                    checked,
+                    reason="repeated actions made no observable progress; please clarify or correct the request",
+                )
+
+        return LoopResult(
+            LoopStatus.BUDGET_EXHAUSTED,
+            tuple(steps),
+            observation,
+            goal_check,
+            reason=("action budget exhausted" if action_count >= self._max_actions else "decision retry budget exhausted"),
+        )

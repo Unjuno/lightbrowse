@@ -1,0 +1,1011 @@
+import base64
+from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
+import socket
+import unittest
+import wave
+import threading
+from unittest.mock import Mock, patch
+
+from huggingface_hub.errors import LocalEntryNotFoundError
+
+from PySide6.QtCore import QEventLoop, QTimer, QUrl
+from PySide6.QtGui import QImage
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
+from PySide6.QtWebEngineWidgets import QWebEngineView
+
+from lightbrowse.agent_loop import Action, Observation
+from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
+from lightbrowse.live_goal_verifier import LiveGoalVerifier
+from lightbrowse.d1_decision import build_systemone_request
+from lightbrowse.qt_browser import QtBrowser, _image_has_visual_content, create_off_the_record_profile
+from lightbrowse.app import AUTO_MICROPHONE_DECISION_CONTEXT, LightbrowseWindow, _BridgeRequest
+from lightbrowse.speech import ASRResult
+
+
+class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_automatic_microphone_context_matches_editable_transcript_flow(self):
+        context = AUTO_MICROPHONE_DECISION_CONTEXT
+        self.assertIn("editable transcript window", context)
+        self.assertIn("user may have corrected it", context)
+        self.assertIn("clear direct or goal-oriented browser request is actionable", context)
+        self.assertIn("ask_user when intent cannot be determined", context)
+
+    def test_reload_verifier_observes_a_second_successful_http_load(self):
+        visits = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path != "/report":
+                    self.send_error(404)
+                    return
+                visits.append(self.path)
+                body = f"<title>Report visit {len(visits)}</title>".encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        observation = self.browser.observe()
+        url = f"http://127.0.0.1:{server.server_port}/report"
+        self.assertTrue(self.browser.execute(Action("navigate", observation.observation_id,
+            parameters={"destination": url, "mode": "url"}), observation).success)
+        before = self.browser.observe()
+        self.assertEqual(before.title, "Report visit 1")
+        goal = "このページをもう一度読み込んで"
+        verifier = LiveGoalVerifier()
+        self.assertFalse(verifier.check(goal, before).achieved)
+
+        self.assertTrue(self.browser.execute(Action("reload", before.observation_id), before).success)
+        after = self.browser.observe()
+
+        self.assertEqual(after.title, "Report visit 2")
+        self.assertEqual(visits, ["/report", "/report"])
+        self.assertTrue(verifier.check(goal, after).achieved)
+
+    def test_exact_url_redirect_asks_for_confirmation(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                if self.path == "/original":
+                    self.send_response(302)
+                    self.send_header("Location", "/canonical")
+                    self.end_headers()
+                else:
+                    self.send_response(200)
+                    self.end_headers()
+                    self.wfile.write(b"<title>Canonical page</title>")
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        origin = f"http://127.0.0.1:{server.server_port}"
+        before = self.browser.observe()
+        action = Action("navigate", before.observation_id, parameters={
+            "destination": origin + "/original", "mode": "url",
+        })
+        self.assertTrue(self.browser.execute(action, before).success)
+        after = self.browser.observe()
+        self.assertEqual(after.url, origin + "/canonical")
+        check = LiveGoalVerifier().check(f"Open {origin}/original", after)
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+
+    def test_connection_failure_reports_a_general_error_without_the_url(self):
+        with socket.socket() as unused_server:
+            unused_server.bind(("127.0.0.1", 0))
+            port = unused_server.getsockname()[1]
+            before = self.browser.observe()
+            action = Action("navigate", before.observation_id, parameters={
+                "destination": f"http://127.0.0.1:{port}/private", "mode": "url",
+            })
+            self.browser.execute(action, before)
+        after = self.browser.observe()
+        self.assertTrue(after.page_load_failed)
+        self.assertEqual(after.page_load_error, "Connection failed")
+
+    def test_stop_verifier_observes_a_cancelled_http_load(self):
+        received = threading.Event()
+        release = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                received.set()
+                release.wait(10)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.addCleanup(release.set)
+
+        self.browser.navigate(f"http://127.0.0.1:{server.server_port}/slow")
+        for _ in range(100):
+            if received.is_set():
+                break
+            QTest.qWait(20)
+        self.assertTrue(received.is_set())
+        before = self.browser.observe()
+        self.assertTrue(before.is_loading)
+        goal = "ページの読み込みを止めて"
+        verifier = LiveGoalVerifier()
+        self.assertFalse(verifier.check(goal, before).achieved)
+
+        action = Action("stop_loading", before.observation_id)
+        stale = replace(before, load_attempt=before.load_attempt - 1)
+        self.assertFalse(self.browser.execute(action, stale).success)
+        self.assertTrue(self.view.page().isLoading())
+
+        stopped = self.browser.execute(action, before)
+        self.assertTrue(stopped.success)
+        self.assertTrue(stopped.state_changed)
+        after = self.browser.observe()
+        self.assertTrue(verifier.check(goal, after).achieved)
+        self.assertFalse(self.browser.execute(Action("stop_loading", after.observation_id), after).success)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.view = QWebEngineView()
+        self.view.resize(900, 600)
+        self.profile = create_off_the_record_profile(self.view)
+        self.browser = QtBrowser(self.view, self.profile)
+        self.view.show()
+        self.view.raise_()
+        self.view.activateWindow()
+        loop = QEventLoop()
+        self.view.loadFinished.connect(lambda _ok: loop.quit())
+        self.view.setHtml(
+            """<!doctype html><title>Lightbrowse fixture</title>
+            <a id='downloads' href='#' onclick="document.body.dataset.clicked='yes';return false">Downloads</a>
+            <input id='query' aria-label='Search query' placeholder='Search' value='private-value-sentinel'>
+            <input id='password' type='password' value='never-capture-this'>
+            <select id='kind' aria-label='Type'><option>Video</option><option>Article</option></select>
+            <div id='notes' contenteditable='true' aria-label='Notes'>Initial note</div>
+            <p id='status' role='status'>Ready</p>
+            <video id='video' aria-label='Video controls' controls width='320' height='180'></video>
+            <p>Local browser test page.</p>
+            <style>body { min-height: 1800px; }</style>"""
+        )
+        QTimer.singleShot(5000, loop.quit)
+        loop.exec()
+
+    def test_microphone_disabled_startup_is_visibly_paused(self):
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+
+        self.assertEqual(window.listen_label.text(), "Microphone: paused")
+        self.assertEqual(window.mic_button.text(), "Resume microphone")
+        window.close()
+
+    def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
+        with patch("lightbrowse.app.available_input_devices", return_value=[
+            (1, "USB Condenser Microphone — MME"),
+            (26, "USB Condenser Microphone — WASAPI"),
+        ]), patch("lightbrowse.app._D1Server.ensure_running"), patch(
+            "lightbrowse.app.LocalJapaneseToEnglish.ensure_loaded"
+        ):
+            window = LightbrowseWindow(start_microphone=False)
+            window._server.close = lambda: None
+            self.assertEqual(window.input_device_combo.count(), 3)
+            self.assertIsNone(window.input_device_combo.itemData(0))
+            self.assertEqual(window.input_device_combo.itemData(1), 1)
+            self.assertEqual(window.input_device_combo.itemData(2), 26)
+
+            window._on_microphone_status("listening (48000 Hz)")
+            self.assertFalse(window.input_device_combo.isEnabled())
+            window._on_microphone_status("paused")
+            self.assertTrue(window.input_device_combo.isEnabled())
+            self.assertEqual(window.mic_button.text(), "Resume microphone")
+            window._on_microphone_status("unavailable")
+            self.assertEqual(window.mic_button.text(), "Resume microphone")
+            window.close()
+
+    def test_selected_input_device_is_passed_to_microphone_listener(self):
+        started = threading.Event()
+        selected = []
+
+        class FakeASR:
+            def warm_up(self):
+                pass
+
+        class FakeListener:
+            def __init__(
+                self, _asr, _on_transcript, _on_status, _on_error, _on_level,
+                *, input_device=None,
+            ):
+                selected.append(input_device)
+
+            def start(self):
+                started.set()
+
+            def stop(self):
+                pass
+
+        with patch("lightbrowse.app.available_input_devices", return_value=[(26, "USB WASAPI")]), patch(
+            "lightbrowse.app._D1Server.ensure_running"
+        ), patch("lightbrowse.app.LocalJapaneseToEnglish.ensure_loaded"), patch(
+            "lightbrowse.app.ContinuousVoiceListener", FakeListener
+        ):
+            window = LightbrowseWindow(start_microphone=False)
+            window._server.close = lambda: None
+            window._asr = FakeASR()
+            window.input_device_combo.setCurrentIndex(1)
+            window._start_microphone()
+            self.assertTrue(started.wait(1))
+            self.assertEqual(selected, [26])
+            window.close()
+
+    def test_asr_transcript_runs_after_correction_window_and_can_be_cancelled(self):
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        window._server_ready = True
+        window._auto_run_timer.setInterval(20)
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
+            (goal, automatic_microphone)
+        )
+
+        window._on_transcript(ASRResult("hello there", "ja", 1.0, 0.2, -0.2, 0.02))
+        self.assertEqual(calls, [])
+        QTest.qWait(120)
+        self.assertEqual(calls, [("hello there", True)])
+
+        window._on_transcript(ASRResult("cancel this", "ja", 1.0, 0.2, -0.2, 0.02))
+        window.cancel_pending_button.click()
+        QTest.qWait(120)
+        self.assertEqual(calls, [("hello there", True)])
+        window.close()
+
+    def test_cancel_request_signals_active_agent_worker(self):
+        class FakeWorker:
+            def __init__(self):
+                self.cancelled = False
+
+            def isRunning(self):
+                return True
+
+            def cancel(self):
+                self.cancelled = True
+
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        worker = FakeWorker()
+        window._worker = worker
+        window._pending_goal = "Open a page"
+        window.transcript.setText("Open a page")
+
+        window._cancel_pending_voice_goal()
+
+        self.assertTrue(worker.cancelled)
+        self.assertEqual(window._pending_goal, "")
+        self.assertEqual(window.transcript.text(), "")
+        self.assertIn("waiting for the current local model response", window.statusBar().currentMessage())
+        window.close()
+
+    def test_cancelled_worker_action_is_blocked_at_ui_execution_boundary(self):
+        class CancelledWorker:
+            cancel_requested = True
+
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        window._worker = CancelledWorker()
+        executed = []
+        window.browser.execute = lambda *_args: executed.append(True)
+        pending = _BridgeRequest.create()
+
+        window._service_action(
+            Action("navigate", "obs-1", parameters={"destination": "https://example.test/"}),
+            Observation("obs-1", "https://example.test/"),
+            pending,
+        )
+
+        self.assertEqual(executed, [])
+        self.assertFalse(pending.result.success)
+        self.assertIn("cancelled before execution", pending.result.message)
+        self.assertTrue(pending.event.is_set())
+        window.close()
+
+    def test_low_confidence_asr_is_visible_but_not_auto_submitted(self):
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        window._server_ready = True
+        window._auto_run_timer.setInterval(20)
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
+            (goal, automatic_microphone)
+        )
+
+        window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
+        QTest.qWait(40)
+        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertEqual(calls, [])
+
+        window.transcript.setText("corrected request")
+        window.transcript.textEdited.emit("corrected request")
+        QTest.qWait(40)
+        self.assertEqual(calls, [])
+        window.run_button.click()
+        self.assertEqual(calls, [("corrected request", False)])
+        window.close()
+
+    def test_editing_asr_transcript_restarts_correction_window(self):
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        window._server_ready = True
+        window._auto_run_timer.setInterval(120)
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
+            (goal, automatic_microphone)
+        )
+
+        window._on_transcript(ASRResult("wrong text", "ja", 1.0, 0.2, -0.2, 0.02))
+        QTest.qWait(50)
+        window._on_transcript_edit("corrected text")
+        QTest.qWait(60)
+        self.assertEqual(calls, [])
+        QTest.qWait(100)
+        self.assertEqual(calls, [("corrected text", True)])
+        window.close()
+
+    def test_pausing_microphone_rejects_late_transcripts_from_old_session(self):
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        window._listener = Mock()
+        window._mic_session = 1
+        result = ASRResult("search", "ja", 1.0, 0.2)
+        window._pending_goal = "queued voice request"
+        window._auto_run_timer.start()
+        with patch("lightbrowse.app.threading.Thread"):
+            window._toggle_microphone()
+        window._listener = Mock()
+        window._mic_session = 3
+        with patch.object(window, "_on_transcript") as accept:
+            window._accept_microphone_transcript(1, result)
+            accept.assert_not_called()
+            window._accept_microphone_transcript(3, result)
+            accept.assert_called_once_with(result)
+        self.assertEqual(window._pending_goal, "")
+        self.assertFalse(window._auto_run_timer.isActive())
+
+    def test_resume_resolves_newly_installed_asr_after_missing_model(self):
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        missing = Mock()
+        missing.warm_up.side_effect = LocalEntryNotFoundError("missing")
+        installed = Mock()
+        failed_listener, resumed_listener = Mock(), Mock()
+        with (
+            patch("lightbrowse.app.installed_asr_model", side_effect=["repo-id", "local-snapshot"]) as resolve,
+            patch("lightbrowse.app.LocalJapaneseASR", side_effect=[missing, installed]) as create_asr,
+            patch("lightbrowse.app.ContinuousVoiceListener", side_effect=[failed_listener, resumed_listener]),
+            patch("lightbrowse.app.threading.Thread") as thread,
+            patch.object(window, "_report_microphone_error") as report,
+        ):
+            window._start_microphone()
+            window._warm_and_start_microphone(*thread.call_args.kwargs["args"])
+            failed_listener.start.assert_not_called()
+            self.assertIn("Install local AI models", report.call_args.args[0])
+            self.assertIsNone(window._asr)
+
+            window._toggle_microphone()
+            window._warm_and_start_microphone(*thread.call_args.kwargs["args"])
+            resumed_listener.start.assert_called_once()
+            self.assertEqual(resolve.call_count, 2)
+            self.assertEqual(create_asr.call_args.kwargs["model_id"], "local-snapshot")
+            self.assertTrue(create_asr.call_args.kwargs["local_files_only"])
+
+    def test_pausing_while_asr_warms_prevents_microphone_from_opening(self):
+        warmup_started = threading.Event()
+        release_warmup = threading.Event()
+        microphone_started = threading.Event()
+
+        class FakeASR:
+            def warm_up(self):
+                warmup_started.set()
+                release_warmup.wait(2)
+
+        class FakeListener:
+            def __init__(
+                self, _asr, _on_transcript, _on_status, _on_error, _on_level,
+                *, input_device=None,
+            ):
+                self.input_device = input_device
+                self.stopped = threading.Event()
+
+            def start(self):
+                microphone_started.set()
+
+            def stop(self):
+                self.stopped.set()
+
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        with patch("lightbrowse.app.LocalJapaneseASR", return_value=FakeASR()), patch(
+            "lightbrowse.app.ContinuousVoiceListener", FakeListener
+        ):
+            window._start_microphone()
+            self.assertTrue(warmup_started.wait(1))
+            window._toggle_microphone()
+            release_warmup.set()
+            QTest.qWait(40)
+
+        self.assertFalse(microphone_started.is_set())
+        self.assertEqual(window.listen_label.text(), "Microphone: paused")
+        window.close()
+
+    def test_closing_window_requests_microphone_release(self):
+        stopped = threading.Event()
+
+        class FakeListener:
+            def stop(self):
+                stopped.set()
+
+        window = LightbrowseWindow(start_microphone=False)
+        window._server.close = lambda: None
+        window._listener = FakeListener()
+
+        window.close()
+
+        self.assertTrue(stopped.wait(1))
+
+    def tearDown(self):
+        self.view.close()
+        self.view.deleteLater()
+        self.app.processEvents()
+
+    def test_profile_is_ephemeral_and_observation_contains_image_and_visible_controls(self):
+        observation = self.browser.observe()
+
+        self.assertTrue(self.profile.isOffTheRecord())
+        self.assertTrue(observation.screenshot.startswith(b"\x89PNG\r\n\x1a\n"))
+        self.assertGreater(observation.viewport_size[0], 0)
+        self.assertEqual(len(observation.candidates), 6)
+        self.assertTrue(any("Downloads" in label for label in observation.candidate_descriptions.values()))
+        self.assertIn("Local browser test page.", observation.dom_summary)
+
+    def test_profile_is_configured_for_memory_only_cookies_and_cache(self):
+        # Qt returns a default path string even for an in-memory profile; the
+        # authoritative contract is the off-the-record flag and forced policies.
+        self.assertTrue(self.profile.isOffTheRecord())
+        self.assertEqual(
+            self.profile.httpCacheType(), QWebEngineProfile.HttpCacheType.NoCache
+        )
+        self.assertEqual(
+            self.profile.persistentCookiesPolicy(),
+            QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies,
+        )
+
+    def test_new_ephemeral_profile_does_not_reuse_cookie_or_site_storage(self):
+        fixtures = []
+
+        def open_profile():
+            view = QWebEngineView()
+            fixtures.append(view)
+            browser = QtBrowser(view, create_off_the_record_profile(view))
+            loaded = QEventLoop()
+            view.loadFinished.connect(loaded.quit)
+            view.setHtml("<title>Storage fixture</title>", QUrl("https://storage-fixture.invalid/"))
+            timer = QTimer()
+            timer.setSingleShot(True)
+            timer.timeout.connect(loaded.quit)
+            timer.start(5000)
+            loaded.exec()
+            self.assertEqual(view.title(), "Storage fixture")
+            return view, browser
+
+        read_storage = """(() => ({
+            cookie: document.cookie.includes('lightbrowse_fixture=present'),
+            local: localStorage.getItem('lightbrowse-fixture')
+        }))()"""
+
+        def check_indexed_db(view, browser, script, expected_title):
+            loaded = QEventLoop()
+            timer = QTimer()
+            timer.setSingleShot(True)
+            timer.timeout.connect(loaded.quit)
+            view.titleChanged.connect(loaded.quit)
+            try:
+                browser._run_js(script, 3000)
+                if view.title() == "Storage fixture":
+                    timer.start(5000)
+                    loaded.exec()
+                self.assertEqual(view.title(), expected_title)
+            finally:
+                timer.stop()
+                view.titleChanged.disconnect(loaded.quit)
+
+        try:
+            view, first = open_profile()
+            first._run_js("""(() => {
+                document.cookie = 'lightbrowse_fixture=present; Max-Age=3600; Path=/';
+                localStorage.setItem('lightbrowse-fixture', 'present');
+                return true;
+            })()""", 3000)
+            self.assertEqual(first._run_js(read_storage, 3000), {"cookie": True, "local": "present"})
+            check_indexed_db(view, first, """(() => {
+                const request = indexedDB.open('lightbrowse-fixture', 1);
+                request.onupgradeneeded = () => request.result.createObjectStore('fixture');
+                request.onsuccess = () => {
+                    request.result.close();
+                    document.title = 'Database created';
+                };
+                return true;
+            })()""", "Database created")
+            view.close()
+
+            second_view, second = open_profile()
+            self.assertEqual(second._run_js(read_storage, 3000), {"cookie": False, "local": None})
+            check_indexed_db(second_view, second, """(() => {
+                indexedDB.databases().then(databases => {
+                    document.title = databases.some(db => db.name === 'lightbrowse-fixture')
+                        ? 'Database leaked' : 'Database absent';
+                });
+                return true;
+            })()""", "Database absent")
+        finally:
+            for view in fixtures:
+                view.close()
+                view.deleteLater()
+
+    def test_first_observation_screenshot_contains_rendered_fixture_content(self):
+        observation = self.browser.observe()
+        image = QImage.fromData(observation.screenshot, "PNG").convertToFormat(
+            QImage.Format.Format_RGB32
+        )
+        non_white_pixels = sum(
+            image.pixelColor(x, y).lightness() < 245
+            for x in range(0, image.width(), 2)
+            for y in range(0, image.height(), 2)
+        )
+
+        self.assertGreater(non_white_pixels, 100)
+
+    def test_model_grid_marks_capture_without_changing_viewport_geometry(self):
+        plain = self.browser.observe()
+        marked = self.browser.observe(mark_visual_grid=True)
+        original = QImage.fromData(plain.screenshot)
+        model_image = QImage.fromData(marked.screenshot)
+        self.assertEqual(model_image.size(), original.size())
+        self.assertEqual(marked.viewport_size, plain.viewport_size)
+        self.assertEqual(model_image.pixelColor(model_image.width() // 3, 100).name(), "#345678")
+        self.assertNotEqual(original.pixelColor(original.width() // 3, 100).name(), "#345678")
+        live_view = self.view.grab().toImage()
+        self.assertNotEqual(live_view.pixelColor(live_view.width() // 3, 100).name(), "#345678")
+
+    def test_blank_browser_capture_is_not_considered_visual_evidence(self):
+        blank = QImage(32, 32, QImage.Format.Format_RGB32)
+        blank.fill("white")
+        self.assertFalse(_image_has_visual_content(blank))
+
+        blank.setPixelColor(9, 9, "black")
+        self.assertTrue(_image_has_visual_content(blank))
+
+    def test_selected_text_action_changes_the_requested_field(self):
+        observation = self.browser.observe()
+        target = next(
+            key for key, role in observation.candidate_roles.items() if role == "textbox"
+        )
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target, {"text": "blue whales"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(
+            self.browser._run_js("document.querySelector('#query').value", 3000),
+            "blue whales",
+        )
+
+    def test_select_option_changes_the_selected_form_value(self):
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "combobox")
+
+        result = self.browser.execute(
+            Action("select_option", observation.observation_id, target, {"option": "Article"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        updated = self.browser.observe(include_form_values=True)
+        updated_target = next(
+            key for key, description in updated.candidate_descriptions.items() if "Type" in description
+        )
+        self.assertEqual(updated.form_values[updated_target], "Article")
+
+    def test_observation_uses_accessible_labels_for_named_controls(self):
+        self.browser._run_js(
+            """(() => { document.body.insertAdjacentHTML('afterbegin',
+                '<label for=public-name>Public name</label><input id=public-name>' +
+                '<span id=notes-label>Notes label</span><textarea aria-labelledby=notes-label>old text</textarea>' +
+                '<label>Language<select><option>English</option><option>Deutsch</option></select></label>'
+            ); return true; })()""",
+            3000,
+        )
+        labels = self.browser.observe().candidate_descriptions.values()
+        self.assertIn("textbox Public name", labels)
+        self.assertIn("textarea Notes label", labels)
+        self.assertIn("combobox Language", labels)
+
+    def test_input_backed_combobox_is_observed_as_editable_text(self):
+        self.browser._run_js(
+            "(() => { document.body.insertAdjacentHTML('afterbegin', '<input role=combobox aria-label=Lookup>'); return true; })()",
+            3000,
+        )
+        observation = self.browser.observe()
+        target = next(key for key, label in observation.candidate_descriptions.items() if label == "textbox Lookup")
+        action = Action("type_text", observation.observation_id, target, {"text": "example", "replace": True})
+        self.assertTrue(self.browser.execute(action, observation).success)
+        self.assertEqual(self.browser._run_js("document.querySelector('[aria-label=Lookup]').value", 3000), "example")
+
+    def test_type_text_replaces_editable_web_editor_content(self):
+        observation = self.browser.observe()
+        target = next(
+            key for key, role in observation.candidate_roles.items() if role == "contenteditable"
+        )
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target, {"text": "Draft response"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        updated = self.browser.observe(include_form_values=True)
+        updated_target = next(
+            key for key, description in updated.candidate_descriptions.items() if "Notes" in description
+        )
+        self.assertEqual(updated.form_values[updated_target], "Draft response")
+
+    def test_scroll_action_changes_scroll_position_and_observation(self):
+        observation = self.browser.observe()
+        self.assertTrue(observation.can_scroll_down)
+
+        result = self.browser.execute(
+            Action("scroll", observation.observation_id, parameters={"direction": "down", "fraction": 0.5}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertGreater(self.browser._run_js("window.scrollY", 3000), 0)
+        updated = self.browser.observe()
+        self.assertTrue(updated.can_scroll_up)
+        self.assertGreater(updated.scroll_y, 0)
+        self.assertGreater(updated.scroll_height, updated.viewport_size[1])
+
+    def test_scroll_to_page_edges_in_one_action_each(self):
+        observation = self.browser.observe()
+        for direction in ("bottom", "top"):
+            result = self.browser.execute(
+                Action("scroll", observation.observation_id, parameters={"direction": direction}), observation
+            )
+            self.assertTrue(result.success)
+            observation = self.browser.observe()
+            expected = observation.scroll_height - observation.viewport_size[1] if direction == "bottom" else 0
+            self.assertAlmostEqual(observation.scroll_y, expected, delta=4)
+
+    def test_coordinate_click_dispatches_to_screenshot_position(self):
+        loop = QEventLoop()
+        callback = lambda _ok: loop.quit()
+        self.view.loadFinished.connect(callback)
+        self.view.setHtml("""<!doctype html><title>Canvas click</title>
+          <canvas id='surface' width='900' height='600' style='position:fixed;left:0;top:0;width:900px;height:600px'></canvas>
+          <script>
+            const c=document.querySelector('#surface'), x=c.getContext('2d');
+            x.fillStyle='#ffd400'; x.fillRect(400,250,100,100);
+            c.addEventListener('click', e => {
+              const r=c.getBoundingClientRect();
+              if(e.clientX-r.left>=400 && e.clientX-r.left<=500 && e.clientY-r.top>=250 && e.clientY-r.top<=350)
+                document.body.dataset.clicked='yes';
+            });
+          </script>""")
+        QTimer.singleShot(5000, loop.quit)
+        loop.exec()
+        try:
+            self.view.loadFinished.disconnect(callback)
+        except RuntimeError:
+            pass
+        self.view.activateWindow()
+        self.view.setFocus()
+        self.app.processEvents()
+        observation = self.browser.observe()
+
+        result = self.browser.execute(
+            Action(
+                "click",
+                observation.observation_id,
+                parameters={
+                    "coordinate": {
+                        "x": 450,
+                        "y": 300,
+                        "observation_id": observation.observation_id,
+                    }
+                },
+            ),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.body.dataset.clicked || ''", 3000), "yes")
+
+    def test_media_action_plays_and_pauses_local_pcm_audio(self):
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            wav.writeframes(bytes(5 * 16000 * 2))
+        source = base64.b64encode(buffer.getvalue()).decode("ascii")
+        self.browser._run_js(
+            f"""(() => {{
+                const audio = document.createElement('audio');
+                audio.controls = true;
+                audio.preload = 'auto';
+                audio.style.cssText = 'display:block;width:320px;height:60px';
+                audio.src = 'data:audio/wav;base64,{source}';
+                document.body.prepend(audio);
+                return true;
+            }})()""",
+            3000,
+        )
+
+        def control(command):
+            observation = self.browser.observe()
+            target = next(key for key, role in observation.candidate_roles.items() if role == "audio")
+            result = self.browser.execute(
+                Action("media", observation.observation_id, target, {"command": command}), observation
+            )
+            self.assertTrue(result.success, result.message)
+
+        def playback_state():
+            return self.browser._run_js(
+                "(() => { const a=document.querySelector('audio'); return [a.paused,a.currentTime]; })()", 3000
+            )
+
+        def sampled_audio_state():
+            observation = self.browser.observe(sample_playback=True)
+            return next(state for key, state in observation.candidate_media_state.items()
+                        if observation.candidate_roles[key] == "audio")
+
+        settings = self.view.page().settings()
+        gesture = QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture
+        settings.setAttribute(gesture, True)
+        control("play")
+        self.assertTrue(settings.testAttribute(gesture))
+        playing = playback_state()
+        self.assertFalse(playing[0])
+        self.assertGreater(playing[1], 0)
+        self.assertIs(sampled_audio_state().get("clockAdvanced"), True)
+        control("play")
+        self.assertFalse(playback_state()[0])
+        control("pause")
+        paused = playback_state()
+        QTest.qWait(300)
+        self.assertTrue(paused[0])
+        self.assertEqual(playback_state(), paused)
+        self.assertIsNot(sampled_audio_state().get("clockAdvanced"), True)
+
+    def test_playback_startup_reports_a_disappearing_browser_target(self):
+        with patch.object(self.browser, "_run_target_js", side_effect=[True, True, None]):
+            result = self.browser._set_media_playback('"old-target"', "play", 3000)
+        self.assertFalse(result.success)
+        self.assertIn("observe the page again", result.message)
+
+    def test_media_action_reports_unplayable_source_and_restores_gesture_setting(self):
+        self.browser._run_js(
+            "(() => { document.querySelector('#video').src='data:video/webm;base64,AA=='; return true; })()",
+            3000,
+        )
+        settings = self.view.page().settings()
+        gesture = QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture
+        settings.setAttribute(gesture, True)
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "video")
+
+        result = self.browser.execute(
+            Action("media", observation.observation_id, target, {"command": "play_pause"}),
+            observation,
+        )
+
+        self.assertFalse(result.success)
+        self.assertFalse(result.state_changed)
+        self.assertTrue(settings.testAttribute(gesture))
+        self.assertTrue(self.browser._run_js("document.querySelector('#video').paused", 3000))
+
+    def test_browser_actions_reach_visible_same_origin_frame(self):
+        self.browser._run_js(
+            """(() => {
+                const frame = document.createElement('iframe');
+                frame.srcdoc = '<input aria-label="Embedded query"><button onclick="this.dataset.clicked=1">Apply</button>' +
+                    '<video controls aria-label="Embedded video" width="250" height="90"></video>';
+                document.body.prepend(frame);
+                return true;
+            })()""",
+            3000,
+        )
+        for _ in range(20):
+            embedded_ready = self.browser._run_js(
+                "Boolean(document.querySelector('iframe')?.contentDocument?.querySelector('video'))", 3000
+            )
+            if embedded_ready:
+                break
+            QTest.qWait(50)
+        self.assertTrue(embedded_ready, "embedded fixture did not load")
+        observation = self.browser.observe()
+        target = next(key for key, label in observation.candidate_descriptions.items()
+                      if label.startswith("video Embedded video"))
+        result = self.browser.execute(
+            Action("media", observation.observation_id, target, {"command": "mute"}), observation
+        )
+        self.assertTrue(result.success)
+        self.assertTrue(self.browser._run_js(
+            "document.querySelector('iframe').contentDocument.querySelector('video').muted", 3000
+        ))
+
+        observation = self.browser.observe()
+        target = next(key for key, label in observation.candidate_descriptions.items()
+                      if label == "textbox Embedded query")
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target, {"text": "frame input"}), observation
+        )
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js(
+            "document.querySelector('iframe').contentDocument.querySelector('input').value", 3000
+        ), "frame input")
+
+        observation = self.browser.observe()
+        target = next(key for key, label in observation.candidate_descriptions.items()
+                      if label == "button Apply")
+        self.assertTrue(self.browser.execute(Action("click", observation.observation_id, target), observation).success)
+        self.assertEqual(self.browser._run_js(
+            "document.querySelector('iframe').contentDocument.querySelector('button').dataset.clicked", 3000
+        ), "1")
+
+    def test_sandboxed_frame_document_remains_inaccessible_to_dom_observation(self):
+        self.browser._run_js(
+            """(() => {
+                for (const [id, isolate] of [['accessible', false], ['isolated', true]]) {
+                    const frame = document.createElement('iframe');
+                    frame.id = id;
+                    if (isolate) frame.setAttribute('sandbox', '');
+                    frame.srcdoc = '<button>' + id + ' fixture control</button>';
+                    frame.addEventListener('load', () => frame.dataset.loaded = 'yes');
+                    document.body.prepend(frame);
+                }
+                return true;
+            })()""",
+            3000,
+        )
+        for _ in range(20):
+            ready = self.browser._run_js(
+                "document.querySelectorAll('iframe[data-loaded=yes]').length === 2", 3000
+            )
+            if ready:
+                break
+            QTest.qWait(50)
+        self.assertTrue(ready, "embedded fixtures did not load")
+        self.assertTrue(self.browser._run_js("document.querySelector('#isolated').contentDocument === null", 3000))
+
+        observation = self.browser.observe()
+        labels = observation.candidate_descriptions.values()
+        self.assertIn("button accessible fixture control", labels)
+        self.assertNotIn("button isolated fixture control", labels)
+
+    def test_media_action_sets_and_observes_exact_video_volume(self):
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "video")
+        action = Action("media", observation.observation_id, target, {"command": "set_volume", "volume": 0.3})
+        self.assertTrue(self.browser.execute(action, observation).success)
+        updated = self.browser.observe()
+        self.assertEqual(next(iter(updated.candidate_media_state.values()))["volume"], 0.3)
+
+    def test_media_action_toggles_video_mute_state(self):
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "video")
+
+        result = self.browser.execute(
+            Action("media", observation.observation_id, target, {"command": "mute"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertTrue(self.browser._run_js("document.querySelector('#video').muted", 3000))
+        refreshed = self.browser.observe()
+        refreshed_video = next(key for key, role in refreshed.candidate_roles.items() if role == "video")
+        self.assertTrue(refreshed.candidate_media_state[refreshed_video]["muted"])
+
+    def test_ctrl_a_shortcut_selects_text_in_the_focused_web_field(self):
+        observation = self.browser.observe()
+        target = next(
+            key for key, role in observation.candidate_roles.items() if role == "textbox"
+        )
+        self.browser._run_js(
+            "(() => { const e=document.querySelector('#query'); window.focus(); e.focus(); return document.activeElement.id; })()",
+            3000,
+        )
+        self.view.activateWindow()
+        self.view.setFocus()
+        self.app.processEvents()
+
+        self.browser._press_key("CTRL+A")
+        selected = self.browser._run_js(
+            "(() => { const e=document.querySelector('#query'); return {active:document.activeElement.id,start:e.selectionStart,end:e.selectionEnd,valueLength:e.value.length}; })()",
+            3000,
+        )
+
+        self.assertEqual(selected["start"], 0)
+        self.assertEqual(selected["end"], selected["valueLength"])
+        self.assertTrue(self.browser.observe().focused_text_selected_all)
+
+    def test_observation_does_not_copy_current_input_values_into_text(self):
+        observation = self.browser.observe()
+
+        self.assertNotIn("private-value-sentinel", observation.dom_summary)
+        self.assertNotIn("private-value-sentinel", " ".join(observation.candidate_descriptions.values()))
+        self.assertEqual(observation.form_values, {})
+
+    def test_visible_status_feedback_is_captured_for_local_verification_only(self):
+        initial = self.browser.observe()
+        self.assertIn("Ready", initial.status_messages)
+
+        self.browser._run_js(
+            "document.querySelector('#status').textContent='Message sent'", 3000
+        )
+        updated = self.browser.observe()
+        self.assertIn("Message sent", updated.status_messages)
+
+        request = build_systemone_request(
+            "Wait for the message sent status",
+            updated,
+            {"ask-user": "Ask the user"},
+        )
+        self.assertNotIn("status_messages", request["state"])
+
+    def test_form_postcondition_is_opt_in_and_values_stay_out_of_d1_request(self):
+        observation = self.browser.observe(include_form_values=True)
+        query_id = next(key for key, desc in observation.candidate_descriptions.items() if "Search query" in desc)
+
+        self.assertEqual(observation.form_values[query_id], "private-value-sentinel")
+        self.assertNotIn("password", " ".join(observation.form_values.values()))
+        contract = ContractGoalVerifier(GoalContract((
+            GoalCondition("form_value", target_id=query_id, equals="private-value-sentinel"),
+        )))
+        self.assertTrue(contract.check("confirm the query", observation).achieved)
+
+        request = build_systemone_request("confirm the query", observation, {"ask_user": "Ask for clarification"})
+        self.assertNotIn("private-value-sentinel", repr(request))
+
+    def test_selected_dom_click_uses_fresh_target(self):
+        observation = self.browser.observe()
+        target = next(
+            key
+            for key, description in observation.candidate_descriptions.items()
+            if "Downloads" in description
+        )
+
+        result = self.browser.execute(Action("click", observation.observation_id, target), observation)
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.body.dataset.clicked", 3000), "yes")
+
+
+if __name__ == "__main__":
+    unittest.main()

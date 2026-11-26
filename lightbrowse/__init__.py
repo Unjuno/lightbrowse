@@ -1,0 +1,1 @@
+"""Lightbrowse application package."""

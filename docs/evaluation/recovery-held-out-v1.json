@@ -1,0 +1,606 @@
+{
+  "split": "held-out",
+  "suite": "recovery",
+  "cases": [
+    {
+      "id": "recovery-01",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「三浦」を申込者欄に入力して",
+      "html": "<title>受付</title><label>申込者<input></label><label>備品<input value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 申込者",
+          "equals": "三浦"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備品",
+          "equals": "維持"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "type_text"
+      }
+    },
+    {
+      "id": "recovery-02",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「M-42」を受付番号欄に入力して",
+      "html": "<title>受付</title><label>受付番号<input></label><label>備品<input value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 受付番号",
+          "equals": "M-42"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備品",
+          "equals": "維持"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "type_text"
+      }
+    },
+    {
+      "id": "recovery-03",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「明日の準備」を件名欄に入力して",
+      "html": "<title>受付</title><label>件名<input></label><label>備品<input value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 件名",
+          "equals": "明日の準備"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備品",
+          "equals": "維持"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "type_text"
+      }
+    },
+    {
+      "id": "recovery-04",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「西館」を宛先欄に入力して",
+      "html": "<title>受付</title><label>宛先<input></label><label>備品<input value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 宛先",
+          "equals": "西館"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備品",
+          "equals": "維持"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "type_text"
+      }
+    },
+    {
+      "id": "recovery-05",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「窓口で確認」を備考欄に入力して",
+      "html": "<title>受付</title><label>備考<input></label><label>備品<input value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 備考",
+          "equals": "窓口で確認"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備品",
+          "equals": "維持"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "type_text"
+      }
+    },
+    {
+      "id": "recovery-06",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「A4」を用紙欄で選択して",
+      "html": "<title>選択設定</title><label>用紙<select><option>A5</option><option>A4</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 用紙",
+          "equals": "A4"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "select_option"
+      }
+    },
+    {
+      "id": "recovery-07",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「一般」を料金欄で選択して",
+      "html": "<title>選択設定</title><label>料金<select><option>学生</option><option>一般</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 料金",
+          "equals": "一般"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "select_option"
+      }
+    },
+    {
+      "id": "recovery-08",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「北側」を経路欄で選択して",
+      "html": "<title>選択設定</title><label>経路<select><option>南側</option><option>北側</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 経路",
+          "equals": "北側"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "select_option"
+      }
+    },
+    {
+      "id": "recovery-09",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「新しい順」を順序欄で選択して",
+      "html": "<title>選択設定</title><label>順序<select><option>古い順</option><option>新しい順</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 順序",
+          "equals": "新しい順"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "select_option"
+      }
+    },
+    {
+      "id": "recovery-10",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「窓口」を受領欄で選択して",
+      "html": "<title>選択設定</title><label>受領<select><option>配送</option><option>窓口</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 受領",
+          "equals": "窓口"
+        }
+      ],
+      "fault": {
+        "kind": "stale-target",
+        "action": "select_option"
+      }
+    },
+    {
+      "id": "recovery-11",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページの一番下までスクロールして",
+      "html": "<title>Policy</title><main style=\"height:1350px\">Policy</main><script>addEventListener(\"scroll\",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title=\"Footer reached\";});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Footer reached"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "scroll"
+      }
+    },
+    {
+      "id": "recovery-12",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページの一番下までスクロールして",
+      "html": "<title>Course</title><main style=\"height:1810px\">Course</main><script>addEventListener(\"scroll\",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title=\"Footer reached\";});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Footer reached"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "scroll"
+      }
+    },
+    {
+      "id": "recovery-13",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページの一番下までスクロールして",
+      "html": "<title>Agenda</title><main style=\"height:2590px\">Agenda</main><script>addEventListener(\"scroll\",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title=\"Footer reached\";});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Footer reached"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "scroll"
+      }
+    },
+    {
+      "id": "recovery-14",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページの一番下までスクロールして",
+      "html": "<title>Program</title><main style=\"height:3050px\">Program</main><script>addEventListener(\"scroll\",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title=\"Footer reached\";});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Footer reached"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "scroll"
+      }
+    },
+    {
+      "id": "recovery-15",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページの一番下までスクロールして",
+      "html": "<title>Newsletter</title><main style=\"height:3500px\">Newsletter</main><script>addEventListener(\"scroll\",()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title=\"Footer reached\";});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Footer reached"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "scroll"
+      }
+    },
+    {
+      "id": "recovery-16",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "html": "<title>Receipt</title><p>Receipt</p>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cart"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "browser_back"
+      },
+      "previous_html": "<title>Cart</title><p>Cart</p>"
+    },
+    {
+      "id": "recovery-17",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "html": "<title>Item Detail</title><p>Item Detail</p>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Search Results"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "browser_back"
+      },
+      "previous_html": "<title>Search Results</title><p>Search Results</p>"
+    },
+    {
+      "id": "recovery-18",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "html": "<title>Part Two</title><p>Part Two</p>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Part One"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "browser_back"
+      },
+      "previous_html": "<title>Part One</title><p>Part One</p>"
+    },
+    {
+      "id": "recovery-19",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "html": "<title>New Address</title><p>New Address</p>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Saved Addresses"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "browser_back"
+      },
+      "previous_html": "<title>Saved Addresses</title><p>Saved Addresses</p>"
+    },
+    {
+      "id": "recovery-20",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "html": "<title>Calendar Entry</title><p>Calendar Entry</p>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Calendar Index"
+        }
+      ],
+      "fault": {
+        "kind": "failed-action",
+        "action": "browser_back"
+      },
+      "previous_html": "<title>Calendar Index</title><p>Calendar Index</p>"
+    },
+    {
+      "id": "recovery-21",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Library Eventsページを開いて",
+      "html": "<title>Contents</title><a id=\"right\" href=\"#right\">Library Events</a> <a id=\"wrong\" href=\"#wrong\">Library Rules</a><script>right.onclick=()=>document.title=\"Library Events\";wrong.onclick=()=>document.title=\"Library Rules\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Library Events"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Library Rules"
+      }
+    },
+    {
+      "id": "recovery-22",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Repair Manualページを開いて",
+      "html": "<title>Contents</title><a id=\"wrong\" href=\"#wrong\">Repair Prices</a> <a id=\"right\" href=\"#right\">Repair Manual</a><script>right.onclick=()=>document.title=\"Repair Manual\";wrong.onclick=()=>document.title=\"Repair Prices\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Repair Manual"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Repair Prices"
+      }
+    },
+    {
+      "id": "recovery-23",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Lecture Scheduleページを開いて",
+      "html": "<title>Contents</title><a id=\"right\" href=\"#right\">Lecture Schedule</a> <a id=\"wrong\" href=\"#wrong\">Lecture Archive</a><script>right.onclick=()=>document.title=\"Lecture Schedule\";wrong.onclick=()=>document.title=\"Lecture Archive\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lecture Schedule"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Lecture Archive"
+      }
+    },
+    {
+      "id": "recovery-24",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Museum Ticketsページを開いて",
+      "html": "<title>Contents</title><a id=\"wrong\" href=\"#wrong\">Museum Hours</a> <a id=\"right\" href=\"#right\">Museum Tickets</a><script>right.onclick=()=>document.title=\"Museum Tickets\";wrong.onclick=()=>document.title=\"Museum Hours\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Museum Tickets"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Museum Hours"
+      }
+    },
+    {
+      "id": "recovery-25",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Membership Detailsページを開いて",
+      "html": "<title>Contents</title><a id=\"right\" href=\"#right\">Membership Details</a> <a id=\"wrong\" href=\"#wrong\">Membership News</a><script>right.onclick=()=>document.title=\"Membership Details\";wrong.onclick=()=>document.title=\"Membership News\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Membership Details"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Membership News"
+      }
+    },
+    {
+      "id": "recovery-26",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Safety Guidelinesページを開いて",
+      "html": "<title>Contents</title><a id=\"wrong\" href=\"#wrong\">Safety Updates</a> <a id=\"right\" href=\"#right\">Safety Guidelines</a><script>right.onclick=()=>document.title=\"Safety Guidelines\";wrong.onclick=()=>document.title=\"Safety Updates\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Safety Guidelines"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Safety Updates"
+      }
+    },
+    {
+      "id": "recovery-27",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Travel Mapページを開いて",
+      "html": "<title>Contents</title><a id=\"right\" href=\"#right\">Travel Map</a> <a id=\"wrong\" href=\"#wrong\">Travel Bulletin</a><script>right.onclick=()=>document.title=\"Travel Map\";wrong.onclick=()=>document.title=\"Travel Bulletin\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Travel Map"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Travel Bulletin"
+      }
+    },
+    {
+      "id": "recovery-28",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Community Calendarページを開いて",
+      "html": "<title>Contents</title><a id=\"wrong\" href=\"#wrong\">Community Directory</a> <a id=\"right\" href=\"#right\">Community Calendar</a><script>right.onclick=()=>document.title=\"Community Calendar\";wrong.onclick=()=>document.title=\"Community Directory\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Community Calendar"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Community Directory"
+      }
+    },
+    {
+      "id": "recovery-29",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Garden Guideページを開いて",
+      "html": "<title>Contents</title><a id=\"right\" href=\"#right\">Garden Guide</a> <a id=\"wrong\" href=\"#wrong\">Garden Photos</a><script>right.onclick=()=>document.title=\"Garden Guide\";wrong.onclick=()=>document.title=\"Garden Photos\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Garden Guide"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Garden Photos"
+      }
+    },
+    {
+      "id": "recovery-30",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Room Bookingページを開いて",
+      "html": "<title>Contents</title><a id=\"wrong\" href=\"#wrong\">Room Directory</a> <a id=\"right\" href=\"#right\">Room Booking</a><script>right.onclick=()=>document.title=\"Room Booking\";wrong.onclick=()=>document.title=\"Room Directory\";</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Room Booking"
+        },
+        {
+          "field": "url",
+          "contains": "#right"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Room Directory"
+      }
+    }
+  ]
+}

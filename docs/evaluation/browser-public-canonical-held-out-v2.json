@@ -1,0 +1,329 @@
+{
+  "split": "held-out",
+  "suite": "public-canonical-v2",
+  "source_manifest_sha256": "34f8dd3ad17b9bee62cbb7a3444420d72ccd26bba03e2e50754800b69490a50e",
+  "cases": [
+    {
+      "id": "public-nav-1",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.kernel.org/"
+      ],
+      "goal": "https://www.kernel.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.kernel.org/"
+        },
+        {
+          "field": "title",
+          "contains": "Linux Kernel"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.kernel.org/"
+      ]
+    },
+    {
+      "id": "public-nav-2",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.debian.org/"
+      ],
+      "goal": "Open https://www.debian.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.debian.org/"
+        },
+        {
+          "field": "title",
+          "contains": "Debian"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.debian.org/"
+      ]
+    },
+    {
+      "id": "public-nav-3",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.sqlite.org/"
+      ],
+      "goal": "https://www.sqlite.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.sqlite.org/"
+        },
+        {
+          "field": "title",
+          "contains": "SQLite"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/"
+      ]
+    },
+    {
+      "id": "public-nav-4",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.rfc-editor.org/"
+      ],
+      "goal": "Open https://www.rfc-editor.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.rfc-editor.org/"
+        },
+        {
+          "field": "title",
+          "contains": "RFC Editor"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.rfc-editor.org/"
+      ]
+    },
+    {
+      "id": "public-nav-5",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.rust-lang.org/"
+      ],
+      "goal": "https://www.rust-lang.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.rust-lang.org/"
+        },
+        {
+          "field": "title",
+          "contains": "Rust"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://rust-lang.org/"
+      ]
+    },
+    {
+      "id": "public-nav-6",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://go.dev/"
+      ],
+      "goal": "Open https://go.dev/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://go.dev/"
+        },
+        {
+          "field": "title",
+          "contains": "Go Programming Language"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://go.dev/"
+      ]
+    },
+    {
+      "id": "public-nav-7",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.postgresql.org/"
+      ],
+      "goal": "https://www.postgresql.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.postgresql.org/"
+        },
+        {
+          "field": "title",
+          "contains": "PostgreSQL"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.postgresql.org/"
+      ]
+    },
+    {
+      "id": "public-nav-8",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.freebsd.org/"
+      ],
+      "goal": "Open https://www.freebsd.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.freebsd.org/"
+        },
+        {
+          "field": "title",
+          "contains": "FreeBSD"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.freebsd.org/"
+      ]
+    },
+    {
+      "id": "public-nav-9",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.openssh.com/"
+      ],
+      "goal": "https://www.openssh.com/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.openssh.com/"
+        },
+        {
+          "field": "title",
+          "contains": "OpenSSH"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.openssh.org/"
+      ]
+    },
+    {
+      "id": "public-nav-10",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.gnu.org/"
+      ],
+      "goal": "Open https://www.gnu.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.gnu.org/"
+        },
+        {
+          "field": "title",
+          "contains": "GNU"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.gnu.org/"
+      ]
+    },
+    {
+      "id": "public-nav-11",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.eclipse.org/"
+      ],
+      "goal": "https://www.eclipse.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.eclipse.org/"
+        },
+        {
+          "field": "title",
+          "contains": "Eclipse"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.eclipse.org/"
+      ]
+    },
+    {
+      "id": "public-nav-12",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.gnome.org/"
+      ],
+      "goal": "Open https://www.gnome.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.gnome.org/"
+        },
+        {
+          "field": "title",
+          "contains": "GNOME"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.gnome.org/ja/"
+      ]
+    },
+    {
+      "id": "public-nav-13",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.libreoffice.org/"
+      ],
+      "goal": "https://www.libreoffice.org/ を開いて",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.libreoffice.org/"
+        },
+        {
+          "field": "title",
+          "contains": "LibreOffice"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.libreoffice.org/"
+      ]
+    },
+    {
+      "id": "public-nav-14",
+      "environment": "public",
+      "category": "navigation",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.gimp.org/"
+      ],
+      "goal": "Open https://www.gimp.org/",
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.gimp.org/"
+        },
+        {
+          "field": "title",
+          "contains": "GIMP"
+        }
+      ],
+      "allowed_final_urls": [
+        "https://www.gimp.org/"
+      ]
+    }
+  ]
+}

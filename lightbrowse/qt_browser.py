@@ -1,0 +1,663 @@
+"""Qt WebEngine observation and typed browser action execution."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from typing import Any
+from urllib.parse import quote_plus, urlsplit
+
+from PySide6.QtCore import QByteArray, QBuffer, QEventLoop, QIODevice, QPoint, QTimer, QUrl, Qt
+from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtTest import QTest
+from PySide6.QtWebEngineCore import QWebEngineLoadingInfo, QWebEnginePage, QWebEngineProfile, QWebEngineSettings
+from PySide6.QtWebEngineWidgets import QWebEngineView
+
+from .agent_loop import Action, ActionResult, MediaSeek, Observation
+from .live_goal_verifier import SEARCH_HOSTS
+
+_SEARCH_PATHS = {
+    "youtube": "/results?search_query=",
+    "google": "/search?q=",
+    "wikipedia": "/w/index.php?search=",
+}
+
+
+_FRAME_DOCUMENTS_JS = r"""
+function* visibleDocuments(doc = document, x = 0, y = 0, depth = 0) {
+  yield {doc, x, y};
+  if (depth >= 4) return;
+  for (const frame of doc.querySelectorAll('iframe')) {
+    const child = frame.contentDocument;
+    if (!child || !child.defaultView) continue;
+    const box = frame.getBoundingClientRect();
+    const style = doc.defaultView.getComputedStyle(frame);
+    if (style.visibility !== 'visible' || Number(style.opacity) === 0 ||
+        box.width <= 0 || box.height <= 0 || box.left >= doc.defaultView.innerWidth ||
+        box.top >= doc.defaultView.innerHeight || box.right <= 0 || box.bottom <= 0) continue;
+    yield* visibleDocuments(child, x + box.left + frame.clientLeft, y + box.top + frame.clientTop, depth + 1);
+  }
+}
+
+function findTarget(id) {
+  for (const {doc, x, y} of visibleDocuments()) {
+    for (const element of doc.querySelectorAll('[data-lightbrowse-id]')) {
+      if (element.getAttribute('data-lightbrowse-id') === id) return {element, x, y};
+    }
+  }
+  return null;
+}
+"""
+
+_OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
+  const token = __TOKEN__;
+  const includeFormValues = __INCLUDE_FORM_VALUES__;
+  const selector = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true],video,audio';
+  const candidates = [];
+  let omitted = 0;
+  for (const {doc, x, y} of visibleDocuments()) {
+  for (const el of doc.querySelectorAll(selector)) {
+    const style = doc.defaultView.getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) continue;
+    if (rect.bottom <= 0 || rect.right <= 0 || rect.top >= doc.defaultView.innerHeight || rect.left >= doc.defaultView.innerWidth ||
+        rect.bottom + y <= 0 || rect.right + x <= 0 || rect.top + y >= innerHeight || rect.left + x >= innerWidth) continue;
+    const tag = el.tagName.toLowerCase();
+    const declaredRole = el.getAttribute('role');
+    const nativeRole = ({a:'link',button:'button',input:el.type === 'search' ? 'searchbox' : 'textbox',textarea:'textarea',select:'combobox',video:'video',audio:'audio'}[tag]);
+    // An input-backed combobox remains editable even without a native select's options.
+    const role = (tag === 'input' && declaredRole === 'combobox' ? nativeRole : declaredRole)
+        || nativeRole || (el.isContentEditable ? 'contenteditable' : tag);
+    // Never put an input's current value into the textual DOM summary by default.
+    // The screenshot is still available in memory for visual reference; do not
+    // copy possibly sensitive values into the general textual observation.
+    const referencedLabel = (el.getAttribute('aria-labelledby') || '').split(/\s+/)
+        .map(id => doc.getElementById(id)?.textContent?.trim() || '').filter(Boolean).join(' ');
+    const nativeLabel = Array.from(el.labels || [], label => {
+      if (!label.contains(el)) return label.textContent.trim();
+      const copy = label.cloneNode(true);
+      copy.querySelectorAll('input, select, textarea, button').forEach(control => control.remove());
+      return copy.textContent.trim();
+    }).filter(Boolean).join(' ');
+    const visibleLabel = tag === 'textarea' || el.isContentEditable ? '' : el.innerText;
+    const label = (referencedLabel || el.getAttribute('aria-label') || nativeLabel || visibleLabel
+        || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    if (candidates.length >= 120) { omitted++; continue; }
+    const id = `${token}:e${candidates.length}`;
+    el.setAttribute('data-lightbrowse-id', id);
+    const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
+    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, muted: el.muted, volume: el.volume} : null;
+    let linkHost = '';
+    if (tag === 'a' && el.href) {
+      try { const u = new URL(el.href); if (u.protocol === 'http:' || u.protocol === 'https:') linkHost = u.host; } catch (_) {}
+    }
+    let formValue = null;
+    const isPassword = tag === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password';
+    if (includeFormValues && !isPassword && (['input','textarea','select'].includes(tag) || el.isContentEditable)) {
+      if (tag === 'select') formValue = el.selectedOptions?.[0]?.textContent?.trim() || '';
+      else if (el.isContentEditable) formValue = el.innerText || '';
+      else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
+    }
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+  }
+  }
+  const focused = document.activeElement;
+  const active = focused?.getAttribute('data-lightbrowse-id') || null;
+  const selectedAll = Boolean(active && focused.type !== 'password'
+    && typeof focused.value === 'string' && focused.value.length > 0
+    && focused.selectionStart === 0 && focused.selectionEnd === focused.value.length);
+  const statusMessages = [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')]
+    .filter(el => { const r=el.getBoundingClientRect(), s=getComputedStyle(el); return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'; })
+    .map(el => (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 300))
+    .filter(Boolean).slice(0, 20);
+  return {url: location.href, title: document.title, width: innerWidth, height: innerHeight,
+    scrollY, scrollHeight: document.documentElement.scrollHeight, active, selectedAll,
+    text: (document.body?.innerText || '').slice(0, 3500),
+    statusMessages,
+    formValues: Object.fromEntries(candidates.filter(x => x.formValue !== null).map(x => [x.id, x.formValue])),
+    candidates, omitted};
+})()"""
+
+
+def _mark_visual_grid(image: QImage) -> None:
+    painter = QPainter(image)
+    painter.setPen(QColor("#345678"))
+    width, height = image.width(), image.height()
+    for edge in (1, 2):
+        painter.drawLine(width * edge // 3, 0, width * edge // 3, height)
+        painter.drawLine(0, height * edge // 3, width, height * edge // 3)
+    for row, vertical in enumerate(("top", "middle", "bottom")):
+        for column, horizontal in enumerate(("left", "center", "right")):
+            painter.drawText(width * column // 3 + 18, height * row // 3 + 21, f"{vertical} {horizontal}")
+    painter.end()
+
+
+def _image_has_visual_content(image: QImage) -> bool:
+    """Return false for null or uniform captures that cannot help visual decisions."""
+    if image.isNull() or image.width() < 1 or image.height() < 1:
+        return False
+    first_color = image.pixel(0, 0) & 0x00FFFFFF
+    for y in range(0, image.height(), 3):
+        for x in range(0, image.width(), 3):
+            if (image.pixel(x, y) & 0x00FFFFFF) != first_color:
+                return True
+    return False
+
+
+@dataclass
+class _PendingJs:
+    result: Any = None
+    timed_out: bool = False
+    completed: bool = False
+
+
+class QtBrowser:
+    def __init__(self, view: QWebEngineView, profile: QWebEngineProfile) -> None:
+        self.view = view
+        self.profile = profile
+        self.address_bar = None
+        self._last_media_seek: MediaSeek | None = None
+        page = QWebEnginePage(profile, view)
+        view.setPage(page)
+        self._page_load_failed = False
+        self._successful_page_loads = 0
+        self._load_attempt = 0
+        self._page_load_error: str | None = None
+        self._stopped_load_attempt: int | None = None
+        view.loadFinished.connect(self._record_load_result)
+        page.loadingChanged.connect(self._record_load_status)
+
+    def _record_load_status(self, info: QWebEngineLoadingInfo) -> None:
+        status = info.status()
+        if status == QWebEngineLoadingInfo.LoadStatus.LoadStartedStatus:
+            self._load_attempt += 1
+            self._page_load_error = None
+        elif status == QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus:
+            domain = QWebEngineLoadingInfo.ErrorDomain
+            self._page_load_error = {
+                domain.ConnectionErrorDomain: "Connection failed",
+                domain.CertificateErrorDomain: "Certificate validation failed",
+                domain.DnsErrorDomain: "DNS lookup failed",
+                domain.HttpErrorDomain: "HTTP request failed",
+                domain.HttpStatusCodeDomain: "Unexpected HTTP status",
+            }.get(info.errorDomain(), "Page loading failed")
+        elif status == QWebEngineLoadingInfo.LoadStatus.LoadStoppedStatus:
+            self._stopped_load_attempt = self._load_attempt
+
+    def _record_load_result(self, succeeded: bool) -> None:
+        self._page_load_failed = not succeeded
+        if succeeded:
+            self._successful_page_loads += 1
+
+    def navigate(self, destination: str, mode: str = "url", *, search_site: str | None = None) -> None:
+        value = destination.strip()
+        if mode == "search":
+            base_url = (
+                f"https://{SEARCH_HOSTS[search_site]}{_SEARCH_PATHS[search_site]}"
+                if search_site else "https://html.duckduckgo.com/html/?q="
+            )
+            self.view.setUrl(QUrl(base_url + quote_plus(value)))
+            return
+        if not _is_http_url(value):
+            raise ValueError("Only explicit http(s) URLs may be opened as URLs")
+        self.view.setUrl(QUrl(value))
+
+    def observe(
+        self, timeout_ms: int = 8000, *, include_form_values: bool = False, mark_visual_grid: bool = False,
+        sample_playback: bool = False,
+    ) -> Observation:
+        observation_id = __import__("uuid").uuid4().hex
+        script = _OBSERVE_JS.replace("__TOKEN__", json.dumps(observation_id)).replace(
+            "__INCLUDE_FORM_VALUES__", "true" if include_form_values else "false"
+        )
+        payload = self._run_js(script, timeout_ms)
+        if not isinstance(payload, dict):
+            raise RuntimeError("The page did not return a DOM observation")
+        # DOM evaluation can finish before Qt WebEngine has submitted its first
+        # composited frame after a navigation. Pump the GUI loop briefly before
+        # reading the view so D1 never receives an all-white placeholder image.
+        frame_loop = QEventLoop()
+        QTimer.singleShot(250, frame_loop.quit)
+        frame_loop.exec()
+        self.view.repaint()
+        pixmap = self.view.grab()
+        image = pixmap.toImage()
+        screenshot = None
+        if _image_has_visual_content(image):
+            if mark_visual_grid:
+                _mark_visual_grid(image)
+            buffer = QBuffer()
+            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+            if not image.save(buffer, "PNG"):
+                raise RuntimeError("Could not encode the browser viewport capture")
+            screenshot = bytes(buffer.data())
+
+        candidates = payload.get("candidates", [])
+        candidate_ids = tuple(item["id"] for item in candidates)
+        candidate_descriptions = {
+            item["id"]: f"{item['role']} {item['label'] or item['tag']}"
+            + (f" media_state={item['media']}" if item.get("media") else "")
+            for item in candidates
+        }
+        candidate_roles = {item["id"]: item["role"] for item in candidates}
+        candidate_options = {
+            item["id"]: tuple(item.get("options", ()))
+            for item in candidates
+            if item.get("options")
+        }
+        candidate_media_state = {
+            item["id"]: dict(item["media"])
+            for item in candidates
+            if isinstance(item.get("media"), dict)
+        }
+        if sample_playback:
+            for candidate_id, state in candidate_media_state.items():
+                start = state.get("currentTime")
+                if state.get("paused") is not False or type(start) not in (int, float):
+                    continue
+                encoded_id = json.dumps(candidate_id)
+                clock = self._run_target_js(
+                    f"(() => {{const e=findTarget({encoded_id})?.element; return e && !e.paused ? e.currentTime : null;}})()",
+                    timeout_ms,
+                )
+                state["clockAdvanced"] = type(clock) in (int, float) and clock > start
+        dom_lines = [
+            f"{item['id'].rsplit(':', 1)[-1]} {item['role']} {item['label'] or item['tag']}"
+            + (f" host={item['linkHost']}" if item.get("linkHost") else "")
+            + f" rect={round(item['rect']['x'])},{round(item['rect']['y'])},{round(item['rect']['width'])},{round(item['rect']['height'])}"
+            for item in candidates
+        ]
+        summary = (
+            f"Page text (untrusted content):\n{payload.get('text', '')}\n"
+            f"Visible actionable elements ({len(candidates)}; omitted={payload.get('omitted', 0)}):\n"
+            + "\n".join(dom_lines)
+        )
+        return Observation(
+            observation_id=observation_id,
+            url=str(payload.get("url", self.view.url().toString())),
+            title=str(payload.get("title", "")),
+            candidates=candidate_ids,
+            screenshot=screenshot,
+            screenshot_mime="image/png",
+            dom_summary=summary,
+            viewport_size=(int(payload.get("width", self.view.width())), int(payload.get("height", self.view.height()))),
+            candidate_descriptions=candidate_descriptions,
+            candidate_roles=candidate_roles,
+            candidate_options=candidate_options,
+            candidate_media_state=candidate_media_state,
+            media_seek=self._last_media_seek,
+            status_messages=tuple(
+                str(message)[:300]
+                for message in payload.get("statusMessages", ())
+                if isinstance(message, str) and message.strip()
+            ),
+            history_index=self.view.history().currentItemIndex(),
+            original_history_url=self.view.history().currentItem().originalUrl().toString() or None,
+            previous_history_url=self.view.history().backItem().url().toString() or None,
+            next_history_url=self.view.history().forwardItem().url().toString() or None,
+            can_go_back=self.view.history().canGoBack(),
+            can_go_forward=self.view.history().canGoForward(),
+            can_scroll_up=float(payload.get("scrollY", 0)) > 0,
+            can_scroll_down=float(payload.get("scrollY", 0)) + float(payload.get("height", 0)) < float(payload.get("scrollHeight", 0)),
+            scroll_y=float(payload.get("scrollY", 0)),
+            scroll_height=float(payload.get("scrollHeight", 0)),
+            focused_candidate=payload.get("active"),
+            focused_text_selected_all=payload.get("selectedAll") is True,
+            is_loading=self.view.page().isLoading(),
+            page_load_failed=self._page_load_failed,
+            successful_page_loads=self._successful_page_loads,
+            load_attempt=self._load_attempt,
+            stopped_load_attempt=self._stopped_load_attempt,
+            page_load_error=self._page_load_error,
+            form_values={item["id"]: str(item["formValue"])
+                         for item in candidates if item.get("formValue") is not None},
+        )
+
+    def execute(self, action: Action, observation: Observation, timeout_ms: int = 10000) -> ActionResult:
+        if action.observation_id != observation.observation_id:
+            return ActionResult(False, False, "stale observation")
+        before_url = self.view.url().toString()
+        self._last_media_seek = None
+        action_type = action.action_type
+        if action_type == "navigate":
+            self.navigate(
+                str(action.parameters.get("destination", "")),
+                str(action.parameters.get("mode", "url")),
+                search_site=action.parameters.get("search_site"),
+            )
+        elif action_type == "browser_back":
+            if not self.view.history().canGoBack():
+                return ActionResult(False, False, "no previous page")
+            self.view.back()
+        elif action_type == "browser_forward":
+            if not self.view.history().canGoForward():
+                return ActionResult(False, False, "no next page")
+            self.view.forward()
+        elif action_type == "reload":
+            self.view.reload()
+        elif action_type == "stop_loading":
+            if (not observation.is_loading or not self.view.page().isLoading()
+                    or observation.load_attempt != self._load_attempt):
+                return ActionResult(False, False, "the observed load is no longer active")
+            self.view.stop()
+            self._wait_for_navigation(timeout_ms)
+            stopped = self._stopped_load_attempt == observation.load_attempt and not self.view.page().isLoading()
+            return ActionResult(stopped, stopped, "load cancelled" if stopped else "load cancellation was not observed")
+        elif action_type == "scroll":
+            direction = str(action.parameters.get("direction", "down"))
+            if direction in {"top", "bottom"}:
+                goal = "0" if direction == "top" else "document.scrollingElement.scrollHeight"
+                self._run_js(f"window.scrollTo({{top:{goal},behavior:'instant'}})", timeout_ms)
+            else:
+                fraction = min(1.0, max(0.1, float(action.parameters.get("fraction", 0.8))))
+                distance = round((observation.viewport_size or (0, 700))[1] * fraction)
+                dy = -distance if direction == "up" else distance
+                self._run_js(f"window.scrollBy({{top:{dy},behavior:'instant'}})", timeout_ms)
+        elif action_type == "click":
+            point = action.parameters.get("coordinate")
+            if action.target_id:
+                if action.target_id not in observation.candidates:
+                    return ActionResult(False, False, "target was not in this observation")
+                encoded_id = json.dumps(action.target_id)
+                rect = self._run_target_js(
+                    f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled) return null; const r=e.getBoundingClientRect(); const s=getComputedStyle(e); if(s.visibility==='hidden'||s.display==='none'||r.width<=0||r.height<=0) return null; return {{x:target.x+r.x+r.width/2,y:target.y+r.y+r.height/2}}; }})()",
+                    timeout_ms,
+                )
+                if not isinstance(rect, dict):
+                    return ActionResult(False, False, "target is no longer visible")
+                click_result = self._run_target_js(
+                    f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled)return false; e.click(); return true; }})()",
+                    timeout_ms,
+                )
+                if click_result is not True:
+                    return ActionResult(False, False, "target click was not dispatched")
+                point = None
+            if not isinstance(point, dict):
+                if action.target_id:
+                    pass
+                else:
+                    return ActionResult(False, False, "click target is missing")
+            else:
+                self._mouse_click(float(point["x"]), float(point["y"]))
+        elif action_type == "type_text":
+            element_id = self._require_target(action, observation)
+            text = str(action.parameters.get("text", ""))
+            encoded_id, encoded_text = json.dumps(element_id), json.dumps(text, ensure_ascii=False)
+            result = self._run_target_js(
+                f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled)return false; const r=e.getBoundingClientRect(); if(r.width<=0||r.height<=0||getComputedStyle(e).visibility==='hidden')return false; e.focus(); const text={encoded_text}; if(e.isContentEditable) {{ e.replaceChildren(document.createTextNode(text)); e.dispatchEvent(new InputEvent('input',{{bubbles:true,inputType:'insertText',data:text}})); }} else if('value' in e) {{ const d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value'); if(d&&d.set)d.set.call(e,text); else e.value=text; e.dispatchEvent(new InputEvent('input',{{bubbles:true,inputType:'insertText',data:text}})); e.dispatchEvent(new Event('change',{{bubbles:true}})); }} else return false; return true; }})()",
+                timeout_ms,
+            )
+            if result is not True:
+                return ActionResult(False, False, "text field is no longer available")
+        elif action_type == "select_option":
+            element_id = self._require_target(action, observation)
+            option = str(action.parameters.get("option", ""))
+            encoded_id, encoded_option = json.dumps(element_id), json.dumps(option, ensure_ascii=False)
+            result = self._run_target_js(
+                f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled||e.tagName!=='SELECT')return false; const r=e.getBoundingClientRect(); if(r.width<=0||r.height<=0)return false; const o=[...e.options].find(x=>x.textContent.trim()==={encoded_option}); if(!o)return false; e.value=o.value; e.dispatchEvent(new Event('input',{{bubbles:true}})); e.dispatchEvent(new Event('change',{{bubbles:true}})); return true; }})()",
+                timeout_ms,
+            )
+            if result is not True:
+                return ActionResult(False, False, "select option is no longer available")
+        elif action_type == "press_key":
+            self._press_key(str(action.parameters.get("key", "")))
+        elif action_type == "media":
+            element_id = self._require_target(action, observation)
+            encoded_id = json.dumps(element_id)
+            command = str(action.parameters.get("command", "play_pause"))
+            if command in {"play", "pause", "play_pause"}:
+                return self._set_media_playback(encoded_id, command, timeout_ms)
+            elif command == "set_volume":
+                volume = action.parameters.get("volume")
+                if type(volume) not in (float, int) or not 0 <= volume <= 1:
+                    return ActionResult(False, False, "invalid media volume")
+                changed = self._run_target_js(
+                    f"(() => {{ const e=findTarget({encoded_id})?.element; if(!e||!['VIDEO','AUDIO'].includes(e.tagName))return false; e.volume={json.dumps(volume)}; return e.volume==={json.dumps(volume)}; }})()",
+                    timeout_ms,
+                )
+                if changed is not True:
+                    return ActionResult(False, False, "media volume could not be set")
+            elif command in {"seek_back_10", "seek_forward_10"}:
+                delta = -10 if command == "seek_back_10" else 10
+                seek = self._run_target_js(
+                    f"""(() => {{
+                        const e=findTarget({encoded_id})?.element;
+                        if(!e||!['VIDEO','AUDIO'].includes(e.tagName)||e.readyState===0)return null;
+                        const origin=e.currentTime;
+                        const duration=Number.isFinite(e.duration)?e.duration:null;
+                        e.currentTime=Math.min(duration??Infinity,Math.max(0,origin+({delta})));
+                        return {{origin,duration,role:e.tagName.toLowerCase()}};
+                    }})()""",
+                    timeout_ms,
+                )
+                if not isinstance(seek, dict):
+                    return ActionResult(False, False, "media is not seekable")
+                self._wait(50)
+                position = self._run_target_js(
+                    f"(() => {{const e=findTarget({encoded_id})?.element; return e?.currentTime??null;}})()",
+                    timeout_ms,
+                )
+                if type(position) not in (int, float):
+                    return ActionResult(False, False, "media position could not be observed after the seek")
+                self._last_media_seek = MediaSeek(observation.observation_id, position=position, **seek)
+            else:
+                result = self._run_target_js(
+                    f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||!['VIDEO','AUDIO'].includes(e.tagName))return false; if({json.dumps(command)}!=='mute')return false; e.muted=!e.muted; return true; }})()",
+                    timeout_ms,
+                )
+                if result is not True:
+                    return ActionResult(False, False, "media element is no longer available")
+        elif action_type == "wait":
+            milliseconds = min(5000, max(100, int(action.parameters.get("milliseconds", 700))))
+            self._wait(milliseconds)
+        elif action_type in {"ask_user", "finish"}:
+            return ActionResult(False, False, "control actions are not browser actions")
+        else:
+            return ActionResult(False, False, f"unsupported browser action: {action_type}")
+
+        if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"}:
+            self._wait_for_navigation(timeout_ms)
+        after_url = self.view.url().toString()
+        return ActionResult(True, after_url != before_url or action_type in {"type_text", "scroll", "select_option", "media"}, f"{action_type} executed")
+
+    def _set_media_playback(self, encoded_id: str, command: str, timeout_ms: int) -> ActionResult:
+        find_media = (
+            f"const e=findTarget({encoded_id})?.element;"
+            "if(!e||!['VIDEO','AUDIO'].includes(e.tagName))return null;"
+        )
+        paused = self._run_target_js(f"(() => {{ {find_media} return e.paused; }})()", timeout_ms)
+        if not isinstance(paused, bool):
+            return ActionResult(False, False, "media element is no longer available")
+        if command == "pause" or (command == "play_pause" and not paused):
+            if paused:
+                return ActionResult(True, False, "media is already paused")
+            stopped = self._run_target_js(f"(() => {{ {find_media} e.pause(); return e.paused; }})()", timeout_ms)
+            return ActionResult(stopped is True, stopped is True, "media pause requested")
+
+        settings = self.view.page().settings()
+        gesture = QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture
+        required = settings.testAttribute(gesture)
+        settings.setAttribute(gesture, False)
+        try:
+            self._wait(50)
+            requested = self._run_target_js(
+                f"""(() => {{ {find_media}
+                    e.dataset.lightbrowsePlayback = 'pending';
+                    e.dataset.lightbrowsePlaybackStart = String(e.ended ? 0 : e.currentTime);
+                    e.play().then(
+                        () => e.dataset.lightbrowsePlayback = 'playing',
+                        error => e.dataset.lightbrowsePlayback = error.name
+                    );
+                    return true;
+                }})()""",
+                timeout_ms,
+            )
+            if requested is not True:
+                return ActionResult(False, False, "media element is no longer available")
+            status = "pending"
+            for _ in range(20):
+                status = self._run_target_js(
+                    f"""(() => {{ {find_media}
+                        const status = e.dataset.lightbrowsePlayback;
+                        if (status !== 'playing') return status ?? 'interrupted';
+                        return !e.paused && e.currentTime > Number(e.dataset.lightbrowsePlaybackStart)
+                            ? 'playing' : 'pending';
+                    }})()""",
+                    timeout_ms,
+                )
+                if status != "pending":
+                    break
+                self._wait(50)
+        finally:
+            settings.setAttribute(gesture, required)
+        if status == "playing":
+            return ActionResult(True, True, "media playback started")
+        if status is None or status == "interrupted":
+            return ActionResult(False, False, "media target changed during playback startup; observe the page again")
+        return ActionResult(False, False, f"media playback did not start ({status})")
+
+
+    def _require_target(self, action: Action, observation: Observation) -> str:
+        if not action.target_id or action.target_id not in observation.candidates:
+            raise ValueError("target is not present in the current observation")
+        return action.target_id
+
+    def _run_target_js(self, script: str, timeout_ms: int) -> Any:
+        return self._run_js(f"(() => {{ {_FRAME_DOCUMENTS_JS} return ({script}); }})()", timeout_ms)
+
+    def _run_js(self, script: str, timeout_ms: int) -> Any:
+        pending = _PendingJs()
+        loop = QEventLoop()
+        timer = QTimer()
+        timer.setSingleShot(True)
+        timer.timeout.connect(lambda: (setattr(pending, "timed_out", True), loop.quit()))
+        def complete(result):
+            pending.result = result
+            pending.completed = True
+            loop.quit()
+
+        # QWebEngine converts primitive JavaScript values to Python reliably; stringify
+        # objects first so an Observation cannot silently become an empty QVariant.
+        self.view.page().runJavaScript(f"JSON.stringify(({script}) ?? null)", complete)
+        timer.start(timeout_ms)
+        if not pending.completed:
+            loop.exec()
+        timer.stop()
+        if pending.timed_out:
+            raise TimeoutError("page JavaScript did not respond before timeout")
+        if pending.result is None:
+            return None
+        try:
+            return json.loads(pending.result)
+        except (TypeError, json.JSONDecodeError) as exc:
+            raise ValueError("page JavaScript returned invalid JSON data") from exc
+
+    def _mouse_click(self, x: float, y: float) -> None:
+        self.view.setFocus()
+        point = QPoint(round(x), round(y))
+        target = self.view.childAt(point) or self.view.focusProxy() or self.view
+        target_point = target.mapFromGlobal(self.view.mapToGlobal(point))
+        QTest.mouseClick(
+            target,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+            target_point,
+        )
+        QTest.qWait(50)
+
+    def _press_key(self, key: str) -> None:
+        aliases = {
+            "ENTER": Qt.Key.Key_Return,
+            "ESC": Qt.Key.Key_Escape,
+            "TAB": Qt.Key.Key_Tab,
+            "SPACE": Qt.Key.Key_Space,
+            "BACKSPACE": Qt.Key.Key_Backspace,
+            "DELETE": Qt.Key.Key_Delete,
+            "HOME": Qt.Key.Key_Home,
+            "END": Qt.Key.Key_End,
+            "LEFT": Qt.Key.Key_Left,
+            "RIGHT": Qt.Key.Key_Right,
+        }
+        upper = key.upper()
+        if upper == "CTRL+L":
+            if self.address_bar is None:
+                raise RuntimeError("address bar is not attached")
+            self.address_bar.setFocus()
+            self.address_bar.selectAll()
+            return
+        if upper == "CTRL+A":
+            result = self._run_js(
+                "(() => { const e=document.activeElement; if(e&&e!==document.body&&typeof e.select==='function'){e.select();return true;} if(e&&e!==document.body&&e.isContentEditable){document.execCommand('selectAll');return true;} document.execCommand('selectAll');return true; })()",
+                3000,
+            )
+            if result is not True:
+                raise RuntimeError("could not select current page or control text")
+            return
+        web_actions = {
+            "CTRL+C": QWebEnginePage.WebAction.Copy,
+            "CTRL+V": QWebEnginePage.WebAction.Paste,
+            "CTRL+X": QWebEnginePage.WebAction.Cut,
+            "CTRL+Z": QWebEnginePage.WebAction.Undo,
+        }
+        if upper in web_actions:
+            self.view.page().triggerAction(web_actions[upper])
+            return
+        parts = upper.split("+")
+        modifiers = Qt.KeyboardModifier.NoModifier
+        modifier_aliases = {
+            "CTRL": Qt.KeyboardModifier.ControlModifier,
+            "SHIFT": Qt.KeyboardModifier.ShiftModifier,
+            "ALT": Qt.KeyboardModifier.AltModifier,
+        }
+        while len(parts) > 1:
+            modifier = modifier_aliases.get(parts.pop(0))
+            if modifier is None:
+                raise ValueError(f"unsupported key combination: {key}")
+            modifiers |= modifier
+        key_name = parts[0]
+        qt_key = aliases.get(key_name)
+        if qt_key is None and len(key_name) == 1 and key_name.isalnum():
+            qt_key = getattr(Qt.Key, f"Key_{key_name}", None)
+        if qt_key is None:
+            raise ValueError(f"unsupported key: {key}")
+        QTest.keyClick(self.view, qt_key, modifiers)
+
+    @staticmethod
+    def _wait(milliseconds: int) -> None:
+        loop = QEventLoop()
+        QTimer.singleShot(milliseconds, loop.quit)
+        loop.exec()
+
+    def _wait_for_navigation(self, timeout_ms: int) -> None:
+        loop = QEventLoop()
+        state = {"started": self.view.page().isLoading()}
+
+        def on_started():
+            state["started"] = True
+
+        def on_finished(_ok):
+            if state["started"]:
+                loop.quit()
+
+        self.view.loadStarted.connect(on_started)
+        self.view.loadFinished.connect(on_finished)
+        QTimer.singleShot(150, lambda: None if state["started"] else loop.quit())
+        QTimer.singleShot(timeout_ms, loop.quit)
+        loop.exec()
+        try:
+            self.view.loadStarted.disconnect(on_started)
+            self.view.loadFinished.disconnect(on_finished)
+        except RuntimeError:
+            pass
+
+
+def create_off_the_record_profile(parent) -> QWebEngineProfile:
+    profile = QWebEngineProfile(parent)
+    profile.setHttpCacheType(QWebEngineProfile.HttpCacheType.NoCache)
+    profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies)
+    return profile
+
+
+def _is_http_url(value: str) -> bool:
+    parts = urlsplit(value.strip())
+    return parts.scheme in {"http", "https"} and bool(parts.netloc)

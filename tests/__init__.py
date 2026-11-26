@@ -1,0 +1,1 @@
+"""Lightbrowse automated tests."""
