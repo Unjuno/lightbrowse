@@ -1,0 +1,23 @@
+# Privacy and network review
+
+Status: preliminary source review only; **not a release clearance**.
+
+Reviewed the application source and model setup scripts at commit `878ad61` on 2026-11-28. The review identifies the expected network and local-data paths. It does not cover the final standalone binary, Qt/Chromium internals, operating-system telemetry, or third-party webpage behavior.
+
+## Observed behavior
+
+- The Qt WebEngine profile is off the record, uses no HTTP cache, and does not persist cookies. Browser session state is intended to disappear when the process exits. The application does not provide password storage or autofill.
+- Speech recognition runs locally. The continuous listener sends no audio to an application server. The audio-derived transcript and temporary waveform can be passed to the local D1 process for intent, action, and transcription-fidelity decisions.
+- D1 requests are restricted to an HTTP endpoint on `127.0.0.1` and `/v1/systemone`. The client disables environment proxies, rejects redirects, and verifies the model identity of the local service before use.
+- No first-party analytics, telemetry, or crash-upload implementation was found in the application source during this scan. This is a static source finding, not a network-capture result.
+- User-requested browsing connects to the selected website and any resources or services that website uses. Lightbrowse is not a network sandbox and does not prevent a visited site from observing its own traffic.
+- Local model provisioning downloads pinned D1/ASR/runtime assets from Hugging Face and GitHub after the user starts installation and accepts the D1 model terms. Those files persist in the model store under the application data directory; they are not browser cookies or browsing history.
+
+## Release checks still required
+
+- Capture network activity from the exact signed-or-unsigned release candidate on a clean Windows profile, including first launch, idle listening, local D1 inference, browsing, downloads, and shutdown. Confirm that no unexpected external request contains transcripts, page text, screenshots, credentials, or audio.
+- Inspect the final package and its bundled third-party components for their own telemetry, update checks, crash reporting, and retention behavior.
+- Verify that browser data is absent after shutdown and that model files remain only in the documented model store.
+- Repeat the privacy checks after any packaging, Qt, Chromium, ASR, or inference-runtime change.
+
+Until those checks pass, describe the privacy properties as source-level design and current test evidence, not as a verified property of a released installer.

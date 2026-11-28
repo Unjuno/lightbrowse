@@ -144,6 +144,14 @@ try {
     if (-not ($packageFiles.Name -match '^libportaudio(?:32bit|64bit|arm64)\.dll$')) {
         throw 'The standard Windows PortAudio DLL is missing.'
     }
+    if (-not ($packageFiles | Where-Object { $_.Name -like '_sherpa_onnx*.pyd' })) {
+        throw 'The Japanese ASR native extension is missing from the standalone folder.'
+    }
+    foreach ($requiredLibrary in @('onnxruntime.dll', 'sherpa-onnx-c-api.dll', 'sherpa-onnx-cxx-api.dll')) {
+        if (-not ($packageFiles.Name -contains $requiredLibrary)) {
+            throw "The Japanese ASR runtime library is missing from the standalone folder: $requiredLibrary"
+        }
+    }
     Write-Output "Built: $app"
     Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging-windows.md.'
 }

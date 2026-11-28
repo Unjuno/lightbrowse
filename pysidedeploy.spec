@@ -21,7 +21,7 @@ icon = .venv/Lib/site-packages/PySide6/scripts/deploy_lib/pyside_icon.ico
 [python]
 
 # python packages to install
-packages = Nuitka==4.1.1
+packages = Nuitka==4.4
 
 # buildozer = for deploying Android application
 android_packages = buildozer==1.6.0,cython==0.29.33
@@ -101,7 +101,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --include-package=sherpa_onnx --include-package=sherpa_onnx_core --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll
+extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --include-package=sherpa_onnx --include-package-data=sherpa_onnx --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll
 
 [buildozer]
 
