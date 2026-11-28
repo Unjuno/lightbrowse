@@ -326,6 +326,40 @@ class LiveGoalVerifierTests(unittest.TestCase):
             with self.subTest(goal=goal):
                 self.assertFalse(needs_form_values(goal))
 
+    def test_japanese_unquoted_option_goals_are_observed_and_independently_verified(self):
+        cases = (
+            (
+                "\u914d\u9001\u65b9\u6cd5\u3067\u5b85\u914d\u4fbf\u3092\u9078\u3093\u3067",
+                "\u914d\u9001\u65b9\u6cd5",
+                "\u5b85\u914d\u4fbf",
+            ),
+            (
+                "\u8868\u793a\u5f62\u5f0f\u3067\u4e00\u89a7\u3092\u9078\u629e\u3057\u3066",
+                "\u8868\u793a\u5f62\u5f0f",
+                "\u4e00\u89a7",
+            ),
+            (
+                "\u53d7\u53d6\u5834\u6240\u3067\u5317\u53e3\u3092\u9078\u3093\u3067",
+                "\u53d7\u53d6\u5834\u6240",
+                "\u5317\u53e3",
+            ),
+        )
+        for goal, field, value in cases:
+            with self.subTest(goal=goal):
+                self.assertTrue(needs_form_values(goal))
+                result = self.verifier.check(
+                    goal,
+                    Observation(
+                        "o1", "https://example.test/",
+                        candidate_descriptions={"o1:e0": f"combobox {field}"},
+                        candidate_roles={"o1:e0": "combobox"},
+                        form_values={"o1:e0": value},
+                    ),
+                )
+                self.assertTrue(result.achieved)
+
+        self.assertFalse(needs_form_values("\u914d\u9001\u65b9\u6cd5\u3067\u5b85\u914d\u4fbf\u3092\u63a2\u3057\u3066"))
+
     def test_english_enter_as_field_goal_is_observed_and_independently_verified(self):
         goal = "Enter 'Night bus guide' as the summary."
         self.assertEqual(form_value_postconditions(goal), (("summary", "Night bus guide"),))

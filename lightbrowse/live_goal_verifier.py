@@ -120,6 +120,10 @@ _JA_DICTATED_FIELD_VALUE = re.compile(
 _JA_SELECT_OPTION = re.compile(
     r"[「『]([^」』]+)[」』]を([^。！？]+?)(?:で|から)選(?:択して|んで)(?:ください)?[。.!！]?"
 )
+_JA_UNQUOTED_SELECT_OPTION = re.compile(
+    r"^(.+?(?:欄|方法|形式|場所|項目|設定|種類|色|地域|モード|方式|区分|タイプ))"
+    r"(?:で|から)(.+?)(?:を)?選(?:択して|んで)(?:ください|下さい)?[。.!！]?\s*$"
+)
 _SUBMISSION_INTENT = re.compile(
     r"\b(?:submit|send|post|publish|save)\b|(?:送信|投稿|公開|保存)(?:し|して|する|してください|して下さい)?",
     re.IGNORECASE,
@@ -355,6 +359,7 @@ def needs_form_values(goal: str) -> bool:
     return (
         bool(form_value_postconditions(goal))
         or _JA_SELECT_OPTION.fullmatch(goal.strip()) is not None
+        or _JA_UNQUOTED_SELECT_OPTION.fullmatch(goal.strip()) is not None
         or _EN_QUOTED_OPTION_SELECT.search(goal) is not None
     )
 
@@ -468,8 +473,14 @@ class LiveGoalVerifier:
             return GoalCheck(reached, f"original {direction} history entry reached: {reached}")
 
         option_request = _JA_SELECT_OPTION.fullmatch(goal.strip())
+        unquoted_option_request = _JA_UNQUOTED_SELECT_OPTION.fullmatch(goal.strip())
         if option_request:
             value, target = option_request.groups()
+        elif unquoted_option_request:
+            target, value = unquoted_option_request.groups()
+        else:
+            value = target = None
+        if value is not None and target is not None:
             terms = normalized_target_terms(target.strip().removesuffix("欄"))
             matching_fields = [
                 candidate_id for candidate_id, description in observation.candidate_descriptions.items()
