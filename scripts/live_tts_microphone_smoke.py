@@ -86,24 +86,55 @@ class _ReazonJapaneseDiagnostic:
         )
 
 
-def _speak(voice: str, text: str, rate: int = 0, volume: int = 100) -> subprocess.Popen:
-    # PowerShell and SAPI synthesize in memory and play through the Windows
-    # default output device so the app receives real microphone frames.
+def _speak(
+    voice: str,
+    text: str,
+    rate: int = 0,
+    volume: int = 100,
+    output_device: str | None = None,
+) -> subprocess.Popen:
+    # PowerShell and SAPI synthesize in memory so the app receives real
+    # microphone frames; an explicit endpoint is useful when default output is
+    # a virtual mixer that is not acoustically routed to the selected mic.
     encoded = __import__("base64").b64encode(text.encode("utf-16-le")).decode("ascii")
     voice_literal = voice.replace("'", "''")
-    script = (
-        "Add-Type -AssemblyName System.Speech; "
-        "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-        f"$s.SelectVoice('{voice_literal}'); "
-        f"$s.Rate={max(-10, min(10, rate))}; "
-        f"$s.Volume={max(0, min(100, volume))}; "
-        f"$t=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{encoded}')); "
-        "$s.Speak($t); $s.Dispose()"
-    )
+    if output_device is None:
+        script = (
+            "Add-Type -AssemblyName System.Speech; "
+            "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            f"$s.SelectVoice('{voice_literal}'); "
+            f"$s.Rate={max(-10, min(10, rate))}; "
+            f"$s.Volume={max(0, min(100, volume))}; "
+            f"$t=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{encoded}')); "
+            "$s.Speak($t); $s.Dispose()"
+        )
+    else:
+        # System.Speech only exposes the Windows default endpoint. The SAPI
+        # token API lets this diagnostic explicitly target a physical output
+        # endpoint when the default is a virtual mixer (e.g. FxSound).
+        output_literal = output_device.replace("'", "''")
+        script = (
+            "$s=New-Object -ComObject SAPI.SpVoice; "
+            "$voices=$s.GetVoices(); "
+            "$voiceSelected=$false; "
+            f"for($i=0;$i -lt $voices.Count;$i++){{ $v=$voices.Item($i); "
+            f"if($v.GetDescription() -eq '{voice_literal}' -or "
+            f"$v.GetDescription().StartsWith('{voice_literal} -')){{ $s.Voice=$v; $voiceSelected=$true }} }}; "
+            "if(-not $voiceSelected){ throw 'Requested SAPI voice is unavailable' }; "
+            "$outputs=$s.GetAudioOutputs(); "
+            "$outputSelected=$false; "
+            f"for($i=0;$i -lt $outputs.Count;$i++){{ $o=$outputs.Item($i); "
+            f"if($o.GetDescription() -eq '{output_literal}'){{ $s.AudioOutput=$o; $outputSelected=$true }} }}; "
+            "if(-not $outputSelected){ throw 'Requested SAPI audio endpoint is unavailable' }; "
+            f"$s.Rate={max(-10, min(10, rate))}; "
+            f"$s.Volume={max(0, min(100, volume))}; "
+            f"$t=[Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{encoded}')); "
+            "$s.Speak($t) | Out-Null; $s=$null"
+        )
     return subprocess.Popen(
         ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", script],
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
     )
 
 
@@ -133,6 +164,10 @@ def main() -> int:
     parser.add_argument("--rate", type=int, default=0, help="SAPI speech rate from -10 (slow) to 10 (fast)")
     parser.add_argument("--volume", type=int, default=45, help="SAPI output volume from 0 to 100")
     parser.add_argument("--voice", help="Override the installed Windows SAPI voice for this language")
+    parser.add_argument(
+        "--output-device",
+        help="Select an installed Windows SAPI output endpoint by its exact description",
+    )
     parser.add_argument("--input-device", type=int,
                         help="Select a sounddevice input ID instead of the Windows default")
     parser.add_argument("--prompt", help="Override the synthetic phrase for a targeted wording check")
@@ -360,9 +395,10 @@ def main() -> int:
                 result["input_source"] = "generated PCM WAV replayed in memory"
                 result["input_source_ready"] = True
             else:
-                playback = _speak(voice, prompt, args.rate, args.volume)
+                playback = _speak(voice, prompt, args.rate, args.volume, args.output_device)
                 result["input_source"] = "Windows TTS played through physical microphone"
                 result["input_device_ready"] = True
+                result["tts_output_device"] = args.output_device or "Windows default"
         worker = window._worker
         if args.auto_dispatch and worker is not None and worker.isRunning():
             auto_task_started = True
@@ -392,6 +428,7 @@ def main() -> int:
             else:
                 transcript_rejected = True
         value = window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
         activity = window.activity_label.text()
         held = "correct it before submitting" in window.statusBar().currentMessage().casefold()
         clarification = activity.startswith("Clarification needed:")
@@ -412,7 +449,13 @@ def main() -> int:
             and worker_idle
             and not selected_actions
         )
-        if verified or clarification or held or transcript_rejected or idle_complete or time.monotonic() - started_at >= args.timeout:
+        deadline_reached = time.monotonic() - started_at >= args.timeout
+        task_decided = verified or clarification or held or transcript_rejected or idle_complete
+        if task_decided or deadline_reached:
+            # A fast clarification/verification must not truncate the generated
+            # utterance. Wait for SAPI to finish unless the smoke timeout wins.
+            if playback is not None and playback.poll() is None and not deadline_reached:
+                return
             result.update({
                 "listening_started": spoken,
                 "manual_submit": manual_submit,
@@ -427,8 +470,8 @@ def main() -> int:
                 "clarification": clarification,
                 "held_for_review": held,
                 "activity": activity,
-                "input_level_status": window.input_level_label.text(),
-                "input_peak_percent_observed": round(max(input_levels, default=0.0) * 100, 1),
+                "input_level_status": f"Input peak observed (smoke): {input_peak_percent:.1f}% RMS",
+                "input_peak_percent_observed": input_peak_percent,
                 "status_message": window.statusBar().currentMessage(),
                 "worker_running": bool(window._worker and window._worker.isRunning()),
                 "elapsed_seconds": round(time.monotonic() - started_at, 1),
@@ -444,8 +487,27 @@ def main() -> int:
                 result["voice_gate_details"] = voice_gate_details
                 result["d1_decision_answers"] = d1_diagnostic_answers
             timer.stop()
-            if playback is not None and playback.poll() is None:
-                playback.terminate()
+            if playback is not None:
+                tts_terminated_for_timeout = playback.poll() is None
+                if tts_terminated_for_timeout:
+                    playback.terminate()
+                try:
+                    _, tts_stderr = playback.communicate(timeout=2)
+                except subprocess.TimeoutExpired:
+                    playback.kill()
+                    _, tts_stderr = playback.communicate()
+                    tts_terminated_for_timeout = True
+                result["tts_process_exit_code"] = playback.returncode
+                result["tts_process_terminated"] = tts_terminated_for_timeout
+                result["tts_process_error"] = playback.returncode != 0 and not tts_terminated_for_timeout
+                if result["tts_process_error"]:
+                    error_text = tts_stderr.decode(errors="replace") if tts_stderr else ""
+                    if "Requested SAPI voice is unavailable" in error_text:
+                        result["tts_error_category"] = "requested SAPI voice unavailable"
+                    elif "Requested SAPI audio endpoint is unavailable" in error_text:
+                        result["tts_error_category"] = "requested SAPI audio endpoint unavailable"
+                    else:
+                        result["tts_error_category"] = "SAPI playback failed; details suppressed"
             window.close()
             app.quit()
 
