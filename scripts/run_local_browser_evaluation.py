@@ -313,6 +313,24 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=Fals
             "actions": [step.action.action_type for step in outcome.steps],
             "steps": [
                 {"observation_id": step.observation_before.observation_id,
+                 "action_type": step.action.action_type,
+                 "target_id": step.action.target_id,
+                 "target_description": (
+                     step.observation_before.candidate_descriptions.get(step.action.target_id or "", "")[:180]
+                     if step.action.target_id else None
+                 ),
+                 "selected_option": (
+                     str(step.action.parameters.get("option", ""))[:160]
+                     if step.action.action_type == "select_option" else None
+                 ),
+                 "available_options": (
+                     list(step.observation_before.candidate_options.get(step.action.target_id or "", ()))[:30]
+                     if step.action.action_type == "select_option" and step.action.target_id else None
+                 ),
+                 "key": (
+                     step.action.parameters.get("key")
+                     if step.action.action_type == "press_key" else None
+                 ),
                  "public_target": (
                      step.observation_before.candidate_descriptions.get(step.action.target_id or "", "")[:180]
                      if is_public and step.action.target_id else None

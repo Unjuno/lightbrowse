@@ -308,6 +308,38 @@ class LiveGoalVerifierTests(unittest.TestCase):
             ),
         ).achieved)
 
+    def test_english_quoted_option_goals_request_values_for_independent_verification(self):
+        for goal in (
+            "Choose 'Hokkaido' in the Region field.",
+            "Select 'Amber' as the accent color.",
+            "Choose 'Phone' for Contact preference.",
+            'Pick “Video” as the category.',
+        ):
+            with self.subTest(goal=goal):
+                self.assertTrue(needs_form_values(goal))
+
+        for goal in (
+            "Find 'Hokkaido' in the Region field.",
+            "Choose a video from the search results.",
+            "Select the first result.",
+        ):
+            with self.subTest(goal=goal):
+                self.assertFalse(needs_form_values(goal))
+
+    def test_english_enter_as_field_goal_is_observed_and_independently_verified(self):
+        goal = "Enter 'Night bus guide' as the summary."
+        self.assertEqual(form_value_postconditions(goal), (("summary", "Night bus guide"),))
+        self.assertTrue(needs_form_values(goal))
+        result = self.verifier.check(
+            goal,
+            Observation(
+                "o1", "https://example.test/",
+                candidate_descriptions={"o1:e0": "textbox Summary"},
+                form_values={"o1:e0": "Night bus guide"},
+            ),
+        )
+        self.assertTrue(result.achieved)
+
     def test_multi_field_form_goal_requires_each_field_value(self):
         goal = 'Set Search query to "lunar eclipse" and Category to Video. Leave the form open.'
         self.assertEqual(form_value_postconditions(goal), (

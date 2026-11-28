@@ -78,6 +78,11 @@ _EN_PUT_TEXT_ENTRY = re.compile(
     r"input\s+field|editor|textbox|field|box|input))\b",
     re.IGNORECASE,
 )
+_EN_TEXT_AS_FIELD = re.compile(
+    r"\b(?:type|enter|fill|write)\s+['\"“](?P<value>.+?)['\"”]\s+as\s+(?:the\s+)?"
+    r"(?P<target>[A-Za-z][A-Za-z0-9 _-]{0,60}?)(?=\s*(?:[.!?]|$))",
+    re.IGNORECASE,
+)
 _EN_SET_QUOTED_FIELD = re.compile(
     r"\b(?:set|and)\s+(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]*?)\s+to\s+"
     r"[\"'“](?P<value>.+?)[\"'”](?=\s+and\s+|\s*[.!?]|$)",
@@ -91,6 +96,12 @@ _EN_SET_UNQUOTED_FIELD = re.compile(
 _EN_REPLACE_FIELD = re.compile(
     r"\breplace\s+(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]*?)\s+with\s+"
     r"[\"'“](?P<value>.+?)[\"'”](?=\s+and\s+|\s*[.!?]|$)",
+    re.IGNORECASE,
+)
+_EN_QUOTED_OPTION_SELECT = re.compile(
+    r"\b(?:choose|select|pick|set)\s+['\"“].+?['\"”]\s+(?:in|for|as)\s+(?:the\s+)?"
+    r"[A-Za-z][^.!?]{0,80}\b(?:field|choice|option|category|region|color|preference|"
+    r"theme|zone|type|mode|method|setting)\b",
     re.IGNORECASE,
 )
 _EN_UNQUOTED_TEXT_ENTRY = re.compile(
@@ -322,6 +333,14 @@ def form_value_postconditions(goal: str) -> tuple[tuple[str, str], ...]:
     text_entry = text_entry_postcondition(goal)
     if text_entry:
         conditions.append((text_entry[1], text_entry[0]))
+    enter_as_field = _EN_TEXT_AS_FIELD.search(goal)
+    if enter_as_field:
+        pair = (
+            " ".join(enter_as_field.group("target").split()).strip(" ,;:"),
+            " ".join(enter_as_field.group("value").split()).strip(" ,;:"),
+        )
+        if all(pair) and pair not in conditions:
+            conditions.append(pair)
     for pattern in (_EN_SET_QUOTED_FIELD, _EN_SET_UNQUOTED_FIELD, _EN_REPLACE_FIELD):
         for match in pattern.finditer(goal):
             target = " ".join(match.group("target").split()).strip(" ,;:")
@@ -333,7 +352,11 @@ def form_value_postconditions(goal: str) -> tuple[tuple[str, str], ...]:
 
 
 def needs_form_values(goal: str) -> bool:
-    return bool(form_value_postconditions(goal)) or _JA_SELECT_OPTION.fullmatch(goal.strip()) is not None
+    return (
+        bool(form_value_postconditions(goal))
+        or _JA_SELECT_OPTION.fullmatch(goal.strip()) is not None
+        or _EN_QUOTED_OPTION_SELECT.search(goal) is not None
+    )
 
 
 def is_select_all_request(goal: str) -> bool:
