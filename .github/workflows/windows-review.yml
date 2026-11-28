@@ -59,12 +59,23 @@ jobs:
             throw "Review build did not produce the expected executable: $application"
           }
           Write-Output "Validated review executable: $application"
-          Push-Location (Split-Path -Parent $application)
+          $cleanInstallDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-clean-folder-smoke'
+          if (Test-Path -LiteralPath $cleanInstallDirectory) {
+            throw "Expected a fresh clean-folder smoke path, but it already exists: $cleanInstallDirectory"
+          }
+          New-Item -ItemType Directory -Path $cleanInstallDirectory | Out-Null
+          Copy-Item -Path (Join-Path (Split-Path -Parent $application) '*') -Destination $cleanInstallDirectory -Recurse
+          $cleanApplication = Join-Path $cleanInstallDirectory 'main.exe'
+          if (-not (Test-Path -LiteralPath $cleanApplication -PathType Leaf)) {
+            throw "Clean-folder copy is missing the application executable: $cleanApplication"
+          }
+          Push-Location $cleanInstallDirectory
           try {
-            & $application --packaged-smoke-test
+            & $cleanApplication --packaged-smoke-test
             if ($LASTEXITCODE -ne 0) {
-              throw "Packaged app smoke failed with exit code $LASTEXITCODE."
+              throw "Clean-folder packaged app smoke failed with exit code $LASTEXITCODE."
             }
+            Write-Output "Clean-folder packaged smoke passed: $cleanApplication"
           }
           finally {
             Pop-Location
