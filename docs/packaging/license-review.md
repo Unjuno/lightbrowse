@@ -84,3 +84,19 @@ Microsoft's current C++ lifecycle table lists MSVC 14.44 (Visual Studio 2022 17.
 ## 2026-11-27 CPython 3.14 candidate update
 
 An earlier CPython 3.14 review candidate was built with Nuitka 4.1.1; it has been superseded by the Nuitka 4.4 build identified at the top of this document. The current candidate contains the first-party license plus staged Qt WebEngine/Chromium license texts and SDK SBOM documents, but this is not evidence of complete notices or satisfaction of corresponding-source/relink duties. The bundled application remains unsigned; the bundle excludes local model weights and the inference runtime, which are separately downloaded and subject to their own terms. The current build emitted the Visual Studio Windows SDK registration warning and used the unsupported MSVC 14.43 toolchain. Distribution remains **not cleared**.
+
+## 2026-11-28 upstream license scope confirmation
+
+Rechecked the primary Qt and model sources while preparing the current release review. Qt's WebEngine licensing page says WebEngine incorporates Chromium into `QtWebEngineCore` and distribution must meet both Qt WebEngine and Chromium third-party terms. Qt for Python describes PySide6 as available under LGPLv3/GPLv3 or commercial terms; Qt's LGPL guide explains the application-code and relinking conditions for the LGPL route. Therefore, copying license files or SBOMs into the package alone does not establish that the package satisfies its source, replacement/relink, and notice obligations. The current-source binary has not been rebuilt or audited under the supported toolchain, and those obligations remain open.
+
+The official llama.cpp source declares MIT, while the selected D1 Omni 2B model is separately labeled LFM Open License v1.0 and is not covered by the project's Apache-2.0 license. Model weights and runtime are intentionally downloaded separately after the app presents the model terms. This is a useful separation for packaging, but it does not make the model license equivalent to an OSI-approved open-source license or clear distribution for every user. Keep the product source, Qt/Chromium, native Python dependencies, model weights, and inference runtime as separate license records. **No distribution clearance is inferred from this upstream review.**
+
+Primary sources checked:
+
+- [Qt WebEngine licensing](https://doc.qt.io/qtforpython-6/overviews/qtwebengine-licensing.html)
+- [Qt for Python licensing overview](https://doc.qt.io/qtforpython-6.10/index.html)
+- [Qt LGPL guide](https://doc.qt.io/qtforpython-6/overviews/qtdoc-lgpl.html)
+- [Qt third-party license and SBOM information](https://doc.qt.io/qt-6/licenses-used-in-qt.html)
+- [llama.cpp MIT license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)
+- [D1 Omni 2B model card](https://huggingface.co/LiquidAI/d1-Omni-2B)
+- [Pinned D1 Omni 2B GGUF license](https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE)
