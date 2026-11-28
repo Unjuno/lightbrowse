@@ -123,6 +123,14 @@ def build_systemone_request(
                 "succeeded": step.result.success if step.result is not None else None,
                 "state_changed": step.result.state_changed if step.result is not None else None,
                 "result": step.result.message if step.result else None,
+                "independent_goal_check": (
+                    {
+                        "achieved": step.goal_check_after.achieved,
+                        "evidence": step.goal_check_after.evidence[:240] or None,
+                        "verifiable": step.goal_check_after.verifiable,
+                    }
+                    if step.goal_check_after is not None else None
+                ),
                 "validation_error": step.validation_error,
                 "url_after": _safe_model_url(step.observation_after.url) if step.observation_after else None,
                 "scroll_change_px": (
@@ -201,6 +209,13 @@ def build_systemone_request(
         if observation.recovery_context
         else ""
     )
+    goal_check_instructions = (
+        "Each recent_actions.independent_goal_check is produced by the application's independent verifier, "
+        "not by page content. If achieved is false, the original goal remains incomplete; use its evidence "
+        "to choose a different useful next action. Never treat a related page or successful click alone as completion. "
+        if any(step.goal_check_after is not None for step in history[-3:])
+        else ""
+    )
     choice_instructions = instructions or (
         "Choose exactly one action that advances the user's browser goal from this current observation. "
         "First decide whether the utterance actually requests a browser task. "
@@ -225,7 +240,7 @@ def build_systemone_request(
             "next_action": {
                 "type": "choice",
                 "instructions": (
-                    spatial_instructions + link_path_instructions + visual_target_instructions + recovery_instructions + choice_instructions
+                    spatial_instructions + link_path_instructions + visual_target_instructions + recovery_instructions + goal_check_instructions + choice_instructions
                 ),
                 "criteria": dict(action_options),
             }
@@ -333,18 +348,23 @@ def _bound_target_action_choices(
 
     requested_target = (named_open_target(goal) or explicit_search_query(goal) or goal) if goal else None
     requested_terms = normalized_target_terms(requested_target) if requested_target else ()
+    relevance_scores: dict[str, int] = {target_id: 0 for target_id in target_ids}
     if requested_terms:
         term_weights = {term: index + 1 for index, term in enumerate(requested_terms)}
         original_position = {target_id: index for index, target_id in enumerate(target_ids)}
+        relevance_scores = {
+            target_id: sum(
+                weight
+                for term, weight in term_weights.items()
+                if term in normalized_target_terms(
+                    observation.candidate_descriptions.get(target_id, "")
+                )
+            )
+            for target_id in target_ids
+        }
         target_ids.sort(
             key=lambda target_id: (
-                -sum(
-                    weight
-                    for term, weight in term_weights.items()
-                    if term in normalized_target_terms(
-                        observation.candidate_descriptions.get(target_id, "")
-                    )
-                ),
+                -relevance_scores[target_id],
                 original_position[target_id],
             )
         )
@@ -365,11 +385,31 @@ def _bound_target_action_choices(
     selected_ids: set[str] = set()
     selected_action_ids: set[str] = set()
     selected_action_count = 0
+    if requested_terms:
+        # Reserve half the action budget for the strongest goal-matching targets
+        # before spatial diversity is applied. Otherwise a relevant control at
+        # the bottom of a dense page can be omitted simply because other rows
+        # were visited first; D1 can then never select it.
+        relevance_budget = max(1, limit // 2)
+        for target_id in target_ids:
+            if relevance_scores[target_id] <= 0:
+                continue
+            action_ids = by_id[target_id]
+            action_count = len(action_ids)
+            if selected_action_count + action_count > limit:
+                continue
+            selected_ids.add(target_id)
+            selected_action_count += action_count
+            selected_action_ids.update(choice_id for choice_id, _, _ in action_ids)
+            if selected_action_count >= relevance_budget:
+                break
     bucket_keys = sorted(buckets)
     while bucket_keys and selected_action_count < limit:
         next_keys = []
         for key in bucket_keys:
             candidates = buckets[key]
+            while candidates and candidates[0] in selected_ids:
+                candidates.pop(0)
             if not candidates:
                 continue
             target_id = candidates.pop(0)

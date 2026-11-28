@@ -173,6 +173,39 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(omitted, 4)
         self.assertNotEqual(next(iter(bounded)), "click:target-19")
 
+    def test_candidate_cap_reserves_relevant_targets_before_spatial_diversity(self):
+        target_ids = tuple(f"target-{index}" for index in range(9))
+        observation = Observation(
+            "distributed-links", "https://example.test/", candidates=target_ids,
+            candidate_descriptions={
+                target_id: (
+                    "link Getting started guide"
+                    if index == 0 else f"link unrelated result {index}"
+                )
+                for index, target_id in enumerate(target_ids)
+            },
+            candidate_roles={target_id: "link" for target_id in target_ids},
+            candidate_bounds={
+                target_id: ((900 if index == 0 else 30 * index), 500 if index == 0 else 30, 20, 20)
+                for index, target_id in enumerate(target_ids)
+            },
+            viewport_size=(1000, 700),
+        )
+        offered = {
+            f"click:{target_id}": (
+                observation.candidate_descriptions[target_id],
+                Action("click", observation.observation_id, target_id),
+            )
+            for target_id in target_ids
+        }
+
+        bounded, _omitted = _bound_target_action_choices(
+            offered, observation, limit=4, goal="Open the getting started guide",
+        )
+
+        self.assertIn("click:target-0", bounded)
+        self.assertEqual(len(bounded), 4)
+
     def test_initial_search_provider_is_selected_by_d1_not_a_fixed_web_search(self):
         observation = Observation(
             "start", "https://example.test/", title="Home",

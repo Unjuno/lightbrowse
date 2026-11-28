@@ -17,7 +17,7 @@ from lightbrowse.d1_decision import (
     parse_systemone_choice,
     parse_systemone_noul,
 )
-from lightbrowse.agent_loop import Action, AgentStep, Observation
+from lightbrowse.agent_loop import Action, AgentStep, GoalCheck, Observation
 
 
 class D1DecisionTests(unittest.TestCase):
@@ -48,6 +48,30 @@ class D1DecisionTests(unittest.TestCase):
         self.assertEqual(request["state"]["recent_actions"][0]["url_after"], "https://[::1]:8443/docs")
         self.assertEqual(request["state"]["recent_actions"][0]["target_id"], "e0")
         self.assertNotIn("private-observation-token", json.dumps(request))
+
+    def test_recent_action_exposes_independent_unmet_goal_evidence_to_d1(self):
+        step = AgentStep(
+            Action("click", self.observation.observation_id, "open-1"),
+            self.observation,
+            observation_after=Observation("after", "https://example.test/docs/"),
+            goal_check_after=GoalCheck(False, "Final URL did not match the requested page."),
+        )
+
+        request = build_systemone_request(
+            "Open the getting started page", self.observation, self.options, (step,)
+        )
+
+        self.assertEqual(
+            request["state"]["recent_actions"][0]["independent_goal_check"],
+            {
+                "achieved": False,
+                "evidence": "Final URL did not match the requested page.",
+                "verifiable": True,
+            },
+        )
+        self.assertIn(
+            "independent verifier", request["questions"]["next_action"]["instructions"]
+        )
 
     def test_request_includes_loop_recovery_context(self):
         observation = Observation(

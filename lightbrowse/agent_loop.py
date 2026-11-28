@@ -570,6 +570,17 @@ class AgentLoop:
                     "Otherwise choose a different useful target or route, wait if the page is still loading, "
                     "or ask the user if no useful option is available."
                 )
+                if (
+                    action.action_type == "click"
+                    and action.target_id is not None
+                    and previous_observation.candidate_roles.get(action.target_id) == "link"
+                ):
+                    retry_feedback += (
+                        " The previous click targeted a link but did not navigate or change the observed page. "
+                        "Prefer another visible link that better matches the requested destination, or wait, use browser history, "
+                        "or search again when those actions advance the goal. Do not click an unrelated button or control "
+                        "as a substitute for the requested page."
+                    )
                 after = replace(
                     after,
                     recovery_context=" ".join(filter(None, (previous_feedback, retry_feedback))),

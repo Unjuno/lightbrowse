@@ -535,6 +535,8 @@ class AgentLoopTests(unittest.TestCase):
         self.assertIn("This is a fresh observation", planner.seen[1].recovery_context)
         self.assertIn("A single retry is allowed only", planner.seen[1].recovery_context)
         self.assertIn("do not repeat an action without a new observation", planner.seen[1].recovery_context)
+        self.assertIn("previous click targeted a link", planner.seen[1].recovery_context)
+        self.assertIn("Do not click an unrelated button", planner.seen[1].recovery_context)
 
     def test_observed_scroll_progress_allows_multiple_steps_to_reach_bottom(self):
         scroll_y = 0.0
