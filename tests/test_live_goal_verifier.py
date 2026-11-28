@@ -2,7 +2,7 @@ import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier, explicit_search_query, form_value_postconditions, named_open_target, needs_form_values,
+    LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, named_open_target, needs_form_values,
     text_entry_postcondition,
 )
 
@@ -250,6 +250,24 @@ class LiveGoalVerifierTests(unittest.TestCase):
         goal = "Please search for ocean sounds in the search box."
         self.assertEqual(text_entry_postcondition(goal), ("ocean sounds", "search box"))
         self.assertEqual(explicit_search_query(goal), "ocean sounds")
+
+    def test_find_and_open_page_extracts_descriptive_web_search_query(self):
+        self.assertEqual(
+            explicit_search_query("Find and open the official pandas getting started page."),
+            "the official pandas getting started page",
+        )
+        self.assertEqual(
+            explicit_search_query("Please find the Rust installation guide online"),
+            "the Rust installation guide",
+        )
+
+    def test_provider_first_search_phrase_separates_provider_and_query(self):
+        goal = "Search Google for the official pandas getting started documentation and open that page."
+        self.assertEqual(explicit_search_site(goal), "google")
+        self.assertEqual(
+            explicit_search_query(goal),
+            "the official pandas getting started documentation",
+        )
 
     def test_natural_japanese_search_box_phrase_extracts_only_the_query(self):
         goal = "検索欄に海の音と入力してください。"

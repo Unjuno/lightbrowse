@@ -179,7 +179,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             candidates=("unrelated",), candidate_roles={"unrelated": "link"},
             candidate_descriptions={"unrelated": "link Unrelated article"},
         )
-        client = FakeChoiceClient("navigate-search-youtube")
+        client = FakeChoiceClient(["address_bar", "navigate-search-youtube"])
 
         def offer(obs):
             return {
@@ -200,10 +200,18 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "navigate")
         self.assertEqual(action.parameters["search_site"], "youtube")
         route_options = client.requests[0][1]
-        self.assertIn("navigate-search-google", route_options)
-        self.assertIn("navigate-search-youtube", route_options)
+        self.assertIn("address_bar", route_options)
+        self.assertNotIn("navigate-search-google", route_options)
+        self.assertNotIn("navigate-search-youtube", route_options)
         self.assertIn("click:unrelated", route_options)
-        self.assertIn("Search YouTube for a video, song", route_options["navigate-search-youtube"])
+        action_options = client.requests[1][1]
+        self.assertIn("navigate-search-google", action_options)
+        self.assertIn("navigate-search-youtube", action_options)
+        self.assertIn("'music'", action_options["navigate-search-google"])
+        self.assertIn("'music'", action_options["navigate-search-youtube"])
+        self.assertIn("'music'", action_options["navigate-search-youtube"])
+        self.assertIn("matching video, song", action_options["navigate-search-youtube"])
+        self.assertIn("explicitly asked for a web search", client.requests[1][0]["state"]["decision_context"])
         instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
         self.assertIn("for a requested playable song or video, prefer an offered media-focused provider", instructions)
         self.assertIn("This is a preference, not a fixed route", instructions)
@@ -225,6 +233,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         action = D1Planner(client, offer).decide("Find Python downloads", observation, ())
 
         self.assertEqual(action.parameters["search_site"], "google")
+        self.assertIn("navigate-search-google", client.requests[0][1])
         self.assertIn("navigate-search-youtube", client.requests[0][1])
 
     def test_dense_page_targets_are_bounded_and_truncation_is_explicit(self):
@@ -369,6 +378,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "navigate")
         self.assertEqual(action.parameters["search_site"], "google")
         self.assertIn("navigate-search-google", client.requests[0][1])
+        self.assertNotIn("address_bar", client.requests[0][1])
         self.assertNotIn("navigate-search", client.requests[0][1])
         self.assertIn(
             "Choose the most suitable one of the offered alternate-provider actions",
@@ -954,7 +964,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
     def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
         observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.9, "navigate-search")
+        client = FakeVoiceDecisionClient(0.9, ["address_bar", "navigate-search"])
         planner = D1Planner(client, lambda obs: {
             "click:unrelated": (
                 "Open unrelated link",
@@ -1080,7 +1090,7 @@ class D1PlannerTests(unittest.TestCase):
 
         self.assertEqual(action.action_type, "ask_user")
         request, _choices = client.requests[0]
-        self.assertEqual(request["state"]["decision_context"], context)
+        self.assertTrue(request["state"]["decision_context"].startswith(context))
 
     def test_appearance_only_target_leaves_dom_and_visual_actions_for_d1_to_choose(self):
         observation = Observation("canvas", "https://example.test/", candidates=("docs",))

@@ -14,14 +14,17 @@ from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from d1_form_action_smoke import load_fixture
+try:
+    from .d1_form_action_smoke import load_fixture
+except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
+    from d1_form_action_smoke import load_fixture
 from lightbrowse.agent_loop import ActionResult, AgentLoop, GoalCheck, LoopStatus
 from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
 from lightbrowse.evaluation_diagnostics import safe_error_summary
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier,
+    SEARCH_HOSTS,
     explicit_url,
     matches_safe_https_redirect,
     needs_form_values,
@@ -53,6 +56,43 @@ def is_approved_public_final_url(actual_url, requested_url, original_url, allowe
         requested_url and original_url
         and matches_safe_https_redirect(actual_url, requested_url, original_url)
     )
+
+
+def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None):
+    """Allow read-only public navigation while keeping the test scope bounded."""
+    if action.action_type == "navigate":
+        mode = action.parameters.get("mode", "url")
+        destination = action.parameters.get("destination")
+        if mode == "search":
+            search_site = action.parameters.get("search_site")
+            return (isinstance(destination, str) and bool(destination.strip())
+                    and (search_site is None or search_site in SEARCH_HOSTS))
+        if mode == "url":
+            return (isinstance(destination, str) and destination in allowed_destinations
+                    and matches_predeclared_final_url(destination, allowed_destinations))
+        return False
+    if action.action_type == "click":
+        target_id = action.target_id
+        target = urlsplit(link_url or "")
+        return bool(
+            target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "link"
+            and target.scheme == "https"
+            and target.hostname
+            and not target.username
+            and not target.password
+            and any(
+                matches_predeclared_final_url(link_url, (destination,))
+                for destination in allowed_destinations
+            )
+        )
+    if action.action_type in {"scroll", "wait", "reload", "stop_loading"}:
+        return True
+    if action.action_type == "browser_back":
+        return observation.can_go_back
+    if action.action_type == "browser_forward":
+        return observation.can_go_forward
+    return False
 
 
 def load_url(browser, url):
@@ -102,7 +142,7 @@ def serve_history(previous_html, current_html):
     return server
 
 
-def run_case(case, client):
+def run_case(case, client, strategy="hierarchical", require_intent_approval=False):
     goal = case["goal"]
     checks = tuple(GoalCondition(**item) for item in case.get("checks", []))
     oracle = ContractGoalVerifier(GoalContract(checks)) if checks else None
@@ -113,7 +153,6 @@ def run_case(case, client):
     fault = case.get("fault")
     if fault and (is_public or fault["kind"] not in {"failed-action", "stale-target", "wrong-link"}):
         raise ValueError("Recovery faults require a supported local fixture")
-    verifier = LiveGoalVerifier()
     view = QWebEngineView()
     view.resize(1100, 800)
     browser = QtBrowser(view, create_off_the_record_profile(view))
@@ -158,12 +197,19 @@ def run_case(case, client):
     def execute(action, observation):
         nonlocal injected_action
         if is_public:
-            if action.action_type == "navigate" and action.parameters.get("mode") == "url":
-                if action.parameters.get("destination") in case["allowed_destinations"]:
-                    return browser.execute(action, observation)
-            elif action.action_type in {"scroll", "wait"}:
+            link_url = None
+            if action.action_type == "click" and action.target_id:
+                encoded_target = json.dumps(action.target_id)
+                link_url = browser._run_target_js(
+                    f"(() => {{ const e=findTarget({encoded_target})?.element; "
+                    "return e instanceof HTMLAnchorElement ? e.href : null; })()",
+                    3000,
+                )
+            if is_allowed_public_action(
+                action, observation, case["allowed_destinations"], link_url=link_url,
+            ):
                 return browser.execute(action, observation)
-            return ActionResult(False, False, "Action outside the public fixture scope")
+            return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")
         if action.action_type == "navigate":
             return ActionResult(False, False, "Network navigation disabled for local fixture")
         if fault and injected_action is None and action.action_type == fault["action"]:
@@ -206,9 +252,18 @@ def run_case(case, client):
             raise RuntimeError("Fixture did not create a previous history entry")
         if verify_fixture(initial).achieved:
             raise ValueError("Fixture already meets its goal before model execution")
-        planner = D1Planner(client, lambda observation: offer_browser_actions(observation, goal))
+        planner = D1Planner(
+            client,
+            lambda observation: offer_browser_actions(observation, goal),
+            strategy=strategy,
+            require_intent_approval=require_intent_approval,
+        )
         start = time.monotonic()
-        outcome = AgentLoop(observe, planner, execute, verifier.check, max_actions=6).run(goal)
+        outcome = AgentLoop(
+            observe, planner, execute,
+            lambda _goal, observation: verify_fixture(observation),
+            max_actions=6,
+        ).run(goal)
         final_check = verify_fixture(outcome.final_observation)
         fault_step = next((i for i, step in enumerate(outcome.steps)
                            if step.action is injected_action and step.result is not None), None)
@@ -235,6 +290,17 @@ def run_case(case, client):
             "actions": [step.action.action_type for step in outcome.steps],
             "steps": [
                 {"observation_id": step.observation_before.observation_id,
+                 "public_target": (
+                     step.observation_before.candidate_descriptions.get(step.action.target_id or "", "")[:180]
+                     if is_public and step.action.target_id else None
+                 ),
+                 "public_candidates": (
+                     [
+                         {"id": candidate_id, "role": step.observation_before.candidate_roles.get(candidate_id),
+                          "description": step.observation_before.candidate_descriptions.get(candidate_id, "")[:180]}
+                         for candidate_id in step.observation_before.candidates
+                     ] if is_public else None
+                 ),
                  "executed": step.result is not None,
                  "succeeded": bool(step.result and step.result.success),
                  "state_changed": bool(step.result and step.result.state_changed),
@@ -265,6 +331,8 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
+    parser.add_argument("--strategy", choices=("hierarchical", "flat"), default="hierarchical")
+    parser.add_argument("--intent-gate", action="store_true", help="Run D1's browser-request yes/no decision before each fresh goal")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
@@ -284,6 +352,8 @@ def main():
     result = {
         "manifest_sha256": hashlib.sha256(frozen).hexdigest(),
         "model_endpoint": client.endpoint,
+        "decision_strategy": args.strategy,
+        "intent_gate": args.intent_gate,
         "results": [],
     }
     journal_path = args.output.with_suffix(args.output.suffix + ".jsonl")
@@ -292,7 +362,10 @@ def main():
         journal.flush()
         for case in cases:
             try:
-                row = run_case(case, client)
+                row = run_case(
+                    case, client, strategy=args.strategy,
+                    require_intent_approval=args.intent_gate,
+                )
             except Exception as exc:
                 row = {
                     "id": case["id"], "status": "error", **safe_error_summary(exc),

@@ -1,7 +1,12 @@
 import unittest
 
+from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
-from scripts.run_local_browser_evaluation import is_approved_public_final_url, matches_predeclared_final_url
+from scripts.run_local_browser_evaluation import (
+    is_allowed_public_action,
+    is_approved_public_final_url,
+    matches_predeclared_final_url,
+)
 
 
 class PublicCanonicalContractTests(unittest.TestCase):
@@ -50,6 +55,65 @@ class PublicCanonicalContractTests(unittest.TestCase):
         self.assertFalse(is_approved_public_final_url(
             "https://www.openssh.org/", "https://www.openssh.com/",
             "https://www.openssh.com/", [],
+        ))
+
+    def test_public_scope_allows_nonempty_search_and_frozen_exact_url_only(self):
+        observation = Observation("obs-1", "https://example.com/")
+        destinations = ["https://docs.example.test/guide"]
+
+        self.assertTrue(is_allowed_public_action(
+            Action("navigate", "obs-1", parameters={"mode": "search", "destination": "docs.example guide"}),
+            observation, destinations,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("navigate", "obs-1", parameters={"mode": "search", "destination": "  "}),
+            observation, destinations,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("navigate", "obs-1", parameters={"mode": "url", "destination": destinations[0]}),
+            observation, destinations,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("navigate", "obs-1", parameters={"mode": "url", "destination": "https://other.test/"}),
+            observation, destinations,
+        ))
+
+    def test_public_scope_allows_only_fresh_https_link_clicks(self):
+        observation = Observation(
+            "obs-1", "https://search.example.test/",
+            candidates=("obs-1:e0", "obs-1:e1"),
+            candidate_roles={"obs-1:e0": "link", "obs-1:e1": "button"},
+        )
+        destinations = ["https://docs.example.test/guide"]
+
+        self.assertTrue(is_allowed_public_action(
+            Action("click", "obs-1", "obs-1:e0"), observation, destinations,
+            link_url="https://docs.example.test/guide",
+        ))
+        for target_id, href in (
+            ("obs-1:missing", "https://docs.example.test/guide"),
+            ("obs-1:e1", "https://docs.example.test/guide"),
+            ("obs-1:e0", "https://unlisted.example.test/"),
+            ("obs-1:e0", "javascript:alert(1)"),
+            ("obs-1:e0", "http://docs.example.test/guide"),
+            ("obs-1:e0", "https://user:pass@docs.example.test/guide"),
+        ):
+            with self.subTest(target_id=target_id, href=href):
+                self.assertFalse(is_allowed_public_action(
+                    Action("click", "obs-1", target_id), observation, destinations,
+                    link_url=href,
+                ))
+
+    def test_public_scope_rejects_form_mutation_and_unavailable_history(self):
+        observation = Observation("obs-1", "https://example.com/")
+        self.assertFalse(is_allowed_public_action(
+            Action("type_text", "obs-1", "obs-1:e0", {"text": "personal data"}), observation, [],
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("browser_back", "obs-1"), observation, [],
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("scroll", "obs-1", parameters={"direction": "down"}), observation, [],
         ))
 
 

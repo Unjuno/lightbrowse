@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from dataclasses import dataclass, field, replace
 from enum import Enum
@@ -197,13 +198,22 @@ def _validate_action(action: Action, observation: Observation) -> str | None:
     return None
 
 
+def _stable_candidate_description(description: str) -> str:
+    """Ignore dynamic search-result preview metadata when detecting repeated targets."""
+    stable = description.split(" media_state=", 1)[0].strip()
+    preview = re.search(r"(?i)(?:[.\s·•—-]+)link preview\b", stable)
+    if preview:
+        stable = stable[:preview.start()].rstrip(" .·•—-")
+    return re.sub(r"\s+", " ", stable)
+
+
 def _action_identity(action: Action, observation: Observation) -> tuple[str, str | None, str]:
     """Compare repeated actions across fresh observations without ephemeral IDs."""
     target = action.target_id
     if target is not None:
         description = observation.candidate_descriptions.get(target)
         if description:
-            target = description.split(" media_state=", 1)[0]
+            target = _stable_candidate_description(description)
     parameters = dict(action.parameters)
     # Confidence is diagnostic; a new score does not make the attempted action new.
     parameters.pop("decision_confidence", None)
@@ -252,11 +262,13 @@ def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
     targets = tuple(sorted(
         (
             observation.candidate_roles.get(candidate_id, ""),
-            observation.candidate_descriptions.get(candidate_id, ""),
+            _stable_candidate_description(observation.candidate_descriptions.get(candidate_id, "")),
         )
         for candidate_id in observation.candidates
     ))
-    focused = observation.candidate_descriptions.get(observation.focused_candidate, "")
+    focused = _stable_candidate_description(
+        observation.candidate_descriptions.get(observation.focused_candidate, "")
+    )
     form_values = tuple(sorted((str(key), str(value)) for key, value in observation.form_values.items()))
     return (
         page,

@@ -17,6 +17,7 @@ from urllib.parse import parse_qsl, urlsplit, urlunsplit
 from .agent_loop import Action, AgentStep, GoalCheck, Observation
 from .live_goal_verifier import (
     explicit_search_query,
+    explicit_search_site,
     explicit_url,
     form_value_postconditions,
     is_select_all_request,
@@ -962,6 +963,10 @@ class D1Planner:
         attempted_alternate_search_sites = attempted_search_sites & {"google", "youtube"}
         has_generic_search = None in attempted_search_sites
         generic_search = offered.get("navigate-search", (None, None))[1]
+        generic_search_terms = (
+            generic_search.parameters.get("destination")
+            if generic_search is not None else None
+        )
         if (
             generic_search is not None
             and generic_search.parameters.get("mode") == "search"
@@ -973,11 +978,11 @@ class D1Planner:
             # decision. The application exposes alternatives but never chooses
             # one from task keywords or a fixed fallback order.
             offered["navigate-search-google"] = (
-                "Search Google for general information or webpages related to the user's original goal; use it when a broad web index is the best fit rather than playable media",
+                f"Search Google for {generic_search_terms!r} to find a webpage that satisfies the user's goal; use for general information and webpages, not playable media",
                 replace(generic_search, parameters={**generic_search.parameters, "search_site": "google"}),
             )
             offered["navigate-search-youtube"] = (
-                "Search YouTube for a video, song, or other playable media matching the user's goal; use it when the task needs something to play",
+                f"Search YouTube for {generic_search_terms!r} to find a matching video, song, or other playable media; use when the task needs something to play",
                 replace(generic_search, parameters={**generic_search.parameters, "search_site": "youtube"}),
             )
         current_search_is_sparse = (
@@ -1034,12 +1039,14 @@ class D1Planner:
                         provider_name = site.title() if site else "DuckDuckGo"
                         if site:
                             description = (
-                                f"Search {provider_name} for the user's original goal after the previous provider returned sparse results; "
+                                f"Search {provider_name} for {generic_action.parameters.get('destination')!r} "
+                                "after the previous provider returned sparse results; "
                                 "choose it only if this provider is a useful next step"
                             )
                         else:
                             description = (
-                                "Search DuckDuckGo for the user's original goal after the previous provider returned sparse results; "
+                                f"Search DuckDuckGo for {generic_action.parameters.get('destination')!r} "
+                                "after the previous provider returned sparse results; "
                                 "choose it only if this provider is a useful next step"
                             )
                         offered[choice_id] = (
@@ -1397,7 +1404,7 @@ class D1Planner:
 
         grouped: dict[str, dict[str, tuple[str, Action]]] = {}
         for choice_id, (description, action) in offered.items():
-            group = _action_group(action)
+            group = _action_group(action, observation)
             if group in {"ask-user", "finish"}:
                 continue
             grouped.setdefault(group, {})[choice_id] = (description, action)
@@ -1449,6 +1456,16 @@ class D1Planner:
                 if observation.candidate_roles.get(element_id)
                 in {"link", "button", "textbox", "searchbox", "textarea", "contenteditable", "combobox", "video", "audio"}
             ][:12]
+            visible_link_targets = [
+                observation.candidate_descriptions.get(element_id, element_id)
+                for element_id in observation.candidates
+                if observation.candidate_roles.get(element_id) == "link"
+            ][:12]
+            visible_button_targets = [
+                observation.candidate_descriptions.get(element_id, element_id)
+                for element_id in observation.candidates
+                if observation.candidate_roles.get(element_id) == "button"
+            ][:12]
             page_examples = (
                 " Visible current-page targets: " + "; ".join(visible_page_targets) + "."
                 if visible_page_targets
@@ -1458,6 +1475,12 @@ class D1Planner:
                 "page": "Use a visible link or control on the current page. This includes typing exact text into a visible field, editing a text field or contenteditable area, selecting a form option, clicking, media, or keys. For a clear request to replace or edit text, choose this route when a matching editable target is visible; ask only if the target or required text is missing or ambiguous. Visible links and controls include "
                 + "; ".join(visible_page_targets)
                 + ". Choose this for a request to fill or change a visible page field, even when that field is labeled Search.",
+                "page_links": "Follow a currently visible link that best advances the requested destination or goal. The visible link choices include "
+                + "; ".join(visible_link_targets)
+                + ". A visible result link may be the requested destination even when its exact URL was not supplied.",
+                "page_buttons": "Use a currently visible button only when the user's requested browser outcome calls for a button. Visible buttons include "
+                + "; ".join(visible_button_targets)
+                + ". Do not use a search-clear, settings, or unrelated button to open a requested page.",
                 "address": "Use the browser address bar to open a requested URL or search for content needed to complete the user's goal when it is not on the current page. This does not type into a field shown inside the current page.",
                 "scroll": "Move the viewport to reach content that is not currently visible.",
                 "history": "Use browser navigation controls such as back, forward, reload, or stop loading.",
@@ -1467,6 +1490,8 @@ class D1Planner:
             }
             route_keys = {
                 "page": "use_current_page",
+                "page_links": "follow_visible_link",
+                "page_buttons": "use_visible_button",
                 "address": "address_bar",
                 "scroll": "scroll_page",
                 "history": "history",
@@ -1486,7 +1511,7 @@ class D1Planner:
             unique_named_route_actions: dict[str, str] = {}
             for group, choices in grouped.items():
                 matching_named_links = {}
-                if group == "page" and named_destination:
+                if group in {"page", "page_links"} and named_destination:
                     matching_named_links = {
                         choice_id: description
                         for choice_id, (description, action) in choices.items()
@@ -1509,7 +1534,7 @@ class D1Planner:
                         for choice_id, (description, _action) in choices.items()
                         if choice_id in {"navigate-search-google", "navigate-search-youtube"}
                     }
-                    if group == "address" and provider_recovery_choices:
+                    if group == "address" and provider_recovery_choices and history and attempted_search_sites:
                         for choice_id in ("navigate-search", *provider_recovery_choices):
                             if choice_id in choices:
                                 route_options[choice_id] = choices[choice_id][0]
@@ -1616,6 +1641,21 @@ class D1Planner:
                 if recovery_search_ids and history and attempted_search_sites and current_search_is_sparse
                 else ""
             )
+            explicit_search_instruction = ""
+            explicit_query = explicit_search_query(goal)
+            explicit_provider = explicit_search_site(goal)
+            if explicit_query:
+                provider_clause = (
+                    f"The user specifically named {explicit_provider.title()} as the search provider; "
+                    "choose that offered provider when it is available. "
+                    if explicit_provider else
+                    "The user explicitly asked for a web search; choose one offered search provider, since the user need not name one. "
+                )
+                explicit_search_instruction = (
+                    f"The explicit search query is {explicit_query!r}. "
+                    + provider_clause
+                    + "This is a clear browser request, not a reason to reload the unrelated current page or ask what to search. "
+                )
             route_request = build_systemone_request(
                 goal,
                 # Every decision receives the same visual and DOM observation;
@@ -1636,12 +1676,12 @@ class D1Planner:
                         "If it is ordinary conversation, a statement, a question without a browser request, or unclear "
                         "speech, choose ask_user even when a related keyword matches an offered action. "
                     )
-                ) + (
+                ) + explicit_search_instruction + (
                     "For a browser request, choose the exact offered action when listed, including the requested scroll direction. "
                 "When exactly one offered type_text action targets the named visible text field or editor and the user supplied exact text to enter or replace, treat the request as clear and choose that action rather than ask_user. Ask only if the target or text is genuinely missing or ambiguous. Do not submit the form or press Enter unless requested. "
                     "When only a category is offered, choosing it opens its exact actions in the next decision. "
                     "If the requested page or section is already represented by a visible matching link or control, "
-                    "choose that exact action when offered, or choose use_current_page when offered. "
+                    "choose that exact action when offered, or choose the offered visible-link or current-page route. "
                     "A request naming the current site does not mean a new web search is needed. "
                     "Choose the group that matches the user's intended browser outcome. "
                     "If scrolling was requested to reveal an element for another operation, use the element as soon as it is visible. "
@@ -1654,6 +1694,10 @@ class D1Planner:
                     "absence of the target from the current page alone is not a reason to ask the user. "
                     "A broad discovery or media-finding goal does not require a named site; when the requested content is absent "
                     "from the current page, use an offered search/navigation action as an exploratory step. "
+                    "For a request to find, locate, or open a specific webpage that is not visible on the current page, "
+                    "choose an offered web-search action as the first step, even when the user did not explicitly say 'search'. "
+                    "Do not choose reload to discover new information: reload is only useful when the current page failed to load "
+                    "or its existing content is stale. A generic or unrelated visible link is not the requested destination. "
                     "The user may intentionally delegate choosing an item by its type or qualities; do not ask for an exact title when the stated description is sufficient to find a suitable choice. "
                     "Do not search for a topic that is only mentioned in passing or when the requested target is already visible. "
                     "Choose ask_user for greetings, statements, unclear speech, or when missing required details make even a general search unhelpful. "
@@ -1717,6 +1761,31 @@ class D1Planner:
             if route_choice is not None
             else None
         )
+        action_instructions = None
+        if selected_group == "address" and any(
+            action.action_type == "navigate" and action.parameters.get("mode") == "search"
+            for _description, action in selected_offers.values()
+        ):
+            search_guidance = (
+                "The user explicitly asked for a web search, and the search query is present in the offered actions. "
+                "Choose the provider and query that best advance the original goal; the user does not need to name a search provider. "
+                "Ask for clarification only if the goal or essential search terms are genuinely missing."
+                if explicit_search_query(goal)
+                else "If the requested content is not on the current page, a descriptive search query is enough to find it; an exact URL is not required. "
+                "Treat web search as an exploratory step, then inspect results for the requested content. "
+                "Choose the provider and query that best advance the original goal; the user does not need to name a search provider. "
+                "Ask for clarification only if the goal or essential search terms are genuinely missing."
+            )
+            decision_context = " ".join(filter(None, (
+                decision_context,
+                search_guidance,
+            )))
+            action_instructions = (
+                "You are choosing the exact action within the browser address-bar operation. "
+                "Select one offered URL or search action that best advances the user's original goal. "
+                "Search is a valid way to find a page whose exact URL is not known, and the user does not need to name a search provider. "
+                "Ask for clarification only when none of the offered destinations or search queries can reasonably help."
+            )
         if omitted_targets:
             omission_context = (
                 f"The page has {visible_target_count} "
@@ -1726,7 +1795,6 @@ class D1Planner:
                 "Do not assume an unlisted target is absent from the page."
             )
             decision_context = " ".join(filter(None, (decision_context, omission_context)))
-        action_instructions = None
         if voice_intent_approved:
             action_instructions = (
                 "The original microphone utterance has already passed D1's browser-intent decision. "
@@ -1761,9 +1829,15 @@ class D1Planner:
         )
 
 
-def _action_group(action: Action) -> str:
+def _action_group(action: Action, observation: Observation | None = None) -> str:
     if action.action_type in {"ask_user", "finish"}:
         return action.action_type.replace("_", "-")
+    if action.action_type == "click" and action.target_id and observation is not None:
+        role = observation.candidate_roles.get(action.target_id)
+        if role == "link":
+            return "page_links"
+        if role == "button":
+            return "page_buttons"
     if action.action_type == "navigate":
         return "address"
     if action.action_type == "scroll":

@@ -30,7 +30,7 @@ _GRID_VERTICAL = ("top", "middle", "bottom")
 _GRID_HORIZONTAL = ("left", "center", "right")
 _VISUAL_REFERENCE = re.compile(
     r"見える|見えて|これ|それ|あれ|左|右|上|下|中央|角|端|黄色|黄|赤|青|緑|黒|白|紫|丸|四角|形|色|アイコン|っぽい|"
-    r"\b(?:visible|this|that|there|here|left|right|top|bottom|center|corner|"
+    r"\b(?:visible|this|that(?!\s+page\b)|there|here|left|right|top|bottom|center|corner|"
     r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
     re.IGNORECASE,
 )
@@ -112,7 +112,8 @@ def offer_browser_actions(
         add("browser-back", "Go back one page in browser history", "browser_back")
     if observation.can_go_forward:
         add("browser-forward", "Go forward one page in browser history", "browser_forward")
-    add("reload", "Reload the current page", "reload")
+    if explicit_search_query(goal) is None or observation.page_load_failed:
+        add("reload", "Reload the current page", "reload")
     if observation.is_loading:
         add(
             "wait-load",
@@ -159,7 +160,15 @@ def offer_browser_actions(
                 parameters={"key": key},
             )
 
-    needs_spatial_choices = not observation.candidates or _VISUAL_REFERENCE.search(goal) is not None
+    # Coordinate actions only make sense when the request identifies a visual
+    # target. An empty DOM alone is not evidence that an arbitrary screen cell
+    # would advance a navigation/search task; keep the screenshot as context,
+    # but ask D1 to use DOM/address-bar actions unless the user refers visually.
+    visual_reference_text = goal
+    parsed_search_query = explicit_search_query(goal)
+    if parsed_search_query:
+        visual_reference_text = visual_reference_text.replace(parsed_search_query, " ")
+    needs_spatial_choices = _VISUAL_REFERENCE.search(visual_reference_text) is not None
     if needs_spatial_choices and observation.screenshot is not None and observation.viewport_size is not None:
         width, height = observation.viewport_size
         for row in range(_VISUAL_GRID_SIZE):

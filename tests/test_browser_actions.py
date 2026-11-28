@@ -80,10 +80,42 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("browser-back", offered)
         self.assertNotIn("browser-forward", offered)
         self.assertIn("scroll-down", offered)
-        self.assertIn("screen:r1:c1", offered)
+        self.assertFalse(any(key.startswith("screen:") for key in offered))
         self.assertFalse(any(key.startswith("key:") for key in offered))
         self.assertIn("ask-user", offered)
         self.assertIn("finish", offered)
+
+    def test_search_request_does_not_offer_unrelated_reload_unless_page_failed(self):
+        goal = "Search Google for the official pandas getting started documentation and open that page."
+        observation = Observation("search", "https://example.com/")
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("navigate-search", offered)
+        self.assertEqual(
+            offered["navigate-search"][1].parameters["destination"],
+            "the official pandas getting started documentation",
+        )
+        self.assertEqual(offered["navigate-search"][1].parameters["search_site"], "google")
+        self.assertNotIn("reload", offered)
+        self.assertFalse(any(key.startswith("screen:") for key in offered))
+        self.assertIn("reload", offer_browser_actions(
+            Observation("failed", "https://example.com/", page_load_failed=True), goal
+        ))
+
+    def test_anaphoric_that_page_does_not_request_a_screenshot_coordinate(self):
+        observation = Observation(
+            "search", "https://example.com/", screenshot=b"synthetic", viewport_size=(900, 600),
+        )
+        offered = offer_browser_actions(
+            observation, "Find and open the official pandas getting started page."
+        )
+        self.assertFalse(any(key.startswith("screen:") for key in offered))
+
+    def test_search_term_with_visual_word_does_not_request_coordinate_actions(self):
+        observation = Observation(
+            "search", "https://example.com/", screenshot=b"synthetic", viewport_size=(900, 600),
+        )
+        offered = offer_browser_actions(observation, 'Search for "blue whales".')
+        self.assertFalse(any(key.startswith("screen:") for key in offered))
 
     def test_japanese_search_uses_the_query_without_the_command(self):
         observation = Observation("search", "https://example.test/")

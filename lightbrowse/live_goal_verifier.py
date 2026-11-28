@@ -20,9 +20,18 @@ _EN_SEARCH = re.compile(
     r"(?:search|look\s+up)\s+(?:for\s+)?(.+?)(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
     re.IGNORECASE,
 )
+_EN_SEARCH_PROVIDER = re.compile(
+    r"(?:search|look\s+up)\s+(?:(?:on|in)\s+)?(youtube|google|wikipedia)\s+for\s+(.+?)"
+    r"(?:\s+and\s+open\s+(?:that(?:\s+page)?|it|the\s+page))?\s*$",
+    re.IGNORECASE,
+)
 _EN_SEARCH_FIELD_ENTRY = re.compile(
     r"(?:please\s+)?(?:search|look\s+up)\s+for\s+(.+?)\s+in\s+(?:the\s+)?"
     r"(?:search\s+(?:box|field|bar)|searchbox)\s*[.!?]?\s*$",
+    re.IGNORECASE,
+)
+_EN_FIND_PAGE = re.compile(
+    r"^(?:please\s+)?find\s+(?:and\s+open\s+)?(.+?)(?:\s+(?:online|on\s+the\s+web))?[.!?]*$",
     re.IGNORECASE,
 )
 _JA_SEARCH = re.compile(r"(.+?)を(?:ウェブ)?検索(?:して(?:ください|下さい)?|する|ください)?[。.!！]?\s*$")
@@ -239,16 +248,25 @@ def matches_safe_https_redirect(actual_url: str, requested_url: str, original_ur
 
 def explicit_search_query(goal: str) -> str | None:
     text = goal.strip().rstrip(".!")
-    match = _JA_SEARCH.search(text) or _EN_SEARCH_FIELD_ENTRY.search(text) or _EN_SEARCH.search(text)
+    provider_match = _EN_SEARCH_PROVIDER.search(text)
+    match = provider_match or (
+        _JA_SEARCH.search(text)
+        or _EN_SEARCH_FIELD_ENTRY.search(text)
+        or _EN_SEARCH.search(text)
+        or _EN_FIND_PAGE.search(text)
+    )
     if not match:
         return None
-    query = match.group(1).strip().strip("\"'「」『』")
+    query = match.group(2 if provider_match else 1).strip().strip("\"'「」『』")
     query = _JA_SEARCH_SITE.sub("", query).strip()
     return query.strip("\"'「」『』") or None
 
 
 def explicit_search_site(goal: str) -> str | None:
     text = goal.strip()
+    provider_match = _EN_SEARCH_PROVIDER.search(text)
+    if provider_match:
+        return provider_match.group(1).casefold()
     match = _JA_SEARCH_SITE.match(text) or _EN_SEARCH_SITE.search(text)
     return match.group(1).casefold() if match and explicit_search_query(text) else None
 

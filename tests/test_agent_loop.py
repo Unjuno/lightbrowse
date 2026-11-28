@@ -698,6 +698,50 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(result.steps), 2)
         self.assertIn("no observable progress", result.reason)
 
+    def test_dynamic_search_preview_does_not_make_repeated_link_look_new(self):
+        observations = []
+
+        def observe():
+            number = len(observations) + 1
+            observation_id = f"obs-{number}"
+            target_id = f"{observation_id}:e0"
+            description = "link pandas Getting started"
+            if number > 1:
+                description += ". Link preview. Site: pandas - Python. Title: Getting started documentation"
+            observation = Observation(
+                observation_id,
+                "https://www.google.com/search",
+                title="Google Search",
+                candidates=(target_id,),
+                candidate_descriptions={target_id: description},
+                dom_summary="same search results",
+            )
+            observations.append(observation)
+            return observation
+
+        class NoProgressExecutor:
+            def __init__(self):
+                self.calls = 0
+
+            def execute(self, _action, _observation):
+                self.calls += 1
+                return ActionResult(True, False, "search result click produced no page change")
+
+        planner = FakePlanner([
+            click("obs-1", "obs-1:e0"),
+            click("obs-2", "obs-2:e0"),
+            click("obs-3", "obs-3:e0"),
+        ])
+        executor = NoProgressExecutor()
+        loop = AgentLoop(observe, planner, executor.execute, FakeVerifier().check)
+
+        result = loop.run("Open pandas getting started documentation")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(executor.calls, 2)
+        self.assertEqual(len(result.steps), 2)
+        self.assertIn("no observable progress", result.reason)
+
 
 if __name__ == "__main__":
     unittest.main()
