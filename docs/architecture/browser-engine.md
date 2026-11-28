@@ -18,4 +18,4 @@
 
 ## Licensing status
 
-The repository was initially created with Apache-2.0 selected, and a LICENSE file was added. The project license is now undecided and should be selected after the implementation and dependency inventory are clearer. Before choosing a license, review Qt/PySide6, Qt WebEngine/Chromium, video codecs, and other bundled components and their redistribution terms.
+First-party source code uses Apache-2.0, recorded in the root `LICENSE` and `pyproject.toml`. This does not clear third-party distribution. Before shipping, review Qt/PySide6, Qt WebEngine/Chromium, codecs, model weights, the inference runtime, and all bundled components; include required notices and corresponding-source/relink information. See `docs/packaging/license-review.md` for the open findings.
