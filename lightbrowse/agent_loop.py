@@ -91,6 +91,9 @@ class Observation:
     # Sensitive form values are excluded from repr and model requests, and the
     # browser only fills this when an explicit local postcondition asks for it.
     form_values: Mapping[str, str] = field(default_factory=dict, repr=False, compare=False)
+    # Same-origin HTTP(S) link paths help distinguish same-label destinations.
+    # Query strings and fragments are intentionally excluded because they may carry secrets.
+    candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

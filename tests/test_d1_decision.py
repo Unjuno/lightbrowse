@@ -149,6 +149,28 @@ class D1DecisionTests(unittest.TestCase):
         )
         self.assertNotIn("private-observation-token", json.dumps(request))
 
+    def test_request_includes_link_paths_only_for_offered_links_and_omits_query_data(self):
+        observation = Observation(
+            "link-paths",
+            "https://example.test/",
+            candidates=("link-paths:e0", "link-paths:e1"),
+            candidate_link_paths={
+                "link-paths:e0": "/guide/getting-started.html",
+                "link-paths:e1": "/private/?token=must-not-appear",
+            },
+        )
+        request = build_systemone_request(
+            "Open the getting started guide",
+            observation,
+            {"click:e0": "Open the Getting started link"},
+        )
+
+        self.assertEqual(request["state"]["target_link_paths"], {
+            "e0": "/guide/getting-started.html",
+        })
+        self.assertIn("target_link_paths", request["questions"]["next_action"]["instructions"])
+        self.assertNotIn("token=must-not-appear", json.dumps(request))
+
     def test_request_reports_loading_state_and_prefers_wait_over_clarification(self):
         observation = Observation(
             "loading", "https://example.test/", is_loading=True,

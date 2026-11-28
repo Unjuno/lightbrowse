@@ -143,8 +143,15 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
     const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, muted: el.muted, volume: el.volume} : null;
     let linkHost = '';
+    let linkPath = '';
     if (tag === 'a' && el.href) {
-      try { const u = new URL(el.href); if (u.protocol === 'http:' || u.protocol === 'https:') linkHost = u.host; } catch (_) {}
+      try {
+        const u = new URL(el.href);
+        if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin) {
+          linkHost = u.host;
+          linkPath = u.pathname.slice(0, 180);
+        }
+      } catch (_) {}
     }
     let formValue = null;
     const isPassword = tag === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password';
@@ -153,7 +160,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
   }
   }
   let focused = document.activeElement;
@@ -301,6 +308,11 @@ class QtBrowser:
             for item in candidates
         }
         candidate_roles = {item["id"]: item["role"] for item in candidates}
+        candidate_link_paths = {
+            item["id"]: item["linkPath"]
+            for item in candidates
+            if item.get("linkPath")
+        }
         candidate_bounds = {
             item["id"]: (
                 float(item["rect"]["x"]),
@@ -358,6 +370,7 @@ class QtBrowser:
             candidate_descriptions=candidate_descriptions,
             candidate_roles=candidate_roles,
             candidate_bounds=candidate_bounds,
+            candidate_link_paths=candidate_link_paths,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
             media_seek=self._last_media_seek,

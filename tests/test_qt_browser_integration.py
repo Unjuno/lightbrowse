@@ -646,6 +646,27 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(any("Downloads" in label for label in observation.candidate_descriptions.values()))
         self.assertIn("Local browser test page.", observation.dom_summary)
 
+    def test_observation_exposes_link_path_without_query_or_fragment(self):
+        self.view.setHtml(
+            '<title>Link paths</title>'
+            '<a href="/guide/getting-started.html?session=private#top">Getting started</a>'
+            '<a href="https://other.test/remote/guide">Remote guide</a>',
+            QUrl("https://example.test/"),
+        )
+        loaded = QEventLoop()
+        self.view.loadFinished.connect(loaded.quit)
+        QTimer.singleShot(3000, loaded.quit)
+        loaded.exec()
+
+        observation = self.browser.observe()
+        target = next(
+            key for key, label in observation.candidate_descriptions.items()
+            if label == "link Getting started"
+        )
+        self.assertEqual(observation.candidate_link_paths[target], "/guide/getting-started.html")
+        self.assertEqual(len(observation.candidate_link_paths), 1)
+        self.assertNotIn("session", repr(observation.candidate_link_paths))
+
     def test_profile_is_configured_for_memory_only_cookies_and_cache(self):
         # Qt returns a default path string even for an in-memory profile; the
         # authoritative contract is the off-the-record flag and forced policies.
