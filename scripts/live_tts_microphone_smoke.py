@@ -41,7 +41,7 @@ from lightbrowse.voice_evaluation import asr_backend_label, spoken_fixture_passe
 
 PROMPTS = {
     ("en", "positive"): ("Microsoft Zira Desktop", "Please enter cat video in the search box."),
-    ("ja", "positive"): ("Microsoft Haruka Desktop", "検索ボックスにねこの動画と入力して"),
+    ("ja", "positive"): ("Microsoft Haruka Desktop", "検索ボックスに猫の動画と入力して"),
     ("en", "negative"): ("Microsoft Zira Desktop", "Hello, how are you?"),
     ("ja", "negative"): ("Microsoft Haruka Desktop", "こんにちは。今日はいい天気ですね。"),
 }
@@ -131,8 +131,10 @@ def main() -> int:
     parser.add_argument("--kind", choices=("positive", "negative"), required=True)
     parser.add_argument("--timeout", type=float, default=100.0)
     parser.add_argument("--rate", type=int, default=0, help="SAPI speech rate from -10 (slow) to 10 (fast)")
-    parser.add_argument("--volume", type=int, default=100, help="SAPI output volume from 0 to 100")
+    parser.add_argument("--volume", type=int, default=45, help="SAPI output volume from 0 to 100")
     parser.add_argument("--voice", help="Override the installed Windows SAPI voice for this language")
+    parser.add_argument("--input-device", type=int,
+                        help="Select a sounddevice input ID instead of the Windows default")
     parser.add_argument("--prompt", help="Override the synthetic phrase for a targeted wording check")
     parser.add_argument("--audio-file", type=Path,
                         help="Replay a generated PCM WAV through the app's in-memory microphone stream")
@@ -150,7 +152,7 @@ def main() -> int:
     voice, prompt = PROMPTS[(args.language, args.kind)]
     voice = args.voice or voice
     prompt = args.prompt or prompt
-    expected_value = args.expected_value or ("cat video" if args.language == "en" else "ねこの動画")
+    expected_value = args.expected_value or ("cat video" if args.language == "en" else "猫の動画")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
 
@@ -223,6 +225,11 @@ def main() -> int:
 
         D1SystemOneClient.request = inspect_d1_request
     window = LightbrowseWindow(start_microphone=False)
+    if args.input_device is not None:
+        input_index = window.input_device_combo.findData(args.input_device)
+        if input_index < 0:
+            parser.error(f"input device {args.input_device} is not available to Lightbrowse")
+        window.input_device_combo.setCurrentIndex(input_index)
     window.hands_free_checkbox.setChecked(args.auto_dispatch)
     if args.asr_backend == "reazon-ja":
         if args.language != "ja":
@@ -321,6 +328,7 @@ def main() -> int:
     window._start_microphone()
     result: dict[str, object] = {
         "language": args.language, "kind": args.kind, "tts_voice": voice,
+        "input_device_id": args.input_device,
         "asr_backend": asr_backend_label(
             args.asr_backend,
             custom_model=args.asr_model_path is not None,
