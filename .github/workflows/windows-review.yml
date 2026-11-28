@@ -1,0 +1,61 @@
+name: Windows source and package review
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-review-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    name: Locked tests and unsigned review build
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu --disable-gpu-compositing
+      PYTHONUTF8: "1"
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up locked Python environment
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: 0.13.5
+          python-version: "3.14.10"
+          enable-cache: true
+
+      - name: Install project and locked development dependencies
+        run: uv sync --locked --extra dev
+
+      - name: Check dependency lock and installed packages
+        run: |
+          uv lock --check
+          uv pip check
+          .\.venv\Scripts\python.exe -m compileall -q lightbrowse scripts
+
+      - name: Run full source suite
+        run: .\.venv\Scripts\python.exe -m unittest discover -q
+
+      - name: Install pinned Windows build tool
+        run: uv pip install --python .venv\Scripts\python.exe -r requirements-build-win.txt
+
+      - name: Build unsigned review package
+        shell: pwsh
+        run: |
+          $env:LIGHTBROWSE_BUILD_OUTPUT = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build'
+          .\scripts\build_windows.ps1
+          $application = Join-Path $env:LIGHTBROWSE_BUILD_OUTPUT 'Lightbrowse.dist\main.exe'
+          if (-not (Test-Path -LiteralPath $application -PathType Leaf)) {
+            throw "Review build did not produce the expected executable: $application"
+          }
+          Write-Output "Validated review executable: $application"
