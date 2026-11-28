@@ -23,6 +23,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu --disable-gpu-compositing
       PYTHONUTF8: "1"
+      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "1800"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,3 +81,11 @@ jobs:
           finally {
             Pop-Location
           }
+
+      - name: Upload package build diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lightbrowse-package-build-logs-${{ github.run_id }}
+          path: ${{ runner.temp }}/lightbrowse-review-build/lightbrowse-package-build.*.log
+          if-no-files-found: warn

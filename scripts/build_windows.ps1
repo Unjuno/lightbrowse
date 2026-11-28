@@ -40,6 +40,14 @@ $originalEnvironment = @{}
 Get-ChildItem Env: | ForEach-Object { $originalEnvironment[$_.Name] = $_.Value }
 $originalPythonPath = $env:PYTHONPATH
 $outputDirectory = $repoRoot
+$buildTimeoutSeconds = 1800
+if ($env:LIGHTBROWSE_BUILD_TIMEOUT_SECONDS) {
+    $parsedBuildTimeout = 0
+    if (-not [int]::TryParse($env:LIGHTBROWSE_BUILD_TIMEOUT_SECONDS, [ref]$parsedBuildTimeout) -or $parsedBuildTimeout -lt 60) {
+        throw 'LIGHTBROWSE_BUILD_TIMEOUT_SECONDS must be an integer of at least 60.'
+    }
+    $buildTimeoutSeconds = $parsedBuildTimeout
+}
 $configFile = Join-Path $repoRoot 'pysidedeploy.spec'
 $temporaryConfig = $null
 if ($env:LIGHTBROWSE_BUILD_OUTPUT) {
@@ -53,6 +61,8 @@ if ($env:LIGHTBROWSE_BUILD_OUTPUT -or $VirtualEnvironment) {
     $configText = [regex]::Replace($configText, '(?m)^exec_directory\s*=\s*\.\s*$', "exec_directory = $outputDirectory")
     $icon = Join-Path $venvRoot 'Lib/site-packages/PySide6/scripts/deploy_lib/pyside_icon.ico'
     $configText = [regex]::Replace($configText, '(?m)^icon = .*$', "icon = $icon")
+    $configText = [regex]::Replace($configText, '(?m)^(extra_args\s*=\s*.*)\s--quiet\b', '$1')
+    $configText = [regex]::Replace($configText, '(?m)^(extra_args\s*=\s*.*)$', '$1 --show-memory')
     [System.IO.File]::WriteAllText($temporaryConfig, $configText, [System.Text.UTF8Encoding]::new($false))
     $configFile = $temporaryConfig
 }
@@ -91,12 +101,45 @@ try {
     }
     $env:PYTHONPATH = if ($originalPythonPath) { "$pcmSource;$originalPythonPath" } else { $pcmSource }
 
-    & $deploy --no-install --config-file $configFile `
-        --extra-ignore-dirs '.models,tests,docs,scripts,.venv,.git,build,dist' `
-        --name 'Lightbrowse' `
-        (Join-Path $repoRoot 'main.py')
-    if ($LASTEXITCODE -ne 0) {
-        throw "pyside6-deploy failed with exit code $LASTEXITCODE."
+    $buildStdout = Join-Path $outputDirectory 'lightbrowse-package-build.stdout.log'
+    $buildStderr = Join-Path $outputDirectory 'lightbrowse-package-build.stderr.log'
+    Write-Output "Starting standalone package build (timeout: $buildTimeoutSeconds seconds)."
+    Write-Output "Build output: $buildStdout"
+    Write-Output "Build errors: $buildStderr"
+    $buildArguments = @(
+        '--no-install'
+        '--verbose'
+        '--keep-deployment-files'
+        '--config-file', ('"' + $configFile + '"')
+        '--extra-ignore-dirs', '.models,tests,docs,scripts,.venv,.git,build,dist'
+        '--name', 'Lightbrowse'
+        ('"' + (Join-Path $repoRoot 'main.py') + '"')
+    )
+    Remove-Item -LiteralPath $buildStdout, $buildStderr -Force -ErrorAction SilentlyContinue
+    $buildProcess = Start-Process -FilePath $deploy -ArgumentList $buildArguments -WorkingDirectory $repoRoot `
+        -PassThru -NoNewWindow -RedirectStandardOutput $buildStdout -RedirectStandardError $buildStderr
+    $buildStartedAt = Get-Date
+    while (-not $buildProcess.HasExited) {
+        Start-Sleep -Seconds 30
+        $buildProcess.Refresh()
+        if ($buildProcess.HasExited) { break }
+        $elapsed = [int]((Get-Date) - $buildStartedAt).TotalSeconds
+        Write-Output "Package build still running after $elapsed seconds. Recent compiler output:"
+        foreach ($logPath in @($buildStdout, $buildStderr)) {
+            if (Test-Path -LiteralPath $logPath) {
+                Get-Content -LiteralPath $logPath -Tail 8 | ForEach-Object { Write-Output $_ }
+            }
+        }
+        if ($elapsed -ge $buildTimeoutSeconds) {
+            & taskkill.exe /PID $buildProcess.Id /T /F | Out-Null
+            $tail = @($buildStdout, $buildStderr) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Content -LiteralPath $_ -Tail 40 }
+            throw "pyside6-deploy exceeded its $buildTimeoutSeconds second timeout. Recent output:`n$($tail -join [Environment]::NewLine)"
+        }
+    }
+    $buildProcess.WaitForExit()
+    if ($buildProcess.ExitCode -ne 0) {
+        $tail = @($buildStdout, $buildStderr) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Content -LiteralPath $_ -Tail 40 }
+        throw "pyside6-deploy failed with exit code $($buildProcess.ExitCode). Recent output:`n$($tail -join [Environment]::NewLine)"
     }
 
     $app = Join-Path $outputDirectory 'Lightbrowse.dist\main.exe'
