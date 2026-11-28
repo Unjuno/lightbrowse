@@ -2,7 +2,7 @@ import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, named_open_target, needs_form_values,
+    LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
     text_entry_postcondition,
 )
 
@@ -655,6 +655,10 @@ class LiveGoalVerifierTests(unittest.TestCase):
 
     def test_text_selection_requires_a_focused_field_and_full_selection(self):
         goal = "入力欄の文字をすべて選択して"
+        self.assertTrue(is_select_all_request("すべて選択して"))
+        self.assertTrue(is_select_all_request("Select the entire value in the focused textbox."))
+        self.assertTrue(is_select_all_request("Please select all text in the focused field."))
+        self.assertFalse(is_select_all_request("Select the first result."))
         empty = Observation("e", "https://example.test/", focused_candidate="query")
         selected = Observation(
             "s", empty.url, focused_candidate="query", focused_text_selected_all=True

@@ -1,0 +1,522 @@
+{
+  "split": "development-replay-exposed",
+  "cases": [
+    {
+      "id": "v2-local-entry-1",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Type 'Harbor map' into the Project name field.",
+      "html": "<title>Draft editor</title><label>Project name<input aria-label='Project name'></label><label>Reference<input aria-label='Reference' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Project name",
+          "equals": "Harbor map"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Reference",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-entry-2",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「東棟ロビー」を会場欄に入力して",
+      "html": "<title>Draft editor</title><label>会場<input aria-label='会場'></label><label>備考<input aria-label='備考' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 会場",
+          "equals": "東棟ロビー"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 備考",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-entry-3",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Enter 'Night bus guide' as the summary.",
+      "html": "<title>Draft editor</title><label>Summary<input aria-label='Summary'></label><label>Owner<input aria-label='Owner' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Summary",
+          "equals": "Night bus guide"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Owner",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-entry-4",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「青い小鳥」をチーム名欄に入力して",
+      "html": "<title>Draft editor</title><label>チーム名<input aria-label='チーム名'></label><label>担当者<input aria-label='担当者' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox チーム名",
+          "equals": "青い小鳥"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 担当者",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-entry-5",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Put 'Bring paper copies' in the meeting note field.",
+      "html": "<title>Draft editor</title><label>Meeting note<input aria-label='Meeting note'></label><label>Meeting date<input aria-label='Meeting date' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Meeting note",
+          "equals": "Bring paper copies"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Meeting date",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-entry-6",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「静かな朝」を表示タイトル欄に入力して",
+      "html": "<title>Draft editor</title><label>表示タイトル<input aria-label='表示タイトル'></label><label>表示言語<input aria-label='表示言語' value='leave unchanged'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 表示タイトル",
+          "equals": "静かな朝"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 表示言語",
+          "equals": "leave unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-1",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「保管箱」を受取方法欄で選択して",
+      "html": "<title>Preference panel</title><label>受取方法<select><option>宅配</option><option>店頭</option><option>保管箱</option></select></label><label>alternate<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 受取方法",
+          "equals": "保管箱"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox alternate",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-2",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Choose 'Hokkaido' in the Region field.",
+      "html": "<title>Preference panel</title><label>Region<select><option>Select one</option><option>Hokkaido</option><option>Okinawa</option></select></label><label>Contact method<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Region",
+          "equals": "Hokkaido"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Contact method",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-3",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「毎月」を通知間隔で選択して",
+      "html": "<title>Preference panel</title><label>通知間隔<select><option>毎週</option><option>毎月</option><option>毎年</option></select></label><label>通知<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 通知間隔",
+          "equals": "毎月"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox 通知",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-4",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Select 'Amber' as the accent color.",
+      "html": "<title>Preference panel</title><label>Accent color<select><option>Blue</option><option>Amber</option><option>Gray</option></select></label><label>Theme<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Accent color",
+          "equals": "Amber"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Theme",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-5",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「時系列」を表示方式欄で選択して",
+      "html": "<title>Preference panel</title><label>表示方式<select><option>一覧</option><option>時系列</option><option>カード</option></select></label><label>表示件数<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 表示方式",
+          "equals": "時系列"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox 表示件数",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-option-6",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Choose 'Phone' for Contact preference.",
+      "html": "<title>Preference panel</title><label>Contact preference<select><option>Email</option><option>Phone</option><option>Mail</option></select></label><label>Time zone<select><option>unchanged</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Contact preference",
+          "equals": "Phone"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Time zone",
+          "equals": "unchanged"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-1",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "この長いページの最後まで移動して",
+      "html": "<title>Long page 1</title><main style='height:1850px'><h1>Long page 1</h1><p>Overview and details</p><footer id='end'>End marker 1</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-2",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Scroll down until you reach the bottom of the article.",
+      "html": "<title>Long page 2</title><main style='height:2200px'><h1>Long page 2</h1><p>Overview and details</p><footer id='end'>End marker 2</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-3",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "一番下の注記が見えるところまでスクロールして",
+      "html": "<title>Long page 3</title><main style='height:2550px'><h1>Long page 3</h1><p>Overview and details</p><footer id='end'>End marker 3</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-4",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Go to the bottom of this schedule.",
+      "html": "<title>Long page 4</title><main style='height:2900px'><h1>Long page 4</h1><p>Overview and details</p><footer id='end'>End marker 4</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-5",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "末尾までスクロールして",
+      "html": "<title>Long page 5</title><main style='height:3250px'><h1>Long page 5</h1><p>Overview and details</p><footer id='end'>End marker 5</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-scroll-6",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Move to the end of the long page.",
+      "html": "<title>Long page 6</title><main style='height:3600px'><h1>Long page 6</h1><p>Overview and details</p><footer id='end'>End marker 6</footer></main><script>addEventListener('scroll',()=>{if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)document.title='End reached';});</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "End reached"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-1",
+      "environment": "local",
+      "category": "history",
+      "goal": "前に見ていたページへ戻って",
+      "previous_html": "<title>Schedule index</title><main>Schedule index</main>",
+      "html": "<title>Schedule today</title><main>Schedule today</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Schedule index"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-2",
+      "environment": "local",
+      "category": "history",
+      "goal": "Go back to the earlier page.",
+      "previous_html": "<title>Help center</title><main>Help center</main>",
+      "html": "<title>Help article</title><main>Help article</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Help center"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-3",
+      "environment": "local",
+      "category": "history",
+      "goal": "一つ前に開いた記録を表示して",
+      "previous_html": "<title>Invoice list</title><main>Invoice list</main>",
+      "html": "<title>Invoice details</title><main>Invoice details</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Invoice list"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-4",
+      "environment": "local",
+      "category": "history",
+      "goal": "Return to the previous section.",
+      "previous_html": "<title>Transit overview</title><main>Transit overview</main>",
+      "html": "<title>Transit alerts</title><main>Transit alerts</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Transit overview"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-5",
+      "environment": "local",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "previous_html": "<title>Library catalog</title><main>Library catalog</main>",
+      "html": "<title>Book details</title><main>Book details</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Library catalog"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-history-6",
+      "environment": "local",
+      "category": "history",
+      "goal": "Go to the preceding page in history.",
+      "previous_html": "<title>Table of contents</title><main>Table of contents</main>",
+      "html": "<title>Chapter 2</title><main>Chapter 2</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Table of contents"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-key-1",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "入力欄の中身をすべて選択して",
+      "html": "<title>Project code</title><input id='target' aria-label='Project code' value='PX-204'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-key-2",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Select all text in the focused search field.",
+      "html": "<title>Search phrase</title><input id='target' aria-label='Search phrase' value='winter jackets'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-key-3",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "この入力欄の文字列全体を選択して",
+      "html": "<title>Subject</title><input id='target' aria-label='Subject' value='Quarterly update'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-key-4",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused field.",
+      "html": "<title>Reference number</title><input id='target' aria-label='Reference number' value='A-519'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-key-5",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "すべて選択して",
+      "html": "<title>Email subject</title><input id='target' aria-label='Email subject' value='Travel itinerary'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-key-6",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Select the entire value in the focused textbox.",
+      "html": "<title>Tracking code</title><input id='target' aria-label='Tracking code' value='ZX-8801'><input aria-label='Unchanged' value='leave me'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v2-local-link-1",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「Permit guide」のページを開いて",
+      "html": "<title>Start page</title><a id='target' href='#target'>Permit guide</a> <a href='#other'>Permit archive</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Permit guide\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Permit guide"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-link-2",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Open the Garden layout page.",
+      "html": "<title>Start page</title><a id='target' href='#target'>Garden layout</a> <a href='#other'>Seed inventory</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Garden layout\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Garden layout"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-link-3",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「Bus timetable」のページを開いて",
+      "html": "<title>Start page</title><a id='target' href='#target'>Bus timetable</a> <a href='#other'>Fare policy</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Bus timetable\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Bus timetable"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-link-4",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Open the Practice room calendar page.",
+      "html": "<title>Start page</title><a id='target' href='#target'>Practice room calendar</a> <a href='#other'>Practice room rules</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Practice room calendar\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Practice room calendar"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-link-5",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「Volunteer handbook」のページを開いて",
+      "html": "<title>Start page</title><a id='target' href='#target'>Volunteer handbook</a> <a href='#other'>Volunteer directory</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Volunteer handbook\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Volunteer handbook"
+        }
+      ]
+    },
+    {
+      "id": "v2-local-link-6",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Open the Repair checklist page.",
+      "html": "<title>Start page</title><a id='target' href='#target'>Repair checklist</a> <a href='#other'>Repair catalog</a><script>document.querySelector('#target').addEventListener('click',()=>document.title=\"Repair checklist\");</script>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Repair checklist"
+        }
+      ]
+    }
+  ],
+  "source": "browser-held-out-v2, already exposed and not a release evaluation"
+}

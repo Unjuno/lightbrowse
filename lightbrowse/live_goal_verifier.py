@@ -361,8 +361,9 @@ def needs_form_values(goal: str) -> bool:
 
 def is_select_all_request(goal: str) -> bool:
     return re.fullmatch(
-        r"(?:please )?select all(?: the)? text(?: in the focused (?:field|text field))?"
-        r"|(?:入力欄の)?(?:文字|テキスト)を(?:すべて|全部)選択して(?:ください)?",
+        r"(?:please )?(?:select all(?: the)? text(?: in the focused (?:field|text field))?"
+        r"|select the entire (?:value|text) in the focused (?:textbox|text field|field))"
+        r"|(?:入力欄の)?(?:(?:文字|テキスト)を)?(?:すべて|全部)選択して(?:ください)?",
         goal.strip().rstrip(".。!！"),
         re.I,
     ) is not None
