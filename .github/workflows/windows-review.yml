@@ -12,7 +12,6 @@ on:
       - "uv.lock"
       - "requirements-*.txt"
       - "pysidedeploy.spec"
-      - ".github/workflows/windows-review.yml"
   pull_request:
     branches: [main]
     paths:
@@ -24,7 +23,6 @@ on:
       - "uv.lock"
       - "requirements-*.txt"
       - "pysidedeploy.spec"
-      - ".github/workflows/windows-review.yml"
   workflow_dispatch:
 
 permissions:
