@@ -31,6 +31,11 @@ from lightbrowse.live_goal_verifier import (
     needs_playback_sample,
 )
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
+from scripts.evaluation_provenance import (
+    environment_provenance,
+    local_model_provenance,
+    source_provenance,
+)
 
 
 def matches_predeclared_final_url(actual_url, allowed_final_urls):
@@ -352,6 +357,9 @@ def main():
     result = {
         "manifest_sha256": hashlib.sha256(frozen).hexdigest(),
         "model_endpoint": client.endpoint,
+        "model": local_model_provenance(client.endpoint),
+        **environment_provenance(),
+        **source_provenance(Path(__file__).resolve().parents[1]),
         "decision_strategy": args.strategy,
         "intent_gate": args.intent_gate,
         "results": [],
