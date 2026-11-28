@@ -27,8 +27,10 @@ class LocalAssetProvisioningTests(unittest.TestCase):
             for name in SETUP_SCRIPTS:
                 (setup / name).write_text("pass\n", encoding="utf-8")
 
-            self.assertEqual(
-                setup_script_directory(root / "source", root / "main.exe"), setup
+            self.assertTrue(
+                setup_script_directory(
+                    root / "source", root / "main.exe"
+                ).samefile(setup)
             )
 
     def test_default_setup_lookup_uses_actual_executable_location(self):
@@ -40,7 +42,9 @@ class LocalAssetProvisioningTests(unittest.TestCase):
                 (setup / name).write_text("pass\n", encoding="utf-8")
 
             with patch("lightbrowse.provisioning.sys.executable", str(root / "main.exe")):
-                self.assertEqual(setup_script_directory(root / "unrelated-cwd"), setup)
+                self.assertTrue(
+                    setup_script_directory(root / "unrelated-cwd").samefile(setup)
+                )
 
     def test_standalone_lookup_fails_if_a_setup_tool_is_missing(self):
         with tempfile.TemporaryDirectory() as directory:
