@@ -2,6 +2,7 @@ import base64
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
+import json
 import socket
 import unittest
 import wave
@@ -808,6 +809,48 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIn("textbox Public name", labels)
         self.assertIn("textarea Notes label", labels)
         self.assertIn("combobox Language", labels)
+
+    def test_target_blank_link_opens_in_the_existing_browser_page(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<!doctype html><title>Opened in same page</title><p>Destination</p>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            destination = f"http://127.0.0.1:{server.server_port}/new-window"
+            encoded_destination = json.dumps(destination)
+            self.browser._run_js(
+                "(() => { const link=document.createElement('a'); link.id='new-window'; "
+                f"link.href={encoded_destination}; "
+                "link.target='_blank'; link.textContent='Open page'; "
+                "document.body.prepend(link); return true; })()",
+                3000,
+            )
+            observation = self.browser.observe()
+            target = next(
+                candidate_id
+                for candidate_id, description in observation.candidate_descriptions.items()
+                if "Open page" in description
+            )
+
+            result = self.browser.execute(Action("click", observation.observation_id, target), observation)
+
+            self.assertTrue(result.success)
+            self.assertTrue(result.state_changed)
+            self.assertEqual(self.view.url().toString(), destination)
+            self.assertEqual(self.browser._run_js("document.title", 3000), "Opened in same page")
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_open_shadow_dom_controls_are_observed_and_clickable(self):
         self.browser._run_js(

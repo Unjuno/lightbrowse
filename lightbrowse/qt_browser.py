@@ -217,6 +217,9 @@ class QtBrowser:
         self._last_media_seek: MediaSeek | None = None
         page = QWebEnginePage(profile, view)
         view.setPage(page)
+        # Keep the browser single-tab while honoring links and script-created
+        # windows: open their destination in the current isolated page.
+        page.newWindowRequested.connect(lambda request: request.openIn(page))
         self._page_load_failed = False
         self._successful_page_loads = 0
         self._load_attempt = 0
