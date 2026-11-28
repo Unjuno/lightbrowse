@@ -180,6 +180,14 @@ Current gate status (last checked 2026-11-28):
 
 If these thresholds are not met, report the measured values and keep the release status NOT READY; do not reduce the thresholds to claim completion.
 
+### Release implementation order
+
+1. Keep the existing failed manifests immutable. Fix only confirmed contract/scorer defects on fresh development fixtures, and add explicit product-versus-oracle consistency checks that fail the run on any disagreement.
+2. Freeze a new browser manifest and a disjoint recovery manifest, recording the source revision, D1 model hashes/settings, manifest digests, task-category counts, and intended-language/task coverage before a single evaluation decision. Include direct URLs, open-ended search and result choice, page/link traversal, form entry and submission, select/key/scroll/media/editor tasks, ambiguous or unsupported requests, and deliberate wrong/stale/failed action recovery. Cover at least six genuinely different capability categories; do not count paraphrases as capability diversity.
+3. Run the immutable manifests once with the production typed D1 path, independent browser/fixture verifiers, and full per-decision model provenance; report every failure and operational error. Do not tune thresholds or the held-out data after observing results.
+4. Freeze a separate voice manifest with licensed/consented human Japanese and English positive commands across speakers and the supported actions, plus unknown/ordinary speech and idle controls. Run production continuous ASR and D1 end-to-end. A generic read-speech corpus can only contribute to an explicitly labeled negative condition; it is not positive-command evidence.
+5. Package the exact passing code plus external, user-consented pinned model/runtime installation; on a clean Windows account verify the first-run consent/setup, microphone lifecycle, browser operation, storage deletion, and network captures. Assemble audited notices/source offers and make the project/model-license boundary visible before release. Keep the public binary unsigned/unpublished until these gates are independently clear.
+
 ## 11. Packaging and licensing
 
 Build separate artifacts per operating system from reproducible dependency locks. First-party source currently uses Apache-2.0. Before public distribution, inventory and comply with Qt, PySide6, Chromium, codecs, model weights, runtime libraries, and packaging tool licenses and notices; the first-party license does not clear third-party terms. A release is not complete until a clean Windows machine can install and run the package using documented steps and all known limitations are stated.
