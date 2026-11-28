@@ -3,8 +3,28 @@ name: Windows source and package review
 on:
   push:
     branches: [main]
+    paths:
+      - "lightbrowse/**"
+      - "tests/**"
+      - "scripts/**"
+      - "*.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "requirements-*.txt"
+      - "pysidedeploy.spec"
+      - ".github/workflows/windows-review.yml"
   pull_request:
     branches: [main]
+    paths:
+      - "lightbrowse/**"
+      - "tests/**"
+      - "scripts/**"
+      - "*.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "requirements-*.txt"
+      - "pysidedeploy.spec"
+      - ".github/workflows/windows-review.yml"
   workflow_dispatch:
 
 permissions:
