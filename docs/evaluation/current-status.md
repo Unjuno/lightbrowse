@@ -1635,6 +1635,10 @@ Re-ran the 30-case frozen recovery suite on Vulkan: 27 reached their independent
 
 The full suite remains **393 tests passed**. The model-service, test suite, spec, browser and voice release gates, licensing/notice work, clean install, and signed/current package are separate; the public release stays **NOT READY**.
 
+## 2026-11-28 D1 600M versus 2B browser regression comparison
+
+Ran the same previously exposed 50-case browser regression manifest on the RTX 4060 Vulkan runtime with D1 Omni 600M Q8_0 and compared it with the current-source 2B Q8_0 run. The 600M result completed 35/50 goals (28/36 local, 7/14 public) versus 48/50 for 2B (35/36 local, 13/14 public). The 600M category rates were history 6/6, keyboard 6/6, navigation 13/20, option selection 0/6, scroll 4/6, and text entry 6/6. Both runs had zero false completions and zero invalid model traces. Mean/p95 per-task time was 2.02/4.22 seconds for 600M and 2.75/6.94 seconds for 2B. The smaller model was faster on this set but substantially less successful, especially on option selection. Keep 2B as the primary candidate; retain 600M only as an opt-in comparison. These are regression runs on previously exposed cases, not fresh holdout release evidence.
+
 ## 2026-11-28 physical microphone route check
 
 The user authorized local TTS and physical-microphone testing. Windows SAPI English TTS was played through the default Windows output while the app listened on the default USB Condenser Microphone, first at 45% and then at 100% output volume. The stream opened, but peak microphone level was 0.5% and then 0.0%; ASR produced no transcript, D1 received no request, and no page action occurred. This is an audio-routing/acoustic capture failure, not an ASR score. Device enumeration shows the Windows default output as FxSound and several NVIDIA/display endpoints; no device setting was changed. The generated WAV/in-memory replay test remains successful in English, and safely rejects the Japanese ASR substitution, but the physical speaker-to-microphone route is not validated. The packaged/manual microphone lifecycle gate remains open.
