@@ -18,8 +18,15 @@ from d1_form_action_smoke import load_fixture
 from lightbrowse.agent_loop import ActionResult, AgentLoop, GoalCheck, LoopStatus
 from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
+from lightbrowse.evaluation_diagnostics import safe_error_summary
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
-from lightbrowse.live_goal_verifier import LiveGoalVerifier, needs_form_values, needs_playback_sample
+from lightbrowse.live_goal_verifier import (
+    LiveGoalVerifier,
+    explicit_url,
+    matches_safe_https_redirect,
+    needs_form_values,
+    needs_playback_sample,
+)
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
 
 
@@ -36,6 +43,16 @@ def matches_predeclared_final_url(actual_url, allowed_final_urls):
             continue
         allowed.add(parts._replace(path=parts.path or "/", fragment="").geturl())
     return normalized_actual in allowed
+
+
+def is_approved_public_final_url(actual_url, requested_url, original_url, allowed_final_urls):
+    """Match a frozen canonical URL or the product's narrowly safe redirect contract."""
+    if matches_predeclared_final_url(actual_url, allowed_final_urls):
+        return True
+    return bool(
+        requested_url and original_url
+        and matches_safe_https_redirect(actual_url, requested_url, original_url)
+    )
 
 
 def load_url(browser, url):
@@ -112,10 +129,16 @@ def run_case(case, client):
         if is_public and (observation.is_loading or observation.page_load_failed):
             return GoalCheck(False, "The public page did not finish loading successfully.")
         contract_observation = observation
-        if is_public and case.get("allowed_final_urls"):
-            # A redirect is accepted only when its final URL was declared before
-            # the frozen run, and the page still must independently match title/text.
-            if not matches_predeclared_final_url(observation.url, case["allowed_final_urls"]):
+        if is_public:
+            # Preserve the production URL contract: exact HTTPS targets may
+            # finish at the same site's canonical host only when Qt confirms
+            # the original request URL; redirects still require page checks.
+            requested_url = explicit_url(goal)
+            allowed_final_urls = case.get("allowed_final_urls", [])
+            if not is_approved_public_final_url(
+                observation.url, requested_url, observation.original_history_url,
+                allowed_final_urls,
+            ):
                 return GoalCheck(False, "Final URL did not match a predeclared destination.")
             contract_observation = replace(
                 observation, url=case["allowed_destinations"][0]
@@ -241,6 +264,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
@@ -256,8 +280,12 @@ def main():
                     parser.error("Public test URLs must be HTTPS without credentials")
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
-    client = D1SystemOneClient()
-    result = {"manifest_sha256": hashlib.sha256(frozen).hexdigest(), "results": []}
+    client = D1SystemOneClient(args.endpoint)
+    result = {
+        "manifest_sha256": hashlib.sha256(frozen).hexdigest(),
+        "model_endpoint": client.endpoint,
+        "results": [],
+    }
     journal_path = args.output.with_suffix(args.output.suffix + ".jsonl")
     with journal_path.open("x", encoding="utf-8") as journal:
         journal.write(json.dumps({"manifest_sha256": result["manifest_sha256"]}) + "\n")
@@ -267,7 +295,7 @@ def main():
                 row = run_case(case, client)
             except Exception as exc:
                 row = {
-                    "id": case["id"], "status": "error", "error_type": type(exc).__name__,
+                    "id": case["id"], "status": "error", **safe_error_summary(exc),
                     "completed": False, "independently_verified": False, "fallback_used": False,
                     "actions": [], "model_calls": [],
                 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote_plus, urlsplit
@@ -14,6 +15,7 @@ from PySide6.QtWebEngineCore import QWebEngineLoadingInfo, QWebEnginePage, QWebE
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .agent_loop import Action, ActionResult, MediaSeek, Observation
+from .browser_actions import SUPPORTED_KEYS
 from .live_goal_verifier import SEARCH_HOSTS
 
 _SEARCH_PATHS = {
@@ -24,10 +26,29 @@ _SEARCH_PATHS = {
 
 
 _FRAME_DOCUMENTS_JS = r"""
-function* visibleDocuments(doc = document, x = 0, y = 0, depth = 0) {
-  yield {doc, x, y};
+function openShadowRoots(doc) {
+  const roots = [doc];
+  const seen = new Set(roots);
+  let scanned = 0;
+  let limited = false;
+  for (let index = 0; index < roots.length; index++) {
+    for (const element of roots[index].querySelectorAll('*')) {
+      if (++scanned > 20000) { limited = true; break; }
+      const root = element.shadowRoot;
+      if (root && !seen.has(root)) { roots.push(root); seen.add(root); }
+    }
+    if (limited) break;
+  }
+  return {roots, limited};
+}
+
+function* visibleDocuments(doc = document, x = 0, y = 0, depth = 0, scanInfo = {limited: false}) {
+  const discovered = openShadowRoots(doc);
+  scanInfo.limited ||= discovered.limited;
+  for (const root of discovered.roots) yield {doc, root, x, y};
   if (depth >= 4) return;
-  for (const frame of doc.querySelectorAll('iframe')) {
+  const frames = discovered.roots.flatMap(root => [...root.querySelectorAll('iframe')]);
+  for (const frame of frames) {
     const child = frame.contentDocument;
     if (!child || !child.defaultView) continue;
     const box = frame.getBoundingClientRect();
@@ -35,17 +56,46 @@ function* visibleDocuments(doc = document, x = 0, y = 0, depth = 0) {
     if (style.visibility !== 'visible' || Number(style.opacity) === 0 ||
         box.width <= 0 || box.height <= 0 || box.left >= doc.defaultView.innerWidth ||
         box.top >= doc.defaultView.innerHeight || box.right <= 0 || box.bottom <= 0) continue;
-    yield* visibleDocuments(child, x + box.left + frame.clientLeft, y + box.top + frame.clientTop, depth + 1);
+    yield* visibleDocuments(child, x + box.left + frame.clientLeft, y + box.top + frame.clientTop, depth + 1, scanInfo);
   }
 }
 
 function findTarget(id) {
-  for (const {doc, x, y} of visibleDocuments()) {
-    for (const element of doc.querySelectorAll('[data-lightbrowse-id]')) {
+  for (const {root, x, y} of visibleDocuments()) {
+    for (const element of root.querySelectorAll('[data-lightbrowse-id]')) {
       if (element.getAttribute('data-lightbrowse-id') === id) return {element, x, y};
     }
   }
   return null;
+}
+
+function isEmptySearchSubmit(element) {
+  if (!element) return false;
+  const tag = element.tagName?.toLowerCase();
+  const type = (element.getAttribute?.('type') || '').toLowerCase();
+  const isSubmit = (tag === 'button' && (!type || type === 'submit'))
+    || (tag === 'input' && ['submit', 'image'].includes(type));
+  if (!isSubmit) return false;
+  const form = element.form || element.closest?.('form');
+  if (!form) return false;
+  const controls = [...form.querySelectorAll('input:not([type=hidden]),textarea')];
+  const fieldLabel = field => [
+    field.type, field.name, field.id, field.placeholder, field.getAttribute('aria-label'),
+    ...Array.from(field.labels || [], label => label.textContent),
+  ].join(' ').toLowerCase();
+  const searchFields = controls.filter(field =>
+    field.type === 'search' || field.getAttribute('role') === 'searchbox'
+    || /search|query|(?:^|\\s)q(?:$|\\s)/i.test(fieldLabel(field))
+  );
+  const buttonLabel = [element.innerText, element.value, element.getAttribute('aria-label')]
+    .filter(Boolean).join(' ').trim();
+  const isSearchForm = form.getAttribute('role') === 'search' || searchFields.length > 0
+    || /\\bsearch\\b/i.test(buttonLabel);
+  if (!isSearchForm) return false;
+  const queryFields = searchFields.length ? searchFields : controls.filter(field =>
+    ['text', ''].includes((field.type || '').toLowerCase())
+  );
+  return queryFields.length > 0 && queryFields.every(field => !String(field.value || '').trim());
 }
 """
 
@@ -55,13 +105,18 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
   const selector = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true],video,audio';
   const candidates = [];
   let omitted = 0;
-  for (const {doc, x, y} of visibleDocuments()) {
-  for (const el of doc.querySelectorAll(selector)) {
+  const scanInfo = {limited: false};
+  const contexts = [...visibleDocuments(document, 0, 0, 0, scanInfo)];
+  for (const {doc, root, x, y} of contexts) {
+  for (const el of root.querySelectorAll(selector)) {
     const style = doc.defaultView.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) continue;
     if (rect.bottom <= 0 || rect.right <= 0 || rect.top >= doc.defaultView.innerHeight || rect.left >= doc.defaultView.innerWidth ||
         rect.bottom + y <= 0 || rect.right + x <= 0 || rect.top + y >= innerHeight || rect.left + x >= innerWidth) continue;
+    // Do not offer a submit control when its recognized search query is empty.
+    // The executor repeats this check because the field may change after observe().
+    if (isEmptySearchSubmit(el)) continue;
     const tag = el.tagName.toLowerCase();
     const declaredRole = el.getAttribute('role');
     const nativeRole = ({a:'link',button:'button',input:el.type === 'search' ? 'searchbox' : 'textbox',textarea:'textarea',select:'combobox',video:'video',audio:'audio'}[tag]);
@@ -72,7 +127,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     // The screenshot is still available in memory for visual reference; do not
     // copy possibly sensitive values into the general textual observation.
     const referencedLabel = (el.getAttribute('aria-labelledby') || '').split(/\s+/)
-        .map(id => doc.getElementById(id)?.textContent?.trim() || '').filter(Boolean).join(' ');
+        .map(id => (root.getElementById?.(id) || doc.getElementById(id))?.textContent?.trim() || '').filter(Boolean).join(' ');
     const nativeLabel = Array.from(el.labels || [], label => {
       if (!label.contains(el)) return label.textContent.trim();
       const copy = label.cloneNode(true);
@@ -101,13 +156,14 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
   }
   }
-  const focused = document.activeElement;
+  let focused = document.activeElement;
+  while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
   const active = focused?.getAttribute('data-lightbrowse-id') || null;
   const selectedAll = Boolean(active && focused.type !== 'password'
     && typeof focused.value === 'string' && focused.value.length > 0
     && focused.selectionStart === 0 && focused.selectionEnd === focused.value.length);
-  const statusMessages = [...document.querySelectorAll('[role="status"],[role="alert"],[aria-live]')]
-    .filter(el => { const r=el.getBoundingClientRect(), s=getComputedStyle(el); return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'; })
+  const statusMessages = contexts.flatMap(({root}) => [...root.querySelectorAll('[role="status"],[role="alert"],[aria-live]')])
+    .filter(el => { const r=el.getBoundingClientRect(), s=el.ownerDocument.defaultView.getComputedStyle(el); return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'; })
     .map(el => (el.innerText || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 300))
     .filter(Boolean).slice(0, 20);
   return {url: location.href, title: document.title, width: innerWidth, height: innerHeight,
@@ -115,8 +171,10 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     text: (document.body?.innerText || '').slice(0, 3500),
     statusMessages,
     formValues: Object.fromEntries(candidates.filter(x => x.formValue !== null).map(x => [x.id, x.formValue])),
-    candidates, omitted};
+    candidates, omitted, shadowScanLimited: scanInfo.limited};
 })()"""
+
+_PAGE_QUIET_STATE_KEY = "__lightbrowsePageQuietObserver_v1"
 
 
 def _mark_visual_grid(image: QImage) -> None:
@@ -240,6 +298,17 @@ class QtBrowser:
             for item in candidates
         }
         candidate_roles = {item["id"]: item["role"] for item in candidates}
+        candidate_bounds = {
+            item["id"]: (
+                float(item["rect"]["x"]),
+                float(item["rect"]["y"]),
+                float(item["rect"]["width"]),
+                float(item["rect"]["height"]),
+            )
+            for item in candidates
+            if isinstance(item.get("rect"), dict)
+            and all(key in item["rect"] for key in ("x", "y", "width", "height"))
+        }
         candidate_options = {
             item["id"]: tuple(item.get("options", ()))
             for item in candidates
@@ -271,6 +340,8 @@ class QtBrowser:
             f"Page text (untrusted content):\n{payload.get('text', '')}\n"
             f"Visible actionable elements ({len(candidates)}; omitted={payload.get('omitted', 0)}):\n"
             + "\n".join(dom_lines)
+            + ("\nOpen shadow DOM scan reached its 20000-element limit; some controls may be missing."
+               if payload.get("shadowScanLimited") else "")
         )
         return Observation(
             observation_id=observation_id,
@@ -283,6 +354,7 @@ class QtBrowser:
             viewport_size=(int(payload.get("width", self.view.width())), int(payload.get("height", self.view.height()))),
             candidate_descriptions=candidate_descriptions,
             candidate_roles=candidate_roles,
+            candidate_bounds=candidate_bounds,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
             media_seek=self._last_media_seek,
@@ -359,25 +431,35 @@ class QtBrowser:
                 if action.target_id not in observation.candidates:
                     return ActionResult(False, False, "target was not in this observation")
                 encoded_id = json.dumps(action.target_id)
+                empty_search = self._run_target_js(
+                    f"(() => {{ const element=findTarget({encoded_id})?.element; return isEmptySearchSubmit(element); }})()",
+                    timeout_ms,
+                )
+                if empty_search is True:
+                    return ActionResult(False, False, "search query is empty; enter a query before submitting")
                 rect = self._run_target_js(
                     f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled) return null; const r=e.getBoundingClientRect(); const s=getComputedStyle(e); if(s.visibility==='hidden'||s.display==='none'||r.width<=0||r.height<=0) return null; return {{x:target.x+r.x+r.width/2,y:target.y+r.y+r.height/2}}; }})()",
                     timeout_ms,
                 )
                 if not isinstance(rect, dict):
                     return ActionResult(False, False, "target is no longer visible")
-                click_result = self._run_target_js(
-                    f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled)return false; e.click(); return true; }})()",
-                    timeout_ms,
-                )
-                if click_result is not True:
-                    return ActionResult(False, False, "target click was not dispatched")
-                point = None
+                # Use Qt's real pointer-event path for DOM targets as well as
+                # screenshot coordinates. element.click() creates an untrusted
+                # synthetic event, which some sites reject for user-activation
+                # gated controls, links, and media.
+                point = rect
             if not isinstance(point, dict):
                 if action.target_id:
                     pass
                 else:
                     return ActionResult(False, False, "click target is missing")
             else:
+                empty_search = self._run_js(
+                    f"(() => {{ {_FRAME_DOCUMENTS_JS} const element=document.elementFromPoint({float(point['x'])},{float(point['y'])}); return isEmptySearchSubmit(element); }})()",
+                    timeout_ms,
+                )
+                if empty_search is True:
+                    return ActionResult(False, False, "search query is empty; enter a query before submitting")
                 self._mouse_click(float(point["x"]), float(point["y"]))
         elif action_type == "type_text":
             element_id = self._require_target(action, observation)
@@ -457,6 +539,11 @@ class QtBrowser:
 
         if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"}:
             self._wait_for_navigation(timeout_ms)
+        if action_type in {
+            "navigate", "browser_back", "browser_forward", "reload", "click",
+            "type_text", "press_key", "select_option", "scroll",
+        }:
+            self._wait_for_page_stability(timeout_ms)
         after_url = self.view.url().toString()
         return ActionResult(True, after_url != before_url or action_type in {"type_text", "scroll", "select_option", "media"}, f"{action_type} executed")
 
@@ -566,6 +653,8 @@ class QtBrowser:
         QTest.qWait(50)
 
     def _press_key(self, key: str) -> None:
+        if not isinstance(key, str) or key.upper() not in SUPPORTED_KEYS:
+            raise ValueError("unsupported key action")
         aliases = {
             "ENTER": Qt.Key.Key_Return,
             "ESC": Qt.Key.Key_Escape,
@@ -649,6 +738,66 @@ class QtBrowser:
             self.view.loadFinished.disconnect(on_finished)
         except RuntimeError:
             pass
+
+    def _wait_for_page_stability(self, timeout_ms: int) -> None:
+        """Wait briefly for a dynamic page to stop changing before re-observation."""
+        key = json.dumps(_PAGE_QUIET_STATE_KEY)
+        start = f"""(() => {{
+            const key = {key};
+            try {{ window[key]?.observer?.disconnect(); }} catch (_) {{}}
+            if (!document.documentElement || typeof MutationObserver === 'undefined') return false;
+            const state = {{lastMutation: performance.now(), observer: null}};
+            state.observer = new MutationObserver(() => {{ state.lastMutation = performance.now(); }});
+            state.observer.observe(document.documentElement, {{
+                subtree: true, childList: true, characterData: true, attributes: true,
+                attributeFilter: ['href', 'aria-label', 'role', 'hidden', 'disabled', 'src', 'value']
+            }});
+            window[key] = state;
+            return true;
+        }})()"""
+        poll = f"""(() => {{
+            const state = window[{key}];
+            return state ? performance.now() - state.lastMutation : null;
+        }})()"""
+        stop = f"""(() => {{
+            const key = {key};
+            const state = window[key];
+            if (state?.observer) state.observer.disconnect();
+            try {{ delete window[key]; }} catch (_) {{}}
+            return true;
+        }})()"""
+
+        try:
+            started_observer = self._run_js(start, min(timeout_ms, 2000))
+        except (RuntimeError, TimeoutError, ValueError):
+            return
+        if started_observer is not True:
+            return
+        started = time.monotonic()
+        max_wait_ms = min(3500, max(750, timeout_ms))
+        minimum_wait_ms = min(750, max_wait_ms)
+        quiet_interval_ms = min(500, max_wait_ms // 2)
+        try:
+            while True:
+                elapsed_ms = (time.monotonic() - started) * 1000
+                remaining_ms = max_wait_ms - elapsed_ms
+                if remaining_ms <= 0:
+                    break
+                try:
+                    quiet_ms = self._run_js(poll, min(timeout_ms, 1000))
+                except (RuntimeError, TimeoutError, ValueError):
+                    break
+                if not isinstance(quiet_ms, (int, float)):
+                    break
+                elapsed_ms = (time.monotonic() - started) * 1000
+                if elapsed_ms >= minimum_wait_ms and quiet_ms >= quiet_interval_ms:
+                    break
+                self._wait(max(20, min(100, int(max_wait_ms - elapsed_ms))))
+        finally:
+            try:
+                self._run_js(stop, min(timeout_ms, 1000))
+            except (RuntimeError, TimeoutError, ValueError):
+                pass
 
 
 def create_off_the_record_profile(parent) -> QWebEngineProfile:

@@ -1,5 +1,6 @@
 import unittest
 import threading
+from unittest.mock import patch
 
 from lightbrowse.agent_loop import (
     Action,
@@ -63,6 +64,144 @@ def click(observation_id, target_id):
 
 
 class AgentLoopTests(unittest.TestCase):
+    def test_unsupported_key_is_rejected_before_browser_execution(self):
+        browser = FakeBrowser()
+        observation = browser.observe()
+        action = Action(
+            action_type="press_key", observation_id=observation.observation_id,
+            parameters={"key": "ALT+F4"},
+        )
+        class InvalidKeyPlanner:
+            def __init__(self):
+                self.calls = 0
+
+            def decide(self, _goal, current, _history):
+                self.calls += 1
+                if self.calls == 1:
+                    return Action("press_key", current.observation_id, parameters={"key": "ALT+F4"})
+                return Action("ask_user", current.observation_id, parameters={"question": "clarify"})
+
+        planner = InvalidKeyPlanner()
+        result = AgentLoop(browser.observe, planner, browser.execute,
+                           lambda _goal, _observation: GoalCheck(False), max_actions=1).run("edit page")
+        self.assertEqual(result.steps[0].validation_error, "unsupported_key")
+        self.assertEqual(browser.actions, [])
+
+    def test_repeated_page_cycle_stops_after_one_d1_recovery_attempt(self):
+        page_index = 0
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            page = "alpha" if page_index == 0 else "beta"
+            target = f"obs-{observation_number}:e0"
+            return Observation(
+                f"obs-{observation_number}",
+                f"https://example.test/{page}",
+                title=page.title(),
+                candidates=(target,),
+                candidate_roles={target: "link"},
+                candidate_descriptions={target: f"link {page} next"},
+                dom_summary=(
+                    f"Page text (untrusted content):\n{page}\n"
+                    "Visible actionable elements (1; omitted=0):\n"
+                    f"e0 link {page} next rect=0,0,20,20"
+                ),
+            )
+
+        class CyclePlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                return click(observation.observation_id, observation.candidates[0])
+
+        def execute(_action, _observation):
+            nonlocal page_index
+            page_index = 1 - page_index
+            return ActionResult(True, True, "navigated")
+
+        planner = CyclePlanner()
+        result = AgentLoop(
+            observe,
+            planner,
+            execute,
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=10,
+        ).run("Find the requested page")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 4)
+        self.assertTrue(any(state.recovery_context for state in planner.seen))
+        self.assertIn("recovery context", result.reason)
+
+    def test_late_d1_decision_is_discarded_at_task_time_budget(self):
+        browser = FakeBrowser()
+        planner = FakePlanner([click("obs-1", "download-link")])
+        with patch(
+            "lightbrowse.agent_loop.time.monotonic",
+            side_effect=[0.0, 0.0, 0.1, 1.1],
+        ):
+            result = AgentLoop(
+                browser.observe,
+                planner,
+                browser.execute,
+                FakeVerifier().check,
+                max_duration_seconds=1.0,
+            ).run("Open downloads")
+
+        self.assertEqual(result.status, LoopStatus.BUDGET_EXHAUSTED)
+        self.assertIn("late action was discarded", result.reason)
+        self.assertEqual(browser.actions, [])
+        self.assertEqual(len(planner.calls), 1)
+
+    def test_revisited_page_state_is_reported_to_the_model_for_recovery(self):
+        pages = (
+            ("https://example.test/search?q=first", "Search", "First results"),
+            ("https://example.test/item", "Item", "Item page"),
+            ("https://example.test/search?q=second", "Search", "First results"),
+        )
+        observations = []
+
+        def observe():
+            index = len(observations)
+            url, title, text = pages[min(index, len(pages) - 1)]
+            observation = Observation(
+                f"cycle-{index}", url, title=title,
+                candidates=(f"cycle-{index}:e0",),
+                candidate_roles={f"cycle-{index}:e0": "link"},
+                candidate_descriptions={f"cycle-{index}:e0": "link Result"},
+                dom_summary=f"Page text (untrusted content):\n{text}\nVisible actionable elements (1; omitted=0):\ne0 link Result rect=0,0,40,20",
+            )
+            observations.append(observation)
+            return observation
+
+        class CyclePlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                if len(self.seen) == 3:
+                    return Action("ask_user", observation.observation_id)
+                return Action("click", observation.observation_id, observation.candidates[0])
+
+        planner = CyclePlanner()
+        result = AgentLoop(
+            observe,
+            planner,
+            lambda _action, _observation: ActionResult(True, True, "navigated"),
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=4,
+        ).run("Find the requested page")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertIsNotNone(planner.seen[-1].recovery_context)
+        self.assertIn("returned to the same state", planner.seen[-1].recovery_context)
+        self.assertIn("Do not repeat a navigation/click cycle", planner.seen[-1].recovery_context)
+
     def test_failed_play_can_recover_after_url_changes_but_stops_on_same_page(self):
         initial_url = "https://example.test/watch?v=1"
         for replacement_url in (initial_url, initial_url + "&themeRefresh=1"):
@@ -171,6 +310,28 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(browser.actions), 0)
         self.assertEqual(result.steps[0].validation_error, "coordinate_out_of_bounds")
         self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+
+    def test_empty_search_action_is_rejected_before_browser_dispatch(self):
+        browser = FakeBrowser()
+        planner = FakePlanner([
+            Action(
+                "navigate", "obs-1",
+                parameters={"mode": "search", "destination": "   "},
+            ),
+            Action("ask_user", "obs-2", parameters={"question": "What should I search for?"}),
+        ])
+
+        result = AgentLoop(
+            browser.observe,
+            planner,
+            browser.execute,
+            FakeVerifier().check,
+            max_actions=1,
+        ).run("Find the downloads page")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(browser.actions, [])
+        self.assertEqual(result.steps[0].validation_error, "empty_search_query")
 
     def test_executes_planner_choice_then_reobserves_and_verifies_goal(self):
         browser = FakeBrowser()
@@ -330,6 +491,85 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.status, LoopStatus.NEEDS_USER)
         self.assertEqual(len(result.steps), 2)
         self.assertIn("no observable progress", result.reason)
+
+    def test_first_no_progress_action_gives_model_feedback_before_retry(self):
+        observation_number = 0
+        current_url = "https://example.test/"
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            return Observation(
+                f"obs-{observation_number}", current_url,
+                title="Example",
+                candidates=("dead-link", "download-link") if current_url.endswith("/") else (),
+                candidate_roles={"dead-link": "link", "download-link": "link"},
+                candidate_descriptions={
+                    "dead-link": "link Not the requested page",
+                    "download-link": "link Downloads",
+                },
+            )
+
+        class RecoveryPlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                target = "download-link" if observation.recovery_context else "dead-link"
+                return click(observation.observation_id, target)
+
+        def execute(action, _observation):
+            nonlocal current_url
+            if action.target_id == "download-link":
+                current_url = "https://example.test/downloads/"
+                return ActionResult(True, True, "opened requested page")
+            return ActionResult(False, False, "click had no effect")
+
+        planner = RecoveryPlanner()
+        result = AgentLoop(observe, planner, execute, FakeVerifier().check).run("Open Downloads")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual([step.action.target_id for step in result.steps], ["dead-link", "download-link"])
+        self.assertIn("did not change the observed page", planner.seen[1].recovery_context)
+        self.assertIn("This is a fresh observation", planner.seen[1].recovery_context)
+        self.assertIn("A single retry is allowed only", planner.seen[1].recovery_context)
+        self.assertIn("do not repeat an action without a new observation", planner.seen[1].recovery_context)
+
+    def test_observed_scroll_progress_allows_multiple_steps_to_reach_bottom(self):
+        scroll_y = 0.0
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            return Observation(
+                f"obs-{observation_number}", "https://example.test/long",
+                title="Long page", scroll_y=scroll_y, scroll_height=2000,
+                viewport_size=(800, 600), can_scroll_down=scroll_y < 1200,
+            )
+
+        def execute(_action, _observation):
+            nonlocal scroll_y
+            scroll_y = min(1200, scroll_y + 400)
+            return ActionResult(True, True, "viewport scrolled")
+
+        planner = FakePlanner([
+            Action("scroll", "obs-1", parameters={"direction": "down", "fraction": 0.8}),
+            Action("scroll", "obs-2", parameters={"direction": "down", "fraction": 0.8}),
+            Action("scroll", "obs-3", parameters={"direction": "down", "fraction": 0.8}),
+        ])
+        loop = AgentLoop(
+            observe, planner, execute,
+            lambda _goal, observation: GoalCheck(observation.scroll_y >= 1200, "bottom reached"),
+            max_actions=4,
+        )
+
+        result = loop.run("Scroll to the bottom")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual([step.action.action_type for step in result.steps], ["scroll"] * 3)
+        self.assertEqual(result.final_observation.scroll_y, 1200)
 
     def test_search_rephrasing_does_not_bypass_no_progress_guard(self):
         browser = FakeBrowser()

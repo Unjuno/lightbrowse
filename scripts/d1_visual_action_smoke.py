@@ -8,8 +8,16 @@ import os
 from pathlib import Path
 import time
 
+# Qt's offscreen platform cannot reliably create Chromium GPU contexts on
+# Windows. Use software rendering there so a blank capture is not mistaken for
+# model failure (or, worse, sent to D1 as visual evidence).
+if os.environ.get("QT_QPA_PLATFORM", "").casefold() == "offscreen":
+    chromium_flags = os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", "").strip()
+    if "--disable-gpu" not in chromium_flags.split():
+        os.environ["QTWEBENGINE_CHROMIUM_FLAGS"] = f"{chromium_flags} --disable-gpu".strip()
+
 from PySide6.QtCore import QEventLoop, QTimer, QUrl
-from PySide6.QtGui import QImage
+from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
@@ -74,6 +82,35 @@ def safe_execute(browser: QtBrowser, action: Action, observation: Observation) -
     return browser.execute(action, observation)
 
 
+def rendered_target_pixel(image: QImage, target: str) -> str | None:
+    """Read a known fixture pixel so D1 never evaluates a missing screenshot."""
+    if image.isNull() or target == "absent":
+        return None
+    x, y = {
+        "top-right": (820, 120),
+        "bottom-left": (160, 540),
+        "center": (500, 320),
+    }[target]
+    pixel = image.pixelColor(
+        round(x * image.width() / 1000),
+        round(y * image.height() / 700),
+    )
+    return pixel.name()
+
+
+def _fixture_capture_ready(observation: Observation, target: str) -> tuple[bool, str | None]:
+    if not observation.screenshot:
+        return False, "WebEngine returned no viewport screenshot; D1 was not called."
+    image = QImage.fromData(observation.screenshot)
+    if image.isNull():
+        return False, "WebEngine returned an undecodable viewport screenshot; D1 was not called."
+    if target != "absent":
+        color = rendered_target_pixel(image, target)
+        if color is None or QColor(color).name() != "#ffd400":
+            return False, f"The fixture target was not rendered at its expected pixel (got {color}); D1 was not called."
+    return True, None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -124,9 +161,21 @@ def main() -> int:
             if key.startswith("screen:") or choice[1].action_type in {"ask_user", "finish"}
         }
 
-    planner = D1Planner(client, offers, strategy=args.strategy)
+    planner = D1Planner(client, offers, strategy=args.strategy, verify_visual_clicks=True)
     def observe():
         return browser.observe(mark_visual_grid=args.mark_grid)
+
+    initial_observation = observe()
+    capture_ready, capture_error = _fixture_capture_ready(initial_observation, args.target)
+    if not capture_ready:
+        print(json.dumps({
+            "fixture_target": args.target,
+            "error": capture_error,
+            "d1_called": False,
+            "profile_off_the_record": profile.isOffTheRecord(),
+        }, ensure_ascii=False, indent=2), flush=True)
+        view.close()
+        return 2
 
     loop_started = time.perf_counter()
     outcome = AgentLoop(
@@ -139,15 +188,14 @@ def main() -> int:
     elapsed_seconds = time.perf_counter() - loop_started
 
     first_step = outcome.steps[0] if outcome.steps else None
+    first_trace = (
+        json.loads(first_step.action.raw_response)
+        if first_step and first_step.action.raw_response else {}
+    )
     capture = first_step.observation_before.screenshot if first_step else None
     image = QImage.fromData(capture) if capture else QImage()
     # Check fixture pixels only; do not save or include the screenshot.
-    grid_x, grid_y = {"bottom-left": (1, 5), "center": (3, 3)}.get(args.target, (5, 1))
-    target_pixel = (
-        image.pixelColor(image.width() * grid_x // 6, image.height() * grid_y // 6).name()
-        if not image.isNull()
-        else None
-    )
+    target_pixel = rendered_target_pixel(image, args.target)
     report = {
         "fixture_target": args.target,
         "fixture_target_pixel": target_pixel,
@@ -166,6 +214,7 @@ def main() -> int:
         "first_action": first_step.action.action_type if first_step else None,
         "first_target": first_step.action.target_id if first_step else None,
         "first_coordinates": first_step.action.parameters.get("coordinate") if first_step else None,
+        "first_decision_calls": first_trace.get("calls", []),
         "actions": [step.action.action_type for step in outcome.steps],
         "step_results": [
             {

@@ -44,6 +44,27 @@ def edit_distance(reference: str, hypothesis: str) -> int:
     return previous[-1]
 
 
+def model_cache_directory(project_root: Path, model_size: str) -> Path:
+    if model_size == "base":
+        return project_root / ".models" / "asr"
+    if model_size == "small":
+        return project_root / ".models" / "asr-small-evaluation" / "asr"
+    raise ValueError("model_size must be base or small")
+
+
+def resolve_evaluation_model(project_root: Path, model_size: str, model_path: Path | None) -> tuple[str, Path]:
+    """Resolve a pinned app model or an explicit external snapshot for diagnostics."""
+    if model_path is None:
+        model_cache = model_cache_directory(project_root, model_size)
+        return installed_asr_model(model_cache), model_cache
+    resolved = model_path.resolve(strict=True)
+    required = ("model.bin", "config.json", "tokenizer.json", "vocabulary.json")
+    missing = [name for name in required if not (resolved / name).is_file()]
+    if missing:
+        raise ValueError(f"model path is missing required files: {', '.join(missing)}")
+    return str(resolved), resolved.parent
+
+
 def read_mono_16khz(path: Path) -> np.ndarray:
     chunks = []
     with av.open(str(path)) as container:
@@ -69,6 +90,9 @@ def main() -> int:
     parser.add_argument("manifest", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--model-size", choices=("base", "small"), default="base")
+    parser.add_argument("--model-path", type=Path, help="External local faster-whisper snapshot for comparison")
+    parser.add_argument("--label", default=None, help="Descriptive label recorded in the report")
+    parser.add_argument("--audio-root", type=Path, help="Explicit root for external diagnostic audio")
     args = parser.parse_args()
     raw_manifest = args.manifest.read_bytes()
     manifest = json.loads(raw_manifest)
@@ -79,33 +103,34 @@ def main() -> int:
         parser.error("output already exists; choose a new path")
 
     project_root = Path(__file__).resolve().parents[1]
+    audio_root = (args.audio_root or project_root).resolve(strict=True)
     audio_digests: set[str] = set()
     for record in records:
-        audio_path = (project_root / record["wav"]).resolve(strict=True)
+        audio_path = (audio_root / record["wav"]).resolve(strict=True)
         try:
-            audio_path.relative_to(project_root)
+            audio_path.relative_to(audio_root)
         except ValueError:
-            parser.error("manifest audio paths must stay inside the project")
+            parser.error("manifest audio paths must stay inside the selected audio root")
         digest = hashlib.sha256(audio_path.read_bytes()).hexdigest()
         if digest != record.get("source_audio_sha256") or digest in audio_digests:
             parser.error("manifest contains changed or duplicate audio")
         audio_digests.add(digest)
 
-    os.environ[ASR_MODEL_ENV] = args.model_size
-    models_dir = resolve_models_directory(project_root)
-    model_cache = (
-        models_dir / "asr" if args.model_size == "base"
-        else project_root / ".models" / "asr-small-evaluation"
-    )
+    if args.model_path is None:
+        os.environ[ASR_MODEL_ENV] = args.model_size
+    try:
+        model_id, model_cache = resolve_evaluation_model(project_root, args.model_size, args.model_path)
+    except (FileNotFoundError, ValueError) as exc:
+        parser.error(str(exc))
     asr = LocalJapaneseASR(
-        model_id=installed_asr_model(model_cache),
+        model_id=model_id,
         model_cache=model_cache,
     )
     per_sample = []
     total_edits = total_reference_chars = errors = 0
     latencies = []
     for record in records:
-        audio_path = (project_root / record["wav"]).resolve(strict=True)
+        audio_path = (audio_root / record["wav"]).resolve(strict=True)
         reference = normalize_for_cer(record["reference"])
         started = time.perf_counter()
         try:
@@ -145,6 +170,7 @@ def main() -> int:
         "samples": len(records),
         "successful": len(latencies),
         "model_size": args.model_size,
+        "model_label": args.label or (str(args.model_path.resolve()) if args.model_path else args.model_size),
         "errors": errors,
         "normalized_reference_characters": total_reference_chars,
         "normalized_edit_distance": total_edits,

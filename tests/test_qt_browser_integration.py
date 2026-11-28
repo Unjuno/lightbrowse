@@ -75,6 +75,116 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(visits, ["/report", "/report"])
         self.assertTrue(verifier.check(goal, after).achieved)
 
+    def test_navigation_waits_for_delayed_dynamic_page_content(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"""<!doctype html><title>Dynamic result</title><main>Loading</main>
+                    <script>setTimeout(() => {
+                      document.querySelector('main').innerHTML = '<a href="#result">Delayed result</a>';
+                    }, 700);</script>"""
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        before = self.browser.observe()
+
+        result = self.browser.execute(
+            Action("navigate", before.observation_id, parameters={
+                "destination": f"http://127.0.0.1:{server.server_port}/dynamic", "mode": "url",
+            }),
+            before,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(
+            self.browser._run_js("document.querySelector('main').textContent.trim()", 3000),
+            "Delayed result",
+        )
+
+    def test_empty_search_form_submit_is_blocked_without_exposing_field_value(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Search fixture</title>
+            <form role="search" action="/search" method="get">
+              <input type="search" name="q" aria-label="Search">
+              <button type="submit">Search</button>
+            </form>""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+        observation = self.browser.observe()
+        self.assertNotIn("button Search", "\n".join(observation.candidate_descriptions.values()))
+        self.assertNotIn("formValue", observation.dom_summary)
+
+        # A candidate observed while populated must still be revalidated at click time.
+        self.browser._run_js("document.querySelector('input').value = 'Python'", 3000)
+        populated_observation = self.browser.observe()
+        search_button = next(
+            target for target, description in populated_observation.candidate_descriptions.items()
+            if "button Search" in description
+        )
+        self.browser._run_js("document.querySelector('input').value = ''", 3000)
+
+        result = self.browser.execute(
+            Action("click", populated_observation.observation_id, search_button), populated_observation
+        )
+
+        self.assertFalse(result.success)
+        self.assertIn("search query is empty", result.message)
+        self.assertEqual(self.view.url().toString(), "https://search-fixture.invalid/")
+
+        self.browser._run_js("document.querySelector('input').value = 'Python'", 3000)
+        coordinate_observation = self.browser.observe()
+        coordinate_button = next(
+            target for target, description in coordinate_observation.candidate_descriptions.items()
+            if "button Search" in description
+        )
+        bounds = coordinate_observation.candidate_bounds[coordinate_button]
+        self.browser._run_js("document.querySelector('input').value = ''", 3000)
+        coordinate_result = self.browser.execute(
+            Action("click", coordinate_observation.observation_id, parameters={
+                "coordinate": {
+                    "x": bounds[0] + bounds[2] / 2,
+                    "y": bounds[1] + bounds[3] / 2,
+                    "observation_id": coordinate_observation.observation_id,
+                },
+            }),
+            coordinate_observation,
+        )
+        self.assertFalse(coordinate_result.success)
+        self.assertIn("search query is empty", coordinate_result.message)
+
+        self.browser._run_js("document.querySelector('input').value = 'Python'", 3000)
+        filled = self.browser.observe()
+        search_button = next(
+            target for target, description in filled.candidate_descriptions.items()
+            if "button Search" in description
+        )
+        submitted = self.browser.execute(Action("click", filled.observation_id, search_button), filled)
+
+        self.assertTrue(submitted.success)
+        self.assertIn("/search?q=Python", self.view.url().toString())
+
+    def test_page_stability_timeout_does_not_replace_page_result(self):
+        with patch.object(self.browser, "_run_js", side_effect=[
+            True,
+            TimeoutError("page JavaScript did not respond before timeout"),
+            True,
+        ]):
+            self.browser._wait_for_page_stability(1000)
+
     def test_exact_url_redirect_asks_for_confirmation(self):
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -202,9 +312,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         with patch("lightbrowse.app.available_input_devices", return_value=[
             (1, "USB Condenser Microphone — MME"),
             (26, "USB Condenser Microphone — WASAPI"),
-        ]), patch("lightbrowse.app._D1Server.ensure_running"), patch(
-            "lightbrowse.app.LocalJapaneseToEnglish.ensure_loaded"
-        ):
+        ]), patch("lightbrowse.app._D1Server.ensure_running"):
             window = LightbrowseWindow(start_microphone=False)
             window._server.close = lambda: None
             self.assertEqual(window.input_device_combo.count(), 3)
@@ -244,7 +352,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         with patch("lightbrowse.app.available_input_devices", return_value=[(26, "USB WASAPI")]), patch(
             "lightbrowse.app._D1Server.ensure_running"
-        ), patch("lightbrowse.app.LocalJapaneseToEnglish.ensure_loaded"), patch(
+        ), patch(
             "lightbrowse.app.ContinuousVoiceListener", FakeListener
         ):
             window = LightbrowseWindow(start_microphone=False)
@@ -256,26 +364,64 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertEqual(selected, [26])
             window.close()
 
-    def test_asr_transcript_runs_after_correction_window_and_can_be_cancelled(self):
+    def test_hands_free_asr_transcript_starts_d1_without_pressing_run(self):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
-        window._auto_run_timer.setInterval(20)
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
-            (goal, automatic_microphone)
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
+            (goal, automatic_microphone, input_audio_wav, input_language)
         )
 
-        window._on_transcript(ASRResult("hello there", "ja", 1.0, 0.2, -0.2, 0.02))
-        self.assertEqual(calls, [])
-        QTest.qWait(120)
-        self.assertEqual(calls, [("hello there", True)])
+        audio = b"RIFFaudioWAVE"
+        window._on_transcript(ASRResult("open Python Downloads", "en", 1.0, 0.2, -0.2, 0.02, audio))
+        self.assertEqual(calls, [("open Python Downloads", True, audio, "en")])
+        self.assertIn("no button needed", window.statusBar().currentMessage())
 
-        window._on_transcript(ASRResult("cancel this", "ja", 1.0, 0.2, -0.2, 0.02))
+        window._on_transcript(ASRResult("cancel this", "ja", 1.0, 0.2, -0.2, 0.02, audio))
         window.cancel_pending_button.click()
         QTest.qWait(120)
-        self.assertEqual(calls, [("hello there", True)])
+        self.assertEqual(len(calls), 2)
         window.close()
+
+    def test_new_transcript_during_active_task_is_queued_until_task_finishes(self):
+        class FakeWorker:
+            def __init__(self):
+                self.running = True
+
+            def isRunning(self):
+                return self.running
+
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        window._server.close = lambda: None
+        window._server_ready = True
+        worker = FakeWorker()
+        window._worker = worker
+        starts = []
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: starts.append(
+            (goal, automatic_microphone, input_audio_wav, input_language)
+        )
+
+        self.assertEqual(window.transcript.text(), "")
+        self.assertIsNone(window._pending_audio_wav)
+        audio = b"RIFFaudioWAVE"
+        window._on_transcript(ASRResult(
+            "open downloads", "en", 0.99, 0.2, -0.2, 0.02, audio
+        ))
+        self.assertFalse(window.run_button.isEnabled())
+        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en")])
+        self.assertIn("current browser task", window.statusBar().currentMessage())
+
+        worker.running = False
+        window.sender = lambda: worker
+        window._on_worker_finished()
+
+        self.assertTrue(window.run_button.isEnabled())
+        self.assertEqual(window._queued_transcripts, [])
+        self.assertEqual(window.transcript.text(), "open downloads")
+        self.assertEqual(window._pending_audio_wav, audio)
+        self.assertEqual(starts, [("open downloads", True, audio, "en")])
 
     def test_cancel_request_signals_active_agent_worker(self):
         class FakeWorker:
@@ -330,9 +476,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
-        window._auto_run_timer.setInterval(20)
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, **_kwargs: calls.append(
             (goal, automatic_microphone)
         )
 
@@ -349,23 +494,26 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(calls, [("corrected request", False)])
         window.close()
 
-    def test_editing_asr_transcript_restarts_correction_window(self):
+    def test_editing_asr_transcript_never_submits_without_explicit_run(self):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
-        window._auto_run_timer.setInterval(120)
+        window.hands_free_checkbox.setChecked(False)
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, **_kwargs: calls.append(
             (goal, automatic_microphone)
         )
 
         window._on_transcript(ASRResult("wrong text", "ja", 1.0, 0.2, -0.2, 0.02))
         QTest.qWait(50)
+        window.transcript.setText("corrected text")
         window._on_transcript_edit("corrected text")
         QTest.qWait(60)
         self.assertEqual(calls, [])
         QTest.qWait(100)
-        self.assertEqual(calls, [("corrected text", True)])
+        self.assertEqual(calls, [])
+        window.run_button.click()
+        self.assertEqual(calls, [("corrected text", False)])
         window.close()
 
     def test_pausing_microphone_rejects_late_transcripts_from_old_session(self):
@@ -375,7 +523,6 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._mic_session = 1
         result = ASRResult("search", "ja", 1.0, 0.2)
         window._pending_goal = "queued voice request"
-        window._auto_run_timer.start()
         with patch("lightbrowse.app.threading.Thread"):
             window._toggle_microphone()
         window._listener = Mock()
@@ -386,7 +533,6 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             window._accept_microphone_transcript(3, result)
             accept.assert_called_once_with(result)
         self.assertEqual(window._pending_goal, "")
-        self.assertFalse(window._auto_run_timer.isActive())
 
     def test_resume_resolves_newly_installed_asr_after_missing_model(self):
         window = LightbrowseWindow(start_microphone=False)
@@ -397,7 +543,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         failed_listener, resumed_listener = Mock(), Mock()
         with (
             patch("lightbrowse.app.installed_asr_model", side_effect=["repo-id", "local-snapshot"]) as resolve,
-            patch("lightbrowse.app.LocalJapaneseASR", side_effect=[missing, installed]) as create_asr,
+            patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model") as resolve_ja,
+            patch("lightbrowse.app.LocalSpeechRecognizer", side_effect=[missing, installed]) as create_asr,
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
             patch("lightbrowse.app.ContinuousVoiceListener", side_effect=[failed_listener, resumed_listener]),
             patch("lightbrowse.app.threading.Thread") as thread,
             patch.object(window, "_report_microphone_error") as report,
@@ -412,6 +560,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             window._warm_and_start_microphone(*thread.call_args.kwargs["args"])
             resumed_listener.start.assert_called_once()
             self.assertEqual(resolve.call_count, 2)
+            self.assertEqual(resolve_ja.call_count, 2)
             self.assertEqual(create_asr.call_args.kwargs["model_id"], "local-snapshot")
             self.assertTrue(create_asr.call_args.kwargs["local_files_only"])
 
@@ -441,8 +590,12 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
-        with patch("lightbrowse.app.LocalJapaneseASR", return_value=FakeASR()), patch(
-            "lightbrowse.app.ContinuousVoiceListener", FakeListener
+        with (
+            patch("lightbrowse.app.installed_asr_model", return_value="en-model"),
+            patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model"),
+            patch("lightbrowse.app.LocalSpeechRecognizer", return_value=FakeASR()),
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
+            patch("lightbrowse.app.ContinuousVoiceListener", FakeListener),
         ):
             window._start_microphone()
             self.assertTrue(warmup_started.wait(1))
@@ -481,6 +634,14 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(observation.screenshot.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertGreater(observation.viewport_size[0], 0)
         self.assertEqual(len(observation.candidates), 6)
+        self.assertEqual(set(observation.candidate_bounds), set(observation.candidates))
+        for x, y, width, height in observation.candidate_bounds.values():
+            self.assertGreaterEqual(x, 0)
+            self.assertGreaterEqual(y, 0)
+            self.assertGreater(width, 0)
+            self.assertGreater(height, 0)
+            self.assertLess(x, observation.viewport_size[0])
+            self.assertLess(y, observation.viewport_size[1])
         self.assertTrue(any("Downloads" in label for label in observation.candidate_descriptions.values()))
         self.assertIn("Local browser test page.", observation.dom_summary)
 
@@ -648,6 +809,37 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIn("textarea Notes label", labels)
         self.assertIn("combobox Language", labels)
 
+    def test_open_shadow_dom_controls_are_observed_and_clickable(self):
+        self.browser._run_js(
+            """(() => {
+                customElements.define('lightbrowse-shadow-fixture', class extends HTMLElement {
+                    connectedCallback() {
+                        const root = this.attachShadow({mode: 'open'});
+                        root.innerHTML = '<button aria-label="Shadow target">Open shadow page</button>';
+                        root.querySelector('button').addEventListener('click', () => {
+                            this.dataset.clicked = 'yes';
+                        });
+                    }
+                });
+                document.body.insertAdjacentHTML('afterbegin', '<lightbrowse-shadow-fixture></lightbrowse-shadow-fixture>');
+                return true;
+            })()""",
+            3000,
+        )
+
+        observation = self.browser.observe()
+        target = next(
+            (key for key, description in observation.candidate_descriptions.items()
+             if description == "button Shadow target"),
+            None,
+        )
+        self.assertIsNotNone(target)
+        self.assertTrue(self.browser.execute(Action("click", observation.observation_id, target), observation).success)
+        self.assertEqual(
+            self.browser._run_js("document.querySelector('lightbrowse-shadow-fixture').dataset.clicked", 3000),
+            "yes",
+        )
+
     def test_input_backed_combobox_is_observed_as_editable_text(self):
         self.browser._run_js(
             "(() => { document.body.insertAdjacentHTML('afterbegin', '<input role=combobox aria-label=Lookup>'); return true; })()",
@@ -747,6 +939,35 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         self.assertTrue(result.success)
         self.assertEqual(self.browser._run_js("document.body.dataset.clicked || ''", 3000), "yes")
+
+    def test_dom_target_click_uses_a_trusted_browser_pointer_event(self):
+        self.browser._run_js(
+            """(() => {
+                const button = document.createElement('button');
+                button.setAttribute('aria-label', 'Trusted action');
+                button.textContent = 'Trusted action';
+                button.addEventListener('click', event => {
+                    document.body.dataset.clickTrusted = String(event.isTrusted);
+                });
+                document.body.prepend(button);
+                return true;
+            })()""",
+            3000,
+        )
+        observation = self.browser.observe()
+        target = next(
+            key for key, label in observation.candidate_descriptions.items()
+            if label == "button Trusted action"
+        )
+
+        result = self.browser.execute(Action("click", observation.observation_id, target), observation)
+
+        self.assertTrue(result.success)
+        self.assertEqual(
+            self.browser._run_js("document.body.dataset.clickTrusted || ''", 3000),
+            "true",
+            "DOM-target actions must use the same trusted pointer path as a screen coordinate click",
+        )
 
     def test_media_action_plays_and_pauses_local_pcm_audio(self):
         buffer = io.BytesIO()

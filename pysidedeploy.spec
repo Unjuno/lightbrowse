@@ -101,7 +101,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll
+extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --include-package=sherpa_onnx --include-package=sherpa_onnx_core --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll
 
 [buildozer]
 

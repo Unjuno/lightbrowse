@@ -1,6 +1,7 @@
 """Replay a synthetic command through the desktop voice path."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import time
@@ -14,7 +15,7 @@ from d1_form_action_smoke import load_fixture
 from hf_audio_d1_smoke import read_mono_16khz
 from lightbrowse.agent_loop import ActionResult
 from lightbrowse.app import ASR_AUTO_RUN_DELAY_MS, LightbrowseWindow
-from lightbrowse.speech import ContinuousVoiceListener, LocalJapaneseASR, VoiceActivitySegmenter, input_frame_for_vad, resample_pcm
+from lightbrowse.speech import ContinuousVoiceListener, LocalJapaneseASR, VoiceActivitySegmenter, input_frame_for_vad
 
 
 def main() -> int:
@@ -29,15 +30,20 @@ def main() -> int:
     parser.add_argument("--submit-correction", action="store_true", help="Explicitly run the corrected low-confidence request")
     parser.add_argument("--correction-text", default='Enter "猫の動画" in the Search box',
                         help="Correction that requests the fixture value 猫の動画 in the Search box")
+    parser.add_argument("--expected-text", default="猫の動画",
+                        help="Exact expected value for the local search field")
     parser.add_argument("--extra-field", action="store_true", help="Include a second field that must remain unchanged")
     args = parser.parse_args()
     if args.submit_correction and not args.low_confidence:
         parser.error("--submit-correction requires --low-confidence")
     if args.extra_field and args.youtube_volume:
         parser.error("--extra-field requires the local form fixture")
-    rate = 44100
+    # Feed the offline file at the same 16 kHz rate expected by VAD/ASR. Going
+    # through 44.1 kHz and back introduced an artificial second resample and
+    # changed English word boundaries in the synthetic playback fixture.
+    rate = 16000
     block_size = rate * 30 // 1000
-    samples = resample_pcm(read_mono_16khz(args.audio), 16000, rate)
+    samples = read_mono_16khz(args.audio)
     if args.silent:
         samples = np.zeros_like(samples)
     frames = np.pad(samples, (block_size * 10, block_size * 32 + (-samples.size % block_size)))
@@ -128,6 +134,7 @@ def main() -> int:
             "action_type": action.action_type,
             "action_confidence": action.parameters.get("decision_confidence"),
             "route_confidence": route_confidence,
+            "intent_approval_probability": action.parameters.get("intent_approval_probability"),
         })
         allowed_action = "media" if args.youtube_volume else "type_text"
         if args.silent or args.non_command or args.idle or (args.low_confidence and not correction_submitted) or action.action_type != allowed_action:
@@ -147,7 +154,7 @@ def main() -> int:
             if attempted_actions or text == verified:
                 return True
             settled = (
-                window.listen_label.text() == "Microphone: listening (44100 Hz)"
+                window.listen_label.text() == f"Microphone: listening ({rate} Hz)"
                 and recognized_segments == expected_segments and not window._auto_run_timer.isActive()
                 and (window._worker is None or not window._worker.isRunning())
             )
@@ -174,7 +181,7 @@ def main() -> int:
         QTimer.singleShot(6000 if args.silent else 75000, app.quit)
         app.exec()
         poll.stop()
-        listening = window.listen_label.text() == "Microphone: listening (44100 Hz)"
+        listening = window.listen_label.text() == f"Microphone: listening ({rate} Hz)"
         has_transcript = bool(window.transcript.text())
         field = (
             window.browser._run_js("document.querySelector('video')?.volume", 4000)
@@ -223,7 +230,7 @@ def main() -> int:
         elif args.youtube_volume:
             expected = has_transcript and field == 0.3 and goal_verified and attempted_actions == ["media"]
         else:
-            expected = has_transcript and field == "猫の動画" and goal_verified
+            expected = has_transcript and field == args.expected_text and goal_verified
         extra_field_unchanged = not args.extra_field or (
             window.browser._run_js("document.querySelector('#nickname')?.value", 4000) == "original"
         )
@@ -238,6 +245,13 @@ def main() -> int:
             "listening": listening,
             "model_ready": window._server_ready,
             "has_transcript": has_transcript,
+            "expected_field_value_matched": (
+                field == args.expected_text if not args.youtube_volume else None
+            ),
+            "transcript_sha256": (
+                hashlib.sha256(window.transcript.text().encode("utf-8")).hexdigest()
+                if has_transcript else None
+            ),
             "goal_verified": goal_verified,
             "clarification": clarification,
             "held_for_review": held_for_review,

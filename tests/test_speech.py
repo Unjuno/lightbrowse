@@ -8,8 +8,10 @@ from unittest.mock import patch
 
 import numpy as np
 from lightbrowse.asr_assets import (
-    ASR_FILES, ASR_MODEL_ENV, ASR_REPO, ASR_REVISION, MissingASRModel,
-    configured_asr_model, installed_asr_model,
+    ASR_FILES, ASR_MODEL_ENV, ASR_REPO, ASR_REVISION,
+    JAPANESE_ASR_FILES, JAPANESE_ASR_REPO, JAPANESE_ASR_REVISION,
+    MissingASRModel, configured_asr_model, installed_asr_model,
+    installed_japanese_asr_model,
 )
 
 from lightbrowse.speech import (
@@ -23,10 +25,37 @@ from lightbrowse.speech import (
     rms_input_level,
     is_auto_submit_confident,
     ASRResult,
+    RmsPeakHold,
+    pcm16_wav_bytes,
+    LanguageRoutedSpeechRecognizer,
+    normalize_speech_level,
 )
 
 
 class ASRModelProvisioningTests(unittest.TestCase):
+    def test_japanese_asr_requires_the_exact_pinned_snapshot(self):
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            snapshots = cache / ("models--" + JAPANESE_ASR_REPO.replace("/", "--")) / "snapshots"
+            other = snapshots / "other-revision"
+            other.mkdir(parents=True)
+            for name in JAPANESE_ASR_FILES:
+                (other / name).touch()
+            with self.assertRaises(MissingASRModel):
+                installed_japanese_asr_model(cache)
+            pinned = snapshots / JAPANESE_ASR_REVISION
+            pinned.mkdir()
+            for name in JAPANESE_ASR_FILES:
+                (pinned / name).touch()
+            self.assertEqual(installed_japanese_asr_model(cache), str(pinned))
+
+    def test_default_multilingual_asr_is_pinned_small_model(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(ASR_MODEL_ENV, None)
+            repo, revision = configured_asr_model()
+        self.assertEqual(repo, "Systran/faster-whisper-small")
+        self.assertNotEqual(revision, ASR_REVISION)
+
     def test_partial_pinned_snapshot_does_not_fall_back_to_a_different_revision(self):
         with TemporaryDirectory() as directory, patch.dict(os.environ, {ASR_MODEL_ENV: "base"}):
             cache = Path(directory)
@@ -56,6 +85,130 @@ class ASRModelProvisioningTests(unittest.TestCase):
             self.assertEqual(installed_asr_model(cache), str(snapshot))
 
 
+class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
+    def test_warm_up_loads_multilingual_backend_without_loading_japanese_backend(self):
+        warmed = []
+
+        class Multilingual:
+            def warm_up(self):
+                warmed.append("multilingual")
+
+        class Japanese:
+            def warm_up(self):
+                warmed.append("japanese")
+
+        LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).warm_up()
+
+        self.assertEqual(warmed, ["multilingual"])
+
+    def test_japanese_uses_reazon_transcript_and_keeps_whisper_language_detection(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索ボックスに猫のドームと入力", "ja", 0.94, 2.0, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("ボックスに猫の動画と入力", "ja", 1.0, 0.2, -0.1, 0.0)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+        self.assertEqual(result.text, "ボックスに猫の動画と入力")
+        self.assertEqual(result.language, "ja")
+        self.assertEqual(result.language_probability, 0.94)
+        self.assertEqual(result.inference_seconds, 2.2)
+        self.assertEqual(result.max_no_speech_probability, 0.01)
+
+    def test_english_uses_whisper_and_does_not_run_japanese_recognizer(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type cat video", "en", 0.99, 0.4, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise AssertionError("Japanese backend must not run for English")
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+        self.assertEqual(result.text, "Type cat video")
+        self.assertEqual(result.inference_seconds, 0.4)
+
+    def test_japanese_backend_failure_blocks_automatic_language_routing(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("uncertain Japanese", "ja", 0.99, 0.4, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise RuntimeError("backend failed")
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+        self.assertEqual(result.text, "")
+        self.assertEqual(result.language, "und")
+        self.assertFalse(is_auto_submit_confident(result))
+
+    def test_japanese_route_uses_whisper_language_info_without_decoding_discarded_text(self):
+        decoded = []
+
+        class Model:
+            def transcribe(self, _audio, **_kwargs):
+                def segments():
+                    decoded.append(True)
+                    yield type("Segment", (), {
+                        "text": "incorrect discarded text",
+                        "avg_logprob": -0.1,
+                        "no_speech_prob": 0.01,
+                    })()
+
+                return segments(), type(
+                    "Info", (), {"language": "ja", "language_probability": 0.98}
+                )()
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("日本語の結果", "ja", 1.0, 0.1, -0.2, 0.0)
+
+        routed = LanguageRoutedSpeechRecognizer(LocalJapaneseASR(model=Model()), Japanese())
+        result = routed.transcribe(np.ones(16000, dtype=np.float32), 16000)
+
+        self.assertEqual(result.text, "日本語の結果")
+        self.assertEqual(result.language, "ja")
+        self.assertAlmostEqual(result.language_probability, 0.98)
+        self.assertEqual(result.max_no_speech_probability, 0.0)
+        self.assertEqual(decoded, [])
+
+    def test_english_route_consumes_the_same_whisper_segments_after_language_detection(self):
+        decoded = []
+
+        class Model:
+            def transcribe(self, _audio, **_kwargs):
+                def segments():
+                    decoded.append(True)
+                    yield type("Segment", (), {
+                        "text": "English command",
+                        "avg_logprob": -0.2,
+                        "no_speech_prob": 0.01,
+                    })()
+
+                return segments(), type(
+                    "Info", (), {"language": "en", "language_probability": 0.97}
+                )()
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise AssertionError("Japanese backend must not run for English")
+
+        routed = LanguageRoutedSpeechRecognizer(LocalJapaneseASR(model=Model()), Japanese())
+        result = routed.transcribe(np.ones(16000, dtype=np.float32), 16000)
+
+        self.assertEqual(result.text, "English command")
+        self.assertEqual(result.language, "en")
+        self.assertEqual(decoded, [True])
+
+
 class FakeVAD:
     def __init__(self, speech_frames):
         self._speech_frames = iter(speech_frames)
@@ -82,6 +235,74 @@ class FakeWhisperModel:
 
 
 class SpeechTests(unittest.TestCase):
+    def test_pcm_audio_is_encoded_as_short_mono_wav_in_memory(self):
+        import wave
+        from io import BytesIO
+
+        encoded = pcm16_wav_bytes(np.array([0.0, 0.5, -0.5], dtype=np.float32))
+        with wave.open(BytesIO(encoded), "rb") as audio:
+            self.assertEqual((audio.getnchannels(), audio.getframerate(), audio.getsampwidth()), (1, 16000, 2))
+            self.assertEqual(audio.getnframes(), 3)
+
+    def test_live_transcription_keeps_only_the_current_segment_audio_for_d1(self):
+        captured = []
+
+        class FakeASR:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("open downloads", "en", 0.99, 0.1, -0.2, 0.01)
+
+        listener = ContinuousVoiceListener(
+            FakeASR(), captured.append, lambda _status: None, lambda _error: self.fail(_error)
+        )
+        listener._recognize(np.zeros(3200, dtype=np.float32))
+
+        self.assertEqual(len(captured), 1)
+        self.assertTrue(captured[0].audio_wav.startswith(b"RIFF"))
+        self.assertEqual(captured[0].text, "open downloads")
+
+    def test_input_meter_holds_recent_peak_and_expires_without_retaining_audio(self):
+        meter = RmsPeakHold(hold_seconds=2.0)
+
+        self.assertAlmostEqual(meter.update(0.2, now=10.0), 0.2)
+        self.assertAlmostEqual(meter.update(0.05, now=11.0), 0.2)
+        self.assertAlmostEqual(meter.update(0.0, now=12.1), 0.0)
+
+    def test_input_meter_clamps_levels_and_can_reset_when_microphone_pauses(self):
+        meter = RmsPeakHold()
+
+        self.assertEqual(meter.update(1.5, now=1.0), 1.0)
+        meter.reset()
+        self.assertEqual(meter.update(-1.0, now=1.1), 0.0)
+
+    def test_quiet_speech_is_normalized_for_asr_but_silence_and_loud_audio_are_not_amplified(self):
+        quiet = np.full(1600, 0.004, dtype=np.float32)
+        boosted = normalize_speech_level(quiet)
+        self.assertAlmostEqual(rms_input_level(boosted), 0.064, places=3)
+        self.assertAlmostEqual(rms_input_level(quiet), 0.004, places=3)
+        silence = np.zeros(1600, dtype=np.float32)
+        np.testing.assert_array_equal(normalize_speech_level(silence), silence)
+        loud = np.full(1600, 0.2, dtype=np.float32)
+        np.testing.assert_array_equal(normalize_speech_level(loud), loud)
+
+    def test_listener_sends_same_gain_adjusted_audio_to_asr_and_d1(self):
+        captured = {}
+        results = []
+
+        class FakeASR:
+            def transcribe(self, samples, _sample_rate):
+                captured["asr_rms"] = rms_input_level(samples)
+                return ASRResult("quiet speech", "en", 0.9, 0.1)
+
+        listener = ContinuousVoiceListener(
+            FakeASR(), results.append, lambda _status: None,
+            lambda _error: self.fail(_error),
+        )
+        listener._recognize(np.full(1600, 0.004, dtype=np.float32))
+        self.assertAlmostEqual(captured["asr_rms"], 0.064, places=3)
+        self.assertAlmostEqual(rms_input_level(
+            np.frombuffer(results[0].audio_wav[44:], dtype="<i2").astype(np.float32) / 32767.0
+        ), 0.064, places=3)
+
     def test_missing_packaged_asr_dependency_fails_with_actionable_message(self):
         asr = LocalJapaneseASR()
         with patch("lightbrowse.speech.WhisperModel", None):
@@ -172,7 +393,7 @@ class SpeechTests(unittest.TestCase):
         signal = np.array([-0.5, 0.5], dtype=np.float32)
         self.assertAlmostEqual(rms_input_level(signal), 0.5)
 
-    def test_local_asr_forces_japanese_and_returns_visible_transcript_metadata(self):
+    def test_local_asr_auto_detects_language_and_returns_visible_transcript_metadata(self):
         model = FakeWhisperModel()
         asr = LocalJapaneseASR(model=model)
 
@@ -183,16 +404,17 @@ class SpeechTests(unittest.TestCase):
         self.assertAlmostEqual(result.language_probability, 0.99)
         self.assertAlmostEqual(result.average_log_probability, -0.2)
         self.assertAlmostEqual(result.max_no_speech_probability, 0.01)
-        self.assertEqual(model.seen[1]["language"], "ja")
+        self.assertIsNone(model.seen[1]["language"])
 
-    def test_auto_submit_requires_nonempty_japanese_and_good_asr_quality(self):
+    def test_auto_submit_requires_supported_language_and_good_asr_quality(self):
         good = ASRResult("検索して", "ja", 0.99, 0.1, -0.4, 0.02)
         self.assertTrue(is_auto_submit_confident(good))
         self.assertFalse(is_auto_submit_confident(ASRResult("", "ja", 1.0, 0, -0.1, 0.0)))
         self.assertFalse(is_auto_submit_confident(ASRResult("text", "ja", 0.49, 0.1, -0.1, 0.0)))
         self.assertFalse(is_auto_submit_confident(ASRResult("text", "ja", 0.99, 0.1, -1.01, 0.0)))
         self.assertFalse(is_auto_submit_confident(ASRResult("text", "ja", 0.99, 0.1, -0.1, 0.6)))
-        self.assertFalse(is_auto_submit_confident(ASRResult("text", "en", 0.99, 0.1, -0.1, 0.0)))
+        self.assertTrue(is_auto_submit_confident(ASRResult("open downloads", "en", 0.99, 0.1, -0.1, 0.0)))
+        self.assertFalse(is_auto_submit_confident(ASRResult("bonjour", "fr", 0.99, 0.1, -0.1, 0.0)))
         for language, log_probability, silence in (
             (float("inf"), -0.1, 0.0),
             (0.99, 0.01, 0.0),
@@ -213,6 +435,7 @@ class SpeechTests(unittest.TestCase):
             frame_ms=20,
             silence_ms=40,
             min_speech_ms=40,
+            pre_roll_ms=0,
         )
         frame = np.ones(320, dtype=np.float32)
 
@@ -222,6 +445,51 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(len(segments), 1)
         self.assertEqual(len(segments[0]), 1280)  # includes 40 ms trailing silence
         self.assertEqual(vad.last_rate, 16000)
+
+    def test_voice_segmenter_keeps_preroll_before_detected_speech_onset(self):
+        vad = FakeVAD([False, False, True, True, False, False])
+        segments = []
+        segmenter = VoiceActivitySegmenter(
+            vad=vad,
+            on_segment=segments.append,
+            sample_rate=16000,
+            frame_ms=20,
+            silence_ms=40,
+            min_speech_ms=40,
+            pre_roll_ms=40,
+        )
+        frames = [np.full(320, index, dtype=np.float32) for index in range(1, 7)]
+
+        for frame in frames:
+            segmenter.feed(frame)
+
+        self.assertEqual(len(segments), 1)
+        self.assertEqual(len(segments[0]), 6 * 320)
+        self.assertEqual(
+            [int(segments[0][index * 320]) for index in range(6)],
+            [1, 2, 3, 4, 5, 6],
+        )
+
+    def test_voice_segmenter_does_not_duplicate_pre_roll_after_max_length_split(self):
+        vad = FakeVAD([True, True, True, True])
+        segments = []
+        segmenter = VoiceActivitySegmenter(
+            vad=vad,
+            on_segment=segments.append,
+            sample_rate=16000,
+            frame_ms=20,
+            silence_ms=80,
+            min_speech_ms=20,
+            max_segment_ms=40,
+            pre_roll_ms=40,
+        )
+        frames = [np.full(320, index, dtype=np.float32) for index in range(1, 5)]
+
+        for frame in frames:
+            segmenter.feed(frame)
+
+        self.assertEqual(len(segments), 2)
+        self.assertEqual([[int(s[index]) for index in (0, 320)] for s in segments], [[1, 2], [3, 4]])
 
 
 if __name__ == "__main__":

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,9 +20,11 @@ from PySide6.QtCore import QObject, QThread, QTimer, QUrl, Qt, Signal, Slot
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QInputDialog,
     QMainWindow,
     QMessageBox,
     QPushButton,
@@ -30,9 +35,15 @@ from PySide6.QtWidgets import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .agent_loop import AgentLoop, Action, ActionResult, GoalCheck, LoopResult, LoopStatus, Observation
-from .asr_assets import MissingASRModel, installed_asr_model
+from .asr_assets import MissingASRModel, installed_asr_model, installed_japanese_asr_model
 from .browser_actions import offer_browser_actions
-from .d1_decision import D1Planner, D1SystemOneClient, local_d1_opener
+from .d1_decision import (
+    D1AudioFieldVerifier,
+    D1GoalVerifier,
+    D1Planner,
+    D1SystemOneClient,
+    local_d1_opener,
+)
 from .live_goal_verifier import LiveGoalVerifier, needs_form_values, needs_playback_sample
 from .model_assets import resolve_d1_model_assets
 from .provisioning import provision_local_assets
@@ -40,21 +51,24 @@ from .qt_browser import QtBrowser, create_off_the_record_profile
 from .speech import (
     ASRResult,
     ContinuousVoiceListener,
-    LocalJapaneseASR,
+    LanguageRoutedSpeechRecognizer,
+    LocalSpeechRecognizer,
+    ReazonJapaneseSpeechRecognizer,
+    RmsPeakHold,
     available_input_devices,
     is_auto_submit_confident,
 )
-from .translation import LocalJapaneseToEnglish
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNTIME_DIR = ROOT / ".models" / "llama-runtime-b12651"
+CPU_RUNTIME_DIRNAME = "llama-runtime-b12651"
+VULKAN_RUNTIME_DIRNAME = "llama-runtime-b12774-vulkan"
 D1_ENDPOINT_ENV = "LIGHTBROWSE_D1_ENDPOINT"
 D1_MODEL_ENV = "LIGHTBROWSE_D1_MODEL"
+D1_BACKEND_ENV = "LIGHTBROWSE_D1_BACKEND"
 MODELS_DIR_ENV = "LIGHTBROWSE_MODELS_DIR"
 DEFAULT_D1_MODEL = "2b"
 DEFAULT_D1_ENDPOINT = "http://127.0.0.1:9932/v1/systemone"
-ASR_AUTO_RUN_DELAY_MS = 1800
 AUTO_MICROPHONE_DECISION_CONTEXT = (
     "Input origin: this text was submitted automatically after the editable transcript window for continuous "
     "microphone input. The user may have corrected it. The current text is the request to evaluate, but it may "
@@ -76,7 +90,13 @@ def resolve_models_directory(
     configured = environ.get(MODELS_DIR_ENV, "").strip()
     if not configured:
         executable = executable or Path(sys.executable)
-        if executable.name.casefold() == "main.exe":
+        # Nuitka standalone builds may expose a Python runtime executable name
+        # through sys.executable. The bundled setup directory identifies the
+        # package reliably and keeps model downloads out of the read-only app tree.
+        is_standalone = executable.name.casefold() == "main.exe" or (
+            root / "setup" / "download_windows_runtime.py"
+        ).is_file()
+        if is_standalone:
             local_app_data = environ.get("LOCALAPPDATA")
             if local_app_data:
                 return Path(local_app_data) / "Lightbrowse" / "models"
@@ -121,6 +141,97 @@ def _running_model_matches(response: object, expected_filename: str) -> bool:
     return False
 
 
+def _select_runtime_candidates(
+    models_dir: Path, backend: str, *, vulkan_available: bool,
+) -> list[tuple[str, Path]]:
+    backend = backend.strip().lower()
+    if backend not in {"auto", "cpu", "vulkan"}:
+        raise ValueError(f"{D1_BACKEND_ENV} must be auto, cpu, or vulkan")
+    cpu = ("cpu", models_dir / CPU_RUNTIME_DIRNAME / "llama-server.exe")
+    vulkan = ("vulkan", models_dir / VULKAN_RUNTIME_DIRNAME / "llama-server.exe")
+    if backend == "cpu":
+        return [cpu]
+    if backend == "vulkan":
+        return [vulkan]
+    return ([vulkan] if vulkan_available else []) + [cpu]
+
+
+def _vulkan_runtime_has_device(executable: Path) -> bool:
+    if not executable.is_file():
+        return False
+    try:
+        result = subprocess.run(
+            [str(executable), "--list-devices"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            timeout=10,
+            check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return result.returncode == 0 and re.search(r"(?m)^\s*Vulkan\d+:", result.stdout or "") is not None
+
+
+_D1_START_LOCKS_GUARD = threading.Lock()
+_D1_START_LOCKS: dict[int, threading.Lock] = {}
+
+
+@contextmanager
+def _d1_server_start_lock(port: int, deadline: float, cancelled: threading.Event):
+    """Serialize model-server startup across windows and application processes."""
+    with _D1_START_LOCKS_GUARD:
+        thread_lock = _D1_START_LOCKS.setdefault(port, threading.Lock())
+    while not thread_lock.acquire(timeout=0.1):
+        if cancelled.is_set():
+            yield
+            return
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Timed out waiting for another Lightbrowse model startup")
+
+    lock_path = Path(tempfile.gettempdir()) / f"lightbrowse-d1-server-{port}.lock"
+    descriptor = None
+    process_lock_held = False
+    try:
+        descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        if os.fstat(descriptor).st_size == 0:
+            os.write(descriptor, b"0")
+        while not cancelled.is_set():
+            try:
+                os.lseek(descriptor, 0, os.SEEK_SET)
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                process_lock_held = True
+                break
+            except (OSError, BlockingIOError):
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Timed out waiting for another Lightbrowse model startup")
+                cancelled.wait(0.1)
+        if cancelled.is_set():
+            yield
+            return
+        yield
+    finally:
+        try:
+            if descriptor is not None:
+                if process_lock_held:
+                    os.lseek(descriptor, 0, os.SEEK_SET)
+                    if os.name == "nt":
+                        import msvcrt
+                        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(descriptor, fcntl.LOCK_UN)
+                os.close(descriptor)
+        finally:
+            thread_lock.release()
+
+
 @dataclass
 class _BridgeRequest:
     event: threading.Event
@@ -146,10 +257,13 @@ class _D1Server:
         self.server_url, self.host, self.port = _parse_local_d1_endpoint(endpoint)
         self.start_default_server = endpoint == DEFAULT_D1_ENDPOINT
         self.model_name = os.environ.get(D1_MODEL_ENV, DEFAULT_D1_MODEL).strip().lower()
+        self.backend = os.environ.get(D1_BACKEND_ENV, "auto").strip().lower() or "auto"
+        if self.backend not in {"auto", "cpu", "vulkan"}:
+            raise ValueError(f"{D1_BACKEND_ENV} must be auto, cpu, or vulkan")
         self.models_dir = resolve_models_directory(root)
         assets = resolve_d1_model_assets(self.models_dir, self.model_name)
-        runtime_dir = self.models_dir / "llama-runtime-b12651"
-        self.exe = runtime_dir / "llama-server.exe"
+        self.exe = self.models_dir / CPU_RUNTIME_DIRNAME / "llama-server.exe"
+        self._active_backend = "cpu"
         self.model = assets.model
         self.projector = assets.projector
         self.process: subprocess.Popen | None = None
@@ -162,37 +276,35 @@ class _D1Server:
         try:
             with local_d1_opener().open(self.server_url + "/health", timeout=1):
                 server_ready = True
-        except Exception:
+        except Exception as exc:
             server_ready = False
+            if not self.start_default_server:
+                raise RuntimeError(
+                    f"Configured local D1 endpoint is unavailable: {self.server_url}"
+                ) from exc
         if server_ready:
             self._verify_running_model()
             report(f"D1 {self.model_name} local server is ready")
             return
-        if not self.start_default_server:
-            raise RuntimeError(
-                f"Configured local D1 endpoint is unavailable: {self.server_url}"
+        vulkan_executable = self.models_dir / VULKAN_RUNTIME_DIRNAME / "llama-server.exe"
+        candidates = _select_runtime_candidates(
+            self.models_dir,
+            self.backend,
+            vulkan_available=self.backend == "auto" and _vulkan_runtime_has_device(vulkan_executable),
+        )
+        candidates = [(name, executable) for name, executable in candidates if executable.is_file()]
+        missing = [path for path in (self.model, self.projector) if not path.is_file()]
+        if missing or not candidates:
+            missing.extend(
+                [self.models_dir / (VULKAN_RUNTIME_DIRNAME if self.backend == "vulkan" else CPU_RUNTIME_DIRNAME) / "llama-server.exe"]
+                if not candidates else []
             )
-        missing = [path for path in (self.exe, self.model, self.projector) if not path.is_file()]
-        if missing:
             raise RuntimeError("D1 local files are missing: " + ", ".join(p.name for p in missing))
         report(f"Loading the local D1 {self.model_name} decision model")
-        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        with self._process_lock:
+        deadline = time.monotonic() + 120
+        with _d1_server_start_lock(self.port, deadline, self._closed):
             if self._closed.is_set():
                 return
-            process = subprocess.Popen(
-                self._default_server_arguments(),
-                cwd=str(ROOT),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=flags,
-            )
-            self.process = process
-        deadline = time.monotonic() + 120
-        while not self._closed.is_set() and time.monotonic() < deadline:
-            if process.poll() is not None:
-                raise RuntimeError(f"D1 server exited with status {process.returncode}")
             try:
                 with local_d1_opener().open(self.server_url + "/health", timeout=1):
                     server_ready = True
@@ -202,18 +314,67 @@ class _D1Server:
                 self._verify_running_model()
                 report(f"D1 {self.model_name} local server is ready")
                 return
-            else:
-                self._closed.wait(0.25)
-        if not self._closed.is_set():
-            raise TimeoutError("Timed out while loading the local D1 model")
+            for index, (backend, executable) in enumerate(candidates):
+                if self._closed.is_set():
+                    return
+                self.exe = executable
+                self._active_backend = backend
+                with self._process_lock:
+                    if self._closed.is_set():
+                        return
+                    process = subprocess.Popen(
+                        self._default_server_arguments(),
+                        cwd=str(ROOT),
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                    self.process = process
+                attempt_deadline = min(deadline, time.monotonic() + 30) if index + 1 < len(candidates) else deadline
+                while not self._closed.is_set() and time.monotonic() < attempt_deadline:
+                    if process.poll() is not None:
+                        if index + 1 < len(candidates):
+                            report("Vulkan model server failed to start; trying the local CPU runtime")
+                            break
+                        raise RuntimeError(f"D1 server exited with status {process.returncode}")
+                    try:
+                        with local_d1_opener().open(self.server_url + "/health", timeout=1):
+                            server_ready = True
+                    except Exception:
+                        server_ready = False
+                    if server_ready:
+                        self._verify_running_model()
+                        report(f"D1 {self.model_name} local {backend} server is ready")
+                        return
+                    self._closed.wait(0.25)
+                if self._closed.is_set():
+                    return
+                if index + 1 < len(candidates):
+                    if process.poll() is None:
+                        process.terminate()
+                        try:
+                            process.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            process.kill()
+                    with self._process_lock:
+                        if self.process is process:
+                            self.process = None
+                    report("Vulkan model server did not become ready; trying the local CPU runtime")
+                    continue
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Timed out while loading the local D1 model")
 
     def _default_server_arguments(self) -> list[str]:
-        return [
+        arguments = [
             str(self.exe), "-m", str(self.model), "-mm", str(self.projector),
             "-c", "4096", "-b", "4096", "-ub", "4096",
             "--host", self.host, "--port", str(self.port),
             "--cors-origins", "localhost", "--no-cors-credentials",
         ]
+        if self._active_backend == "vulkan":
+            arguments.extend(("--n-gpu-layers", "auto"))
+        return arguments
 
     def _verify_running_model(self) -> None:
         with local_d1_opener().open(self.server_url + "/v1/models", timeout=3) as response:
@@ -250,14 +411,18 @@ class _AgentWorker(QThread):
 
     def __init__(
         self, goal: str, client: D1SystemOneClient, translate_goal,
-        decision_context: str | None = None, parent=None,
+        decision_context: str | None = None, input_audio_wav: bytes | None = None,
+        input_language: str | None = None, parent=None,
     ) -> None:
         super().__init__(parent)
         self.goal = goal
         self.client = client
         self.translate_goal = translate_goal
         self.decision_context = decision_context
+        self.input_audio_wav = input_audio_wav
+        self.input_language = input_language
         self._cancel_requested = threading.Event()
+        self._verify_spoken_fields = False
 
     @property
     def cancel_requested(self) -> bool:
@@ -283,22 +448,104 @@ class _AgentWorker(QThread):
                 translate_goal=self.translate_goal,
                 decision_context=self.decision_context,
                 require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
+                input_audio_wav=self.input_audio_wav,
+                input_language=self.input_language,
+                verify_visual_clicks=True,
             )
-            verifier = LiveGoalVerifier()
+            live_verifier = LiveGoalVerifier()
+            audio_field_verifier = (
+                D1AudioFieldVerifier(
+                    self.client,
+                    self.input_audio_wav,
+                    input_language=self.input_language,
+                )
+                if self.input_audio_wav is not None else None
+            )
+            audio_goal_verifier = (
+                D1GoalVerifier(
+                    self.client,
+                    input_audio_wav=self.input_audio_wav,
+                    input_language=self.input_language,
+                )
+                if self.input_audio_wav is not None else None
+            )
+            spoken_text_was_entered = False
+            approved_spoken_values: list[dict[str, str | None]] = []
+
+            def verify(goal: str, observation: Observation) -> GoalCheck:
+                check = live_verifier.check(goal, observation)
+                if (
+                    check.achieved
+                    and audio_field_verifier is not None
+                    and (needs_form_values(goal) or spoken_text_was_entered)
+                ):
+                    try:
+                        return audio_field_verifier.check(
+                            goal, observation, tuple(approved_spoken_values)
+                        )
+                    except Exception:
+                        # Do not report dictation complete unless the current
+                        # field state matches a value D1 approved against audio.
+                        return GoalCheck(
+                            False,
+                            "D1 could not validate the observed form value against original speech; review the transcript",
+                            requires_user=True,
+                        )
+                elif check.achieved and audio_goal_verifier is not None:
+                    try:
+                        audio_check = audio_goal_verifier.check(goal, observation)
+                    except Exception:
+                        return GoalCheck(
+                            False,
+                            "D1 could not validate the browser result against original speech; review the request",
+                            requires_user=True,
+                        )
+                    if not audio_check.achieved:
+                        return GoalCheck(
+                            False,
+                            "The observed browser state could not be confirmed against original speech; review the request",
+                            requires_user=True,
+                        )
+                    return audio_check
+                return check
 
             def observe() -> Observation:
                 self.progress.emit("Observing browser page")
                 return self._request(self.observation_requested)
 
             def execute(action: Action, observation: Observation) -> ActionResult:
+                nonlocal spoken_text_was_entered
                 self.progress.emit(f"D1 selected: {action.action_type}")
-                return self._request(self.action_requested, action, observation)
+                result = self._request(self.action_requested, action, observation)
+                if action.action_type == "type_text" and result.success:
+                    spoken_text_was_entered = True
+                    self._verify_spoken_fields = True
+                    text = action.parameters.get("text")
+                    approved_text = action.parameters.get("spoken_value_preflight_approved")
+                    if isinstance(text, str) and text and approved_text == text:
+                        field = observation.candidate_descriptions.get(action.target_id or "", "")
+                        role = observation.candidate_roles.get(action.target_id or "")
+                        approval = {
+                            "target_id": action.target_id,
+                            "field": field,
+                            "role": role,
+                            "value": text,
+                        }
+                        approved_spoken_values[:] = [
+                            existing for existing in approved_spoken_values
+                            if not (
+                                existing.get("field") == field
+                                and existing.get("role") == role
+                            )
+                        ]
+                        approved_spoken_values.append(approval)
+                return result
 
             loop = AgentLoop(
                 observe,
                 planner,
                 execute,
-                verifier.check,
+                verify,
                 max_actions=12,
                 is_cancelled=self._cancel_requested.is_set,
             )
@@ -312,15 +559,19 @@ class _AssetSetupWorker(QThread):
     succeeded = Signal()
     failure = Signal(str)
 
-    def __init__(self, model_dir: Path, root: Path, parent=None) -> None:
+    def __init__(self, model_dir: Path, root: Path, parent=None, *, runtime_backend: str = "cpu") -> None:
         super().__init__(parent)
         self.model_dir = model_dir
         self.root = root
+        self.runtime_backend = runtime_backend
 
     def run(self) -> None:
         try:
             provision_local_assets(
-                self.model_dir, root=self.root, progress=self.progress.emit
+                self.model_dir,
+                root=self.root,
+                progress=self.progress.emit,
+                runtime_backend=self.runtime_backend,
             )
             self.succeeded.emit()
         except Exception as exc:
@@ -345,18 +596,17 @@ class LightbrowseWindow(QMainWindow):
             self._d1_endpoint = DEFAULT_D1_ENDPOINT
         self._server = _D1Server(root, self._d1_endpoint)
         self.models_dir = resolve_models_directory(root)
-        self._translator = LocalJapaneseToEnglish(self.models_dir / "opus-mt-ja-en-ct2")
         self._server_ready = False
-        self._asr: LocalJapaneseASR | None = None
+        self._asr: LocalSpeechRecognizer | None = None
         self._listener: ContinuousVoiceListener | None = None
         self._mic_session = 0
         self._mic_lifecycle_lock = threading.Lock()
         self._worker: _AgentWorker | None = None
         self._pending_goal = ""
-        self._auto_run_timer = QTimer(self)
-        self._auto_run_timer.setSingleShot(True)
-        self._auto_run_timer.setInterval(ASR_AUTO_RUN_DELAY_MS)
-        self._auto_run_timer.timeout.connect(self._run_pending_voice_goal)
+        self._pending_audio_wav: bytes | None = None
+        self._pending_transcript = ""
+        self._pending_language: str | None = None
+        self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None]] = []
 
         self.address = QLineEdit("https://www.python.org/")
         self.address.setPlaceholderText("URL or search request")
@@ -378,16 +628,25 @@ class LightbrowseWindow(QMainWindow):
         self.input_device_combo.setMaximumWidth(320)
         self.transcript = QLineEdit()
         self.transcript.setPlaceholderText("Recognized voice request (editable)")
-        self.run_button = QPushButton("Run request")
+        self.run_button = QPushButton("Run recognized request")
+        self.run_button.setToolTip(
+            "Submit the visible transcript manually. Hands-free mode can run clear speech automatically."
+        )
+        self.hands_free_checkbox = QCheckBox("Hands-free voice control")
+        self.hands_free_checkbox.setChecked(True)
+        self.hands_free_checkbox.setToolTip(
+            "Automatically send clear Japanese or English speech to local D1. Low-confidence or unclear speech stays for review."
+        )
         self.cancel_pending_button = QPushButton("Cancel request")
         self.setup_models_button = QPushButton("Install local AI models")
         self.setup_models_button.setToolTip(
-            "Download the local speech, translation, and D1 models after reviewing the D1 license terms."
+            "Download the local speech and D1 models after reviewing the D1 license terms."
         )
         self.listen_label = QLabel(
             "Microphone: starting" if start_microphone else "Microphone: paused"
         )
         self.input_level_label = QLabel("Input level: —")
+        self._input_level_peak = RmsPeakHold(hold_seconds=2.0)
         self.model_label = QLabel("D1: loading")
         self.activity_label = QLabel("Ready")
 
@@ -403,6 +662,7 @@ class LightbrowseWindow(QMainWindow):
         transcript_row.addWidget(self.listen_label)
         transcript_row.addWidget(self.input_level_label)
         transcript_row.addWidget(self.transcript, 1)
+        transcript_row.addWidget(self.hands_free_checkbox)
         transcript_row.addWidget(self.run_button)
         transcript_row.addWidget(self.cancel_pending_button)
 
@@ -445,12 +705,10 @@ class LightbrowseWindow(QMainWindow):
     def _load_d1(self) -> None:
         try:
             self._server.ensure_running(self._report_model_status)
-            self._report_model_status("Loading local Japanese→English bridge")
-            self._translator.ensure_loaded()
             if self._closing.is_set():
                 return
             self._server_ready = True
-            self._report_model_status("D1 and translation are ready")
+            self._report_model_status("D1 model ready")
         except Exception as exc:
             if not self._closing.is_set():
                 try:
@@ -474,6 +732,7 @@ class LightbrowseWindow(QMainWindow):
                 cache = resolve_models_directory(self.root) / "asr"
                 try:
                     model_id = installed_asr_model(cache)
+                    japanese_model_dir = installed_japanese_asr_model(cache)
                 except MissingASRModel:
                     self._show_missing_asr()
                     return
@@ -481,10 +740,9 @@ class LightbrowseWindow(QMainWindow):
                     self._report_microphone_error(str(exc))
                     self._report_microphone_status("unavailable")
                     return
-                self._asr = LocalJapaneseASR(
-                    model_id=model_id,
-                    model_cache=cache,
-                    local_files_only=True,
+                self._asr = LanguageRoutedSpeechRecognizer(
+                    LocalSpeechRecognizer(model_id=model_id, model_cache=cache, local_files_only=True),
+                    ReazonJapaneseSpeechRecognizer(japanese_model_dir),
                 )
             asr = self._asr
             self._mic_session += 1
@@ -506,7 +764,7 @@ class LightbrowseWindow(QMainWindow):
         ).start()
 
     def _warm_and_start_microphone(
-        self, asr: LocalJapaneseASR, listener: ContinuousVoiceListener
+        self, asr: LocalSpeechRecognizer, listener: ContinuousVoiceListener
     ) -> None:
         try:
             asr.warm_up()
@@ -573,60 +831,83 @@ class LightbrowseWindow(QMainWindow):
 
     @Slot(object)
     def _on_transcript(self, result: ASRResult) -> None:
-        self.transcript.setText(result.text)
-        self._pending_goal = result.text.strip() if is_auto_submit_confident(result) else ""
-        if self._pending_goal:
-            self._auto_run_timer.start()
+        worker = getattr(self, "_worker", None)
+        if worker is not None and worker.isRunning():
+            # Keep the follow-up's own audio and eligibility separate from the
+            # active request; it can only start after this worker finishes.
+            self._queued_transcripts = [(
+                result.text, result.audio_wav, is_auto_submit_confident(result), result.language
+            )]
+            self.run_button.setEnabled(False)
+            self.cancel_pending_button.setEnabled(True)
             self.statusBar().showMessage(
-                f"Japanese ASR ({result.language_probability:.0%} language probability); "
-                f"edit or cancel within {ASR_AUTO_RUN_DELAY_MS / 1000:.1f}s"
+                "Speech queued until the current browser task finishes"
+            )
+            return
+        self.transcript.setText(result.text)
+        self._pending_goal = ""
+        self._pending_transcript = result.text
+        self._pending_audio_wav = result.audio_wav
+        self._pending_language = result.language
+        if self.hands_free_checkbox.isChecked() and is_auto_submit_confident(result):
+            self.statusBar().showMessage(
+                f"{result.language.upper()} speech accepted for local D1 intent and audio checks; no button needed"
+            )
+            self._start_goal(
+                result.text,
+                automatic_microphone=True,
+                input_audio_wav=result.audio_wav,
+                input_language=result.language,
+            )
+            return
+        if is_auto_submit_confident(result):
+            self.statusBar().showMessage(
+                f"{result.language.upper()} speech recognized ({result.language_probability:.0%} language probability); "
+                "review and submit, or enable Hands-free voice control"
             )
         else:
-            self._auto_run_timer.stop()
             self.statusBar().showMessage(
-                "Recognition is empty or low confidence; review the transcript and press Run request"
+                "Recognition is empty or low confidence; correct it before submitting"
             )
 
     @Slot(str)
     def _on_transcript_edit(self, text: str) -> None:
-        if not self._pending_goal:
-            return
-        self._pending_goal = text.strip()
-        if self._pending_goal:
-            self._auto_run_timer.start()
-        else:
-            self._auto_run_timer.stop()
-
-    @Slot()
-    def _run_pending_voice_goal(self) -> None:
-        if not self._pending_goal:
-            return
-        if self._worker is not None and self._worker.isRunning():
-            # Preserve a newer spoken goal while the current model loop finishes.
-            self._auto_run_timer.start(500)
-            return
-        if not self._server_ready:
-            self.statusBar().showMessage("Waiting for local D1 and translation models")
-            return
-        goal, self._pending_goal = self._pending_goal, ""
-        self._start_goal(goal, automatic_microphone=True)
+        if text != self._pending_transcript:
+            # A user correction is the new source of truth; the original audio
+            # no longer represents the edited text, so do not attach stale audio.
+            self._pending_audio_wav = None
+            self._pending_language = None
+        self._pending_goal = ""
 
     @Slot()
     def _run_transcript_now(self) -> None:
-        self._auto_run_timer.stop()
         goal = self.transcript.text().strip()
-        if goal == self._pending_goal:
-            self._pending_goal = ""
-        self._start_goal(goal)
+        # Preserve original audio only when the visible transcript is unchanged.
+        unchanged_transcript = goal == self._pending_transcript
+        audio_wav = self._pending_audio_wav if unchanged_transcript else None
+        input_language = self._pending_language if unchanged_transcript else None
+        self._pending_goal = ""
+        self._pending_audio_wav = None
+        self._pending_language = None
+        self._start_goal(
+            goal,
+            automatic_microphone=unchanged_transcript,
+            input_audio_wav=audio_wav,
+            input_language=input_language,
+        )
 
     @Slot()
     def _cancel_pending_voice_goal(self) -> None:
-        self._auto_run_timer.stop()
         self._pending_goal = ""
+        self._pending_audio_wav = None
+        self._pending_language = None
+        self._pending_transcript = ""
+        self._queued_transcripts = []
         self.transcript.clear()
         worker = self._worker
         if worker is not None and worker.isRunning():
             worker.cancel()
+            self._set_task_controls_enabled(True)
             self.statusBar().showMessage(
                 "Cancellation requested; waiting for the current local model response"
             )
@@ -641,21 +922,20 @@ class LightbrowseWindow(QMainWindow):
         )
         self.input_device_combo.setEnabled(status in {"paused", "unavailable"})
         if not status.startswith("listening"):
+            self._input_level_peak.reset()
             self.input_level_label.setText("Input level: —")
 
     @Slot(float)
     def _on_microphone_level(self, level: float) -> None:
-        bounded = max(0.0, min(1.0, level))
-        percent = round(bounded * 100)
-        self.input_level_label.setText(f"Input level: {percent}% RMS")
+        bounded = self._input_level_peak.update(level)
+        percent = bounded * 100
+        self.input_level_label.setText(f"Input peak (2s): {percent:.1f}% RMS")
 
     @Slot(str)
     def _on_model_status(self, status: str) -> None:
         self.model_label.setText(f"D1: {status}")
-        if status == "D1 and translation are ready":
+        if status == "D1 model ready":
             self._server_ready = True
-        if self._server_ready and self._pending_goal and not self._auto_run_timer.isActive():
-            self._auto_run_timer.start()
 
     @Slot(str)
     def _show_error(self, message: str) -> None:
@@ -667,7 +947,7 @@ class LightbrowseWindow(QMainWindow):
         dialog.setIcon(QMessageBox.Icon.Information)
         dialog.setWindowTitle("Install local AI models")
         dialog.setText(
-            "Lightbrowse needs about 2.17 GB of D1 Omni 2B weights, plus the local speech, translation, and inference runtime assets. Downloads require an internet connection; inference runs locally after setup."
+            "Lightbrowse needs about 2.17 GB of D1 Omni 2B weights, plus the local speech and inference runtime assets. Downloads require an internet connection; inference runs locally after setup. Japanese and English requests are sent to D1 in their original language."
         )
         dialog.setInformativeText(
             "Before any download begins, review and accept Liquid AI's LFM Open License v1.0. Commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by this license. Redistribution, attribution, and patent terms also apply.<br><br>Full license: <a href=\"https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE\">Liquid AI model license</a>"
@@ -680,9 +960,22 @@ class LightbrowseWindow(QMainWindow):
         dialog.setDefaultButton(QMessageBox.StandardButton.No)
         if dialog.exec() != QMessageBox.StandardButton.Yes:
             return
+        runtime_choice, accepted = QInputDialog.getItem(
+            self,
+            "Choose local D1 runtime",
+            "CPU is broadly compatible. Vulkan GPU acceleration is an optional preview build and keeps the CPU fallback installed.",
+            ["CPU (compatible)", "Vulkan GPU (preview, with CPU fallback)"],
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        runtime_backend = "vulkan" if runtime_choice.startswith("Vulkan") else "cpu"
         self.setup_models_button.setEnabled(False)
-        self.activity_label.setText("Preparing local model downloads")
-        self._setup_worker = _AssetSetupWorker(self.models_dir, self.root, self)
+        self.activity_label.setText(f"Preparing local {runtime_backend} model downloads")
+        self._setup_worker = _AssetSetupWorker(
+            self.models_dir, self.root, self, runtime_backend=runtime_backend
+        )
         self._setup_worker.progress.connect(self.activity_label.setText)
         self._setup_worker.succeeded.connect(self._on_model_setup_succeeded)
         self._setup_worker.failure.connect(self._on_model_setup_failed)
@@ -708,8 +1001,11 @@ class LightbrowseWindow(QMainWindow):
                 self._listener = None
                 self._mic_session += 1
         if listener is not None:
-            self._auto_run_timer.stop()
+            self._queued_transcripts = []
             self._pending_goal = ""
+            self._pending_audio_wav = None
+            self._pending_language = None
+            self._pending_transcript = ""
             threading.Thread(target=listener.stop, daemon=True).start()
             self._on_microphone_status("paused")
         else:
@@ -725,11 +1021,13 @@ class LightbrowseWindow(QMainWindow):
         else:
             self.browser.navigate(value, "search")
 
-    def _start_goal(self, goal: str, *, automatic_microphone: bool = False) -> None:
+    def _start_goal(
+        self, goal: str, *, automatic_microphone: bool = False,
+        input_audio_wav: bytes | None = None, input_language: str | None = None,
+    ) -> None:
         goal = goal.strip()
         if not goal:
             return
-        self._auto_run_timer.stop()
         if self._worker is not None and self._worker.isRunning():
             self.statusBar().showMessage("A browser task is already running")
             return
@@ -741,23 +1039,84 @@ class LightbrowseWindow(QMainWindow):
         self._worker = _AgentWorker(
             goal,
             D1SystemOneClient(self._d1_endpoint),
-            self._translator.translate,
+            None,
             decision_context=(AUTO_MICROPHONE_DECISION_CONTEXT if automatic_microphone else None),
+            input_audio_wav=input_audio_wav,
+            input_language=input_language,
             parent=self,
         )
         self._worker.observation_requested.connect(self._service_observation)
         self._worker.action_requested.connect(self._service_action)
         self._worker.progress.connect(self.activity_label.setText)
         self._worker.result_ready.connect(self._on_agent_result)
-        self._worker.failure.connect(self._show_error)
+        self._worker.failure.connect(self._on_agent_failure)
+        self._worker.finished.connect(self._on_worker_finished)
+        self._set_task_controls_enabled(True)
         self._worker.start()
+
+    def _set_task_controls_enabled(self, enabled: bool) -> None:
+        self.run_button.setEnabled(not enabled)
+        self.cancel_pending_button.setEnabled(enabled)
+
+    @Slot()
+    def _on_worker_finished(self) -> None:
+        worker = self.sender()
+        if worker is self._worker or self._worker is None or not self._worker.isRunning():
+            self._set_task_controls_enabled(False)
+            if self._worker is None or not self._worker.isRunning():
+                self._worker = None
+            self._show_queued_transcript()
+
+    def _show_queued_transcript(self) -> None:
+        queued = getattr(self, "_queued_transcripts", [])
+        if not queued:
+            return
+        text, audio_wav, auto_eligible, input_language = queued[-1]
+        self._queued_transcripts = []
+        self.transcript.setText(text)
+        self._pending_goal = ""
+        self._pending_transcript = text
+        self._pending_audio_wav = audio_wav
+        self._pending_language = input_language
+        if self.hands_free_checkbox.isChecked() and auto_eligible:
+            self.statusBar().showMessage(
+                "Starting queued speech after the prior task finished; local D1 will recheck intent and audio"
+            )
+            self._start_goal(
+                text,
+                automatic_microphone=True,
+                input_audio_wav=audio_wav,
+                input_language=input_language,
+            )
+            return
+        self.statusBar().showMessage(
+            "Queued speech needs review before submission"
+        )
+
+    @Slot(str)
+    def _on_agent_failure(self, message: str) -> None:
+        try:
+            worker = self.sender()
+        except RuntimeError:
+            worker = None
+        if isinstance(worker, _AgentWorker):
+            worker.input_audio_wav = None
+        self._show_error(message)
+        active_worker = getattr(self, "_worker", None)
+        if active_worker is None or not active_worker.isRunning():
+            self._worker = None
+            self._set_task_controls_enabled(False)
+            self._show_queued_transcript()
 
     @Slot(object)
     def _service_observation(self, pending: _BridgeRequest) -> None:
         try:
             goal = self._worker.goal if self._worker is not None else ""
             pending.result = self.browser.observe(
-                include_form_values=needs_form_values(goal),
+                include_form_values=(
+                    needs_form_values(goal)
+                    or bool(self._worker and self._worker._verify_spoken_fields)
+                ),
                 mark_visual_grid=True,
                 sample_playback=needs_playback_sample(goal),
             )
@@ -780,6 +1139,17 @@ class LightbrowseWindow(QMainWindow):
 
     @Slot(object)
     def _on_agent_result(self, result: LoopResult) -> None:
+        try:
+            worker = self.sender()
+        except RuntimeError:
+            worker = None
+        if isinstance(worker, _AgentWorker):
+            worker.input_audio_wav = None
+        worker = getattr(self, "_worker", None)
+        if worker is None or not worker.isRunning():
+            self._worker = None
+            self._set_task_controls_enabled(False)
+            self._show_queued_transcript()
         if result.status == LoopStatus.COMPLETED:
             self.activity_label.setText("Goal independently verified from the observed browser state")
         elif result.status == LoopStatus.NEEDS_USER:
@@ -805,7 +1175,6 @@ class LightbrowseWindow(QMainWindow):
             event.ignore()
             return
         self._closing.set()
-        self._auto_run_timer.stop()
         with self._mic_lifecycle_lock:
             listener, self._listener = self._listener, None
         if listener is not None:

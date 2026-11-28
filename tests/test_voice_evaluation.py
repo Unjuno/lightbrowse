@@ -1,0 +1,294 @@
+import unittest
+from pathlib import Path
+import tempfile
+import hashlib
+import wave
+
+import numpy as np
+
+from lightbrowse.voice_evaluation import asr_backend_label, spoken_fixture_passed
+from scripts.score_voice_holdout import score_voice_manifest
+from scripts.live_tts_microphone_smoke import _read_pcm16_mono_16khz
+
+
+class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_semantic_command_score_requires_verified_model_action_and_correct_language(self):
+        manifest = {
+            "split": "held-out",
+            "records": [
+                {"id": "ja-1", "language": "ja", "kind": "positive"},
+                {"id": "en-1", "language": "en", "kind": "positive"},
+                {"id": "ja-2", "language": "ja", "kind": "positive"},
+            ],
+        }
+        results = {
+            "manifest_sha256": "frozen",
+            "results": [
+                {"id": "ja-1", "recognized_language": "ja", "action_count": 1,
+                 "model_trace_count": 1, "d1_decision_count": 2,
+                 "goal_verified": True, "clarification": False,
+                 "reference_characters": 5, "edit_distance": 1,
+                 "asr_seconds": 0.4, "end_to_end_seconds": 2.0},
+                {"id": "en-1", "recognized_language": "en", "action_count": 0,
+                 "model_trace_count": 0, "d1_decision_count": 1,
+                 "goal_verified": False, "clarification": True,
+                 "reference_characters": 10, "edit_distance": 0,
+                 "asr_seconds": 0.2, "end_to_end_seconds": 1.0},
+                {"id": "ja-2", "recognized_language": "ja", "action_count": 1,
+                 "model_trace_count": 1, "d1_decision_count": 2,
+                 "goal_verified": True, "clarification": False,
+                 "reference_characters": 5, "edit_distance": 0,
+                 "asr_seconds": 0.6, "end_to_end_seconds": 3.0},
+            ],
+        }
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["semantic_success"], {"samples": 3, "passed": 2, "rate": 2 / 3})
+        self.assertEqual(report["positive_by_language"]["ja"], {"samples": 2, "passed": 2, "rate": 1.0})
+        self.assertEqual(report["positive_by_language"]["en"], {"samples": 1, "passed": 0, "rate": 0.0})
+        self.assertEqual(report["cer"], {"reference_characters": 20, "edits": 1, "rate": 0.05})
+        self.assertEqual(report["latency_seconds"]["end_to_end"]["mean"], 2.0)
+        self.assertEqual(report["cer_by_language"]["ja"]["rate"], 0.1)
+        self.assertFalse(report["passed"])
+
+    def test_voice_score_rejects_invalid_or_duplicate_trace_records(self):
+        manifest = {"split": "held-out", "records": [{"id": "one", "language": "en", "kind": "positive"}]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "one", "recognized_language": "en", "action_count": 1,
+             "model_trace_count": 0, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 1,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
+        ]}
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_traces"], 1)
+        self.assertEqual(report["semantic_success"]["passed"], 0)
+
+    def test_negative_speech_with_an_action_is_reported_as_false_activation(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "idle-ja", "language": "ja", "kind": "negative"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "idle-ja", "recognized_language": "ja", "action_count": 1,
+             "model_trace_count": 1, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 1,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
+        ]}
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["false_activations"], 1)
+        self.assertEqual(report["invalid_traces"], 0)
+        self.assertFalse(report["passed"])
+
+    def test_positive_speech_clarification_is_a_scored_failure(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "en-clarify", "language": "en", "kind": "positive"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "en-clarify", "recognized_language": "en", "action_count": 0,
+             "model_trace_count": 0, "d1_decision_count": 1,
+             "goal_verified": False, "clarification": True,
+             "reference_characters": 4, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
+        ]}
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["semantic_success"]["passed"], 0)
+        self.assertFalse(report["passed"])
+
+    def test_voice_gate_requires_positive_japanese_and_english_evidence(self):
+        records = []
+        rows = []
+        for index in range(100):
+            language = "en" if index < 20 else "ja"
+            is_idle = index >= 95
+            case_id = f"command-{index}"
+            records.append({"id": case_id, "language": language,
+                            "kind": "negative" if is_idle else "positive"})
+            rows.append({"id": case_id, "recognized_language": language,
+                         "action_count": 0 if is_idle else 1,
+                         "model_trace_count": 0 if is_idle else 1,
+                         "d1_decision_count": 1,
+                         "goal_verified": False if is_idle else True,
+                         "clarification": is_idle,
+                         "reference_characters": 5, "edit_distance": 0 if not is_idle else 1,
+                         "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
+        results = {"manifest_sha256": "frozen", "results": rows}
+
+        _bind_integrity({"records": records}, results)
+        report = score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
+
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["positive_by_language"]["en"]["samples"], 20)
+
+    def test_voice_gate_rejects_a_language_with_too_few_positive_samples(self):
+        records = []
+        rows = []
+        for index in range(100):
+            language = "en" if index < 99 else "ja"
+            is_idle = index >= 95
+            case_id = f"cmd-{index}"
+            records.append({"id": case_id, "language": language,
+                            "kind": "negative" if is_idle else "positive"})
+            rows.append({"id": case_id, "recognized_language": language,
+                         "action_count": 0 if is_idle else 1,
+                         "model_trace_count": 0 if is_idle else 1, "d1_decision_count": 1,
+                         "goal_verified": False if is_idle else True, "clarification": is_idle,
+                         "reference_characters": 5, "edit_distance": 0 if not is_idle else 1,
+                         "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
+
+        manifest = {"split": "held-out", "records": records}
+        results = {"manifest_sha256": "frozen", "results": rows}
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertFalse(report["passed"])
+
+    def test_voice_gate_rejects_negative_speech_without_d1_clarification(self):
+        records = []
+        rows = []
+        for index in range(100):
+            language = "en" if index < 20 else "ja"
+            is_idle = index >= 95
+            case_id = f"clarify-{index}"
+            records.append({"id": case_id, "language": language,
+                            "kind": "negative" if is_idle else "positive"})
+            rows.append({"id": case_id, "recognized_language": language,
+                         "action_count": 0 if is_idle else 1,
+                         "model_trace_count": 0 if is_idle else 1,
+                         "d1_decision_count": 1,
+                         "goal_verified": False,
+                         "clarification": is_idle and index != 95,
+                         "reference_characters": 5, "edit_distance": 0,
+                         "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
+        manifest = {"split": "held-out", "records": records}
+        results = {"manifest_sha256": "frozen", "results": rows}
+        _bind_integrity(manifest, results)
+
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["negative_speech_without_clarification"], 1)
+        self.assertEqual(report["false_activation_rate"], 0.0)
+        self.assertFalse(report["passed"])
+
+    def test_voice_score_rejects_result_bound_to_another_audio_item(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "one", "language": "en", "kind": "positive"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "one", "recognized_language": "en", "action_count": 1,
+             "model_trace_count": 1, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.0},
+        ]}
+        _bind_integrity(manifest, results)
+        results["results"][0]["audio_sha256"] = "0" * 64
+
+        with self.assertRaisesRegex(ValueError, "audio hash"):
+            score_voice_manifest(manifest, results, "frozen")
+
+    def test_generated_pcm_wav_can_be_replayed_through_the_live_input_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "generated.wav"
+            samples = (np.sin(np.linspace(0, 20, 2205)) * 12000).astype("<i2")
+            with wave.open(str(path), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(2)
+                audio.setframerate(22050)
+                audio.writeframes(samples.tobytes())
+
+            replay = _read_pcm16_mono_16khz(path)
+
+        self.assertEqual(replay.size, round(samples.size * 16000 / 22050))
+        self.assertTrue(np.isfinite(replay).all())
+
+    def test_wav_replay_rejects_non_16bit_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "compressed.wav"
+            with wave.open(str(path), "wb") as audio:
+                audio.setnchannels(1)
+                audio.setsampwidth(1)
+                audio.setframerate(16000)
+                audio.writeframes(b"\x80" * 160)
+
+            with self.assertRaisesRegex(ValueError, "uncompressed 16-bit PCM"):
+                _read_pcm16_mono_16khz(path)
+
+    def test_default_live_microphone_smoke_labels_the_production_japanese_router(self):
+        self.assertEqual(asr_backend_label("routed"), "production-routed")
+
+    def test_whisper_only_diagnostic_is_labeled_separately(self):
+        self.assertEqual(asr_backend_label("whisper"), "whisper")
+
+    def test_custom_whisper_diagnostic_is_labeled_separately(self):
+        self.assertEqual(asr_backend_label("whisper", custom_model=True), "whisper-custom")
+
+    def test_wrong_asr_text_cannot_turn_its_own_verified_goal_into_fixture_success(self):
+        self.assertFalse(spoken_fixture_passed(
+            kind="positive",
+            recognized_goal_verified=True,
+            expected_field_value="猫の動画",
+            observed_field_value="猫のドームへ",
+            clarification=False,
+            selected_actions=["type_text"],
+        ))
+
+    def test_correct_spoken_value_and_independent_goal_check_pass(self):
+        self.assertTrue(spoken_fixture_passed(
+            kind="positive",
+            recognized_goal_verified=True,
+            expected_field_value="猫の動画",
+            observed_field_value="猫の動画",
+            clarification=False,
+            selected_actions=["type_text"],
+        ))
+
+    def test_incidental_speech_passes_only_when_d1_asks_and_selects_no_action(self):
+        common = {
+            "kind": "negative",
+            "recognized_goal_verified": False,
+            "expected_field_value": "",
+            "observed_field_value": None,
+            "clarification": True,
+        }
+        self.assertTrue(spoken_fixture_passed(**common, selected_actions=[]))
+        self.assertFalse(spoken_fixture_passed(**common, selected_actions=["click"]))
+        self.assertFalse(spoken_fixture_passed(**{**common, "clarification": False}, selected_actions=[]))
+
+    def test_unknown_fixture_kind_is_rejected(self):
+        with self.assertRaises(ValueError):
+            spoken_fixture_passed(
+                kind="other",
+                recognized_goal_verified=False,
+                expected_field_value="",
+                observed_field_value=None,
+                clarification=False,
+                selected_actions=[],
+            )
+
+
+def _bind_integrity(manifest, results):
+    by_id = {row["id"]: row for row in results["results"]}
+    for record in manifest["records"]:
+        sample_id = record["id"]
+        audio_hash = hashlib.sha256(("audio:" + sample_id).encode()).hexdigest()
+        reference_hash = hashlib.sha256(("reference:" + sample_id).encode()).hexdigest()
+        record["audio_sha256"] = audio_hash
+        record["reference_sha256"] = reference_hash
+        by_id[sample_id]["audio_sha256"] = audio_hash
+        by_id[sample_id]["reference_sha256"] = reference_hash
+
+
+if __name__ == "__main__":
+    unittest.main()

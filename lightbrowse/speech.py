@@ -1,10 +1,15 @@
-"""Memory-only Japanese ASR and voice-activity segmentation."""
+"""Memory-only multilingual ASR and voice-activity segmentation."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
+from collections import deque
+from io import BytesIO
+import math
 from pathlib import Path
-from typing import Callable, Protocol
+import time
+from typing import Callable, Iterable, Protocol
+import wave
 
 import numpy as np
 import threading
@@ -30,10 +35,30 @@ class ASRResult:
     inference_seconds: float
     average_log_probability: float | None = None
     max_no_speech_probability: float | None = None
+    # Current speech segment only. Kept out of repr/equality and never written
+    # to disk; D1 Omni can compare the original waveform with the ASR transcript.
+    audio_wav: bytes | None = field(default=None, repr=False, compare=False)
+
+
+@dataclass(frozen=True)
+class _WhisperTranscription:
+    segments: Iterable
+    info: object
+    started_at: float
+
+    def detected_result(self) -> ASRResult:
+        return ASRResult(
+            "",
+            getattr(self.info, "language", ""),
+            float(getattr(self.info, "language_probability", 0.0)),
+            max(0.0, time.perf_counter() - self.started_at),
+            None,
+            None,
+        )
 
 
 def is_auto_submit_confident(result: ASRResult) -> bool:
-    """Fail closed on empty, non-Japanese, or low-quality ASR before voice auto-run."""
+    """Fail closed on empty, unsupported-language, or low-quality ASR before auto-run."""
     return not auto_submit_block_reasons(result)
 
 
@@ -42,8 +67,8 @@ def auto_submit_block_reasons(result: ASRResult) -> list[str]:
     reasons = []
     if not result.text.strip():
         reasons.append("empty_transcript")
-    if result.language != "ja":
-        reasons.append("language_not_ja")
+    if result.language not in {"ja", "en"}:
+        reasons.append("language_not_supported")
     if not 0.5 <= result.language_probability <= 1.0:
         reasons.append("language_probability_outside_0.50_to_1.0")
     if result.average_log_probability is None or not -1.0 <= result.average_log_probability <= 0.0:
@@ -66,12 +91,68 @@ def resample_pcm(samples: np.ndarray, source_rate: int, target_rate: int) -> np.
     return np.interp(target_positions, source_positions, audio).astype(np.float32)
 
 
+def pcm16_wav_bytes(samples: np.ndarray, sample_rate: int = 16000) -> bytes:
+    """Encode one short mono segment as an in-memory WAV for local D1 Omni."""
+    audio = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if sample_rate != 16000 or audio.size == 0 or audio.size > sample_rate * 15:
+        raise ValueError("audio segment must be non-empty, mono, 16 kHz, and at most 15 seconds")
+    pcm = (np.clip(audio, -1.0, 1.0) * 32767.0).astype("<i2", copy=False).tobytes()
+    buffer = BytesIO()
+    with wave.open(buffer, "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(sample_rate)
+        stream.writeframes(pcm)
+    return buffer.getvalue()
+
+
 def rms_input_level(samples: np.ndarray) -> float:
     """Return a transient normalized RMS level; callers must not retain samples."""
     audio = np.asarray(samples, dtype=np.float32).reshape(-1)
     if audio.size == 0:
         return 0.0
     return float(np.sqrt(np.mean(np.square(audio))))
+
+
+def normalize_speech_level(
+    samples: np.ndarray, *, target_rms: float = 0.08, max_gain: float = 16.0,
+    minimum_rms: float = 0.001,
+) -> np.ndarray:
+    """Raise quiet speech for local ASR without clipping or boosting near-silence indefinitely."""
+    audio = np.asarray(samples, dtype=np.float32).reshape(-1)
+    if target_rms <= 0 or max_gain < 1 or minimum_rms < 0:
+        raise ValueError("speech normalization parameters must be positive")
+    level = rms_input_level(audio)
+    if audio.size == 0 or level < minimum_rms or level >= target_rms:
+        return audio.copy()
+    gain = min(max_gain, target_rms / level)
+    return np.clip(audio * gain, -1.0, 1.0).astype(np.float32, copy=False)
+
+
+class RmsPeakHold:
+    """Hold only the highest recent numeric microphone level for a short UI window."""
+
+    def __init__(self, hold_seconds: float = 2.0) -> None:
+        if hold_seconds <= 0:
+            raise ValueError("hold_seconds must be positive")
+        self.hold_seconds = float(hold_seconds)
+        self._peak = 0.0
+        self._updated_at: float | None = None
+
+    def update(self, level: float, *, now: float | None = None) -> float:
+        timestamp = time.monotonic() if now is None else float(now)
+        value = float(level)
+        if not math.isfinite(value):
+            value = 0.0
+        value = min(1.0, max(0.0, value))
+        if self._updated_at is None or value >= self._peak or timestamp - self._updated_at >= self.hold_seconds:
+            self._peak = value
+            self._updated_at = timestamp
+        return self._peak
+
+    def reset(self) -> None:
+        self._peak = 0.0
+        self._updated_at = None
 
 
 def input_stream_config(sample_rate: int) -> dict[str, int]:
@@ -115,7 +196,7 @@ def available_input_devices() -> list[tuple[int, str]]:
     return result
 
 
-class LocalJapaneseASR:
+class LocalSpeechRecognizer:
     """Thin local faster-whisper adapter. Raw audio is passed in memory, never staged to disk."""
 
     def __init__(
@@ -162,24 +243,32 @@ class LocalJapaneseASR:
         """Load local weights before speech arrives; never opens or stores audio."""
         self._load_model()
 
-    def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
-        import time
+    def begin_transcription(self, samples: np.ndarray, sample_rate: int) -> _WhisperTranscription | None:
+        """Run feature/language detection and return lazy text decoding for routing.
 
+        faster-whisper returns an iterator for segment generation. For Japanese,
+        the language router can use this information and discard that iterator
+        without decoding a transcript it will replace with the Japanese ASR.
+        """
         audio = resample_pcm(samples, sample_rate, 16000)
         if audio.size == 0:
-            return ASRResult("", "ja", 0.0, 0.0, None, None)
+            return None
         started = time.perf_counter()
         segments, info = self._load_model().transcribe(
             audio,
-            language="ja",
+            language=None,
             task="transcribe",
             vad_filter=False,
             condition_on_previous_text=False,
             beam_size=self.beam_size,
         )
-        segment_list = list(segments)
+        return _WhisperTranscription(segments, info, started)
+
+    @staticmethod
+    def finish_transcription(session: _WhisperTranscription) -> ASRResult:
+        segment_list = list(session.segments)
         text = "".join(segment.text for segment in segment_list).strip()
-        elapsed = time.perf_counter() - started
+        elapsed = time.perf_counter() - session.started_at
         log_probabilities = [
             float(segment.avg_logprob)
             for segment in segment_list
@@ -190,9 +279,10 @@ class LocalJapaneseASR:
             for segment in segment_list
             if getattr(segment, "no_speech_prob", None) is not None
         ]
+        info = session.info
         return ASRResult(
             text,
-            getattr(info, "language", "ja"),
+            getattr(info, "language", ""),
             float(getattr(info, "language_probability", 0.0)),
             elapsed,
             (
@@ -201,6 +291,117 @@ class LocalJapaneseASR:
                 else None
             ),
             max(no_speech_probabilities) if no_speech_probabilities else None,
+        )
+
+    def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
+        session = self.begin_transcription(samples, sample_rate)
+        if session is None:
+            return ASRResult("", "", 0.0, 0.0, None, None)
+        return self.finish_transcription(session)
+
+
+class ReazonJapaneseSpeechRecognizer:
+    """Japanese-only local recognizer backed by the pinned ReazonSpeech K2 model."""
+
+    def __init__(self, model_dir: str | Path, *, num_threads: int = 4) -> None:
+        if num_threads < 1:
+            raise ValueError("num_threads must be positive")
+        self.model_dir = Path(model_dir)
+        self.num_threads = num_threads
+        self._recognizer = None
+        self._model_lock = threading.Lock()
+
+    def _load_model(self):
+        if self._recognizer is None:
+            with self._model_lock:
+                if self._recognizer is None:
+                    try:
+                        import sherpa_onnx
+                    except ImportError as exc:
+                        raise RuntimeError("The local Japanese ASR runtime sherpa-onnx is unavailable") from exc
+                    self._recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
+                        encoder=str(self.model_dir / "encoder-epoch-99-avg-1.int8.onnx"),
+                        decoder=str(self.model_dir / "decoder-epoch-99-avg-1.int8.onnx"),
+                        joiner=str(self.model_dir / "joiner-epoch-99-avg-1.int8.onnx"),
+                        tokens=str(self.model_dir / "tokens.txt"),
+                        num_threads=self.num_threads,
+                        sample_rate=16000,
+                        feature_dim=80,
+                        provider="cpu",
+                    )
+        return self._recognizer
+
+    def warm_up(self) -> None:
+        self._load_model()
+
+    def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
+        import time
+
+        audio = resample_pcm(samples, sample_rate, 16000)
+        if audio.size == 0:
+            return ASRResult("", "ja", 0.0, 0.0, None, None)
+        started = time.perf_counter()
+        recognizer = self._load_model()
+        stream = recognizer.create_stream()
+        stream.accept_waveform(16000, audio)
+        recognizer.decode_stream(stream)
+        decoded = stream.result
+        log_probs = [float(value) for value in decoded.ys_log_probs]
+        return ASRResult(
+            decoded.text.strip(),
+            "ja",
+            1.0,
+            time.perf_counter() - started,
+            sum(log_probs) / len(log_probs) if log_probs else None,
+            0.0,
+        )
+
+
+class LanguageRoutedSpeechRecognizer:
+    """Use multilingual Whisper for language detection/English and Reazon for Japanese."""
+
+    def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
+        self.multilingual = multilingual
+        self.japanese = japanese
+
+    def warm_up(self) -> None:
+        # English-only sessions should not load the additional Japanese model.
+        # Reazon loads on first Japanese utterance in ``transcribe``.
+        self.multilingual.warm_up()
+
+    def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
+        begin = getattr(self.multilingual, "begin_transcription", None)
+        if begin is None:
+            detected = self.multilingual.transcribe(samples, sample_rate)
+            session = None
+        else:
+            session = begin(samples, sample_rate)
+            if session is None:
+                return ASRResult("", "", 0.0, 0.0, None, None)
+            detected = session.detected_result()
+        if detected.language.casefold() not in {"ja", "jpn"}:
+            return (
+                self.multilingual.finish_transcription(session)
+                if session is not None
+                else detected
+            )
+        try:
+            japanese = self.japanese.transcribe(samples, sample_rate)
+        except Exception:
+            # A missing or failing Japanese backend must never auto-submit an
+            # unverified Whisper transcript as if the preferred route succeeded.
+            # Do not decode the discarded Whisper iterator just for fallback.
+            return replace(detected, text="", language="und")
+        return replace(
+            japanese,
+            language="ja",
+            language_probability=detected.language_probability,
+            inference_seconds=detected.inference_seconds + japanese.inference_seconds,
+            max_no_speech_probability=(
+                detected.max_no_speech_probability
+                if detected.max_no_speech_probability is not None
+                else japanese.max_no_speech_probability
+            ),
         )
 
 
@@ -217,6 +418,7 @@ class VoiceActivitySegmenter:
         silence_ms: int = 600,
         min_speech_ms: int = 250,
         max_segment_ms: int = 15000,
+        pre_roll_ms: int = 210,
     ) -> None:
         if sample_rate != 16000:
             raise ValueError("WebRTC VAD segmenter currently requires 16 kHz mono audio")
@@ -229,6 +431,10 @@ class VoiceActivitySegmenter:
         self.silence_frames = max(1, round(silence_ms / frame_ms))
         self.min_speech_frames = max(1, round(min_speech_ms / frame_ms))
         self.max_frames = max(1, round(max_segment_ms / frame_ms))
+        if pre_roll_ms < 0:
+            raise ValueError("pre_roll_ms cannot be negative")
+        self.pre_roll_frames = round(pre_roll_ms / frame_ms)
+        self._pre_roll: deque[np.ndarray] = deque(maxlen=self.pre_roll_frames or None)
         self.frame_samples = sample_rate * frame_ms // 1000
         self._frames: list[np.ndarray] = []
         self._speech_count = 0
@@ -243,6 +449,8 @@ class VoiceActivitySegmenter:
         voiced = bool(self.vad.is_speech(pcm16, self.sample_rate))
 
         if voiced:
+            if not self._frames and self.pre_roll_frames:
+                self._frames.extend(frame.copy() for frame in self._pre_roll)
             self._frames.append(samples.copy())
             self._speech_count += 1
             self._silence_count = 0
@@ -250,9 +458,15 @@ class VoiceActivitySegmenter:
             self._frames.append(samples.copy())
             self._silence_count += 1
 
-        if self._frames and (
-            self._silence_count >= self.silence_frames or len(self._frames) >= self.max_frames
-        ):
+        if self.pre_roll_frames:
+            self._pre_roll.append(samples.copy())
+
+        if self._frames and len(self._frames) >= self.max_frames:
+            self._emit()
+            # A length-bounded split can happen mid-speech. Do not include the
+            # previous chunk's tail again as the next segment's pre-roll.
+            self._pre_roll.clear()
+        elif self._frames and self._silence_count >= self.silence_frames:
             self._emit()
 
     def flush(self) -> None:
@@ -278,7 +492,7 @@ class ContinuousVoiceListener:
 
     def __init__(
         self,
-        asr: LocalJapaneseASR,
+        asr: LocalSpeechRecognizer,
         on_transcript: Callable[[ASRResult], None],
         on_status: Callable[[str], None],
         on_error: Callable[[str], None],
@@ -397,10 +611,23 @@ class ContinuousVoiceListener:
         segmenter.flush()
 
     def _recognize(self, audio: np.ndarray) -> None:
+        # Keep the raw capture peak in the UI, but normalize a short segment
+        # before local ASR/D1 so quiet microphone inputs remain intelligible.
+        # The same normalized samples are used for recognition and audio checks.
+        speech_audio = normalize_speech_level(audio)
         try:
-            result = self.asr.transcribe(audio, 16000)
+            result = self.asr.transcribe(speech_audio, 16000)
         except Exception as exc:
             self.on_error(f"local ASR failed: {exc}")
             return
         if result.text:
+            try:
+                result = replace(result, audio_wav=pcm16_wav_bytes(speech_audio))
+            except ValueError as exc:
+                self.on_error(f"microphone segment could not be passed to the local decision model: {exc}")
+                return
             self.on_transcript(result)
+
+
+# Backwards-compatible import for existing integrations; recognition is multilingual.
+LocalJapaneseASR = LocalSpeechRecognizer

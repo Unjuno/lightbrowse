@@ -71,6 +71,7 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "Search for \"blue whales\"")
 
         self.assertEqual(offered["navigate-search"][1].parameters["destination"], "blue whales")
+        self.assertIn("Search DuckDuckGo", offered["navigate-search"][0])
         self.assertIn("when the requested content is not already available", offered["navigate-search"][0])
         self.assertIn("click:downloads-link", offered)
         self.assertIn("type:search-field:quoted-0", offered)
@@ -88,6 +89,35 @@ class BrowserActionTests(unittest.TestCase):
         observation = Observation("search", "https://example.test/")
         offered = offer_browser_actions(observation, "「富士山の登山ルート」を検索してください。")
         self.assertEqual(offered["navigate-search"][1].parameters["destination"], "富士山の登山ルート")
+
+    def test_natural_search_phrase_offers_only_the_query_as_typed_text(self):
+        observation = Observation(
+            "natural-search", "https://example.test/",
+            candidates=("search-box",),
+            candidate_descriptions={"search-box": "searchbox Search"},
+            candidate_roles={"search-box": "searchbox"},
+        )
+        offered = offer_browser_actions(
+            observation, "Please search for ocean sounds in the search box."
+        )
+        self.assertEqual(
+            offered["navigate-search"][1].parameters["destination"], "ocean sounds"
+        )
+        self.assertIn("type:search-box:dictated", offered)
+        self.assertEqual(
+            offered["type:search-box:dictated"][1].parameters["text"], "ocean sounds"
+        )
+        self.assertNotIn("type:search-box:request", offered)
+
+    def test_unparsed_japanese_instruction_is_never_offered_as_field_data(self):
+        observation = Observation(
+            "unparsed-command", "https://example.test/",
+            candidates=("search-box",),
+            candidate_descriptions={"search-box": "searchbox Search"},
+            candidate_roles={"search-box": "searchbox"},
+        )
+        offered = offer_browser_actions(observation, "検索欄の海の音を調べてください")
+        self.assertFalse(any(key.startswith("type:") for key in offered))
 
     def test_explicit_youtube_search_preserves_the_site_and_exact_query(self):
         observation = Observation("search", "https://example.test/")
@@ -122,6 +152,28 @@ class BrowserActionTests(unittest.TestCase):
         self.assertEqual(offered["type:search-field:dictated"][1].parameters["text"], "猫の動画")
         self.assertNotIn("type:search-field:request", offered)
 
+    def test_unquoted_english_dictation_offers_exact_value_to_d1(self):
+        observation = Observation(
+            "unquoted-en", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+        )
+        offered = offer_browser_actions(observation, "Type cat videos in the search box.")
+        action = offered["type:search-field:dictated"][1]
+        self.assertEqual(action.parameters["text"], "cat videos")
+
+    def test_unquoted_japanese_search_box_dictation_offers_exact_value_to_d1(self):
+        observation = Observation(
+            "unquoted-ja", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+        )
+        offered = offer_browser_actions(observation, "検索ボックスにねこの動画と入力して")
+        action = offered["type:search-field:dictated"][1]
+        self.assertEqual(action.parameters["text"], "ねこの動画")
+
     def test_browser_action_choices_are_bound_to_the_observed_page(self):
         observation = Observation("obs-42", "https://example.test/")
 
@@ -150,6 +202,7 @@ class BrowserActionTests(unittest.TestCase):
             candidates=("dom-link",),
             candidate_descriptions={"dom-link": "link Documentation"},
             candidate_roles={"dom-link": "link"},
+            candidate_bounds={"dom-link": (12, 34, 120, 26)},
             screenshot=b"image",
             viewport_size=(900, 600),
         )
@@ -157,11 +210,28 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "Click the yellow canvas button")
 
         self.assertIn("click:dom-link", offered)
+        self.assertIn("viewport rectangle (12, 34, 120, 26)", offered["click:dom-link"][0])
+        self.assertIn("center (72, 47)", offered["click:dom-link"][0])
         self.assertIn("screen:r1:c1", offered)
         self.assertEqual(
             offered["screen:r1:c1"][1].parameters["coordinate"]["observation_id"],
             "visual-and-dom",
         )
+
+    def test_spatial_choices_are_not_added_to_ordinary_dom_tasks(self):
+        observation = Observation(
+            "ordinary-form", "https://form.test/",
+            candidates=("search",),
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            screenshot=b"image",
+            viewport_size=(900, 600),
+        )
+
+        offered = offer_browser_actions(observation, 'Type "solar eclipse" into Search.')
+
+        self.assertIn("type:search:quoted-0", offered)
+        self.assertFalse(any(choice_id.startswith("screen:") for choice_id in offered))
 
     def test_focused_text_control_offers_common_editing_shortcuts(self):
         observation = Observation(
@@ -179,6 +249,11 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("key:shift-tab", offered)
         self.assertIn("key:backspace", offered)
         self.assertEqual(offered["key:ctrl-a"][1].parameters["key"], "CTRL+A")
+        from lightbrowse.browser_actions import SUPPORTED_KEYS
+        self.assertEqual(
+            {entry[1].parameters["key"] for key, entry in offered.items() if key.startswith("key:")},
+            set(SUPPORTED_KEYS),
+        )
 
 
 if __name__ == "__main__":

@@ -11,8 +11,8 @@ from typing import Callable
 SETUP_SCRIPTS = (
     "download_windows_runtime.py",
     "download_asr.py",
+    "download_reazon_asr.py",
     "download_d1_2b.py",
-    "download_translation_model.py",
 )
 
 
@@ -36,8 +36,9 @@ def provision_local_assets(
     root: Path,
     progress: Callable[[str], None] = lambda _message: None,
     executable: Path | None = None,
+    runtime_backend: str = "cpu",
 ) -> None:
-    """Run the four hash/revision-pinned download tools without another Python process."""
+    """Run all hash/revision-pinned model and runtime tools in-process."""
     scripts = setup_script_directory(root, executable)
     model_dir = model_dir.expanduser().resolve()
     for script_name in SETUP_SCRIPTS:
@@ -45,6 +46,8 @@ def provision_local_assets(
         script = scripts / script_name
         previous_argv = sys.argv
         sys.argv = [str(script), "--model-dir", str(model_dir)]
+        if script_name == "download_windows_runtime.py":
+            sys.argv.extend(("--backend", runtime_backend))
         try:
             try:
                 runpy.run_path(str(script), run_name="__main__")

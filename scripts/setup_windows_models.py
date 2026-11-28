@@ -23,6 +23,7 @@ def _confirm_d1_terms(input_fn) -> bool:
 def main(argv=None, input_fn=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-dir", required=True, type=Path)
+    parser.add_argument("--backend", choices=("cpu", "vulkan"), default="cpu")
     parser.add_argument(
         "--accept-d1-license",
         action="store_true",
@@ -40,13 +41,14 @@ def main(argv=None, input_fn=None) -> int:
     for name in (
         "download_windows_runtime.py",
         "download_asr.py",
+        "download_reazon_asr.py",
         "download_d1_2b.py",
-        "download_translation_model.py",
     ):
         print(f"Running {name}", flush=True)
-        result = subprocess.run(
-            [sys.executable, str(scripts / name), "--model-dir", str(model_dir)]
-        )
+        command = [sys.executable, str(scripts / name), "--model-dir", str(model_dir)]
+        if name == "download_windows_runtime.py":
+            command.extend(("--backend", args.backend))
+        result = subprocess.run(command)
         if result.returncode:
             print(f"Setup stopped at {name} (exit {result.returncode}).", file=sys.stderr)
             return 1

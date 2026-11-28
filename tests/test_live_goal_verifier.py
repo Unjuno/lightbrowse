@@ -1,12 +1,25 @@
 import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
-from lightbrowse.live_goal_verifier import LiveGoalVerifier, needs_form_values
+from lightbrowse.live_goal_verifier import (
+    LiveGoalVerifier, explicit_search_query, form_value_postconditions, named_open_target, needs_form_values,
+    text_entry_postcondition,
+)
 
 
 class LiveGoalVerifierTests(unittest.TestCase):
     def setUp(self):
         self.verifier = LiveGoalVerifier()
+
+    def test_named_open_target_ignores_site_context_after_requested_page(self):
+        self.assertEqual(
+            named_open_target("Open the Downloads page on the official Python website."),
+            "Downloads",
+        )
+        self.assertEqual(
+            named_open_target("Open the official Python website."),
+            "official Python",
+        )
 
     def test_japanese_named_text_field_accepts_the_spoken_field_suffix(self):
         current = Observation("obs", "https://example.test/", candidate_descriptions={"city": "textbox 居住地"},
@@ -225,6 +238,112 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
 
+    def test_unquoted_english_dictation_extracts_value_and_named_field(self):
+        for goal in (
+            "Type cat videos in the search box.",
+            "Type, cat videos, in the search box.",
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(text_entry_postcondition(goal), ("cat videos", "search box"))
+
+    def test_search_for_natural_english_phrase_extracts_only_the_query(self):
+        goal = "Please search for ocean sounds in the search box."
+        self.assertEqual(text_entry_postcondition(goal), ("ocean sounds", "search box"))
+        self.assertEqual(explicit_search_query(goal), "ocean sounds")
+
+    def test_natural_japanese_search_box_phrase_extracts_only_the_query(self):
+        goal = "検索欄に海の音と入力してください。"
+        self.assertEqual(text_entry_postcondition(goal), ("海の音", "検索欄"))
+        # The production ASR can omit the spoken particle between the value
+        # and verb; this is still only a candidate value, subject to D1 audio check.
+        self.assertEqual(
+            text_entry_postcondition("検索欄に海の温度入力して下さい"),
+            ("海の温度", "検索欄"),
+        )
+
+    def test_put_text_and_stop_without_submitting_has_exact_field_postcondition(self):
+        goal = 'On this page, put "solar eclipse" in the Search query field and stop without submitting the form.'
+        self.assertEqual(text_entry_postcondition(goal), ("solar eclipse", "Search query field"))
+        self.assertTrue(needs_form_values(goal))
+        result = self.verifier.check(
+            goal,
+            Observation(
+                "o1",
+                "https://example.test/",
+                candidate_descriptions={"o1:e0": "searchbox Search query"},
+                form_values={"o1:e0": "solar eclipse"},
+            ),
+        )
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
+    def test_english_select_goal_is_verified_against_the_selected_value(self):
+        goal = "Please set the Category to Video."
+        self.assertTrue(needs_form_values(goal))
+        self.assertTrue(self.verifier.check(
+            goal,
+            Observation(
+                "o1", "https://example.test/",
+                candidate_descriptions={"o1:e0": "combobox Category"},
+                candidate_roles={"o1:e0": "combobox"},
+                form_values={"o1:e0": "Video"},
+            ),
+        ).achieved)
+
+    def test_multi_field_form_goal_requires_each_field_value(self):
+        goal = 'Set Search query to "lunar eclipse" and Category to Video. Leave the form open.'
+        self.assertEqual(form_value_postconditions(goal), (
+            ("Search query", "lunar eclipse"),
+            ("Category", "Video"),
+        ))
+        self.assertTrue(needs_form_values(goal))
+        self.assertFalse(self.verifier.check(
+            goal,
+            Observation(
+                "o1", "https://example.test/",
+                candidate_descriptions={
+                    "o1:e0": "searchbox Search query",
+                    "o1:e1": "combobox Category",
+                },
+                candidate_roles={"o1:e0": "searchbox", "o1:e1": "combobox"},
+                form_values={"o1:e0": "lunar eclipse", "o1:e1": "Article"},
+            ),
+        ).achieved)
+        self.assertTrue(self.verifier.check(
+            goal,
+            Observation(
+                "o2", "https://example.test/",
+                candidate_descriptions={
+                    "o2:e0": "searchbox Search query",
+                    "o2:e1": "combobox Category",
+                },
+                candidate_roles={"o2:e0": "searchbox", "o2:e1": "combobox"},
+                form_values={"o2:e0": "lunar eclipse", "o2:e1": "Video"},
+            ),
+        ).achieved)
+
+    def test_replace_editable_text_has_exact_postcondition(self):
+        goal = 'Please replace the Notes area with "Draft a short summary".'
+        self.assertEqual(form_value_postconditions(goal), (("Notes area", "Draft a short summary"),))
+        self.assertTrue(self.verifier.check(
+            goal,
+            Observation(
+                "o1", "https://example.test/",
+                candidate_descriptions={"o1:e0": "contenteditable Notes"},
+                form_values={"o1:e0": "Draft a short summary"},
+            ),
+        ).achieved)
+
+    def test_unquoted_japanese_dictation_extracts_value_from_search_box(self):
+        self.assertEqual(
+            text_entry_postcondition("検索ボックスにねこの動画と入力して"),
+            ("ねこの動画", "検索ボックス"),
+        )
+        self.assertEqual(
+            text_entry_postcondition("ボックスに猫の動画と入力して"),
+            ("猫の動画", "ボックス"),
+        )
+
     def test_typed_text_does_not_complete_a_goal_that_also_requests_submission(self):
         goal = '「Hello world」をmessage fieldに入力して送信して'
         result = self.verifier.check(
@@ -237,8 +356,8 @@ class LiveGoalVerifierTests(unittest.TestCase):
             ),
         )
         self.assertFalse(result.achieved)
-        self.assertFalse(result.verifiable)
-        self.assertIn("also requests submission", result.evidence)
+        self.assertTrue(result.verifiable)
+        self.assertIn("no new success status", result.evidence)
 
     def test_submission_requires_new_explicit_status_confirmation(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
@@ -271,6 +390,41 @@ class LiveGoalVerifierTests(unittest.TestCase):
         result = verifier.check(goal, submitted)
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
+
+    def test_submission_is_verified_by_successful_post_submit_navigation(self):
+        goal = 'Type "Hello world" into the message field and send'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        initial = Observation("before", "https://example.test/contact")
+        typed = Observation(
+            "typed", "https://example.test/contact",
+            candidate_descriptions={"e0": "textbox message field"},
+            form_values={"e0": "Hello world"},
+        )
+        submitted = Observation(
+            "submitted", "https://example.test/contact/thanks",
+            title="Thank you", is_loading=False, page_load_failed=False,
+        )
+
+        self.assertFalse(verifier.check(goal, initial).achieved)
+        self.assertFalse(verifier.check(goal, typed).achieved)
+        result = verifier.check(goal, submitted)
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+        self.assertIn("navigation", result.evidence)
+
+    def test_submission_navigation_must_finish_successfully(self):
+        goal = 'Type "Hello world" into the message field and send'
+        for observation in (
+            Observation("loading", "https://example.test/contact/thanks", is_loading=True),
+            Observation("failed", "https://example.test/contact/thanks", page_load_failed=True),
+        ):
+            with self.subTest(observation=observation.observation_id):
+                verifier = LiveGoalVerifier()
+                verifier.begin_goal(goal)
+                verifier.check(goal, Observation("before", "https://example.test/contact"))
+                result = verifier.check(goal, observation)
+                self.assertFalse(result.achieved)
 
     def test_submission_confirmation_inside_error_text_is_not_success(self):
         goal = 'Type "hello" into the message field and send. Confirm "Message sent"'

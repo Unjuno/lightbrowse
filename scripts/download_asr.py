@@ -1,4 +1,4 @@
-"""Provision the desktop app's Japanese ASR weights before first launch."""
+"""Provision the desktop app's multilingual Whisper ASR weights before first launch."""
 import argparse
 from pathlib import Path
 

@@ -24,6 +24,57 @@ from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
 from lightbrowse.translation import LocalJapaneseToEnglish
 
 
+def _redact_fixture_evidence(evidence: dict) -> dict:
+    safe = dict(evidence)
+    title = safe.get("title")
+    if isinstance(title, str):
+        parsed_title = urlsplit(title)
+        if parsed_title.scheme.casefold() in {"http", "https"} and parsed_title.netloc:
+            safe["title"] = "<URL-derived page title redacted>"
+    return safe
+
+
+def _public_search_query_verified(
+    *, enabled: bool, allow_site_specific_search: bool, first_step, requested_query: str,
+) -> bool:
+    if not enabled or first_step is None or first_step.result is None or not first_step.result.success:
+        return False
+    action = first_step.action
+    observation = first_step.observation_after
+    if action.action_type != "navigate" or action.parameters.get("mode") != "search":
+        return False
+    if action.parameters.get("search_site") is not None and not allow_site_specific_search:
+        return False
+    try:
+        page_url = urlsplit(observation.url)
+    except ValueError:
+        return False
+    query = action.parameters.get("destination", "")
+    page_queries = [
+        value
+        for key, values in parse_qs(page_url.query).items()
+        if key.casefold() in {"q", "query", "search", "search_query", "k"}
+        for value in values
+    ]
+    if not (
+        page_url.hostname in {"html.duckduckgo.com", "www.google.com", "www.youtube.com"}
+        and any(value == query == requested_query for value in page_queries)
+        and not observation.page_load_failed
+        and not observation.is_loading
+        and bool(observation.title)
+        and any(role == "link" for role in observation.candidate_roles.values())
+    ):
+        return False
+    return not any(
+        marker in observation.dom_summary.casefold()
+        for marker in (
+            "unfortunately, bots use duckduckgo too",
+            "detected unusual traffic",
+            "our systems have detected unusual traffic",
+        )
+    )
+
+
 def main() -> int:
     goal = os.environ.get("LIGHTBROWSE_SMOKE_GOAL", "Pythonの公式サイトからダウンロードページを開いてください。")
     goal_sha256 = hashlib.sha256(goal.encode("utf-8")).hexdigest()
@@ -67,9 +118,14 @@ def main() -> int:
     page = page.replace("<!-- DISTRACTORS -->", distractors)
     loaded = QEventLoop()
     view.loadFinished.connect(lambda _ok: loaded.quit())
-    # Match the app's default start URL so D1 sees the same origin as the visible
-    # Python.org fixture, without loading the public site or executing a network action.
-    view.setHtml(page, baseUrl=__import__("PySide6.QtCore", fromlist=["QUrl"]).QUrl("https://www.python.org/"))
+    smoke_url = os.environ.get("LIGHTBROWSE_SMOKE_URL")
+    if smoke_url:
+        # Diagnostic mode can inspect a real public page without executing D1's choice.
+        from PySide6.QtCore import QUrl
+        view.load(QUrl(smoke_url))
+    else:
+        # Match the app's default origin without loading the public site by default.
+        view.setHtml(page, baseUrl=__import__("PySide6.QtCore", fromlist=["QUrl"]).QUrl("https://www.python.org/"))
     QTimer.singleShot(8000, loaded.quit)
     loaded.exec()
 
@@ -98,7 +154,8 @@ def main() -> int:
     automatic_microphone = os.environ.get("LIGHTBROWSE_SMOKE_AUTO_MICROPHONE") == "1"
     planner = D1Planner(
         D1SystemOneClient(
-            os.environ.get("LIGHTBROWSE_D1_ENDPOINT", "http://127.0.0.1:9932/v1/systemone")
+            os.environ.get("LIGHTBROWSE_D1_ENDPOINT", "http://127.0.0.1:9932/v1/systemone"),
+            timeout=float(os.environ.get("LIGHTBROWSE_SMOKE_D1_TIMEOUT_SECONDS", "120")),
         ),
         lambda obs: offer_browser_actions(obs, goal),
         translate_goal=lambda text: os.environ.get("LIGHTBROWSE_SMOKE_TRANSLATED_GOAL") or translator.translate(text),
@@ -116,6 +173,7 @@ def main() -> int:
     )
     offered = offer_browser_actions(observation, goal)
     expected_behavior = os.environ.get("LIGHTBROWSE_SMOKE_EXPECT", "click")
+    diagnose_only = os.environ.get("LIGHTBROWSE_SMOKE_DIAGNOSE_ONLY") == "1"
     execute_search = os.environ.get("LIGHTBROWSE_SMOKE_EXECUTE_YOUTUBE_SEARCH") == "1"
     execute_public_search = os.environ.get("LIGHTBROWSE_SMOKE_EXECUTE_PUBLIC_SEARCH") == "1"
     execute_public_media_goal = os.environ.get("LIGHTBROWSE_SMOKE_EXECUTE_PUBLIC_MEDIA_GOAL") == "1"
@@ -126,7 +184,7 @@ def main() -> int:
     if execute_search and execute_public_search:
         raise ValueError("choose only one public search smoke mode")
     allow_public_search = execute_public_search or execute_public_media_goal
-    if expected_behavior in {"ask_user", "navigate"} and not (execute_search or allow_public_search):
+    if (expected_behavior in {"ask_user", "navigate"} and not (execute_search or allow_public_search)) or diagnose_only:
         # Speech classification probes never execute a network action. This
         # also permits safe measurement of positive search intents.
         decision_started = time.perf_counter()
@@ -147,8 +205,16 @@ def main() -> int:
             "goal_sha256": goal_sha256,
             "selected_action": action.action_type,
             "selected_target": action.target_id,
+            "selected_target_description": observation.candidate_descriptions.get(action.target_id or ""),
+            "offered_action_ids": list(offered),
+            "visible_candidates": [
+                {"id": key, "role": observation.candidate_roles.get(key), "description": value}
+                for key, value in observation.candidate_descriptions.items()
+            ],
+            "intent_approval_probability": action.parameters.get("intent_approval_probability"),
             "route_choice": route_response.get("answers", {}).get("next_action", {}).get("choice"),
             "probabilities": answer.get("probabilities"),
+            "decision_calls": decision_trace.get("calls", []),
             "confidence": action.parameters.get("decision_confidence"),
             "expected_behavior": expected_behavior,
             "omitted_inputs": omitted_inputs,
@@ -212,36 +278,11 @@ def main() -> int:
     requested_search_query = str(first_action.parameters.get("destination", "")) if first_action else ""
     first_step = loop_result.steps[0] if loop_result.steps else None
     first_search_observation = first_step.observation_after if first_step else None
-    first_search_url = urlsplit(first_search_observation.url) if first_search_observation else None
-    first_search_queries = [
-        value
-        for key, values in parse_qs(first_search_url.query if first_search_url else "").items()
-        if key.casefold() in {"q", "query", "search", "search_query", "k"}
-        for value in values
-    ]
-    public_search_query_verified = bool(
-        allow_public_search
-        and first_step is not None
-        and first_step.action.action_type == "navigate"
-        and first_step.action.parameters.get("mode") == "search"
-        and first_step.action.parameters.get("search_site") is None
-        and first_step.result is not None
-        and first_step.result.success
-        and first_search_url is not None
-        and first_search_url.hostname in {"html.duckduckgo.com", "www.google.com", "www.youtube.com"}
-        and any(value == requested_search_query for value in first_search_queries)
-        and not first_search_observation.page_load_failed
-        and not first_search_observation.is_loading
-        and bool(first_search_observation.title)
-        and any(role == "link" for role in first_search_observation.candidate_roles.values())
-        and not any(
-            marker in first_search_observation.dom_summary.casefold()
-            for marker in (
-                "unfortunately, bots use duckduckgo too",
-                "detected unusual traffic",
-                "our systems have detected unusual traffic",
-            )
-        )
+    public_search_query_verified = _public_search_query_verified(
+        enabled=allow_public_search,
+        allow_site_specific_search=execute_public_media_goal,
+        first_step=first_step,
+        requested_query=requested_search_query,
     )
     last_step = loop_result.steps[-1] if loop_result.steps else None
     step_decisions = []
@@ -289,12 +330,20 @@ def main() -> int:
             sum(role == "link" for role in first_search_observation.candidate_roles.values())
             if first_search_observation else 0
         ),
+        "public_search_page_load_failed": (
+            first_search_observation.page_load_failed if first_search_observation else None
+        ),
+        "public_search_page_still_loading": (
+            first_search_observation.is_loading if first_search_observation else None
+        ),
+        "final_page_load_failed": after.page_load_failed,
+        "final_page_still_loading": after.is_loading,
         "before_observation": observation.observation_id,
         "after_observation": after.observation_id,
         "loop_status": loop_result.status.value,
         "decisions": [step.action.action_type for step in loop_result.steps],
         "stopped_reason": loop_result.reason,
-        "fixture_evidence": evidence,
+        "fixture_evidence": _redact_fixture_evidence(evidence),
         "final_host": parsed_final_url.hostname,
         "youtube_search_query_present": youtube_search_query_present,
         "public_search_query_sha256": hashlib.sha256(requested_search_query.encode("utf-8")).hexdigest()

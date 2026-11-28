@@ -12,14 +12,28 @@ from .live_goal_verifier import (
 
 
 _QUOTED_TEXT = re.compile(r"[\"'“”「」『』](.+?)[\"'“”「」『』]")
+_COMMAND_LIKE_REQUEST = re.compile(
+    r"^(?:please\s+)?(?:search|look\s+up|open|visit|go\s+to|navigate\s+to|"
+    r"click|select|scroll|type|enter|fill|write|play|pause|resume|mute|unmute)\b|"
+    r"(?:検索|開いて|移動して|クリックして|押して|選択して|スクロールして|入力して|"
+    r"記入して|再生して|一時停止して|止めて|戻して|進めて|音量を)",
+    re.IGNORECASE,
+)
 _TEXT_FIELD_KEYS = (
     "ENTER", "ESC", "TAB", "SHIFT+TAB", "SPACE", "BACKSPACE", "DELETE",
     "HOME", "END", "LEFT", "RIGHT", "CTRL+A", "CTRL+C", "CTRL+V",
     "CTRL+X", "CTRL+Z",
 )
+SUPPORTED_KEYS = frozenset(_TEXT_FIELD_KEYS)
 _VISUAL_GRID_SIZE = 3
 _GRID_VERTICAL = ("top", "middle", "bottom")
 _GRID_HORIZONTAL = ("left", "center", "right")
+_VISUAL_REFERENCE = re.compile(
+    r"見える|見えて|これ|それ|あれ|左|右|上|下|中央|角|端|黄色|黄|赤|青|緑|黒|白|紫|丸|四角|形|色|アイコン|っぽい|"
+    r"\b(?:visible|this|that|there|here|left|right|top|bottom|center|corner|"
+    r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
+    re.IGNORECASE,
+)
 
 
 def _text_payloads(goal: str) -> list[tuple[str, str]]:
@@ -29,6 +43,10 @@ def _text_payloads(goal: str) -> list[tuple[str, str]]:
         dictated = text_entry_postcondition(goal)
         if dictated:
             return [("dictated", dictated[0])]
+        if _COMMAND_LIKE_REQUEST.search(goal.strip()):
+            # Never put an unparsed browser instruction into a page field as if
+            # the whole instruction were its data. D1 can ask the user to clarify.
+            return []
     values: list[tuple[str, str]] = [] if matches else [("request", goal.strip())]
     for index, match in enumerate(matches):
         value = match.group(1).strip()
@@ -40,6 +58,15 @@ def _text_payloads(goal: str) -> list[tuple[str, str]]:
 def _stable_candidate_key(element_id: str) -> str:
     match = re.search(r":(e\d+)$", element_id)
     return match.group(1) if match else element_id
+
+
+def _candidate_screen_position(observation: Observation, element_id: str) -> str:
+    bounds = observation.candidate_bounds.get(element_id)
+    if bounds is None or len(bounds) != 4:
+        return ""
+    x, y, width, height = (int(round(value)) for value in bounds)
+    center_x, center_y = x + width // 2, y + height // 2
+    return f" at viewport rectangle ({x}, {y}, {width}, {height}), center ({center_x}, {center_y})"
 
 
 def offer_browser_actions(
@@ -58,9 +85,10 @@ def offer_browser_actions(
 
     search_query = explicit_search_query(goal) or goal.strip()
     search_site = explicit_search_site(goal)
+    search_provider = search_site.title() if search_site else "DuckDuckGo"
     add(
         "navigate-search",
-        f"Search {search_site or 'the web'} for {search_query}; use when the requested content is not already available on the current page, and do not search for a topic mentioned only in passing",
+        f"Search {search_provider} for {search_query}; use when the requested content is not already available on the current page, and do not search for a topic mentioned only in passing",
         "navigate",
         parameters={"destination": search_query, "mode": "search", "search_site": search_site},
     )
@@ -131,7 +159,8 @@ def offer_browser_actions(
                 parameters={"key": key},
             )
 
-    if observation.screenshot is not None and observation.viewport_size is not None:
+    needs_spatial_choices = not observation.candidates or _VISUAL_REFERENCE.search(goal) is not None
+    if needs_spatial_choices and observation.screenshot is not None and observation.viewport_size is not None:
         width, height = observation.viewport_size
         for row in range(_VISUAL_GRID_SIZE):
             for column in range(_VISUAL_GRID_SIZE):
@@ -160,7 +189,7 @@ def offer_browser_actions(
         role = observation.candidate_roles.get(element_id, "")
         add(
             f"click:{candidate_key}",
-            f"Click the currently visible {description}",
+            f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}",
             "click",
             target_id=element_id,
         )

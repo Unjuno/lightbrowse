@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+import math
+import time
+from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Iterable, Mapping, Protocol
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 SUPPORTED_ACTIONS = frozenset(
@@ -57,6 +59,8 @@ class Observation:
     viewport_size: tuple[int, int] | None = None
     candidate_descriptions: Mapping[str, str] = field(default_factory=dict)
     candidate_roles: Mapping[str, str] = field(default_factory=dict)
+    candidate_bounds: Mapping[str, tuple[float, float, float, float]] = field(default_factory=dict)
+    recovery_context: str | None = None
     candidate_options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     candidate_media_state: Mapping[str, Mapping[str, Any]] = field(
         default_factory=dict, repr=False, compare=False
@@ -154,6 +158,10 @@ def _validate_action(action: Action, observation: Observation) -> str | None:
         return "unsupported_action"
     if action.observation_id != observation.observation_id:
         return "stale_observation"
+    if action.action_type == "navigate" and action.parameters.get("mode") == "search":
+        destination = action.parameters.get("destination")
+        if not isinstance(destination, str) or not destination.strip():
+            return "empty_search_query"
     if action.action_type == "click" and not action.target_id:
         coordinate = action.parameters.get("coordinate")
         if not isinstance(coordinate, dict):
@@ -172,6 +180,13 @@ def _validate_action(action: Action, observation: Observation) -> str | None:
             or not (0 <= x < width and 0 <= y < height)
         ):
             return "coordinate_out_of_bounds"
+    if action.action_type == "press_key":
+        # Keep the model's keyboard surface identical to the choices produced
+        # by browser_actions. Never let an arbitrary model string reach Qt.
+        from .browser_actions import SUPPORTED_KEYS
+        key = action.parameters.get("key")
+        if not isinstance(key, str) or key.upper() not in SUPPORTED_KEYS:
+            return "unsupported_key"
     if action.action_type in {"click", "type_text", "select_option"} and not (
         action.action_type == "click" and not action.target_id
     ):
@@ -221,6 +236,42 @@ def _search_observation_signature(observation: Observation) -> tuple[str, str, t
     return page, observation.title, descriptions
 
 
+def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
+    """Identify a repeated visible page state while ignoring ephemeral IDs and query strings."""
+    try:
+        parts = urlsplit(observation.url)
+        host = (parts.hostname or "").casefold()
+        query = urlencode(
+            [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+             if key.casefold() not in {"q", "query", "search_query"}]
+        )
+        page = urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
+    except ValueError:
+        page = observation.url
+    page_text = observation.dom_summary.partition("\nVisible actionable elements (")[0]
+    targets = tuple(sorted(
+        (
+            observation.candidate_roles.get(candidate_id, ""),
+            observation.candidate_descriptions.get(candidate_id, ""),
+        )
+        for candidate_id in observation.candidates
+    ))
+    focused = observation.candidate_descriptions.get(observation.focused_candidate, "")
+    form_values = tuple(sorted((str(key), str(value)) for key, value in observation.form_values.items()))
+    return (
+        page,
+        observation.title,
+        page_text,
+        targets,
+        round(observation.scroll_y, 1),
+        focused,
+        observation.focused_text_selected_all,
+        observation.is_loading,
+        observation.page_load_failed,
+        form_values,
+    )
+
+
 class AgentLoop:
     """Execute only fresh actions selected by the planner; never guess a replacement."""
 
@@ -232,15 +283,23 @@ class AgentLoop:
         verify: Callable[[str, Observation], GoalCheck],
         *,
         max_actions: int = 12,
+        max_duration_seconds: float = 300.0,
+        max_state_revisits: int = 1,
         is_cancelled: Callable[[], bool] | None = None,
     ) -> None:
         if max_actions < 0:
             raise ValueError("max_actions must be non-negative")
+        if not math.isfinite(max_duration_seconds) or max_duration_seconds <= 0:
+            raise ValueError("max_duration_seconds must be a finite positive number")
+        if max_state_revisits < 0:
+            raise ValueError("max_state_revisits must be non-negative")
         self._observe = observe
         self._planner = planner
         self._execute = execute
         self._verify = verify
         self._max_actions = max_actions
+        self._max_duration_seconds = max_duration_seconds
+        self._max_state_revisits = max_state_revisits
         self._is_cancelled = is_cancelled or (lambda: False)
 
     @staticmethod
@@ -258,6 +317,7 @@ class AgentLoop:
     def run(self, goal: str) -> LoopResult:
         if not goal.strip():
             raise ValueError("goal must not be empty")
+        task_deadline = time.monotonic() + self._max_duration_seconds
 
         verifier_owner = getattr(self._verify, "__self__", None)
         begin_goal = getattr(verifier_owner, "begin_goal", None)
@@ -269,8 +329,17 @@ class AgentLoop:
         if self._is_cancelled():
             return self._cancelled_result(observation, goal_check, [])
         steps: list[AgentStep] = []
+        visited_states = {_loop_state_signature(observation): {"first_step": 0, "visits": 1}}
         if outcome := _goal_outcome(observation, goal_check, steps):
             return outcome
+        if time.monotonic() >= task_deadline:
+            return LoopResult(
+                LoopStatus.BUDGET_EXHAUSTED,
+                tuple(steps),
+                observation,
+                goal_check,
+                reason="task time budget exhausted before the first D1 decision",
+            )
         action_count = 0
         decision_count = 0
         no_progress = 0
@@ -283,10 +352,26 @@ class AgentLoop:
         while action_count < self._max_actions and decision_count < max_decisions:
             if self._is_cancelled():
                 return self._cancelled_result(observation, goal_check, steps)
+            if time.monotonic() >= task_deadline:
+                return LoopResult(
+                    LoopStatus.BUDGET_EXHAUSTED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="task time budget exhausted before the next D1 decision",
+                )
             action = self._planner.decide(goal, observation, tuple(steps))
             decision_count += 1
             if self._is_cancelled():
                 return self._cancelled_result(observation, goal_check, steps)
+            if time.monotonic() >= task_deadline:
+                return LoopResult(
+                    LoopStatus.BUDGET_EXHAUSTED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="D1 decision exceeded the task time budget; the late action was discarded",
+                )
 
             if action.action_type == "ask_user":
                 steps.append(AgentStep(action, observation))
@@ -369,6 +454,24 @@ class AgentLoop:
             action_count += 1
             after = self._observe()
             checked = self._verify(goal, after)
+            state_signature = _loop_state_signature(after)
+            state_record = visited_states.get(state_signature)
+            state_revisit_count = 0
+            if state_record is None:
+                visited_states[state_signature] = {"first_step": len(steps) + 1, "visits": 1}
+            else:
+                state_record["visits"] += 1
+                state_revisit_count = state_record["visits"] - 1
+                after = replace(
+                    after,
+                    recovery_context=(
+                        "This visible page state was already observed earlier in the current task, "
+                        f"before action {state_record['first_step'] + 1}; the latest action returned to the same state "
+                        f"({state_revisit_count} revisit(s)). "
+                        "Review the recent actions and choose a genuinely different useful route or target, "
+                        "or ask the user. Do not repeat a navigation/click cycle."
+                    ),
+                )
             previous_observation = observation
             steps.append(
                 AgentStep(
@@ -384,7 +487,14 @@ class AgentLoop:
                 return self._cancelled_result(observation, goal_check, steps)
             if outcome := _goal_outcome(after, checked, steps):
                 return outcome
-
+            if time.monotonic() >= task_deadline:
+                return LoopResult(
+                    LoopStatus.BUDGET_EXHAUSTED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="task time budget exhausted after the latest action; no further D1 decision was started",
+                )
             # A model may confidently repeat a failed navigation or click. The
             # loop must not turn that into repeated network side effects. Stop
             # after two consecutive actions with no observable progress and
@@ -399,6 +509,10 @@ class AgentLoop:
                         action.action_type == "type_text"
                         and tuple(after.form_values.values())
                         != tuple(previous_observation.form_values.values())
+                    )
+                    or (
+                        action.action_type == "scroll"
+                        and abs(after.scroll_y - previous_observation.scroll_y) > 0.5
                     )
                 )
             )
@@ -431,6 +545,21 @@ class AgentLoop:
             else:
                 repeated_action_key = action_key
                 no_progress = 1
+            if not progressed and no_progress == 1:
+                previous_feedback = after.recovery_context
+                retry_feedback = (
+                    f"The previous {action.action_type} action did not change the observed page or satisfy the goal. "
+                    "This is a fresh observation. Preserve the original goal and reassess the current DOM and screenshot. "
+                    "A single retry is allowed only when the current observation still offers the same valid target "
+                    "and suggests that it may succeed; do not repeat an action without a new observation. "
+                    "Otherwise choose a different useful target or route, wait if the page is still loading, "
+                    "or ask the user if no useful option is available."
+                )
+                after = replace(
+                    after,
+                    recovery_context=" ".join(filter(None, (previous_feedback, retry_feedback))),
+                )
+                observation = after
             if no_progress >= 2:
                 return LoopResult(
                     LoopStatus.NEEDS_USER,
@@ -439,11 +568,28 @@ class AgentLoop:
                     checked,
                     reason="repeated actions made no observable progress; please clarify or correct the request",
                 )
+            if state_revisit_count > self._max_state_revisits:
+                return LoopResult(
+                    LoopStatus.NEEDS_USER,
+                    tuple(steps),
+                    after,
+                    checked,
+                    reason=(
+                        "the same visible page state kept recurring after D1 received recovery context; "
+                        "please refine the goal or choose another route"
+                    ),
+                )
 
         return LoopResult(
             LoopStatus.BUDGET_EXHAUSTED,
             tuple(steps),
             observation,
             goal_check,
-            reason=("action budget exhausted" if action_count >= self._max_actions else "decision retry budget exhausted"),
+            reason=(
+                "task time budget exhausted"
+                if time.monotonic() >= task_deadline
+                else "action budget exhausted"
+                if action_count >= self._max_actions
+                else "decision retry budget exhausted"
+            ),
         )

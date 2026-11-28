@@ -94,17 +94,21 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--case", choices=[case["name"] for case in CASES])
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
+    parser.add_argument("--strategy", choices=("hierarchical", "flat"), default="hierarchical",
+                        help="Compare one-pass flat choices with the default hierarchical router")
     parser.add_argument("--goal", help="Override the selected case's natural-language goal")
     parser.add_argument("--expected-value", help="Expected exact value for a search_input form contract")
     parser.add_argument("--translation", help="Optional local translation supplied to D1 alongside the original goal")
     parser.add_argument("--fail-first-input", action="store_true", help="Inject one transient text-entry failure")
     parser.add_argument("--wikipedia-draft", action="store_true", help="Run the public scroll-and-draft diagnostic")
     parser.add_argument("--live-verifier", action="store_true", help="Run the app verifier and separately check the fixture contract")
+    parser.add_argument("--original-japanese-only", action="store_true",
+                        help="For the Wikipedia diagnostic, send the original Japanese goal without its translation")
     args = parser.parse_args()
     if args.wikipedia_draft:
         if args.case or args.goal or args.expected_value or args.translation or args.fail_first_input:
             parser.error("--wikipedia-draft uses a fixed public test case")
-        return run_wikipedia_draft(args.endpoint)
+        return run_wikipedia_draft(args.endpoint, translate=not args.original_japanese_only)
     if args.fail_first_input and args.case not in {"search_input", "content_editable", "multi_field_form"}:
         parser.error("--fail-first-input requires a text-entry --case")
     app = QApplication.instance() or QApplication([])
@@ -138,6 +142,7 @@ def main() -> int:
             client,
             lambda observation, goal=goal: offer_browser_actions(observation, goal),
             translate_goal=(lambda _text: args.translation) if args.translation else None,
+            strategy=args.strategy,
         )
         input_failure_injected = False
 
@@ -161,6 +166,7 @@ def main() -> int:
             "case": case["name"],
             "goal": goal,
             "translation": args.translation,
+            "strategy": args.strategy,
             "expected_value": args.expected_value,
             "selected_first_action": first_action.action_type if first_action else None,
             "selected_target_description": (
@@ -211,11 +217,13 @@ def _execute_fixture_action(browser: QtBrowser, action: Action, observation: Obs
     return browser.execute(action, observation)
 
 
-def run_wikipedia_draft(endpoint: str) -> int:
+def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
     """Start at the top of the public sandbox edit page; exercise scrolling and typing."""
     app = QApplication.instance() or QApplication([])
     view = QWebEngineView()
-    view.resize(1200, 850)
+    # Keep the live editor below the initial viewport so this diagnostic
+    # really exercises a scroll decision rather than an already-visible field.
+    view.resize(1200, 300)
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
     loaded = QEventLoop()
@@ -233,7 +241,12 @@ def run_wikipedia_draft(endpoint: str) -> int:
     if (initial.scroll_y > 4 or "textarea" in initial.candidate_roles.values()
             or not browser._run_js("Boolean(document.querySelector('#wpTextbox1'))", 4000)):
         view.close()
-        raise RuntimeError("expected the Wikipedia editor to start below the viewport")
+        raise RuntimeError(
+            "Wikipedia scroll fixture precondition failed before D1 ran: "
+            f"url={initial.url!r}, title={initial.title!r}, scroll_y={initial.scroll_y!r}, "
+            f"viewport={initial.viewport_size!r}, editor_bounds="
+            f"{[initial.candidate_bounds.get(key) for key, role in initial.candidate_roles.items() if role == 'textarea']!r}"
+        )
     expected = "動作確認用の下書き"
     goal = f"ページをスクロールして編集欄を見つけ、「{expected}」を入力して"
 
@@ -246,19 +259,40 @@ def run_wikipedia_draft(endpoint: str) -> int:
             return ActionResult(False, False, "Only scroll and draft entry are executable")
         return browser.execute(action, observation)
 
-    translator = LocalJapaneseToEnglish(ROOT / ".models" / "opus-mt-ja-en-ct2")
+    translator = LocalJapaneseToEnglish(ROOT / ".models" / "opus-mt-ja-en-ct2") if translate else None
     planner = D1Planner(
         D1SystemOneClient(endpoint),
         lambda obs: offer_browser_actions(obs, goal),
-        translate_goal=translator.translate,
+        translate_goal=translator.translate if translator else None,
     )
-    outcome = AgentLoop(observe, planner, execute, check, max_actions=3).run(goal)
+    outcome = AgentLoop(observe, planner, execute, check, max_actions=5).run(goal)
+    trace = []
+    for step in outcome.steps:
+        before = step.observation_before
+        after = step.observation_after
+        trace.append({
+            "action": step.action.action_type,
+            "parameters": step.action.parameters,
+            "result": step.result.message if step.result else None,
+            "before_scroll_y": before.scroll_y,
+            "before_textareas": [
+                {"description": before.candidate_descriptions.get(key), "bounds": before.candidate_bounds.get(key)}
+                for key, role in before.candidate_roles.items() if role == "textarea"
+            ],
+            "after_scroll_y": after.scroll_y if after else None,
+            "after_textareas": [
+                {"description": after.candidate_descriptions.get(key), "bounds": after.candidate_bounds.get(key)}
+                for key, role in after.candidate_roles.items() if role == "textarea"
+            ] if after else [],
+        })
     print(json.dumps({
         "task": "wikipedia-draft",
         "status": outcome.status.value,
         "verified": outcome.goal_check.achieved,
         "actions": [step.action.action_type for step in outcome.steps],
         "final_scroll_y": outcome.final_observation.scroll_y,
+        "translation_enabled": translate,
+        "trace": trace,
     }), flush=True)
     view.close()
     return 0 if outcome.goal_check.achieved else 1

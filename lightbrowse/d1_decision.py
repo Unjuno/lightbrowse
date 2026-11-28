@@ -5,15 +5,53 @@ from __future__ import annotations
 import base64
 import json
 import re
+import socket
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Literal, Mapping
-from urllib.parse import urlsplit, urlunsplit
+from collections import defaultdict
+from typing import Any, Callable, Literal, Mapping, Sequence
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from .agent_loop import Action, AgentStep, GoalCheck, Observation
-from .live_goal_verifier import is_select_all_request, named_open_target, requests_media_discovery
+from .live_goal_verifier import (
+    explicit_search_query,
+    explicit_url,
+    form_value_postconditions,
+    is_select_all_request,
+    named_open_target,
+    normalized_target_terms,
+    requests_media_discovery,
+)
+
+
+_MAX_TARGET_ACTION_CHOICES = 16
+_MAX_PAGE_PROSE_CHARS = 800
+_SEARCH_QUERY_KEYS = frozenset({"q", "query", "search", "search_query", "k"})
+MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY = 0.65
+MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY = 0.60
+MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN = 0.20
+MIN_VISUAL_CLICK_CONFIRMATION_PROBABILITY = 0.65
+_VISUAL_REFERENCE_RE = re.compile(
+    r"見える|見えて|見て|これ|それ|あれ|ここ|そこ|左|右|上|下|中央|角|端|"
+    r"黄色|黄|赤|青|緑|黒|白|紫|丸|四角|形|色|アイコン|っぽい|"
+    r"\b(?:visible|this|that|there|here|left|right|top|bottom|center|corner|"
+    r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
+    re.IGNORECASE,
+)
+
+
+def _search_location_key(observation: Observation) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
+    parts = urlsplit(observation.url)
+    query = tuple(sorted(
+        (key.casefold(), value)
+        for key, value in parse_qsl(parts.query, keep_blank_values=True)
+        if key.casefold() in _SEARCH_QUERY_KEYS
+    ))
+    if not parts.hostname or not query:
+        return None
+    return parts.hostname.casefold(), parts.path.rstrip("/"), query
 
 
 @dataclass(frozen=True)
@@ -24,6 +62,14 @@ class D1Choice:
     raw_response: Mapping[str, Any]
 
 
+def _model_target_id(value: str | None) -> str | None:
+    """Replace an ephemeral DOM target ID with its short per-observation suffix."""
+    if value is None:
+        return None
+    match = re.fullmatch(r".+:(e\d+)", value)
+    return match.group(1) if match else value
+
+
 def build_systemone_request(
     goal: str,
     observation: Observation,
@@ -32,6 +78,7 @@ def build_systemone_request(
     *,
     instructions: str | None = None,
     decision_context: str | None = None,
+    input_audio_wav: bytes | None = None,
 ) -> dict[str, Any]:
     """Build a typed decision request; this code offers choices but never selects one."""
     if not goal.strip():
@@ -53,11 +100,18 @@ def build_systemone_request(
         ),
         # Typed criteria already describe the available actions. Avoid repeating
         # the full control catalog and IDs in the model's token budget.
-        "dom_summary": observation.dom_summary.partition("\nVisible actionable elements (")[0],
+        "dom_summary": observation.dom_summary.partition("\nVisible actionable elements (")[0][:_MAX_PAGE_PROSE_CHARS],
         "recent_actions": [
             {
                 "action_type": step.action.action_type,
-                "target_id": step.action.target_id,
+                "target_id": _model_target_id(step.action.target_id),
+                "target_description": (
+                    step.observation_before.candidate_descriptions.get(step.action.target_id, "")
+                    .split(" media_state=", 1)[0][:180] or None
+                    if step.action.target_id else None
+                ),
+                "succeeded": step.result.success if step.result is not None else None,
+                "state_changed": step.result.state_changed if step.result is not None else None,
                 "result": step.result.message if step.result else None,
                 "validation_error": step.validation_error,
                 "url_after": _safe_model_url(step.observation_after.url) if step.observation_after else None,
@@ -66,32 +120,87 @@ def build_systemone_request(
                     if step.action.action_type == "scroll" and step.observation_after else None
                 ),
             }
-            for step in history[-5:]
+            for step in history[-3:]
         ],
     }
+    if observation.viewport_size is not None:
+        state["viewport_size"] = [int(observation.viewport_size[0]), int(observation.viewport_size[1])]
+    target_suffixes = set()
+    for choice_id in action_options:
+        parts = choice_id.split(":")
+        if len(parts) >= 2 and parts[0] in {"click", "type", "select", "media"}:
+            target_suffixes.add(parts[1])
+    target_bounds = {}
+    for element_id in observation.candidates:
+        element_suffix = element_id.rsplit(":", 1)[-1]
+        bounds = observation.candidate_bounds.get(element_id)
+        if element_suffix not in target_suffixes or bounds is None:
+            continue
+        if len(bounds) != 4 or any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            for value in bounds
+        ):
+            raise ValueError("candidate bounds must contain four numeric values")
+        target_bounds[element_suffix] = [int(round(value)) for value in bounds]
+    if target_bounds:
+        # The stable suffix is the ID used in offered choices. Never expose the
+        # observation UUID; it only exists to reject stale actions at dispatch.
+        state["target_bounds"] = target_bounds
+    spatial_instructions = (
+        "When target_bounds is present, it maps the element-ID suffix used by offered DOM actions "
+        "to that element's rectangle in the attached screenshot and viewport. Use the screenshot "
+        "and this mapping together to choose the correct visible target. "
+        if target_bounds
+        else ""
+    )
+    visual_target_instructions = (
+        "If the target is described by visual appearance or screen position, compare the screenshot "
+        "with the offered DOM candidates. When no DOM candidate matches the described target, choose "
+        "an offered screenshot-coordinate action instead of an unrelated DOM element. If the screenshot "
+        "does not make the target clear, ask the user. "
+        if observation.screenshot is not None
+        else ""
+    )
     if decision_context:
         state["decision_context"] = decision_context
+    if observation.recovery_context:
+        state["recovery_context"] = observation.recovery_context
+    recovery_instructions = (
+        "The recovery_context is application-generated feedback about a repeated page state. "
+        "Preserve the original goal. Do not repeat an action against the same observation. "
+        "If the context reports a page-state revisit or navigation/click cycle, do not choose use_current_page "
+        "or repeat that cycle; choose a different useful offered action or ask_user. "
+        "Use recent_actions.succeeded and recent_actions.state_changed to distinguish a transient failed action from a cycle. "
+        "Only for a failed action, this fresh observation may permit one retry if the same target is still offered "
+        "and the current state makes retry useful; otherwise choose a different useful action or ask_user. "
+        if observation.recovery_context
+        else ""
+    )
+    choice_instructions = instructions or (
+        "Choose exactly one action that advances the user's browser goal from this current observation. "
+        "First decide whether the utterance actually requests a browser task. "
+        "Greetings, introductions, statements, and unclear ASR text are not search requests; choose ask_user for them. "
+        "Prefer a visible page link or control when it directly matches the requested destination. "
+        "Never act on an unrelated visible target. "
+        "Use a web search when it is needed to complete a clear request and the requested content is not available on the current page; "
+        "a request to find and play media implies discovering a suitable item unless the user says otherwise. "
+        "The user may intentionally delegate choosing an item by its type or qualities; do not require an exact title when the stated description is sufficient to find a suitable choice. "
+        "For a clear request to type, replace, or edit text, use a visible matching text field or contenteditable area when offered; ask only if the editable target or required text is missing or ambiguous. "
+        "When page_status is loading, prefer wait for navigation to settle and then observe again; "
+        "do not ask for clarification solely because the requested page is still loading. "
+        "Use ask_user when the target or goal is ambiguous. "
+        "Choose finish only when the goal already appears complete; the app will "
+        "verify it independently. For an explicit interaction request, merely seeing "
+        "the target does not mean the requested interaction happened; choose the "
+        "interaction unless the current page visibly proves it is already complete."
+    )
     request: dict[str, Any] = {
         "state": state,
         "questions": {
             "next_action": {
                 "type": "choice",
-                "instructions": instructions or (
-                    "Choose exactly one action that advances the user's browser goal from this current observation. "
-                    "First decide whether the utterance actually requests a browser task. "
-                    "Greetings, introductions, statements, and unclear ASR text are not search requests; choose ask_user for them. "
-                    "Prefer a visible page link or control when it directly matches the requested destination. "
-                    "Never act on an unrelated visible target. "
-                    "Use a web search when it is needed to complete a clear request and the requested content is not available on the current page; "
-                    "a request to find and play media implies discovering a suitable item unless the user says otherwise. "
-                    "The user may intentionally delegate choosing an item by its type or qualities; do not require an exact title when the stated description is sufficient to find a suitable choice. "
-                    "When page_status is loading, prefer wait for navigation to settle and then observe again; "
-                    "do not ask for clarification solely because the requested page is still loading. "
-                    "Use ask_user when the target or goal is ambiguous. "
-                    "Choose finish only when the goal already appears complete; the app will "
-                    "verify it independently. For an explicit interaction request, merely seeing "
-                    "the target does not mean the requested interaction happened; choose the "
-                    "interaction unless the current page visibly proves it is already complete."
+                "instructions": (
+                    spatial_instructions + visual_target_instructions + recovery_instructions + choice_instructions
                 ),
                 "criteria": dict(action_options),
             }
@@ -100,20 +209,45 @@ def build_systemone_request(
     if observation.screenshot is not None:
         encoded = base64.b64encode(observation.screenshot).decode("ascii")
         request["images"] = [f"data:{observation.screenshot_mime};base64,{encoded}"]
+    if input_audio_wav is not None:
+        request = _attach_input_audio(request, input_audio_wav)
     return request
 
 
+def _attach_input_audio(request: Mapping[str, Any], audio_wav: bytes) -> dict[str, Any]:
+    """Attach the current microphone segment in-memory using llama.cpp's decision API shape."""
+    if not isinstance(audio_wav, bytes) or not audio_wav.startswith(b"RIFF") or b"WAVE" not in audio_wav[:16]:
+        raise ValueError("D1 microphone input must be a WAV byte string")
+    if len(audio_wav) > 16 * 1024 * 1024:
+        raise ValueError("D1 microphone segment exceeds the 16 MiB in-memory request limit")
+    result = dict(request)
+    state = result.get("state")
+    if not isinstance(state, Mapping):
+        raise ValueError("D1 audio requires an object state")
+    state_with_audio = dict(state)
+    encoded = base64.b64encode(audio_wav).decode("ascii")
+    state_with_audio["messages"] = [{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "Original microphone audio for the current user request; use it to check the exact spoken instruction and values against the transcript."},
+            {"type": "input_audio", "input_audio": {"data": f"data:audio/wav;base64,{encoded}", "format": "wav"}},
+        ],
+    }]
+    result["state"] = state_with_audio
+    return result
+
+
 def parse_systemone_choice(
-    response: Mapping[str, Any], offered_options: Mapping[str, str]
+    response: Mapping[str, Any], offered_options: Mapping[str, str], question_id: str = "next_action"
 ) -> D1Choice:
     """Validate and return D1's choice without guessing or substituting a fallback."""
     try:
-        answer = response["answers"]["next_action"]
+        answer = response["answers"][question_id]
         if answer.get("type") != "choice":
             raise ValueError("D1 response is not a typed choice")
         choice = answer["choice"]
     except (KeyError, TypeError) as exc:
-        raise ValueError("D1 response is missing answers.next_action.choice") from exc
+        raise ValueError(f"D1 response is missing answers.{question_id}.choice") from exc
     if not isinstance(choice, str) or choice not in offered_options:
         raise ValueError(f"D1 returned a choice that was not an offered choice: {choice!r}")
 
@@ -145,6 +279,171 @@ def parse_systemone_noul(response: Mapping[str, Any], question_id: str) -> float
     if not 0.0 <= probability <= 1.0:
         raise ValueError("D1 yes probability must be between 0 and 1")
     return probability
+
+
+def _bound_target_action_choices(
+    offered: Mapping[str, tuple[str, Action]], observation: Observation,
+    limit: int = _MAX_TARGET_ACTION_CHOICES,
+    *, goal: str | None = None,
+) -> tuple[dict[str, tuple[str, Action]], int]:
+    """Keep a spatially/semantically diverse subset when a page has many controls.
+
+    The model still chooses every action. We only bound the candidate set sent in
+    one request, and the screenshot grid remains available for omitted visible
+    targets. The omitted count is returned so the caller can disclose truncation.
+    """
+    if limit < 1:
+        raise ValueError("target action limit must be positive")
+    target_ids = list(dict.fromkeys(
+        action.target_id
+        for _description, action in offered.values()
+        if action.target_id is not None
+    ))
+    by_id: dict[str, list[tuple[str, str, Action]]] = defaultdict(list)
+    for choice_id, (description, action) in offered.items():
+        if action.target_id is not None:
+            by_id[action.target_id].append((choice_id, description, action))
+    if sum(len(items) for items in by_id.values()) <= limit:
+        return dict(offered), 0
+
+    requested_target = (named_open_target(goal) or explicit_search_query(goal) or goal) if goal else None
+    requested_terms = normalized_target_terms(requested_target) if requested_target else ()
+    if requested_terms:
+        term_weights = {term: index + 1 for index, term in enumerate(requested_terms)}
+        original_position = {target_id: index for index, target_id in enumerate(target_ids)}
+        target_ids.sort(
+            key=lambda target_id: (
+                -sum(
+                    weight
+                    for term, weight in term_weights.items()
+                    if term in normalized_target_terms(
+                        observation.candidate_descriptions.get(target_id, "")
+                    )
+                ),
+                original_position[target_id],
+            )
+        )
+
+    width, height = observation.viewport_size or (0, 0)
+    buckets: dict[tuple[str, int, int], list[str]] = defaultdict(list)
+    for target_id in target_ids:
+        role = observation.candidate_roles.get(target_id, "unknown")
+        bounds = observation.candidate_bounds.get(target_id)
+        if bounds is not None and width > 0 and height > 0:
+            x, y, w, h = bounds
+            column = min(2, max(0, int(((x + w / 2) / width) * 3)))
+            row = min(2, max(0, int(((y + h / 2) / height) * 3)))
+        else:
+            row, column = 1, 1
+        buckets[(role, row, column)].append(target_id)
+
+    selected_ids: set[str] = set()
+    selected_action_ids: set[str] = set()
+    selected_action_count = 0
+    bucket_keys = sorted(buckets)
+    while bucket_keys and selected_action_count < limit:
+        next_keys = []
+        for key in bucket_keys:
+            candidates = buckets[key]
+            if not candidates:
+                continue
+            target_id = candidates.pop(0)
+            target_action_count = len(by_id[target_id])
+            if selected_action_count + target_action_count <= limit:
+                selected_ids.add(target_id)
+                selected_action_count += target_action_count
+                selected_action_ids.update(choice_id for choice_id, _, _ in by_id[target_id])
+            if candidates:
+                next_keys.append(key)
+        bucket_keys = next_keys
+
+    bounded = {
+        choice_id: (description, action)
+        for choice_id, (description, action) in offered.items()
+        if action.target_id is None or choice_id in selected_action_ids
+    }
+    return bounded, len(target_ids) - len(selected_ids)
+
+
+def _preflight_spoken_value_action(
+    action: Action,
+    client: Any,
+    audio_wav: bytes,
+    input_language: str | None = None,
+) -> tuple[bool, dict[str, Any]]:
+    """Ask D1 to compare a proposed field value with speech before page mutation."""
+    options = {
+        "matches": "The proposed text exactly matches the value the user spoke.",
+        "mismatch": "The proposed text differs from the spoken value or omits part of it.",
+        "uncertain": "The spoken value or comparison is unclear.",
+    }
+    if action.action_type == "type_text":
+        proposed_text = action.parameters.get("text")
+        purpose = "Preflight check before entering speech-derived text into a web page."
+    elif action.action_type == "navigate":
+        proposed_text = action.parameters.get("destination")
+        purpose = "Preflight check before using a speech-derived search query or URL to navigate."
+    else:
+        return True, {"choice": "not_applicable"}
+    if not isinstance(proposed_text, str) or not proposed_text:
+        return False, {"choice": "invalid_proposed_value"}
+    if input_language == "ja":
+        purpose = "日本語の音声指示から、ブラウザーへ入力する値を確認する。"
+        instructions = (
+            "元の日本語音声から、ブラウザーへの操作指示と、入力するよう話された値を分けてください。"
+            "proposed_textと比べるのは入力値だけです。例えば「検索欄に猫の動画と入力して」と話した場合、"
+            "「検索欄に」と「と入力して」は操作指示であり、入力値は「猫の動画」です。"
+            "音声から聞き取れる入力値全体とproposed_textが同じ発音・意味で、内容語の追加や欠落がない場合だけmatchesです。"
+            "かな・漢字の表記差は許容します。ASRの文字起こしを根拠に推測せず、値が異なる場合はmismatch、"
+            "音声が不明瞭で値を特定できない場合はuncertainです。"
+        )
+        options = {
+            "matches": "提案された入力値が発話された具体的な値と一致する。",
+            "mismatch": "提案された入力値が発話された値と異なる、または値が欠けている。",
+            "uncertain": "音声が不明瞭で値を比較できない。",
+        }
+    else:
+        purpose = "Check the value dictated in an English voice instruction before entering it in the browser."
+        instructions = (
+            "Listen to the original user audio and separate the browser instruction from the value to enter. "
+            "Compare only the dictated value with proposed_text. For example, in 'type cat video in the search box', "
+            "'type' and 'in the search box' are instructions; the value is 'cat video'. "
+            "Choose matches only when the complete value is clearly spoken with no changed, omitted, or added content words. "
+            "Ignore ASR and translated text; do not guess the value from them. Choose mismatch for a different value, "
+            "and uncertain when the audio is unclear."
+        )
+    request = _attach_input_audio({
+        "state": {
+            "proposed_text": proposed_text,
+            "purpose": purpose,
+        },
+        "questions": {
+            "proposed_text_fidelity": {
+                "type": "choice",
+                "instructions": instructions,
+                "criteria": options,
+            }
+        },
+    }, audio_wav)
+    response = client.request(request)
+    choice = parse_systemone_choice(response, options, "proposed_text_fidelity")
+    answer = choice.raw_response.get("answers", {}).get("proposed_text_fidelity", {})
+    probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
+    match_probability = probabilities.get("matches", 0.0) if isinstance(probabilities, Mapping) else 0.0
+    mismatch_probability = probabilities.get("mismatch", 0.0) if isinstance(probabilities, Mapping) else 0.0
+    uncertain_probability = probabilities.get("uncertain", 0.0) if isinstance(probabilities, Mapping) else 0.0
+    margin = match_probability - max(mismatch_probability, uncertain_probability)
+    evidence = {
+        "choice": choice.choice_id,
+        "match_probability": match_probability,
+        "margin": margin,
+    }
+    return (
+        choice.choice_id == "matches"
+        and match_probability >= MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
+        and margin >= MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN,
+        evidence,
+    )
 
 
 class D1SystemOneClient:
@@ -185,15 +484,79 @@ class D1SystemOneClient:
         try:
             opener = local_d1_opener()
             with opener.open(http_request, timeout=self.timeout) as response:
-                payload = json.loads(response.read())
+                payload = json.loads(_read_d1_response_before_deadline(response, self.timeout))
         except urllib.error.HTTPError as exc:
+            response_body = exc.read(4096)
             exc.close()
-            raise RuntimeError(f"D1 local server returned HTTP {exc.code}") from None
+            diagnostics = _safe_d1_server_diagnostics(response_body)
+            suffix = f" ({diagnostics})" if diagnostics else ""
+            raise RuntimeError(f"D1 local server returned HTTP {exc.code}{suffix}") from None
         except urllib.error.URLError as exc:
             raise RuntimeError(f"D1 local server is unavailable: {exc.reason}") from exc
+        except TimeoutError:
+            raise RuntimeError(
+                f"D1 local server response exceeded the {self.timeout:g}-second total deadline"
+            ) from None
         if not isinstance(payload, Mapping):
             raise ValueError("D1 server response must be a JSON object")
         return payload
+
+
+def _read_d1_response_before_deadline(response, timeout: float, max_bytes: int = 2_000_000) -> bytes:
+    """Read streamed local responses against one wall-clock limit, not an idle timeout."""
+    deadline = time.monotonic() + timeout
+    chunks = []
+    total = 0
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("local D1 response exceeded its total deadline")
+        socket_object = getattr(getattr(getattr(response, "fp", None), "raw", None), "_sock", None)
+        previous_socket_timeout = None
+        if socket_object is not None:
+            try:
+                previous_socket_timeout = socket_object.gettimeout()
+                socket_object.settimeout(remaining)
+            except OSError:
+                socket_object = None
+        try:
+            reader = getattr(response, "read1", None)
+            chunk = reader(65536) if callable(reader) else response.read(65536)
+        except socket.timeout as exc:
+            raise TimeoutError("local D1 response read exceeded its total deadline") from exc
+        finally:
+            if socket_object is not None and previous_socket_timeout is not None:
+                try:
+                    socket_object.settimeout(previous_socket_timeout)
+                except OSError:
+                    pass
+        if time.monotonic() > deadline:
+            raise TimeoutError("local D1 response exceeded its total deadline")
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise ValueError("local D1 response exceeded the maximum allowed size")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _safe_d1_server_diagnostics(response_body: bytes) -> str | None:
+    """Extract only numeric token/batch counts from an untrusted local error body."""
+    message = response_body.decode("utf-8", errors="replace")[:4096]
+    if "token" not in message.casefold() or not any(
+        marker in message.casefold() for marker in ("batch", "n_batch")
+    ):
+        return None
+    token_match = re.search(r"\b(\d[\d,]*)\s+(?:input\s+)?tokens?\b", message, re.IGNORECASE)
+    batch_match = re.search(r"\b(?:batch(?:\s+(?:size|limit))?|n_batch)\D{0,24}(\d[\d,]*)\b", message, re.IGNORECASE)
+    if not token_match or not batch_match:
+        return None
+    input_tokens = int(token_match.group(1).replace(",", ""))
+    batch_limit = int(batch_match.group(1).replace(",", ""))
+    if input_tokens <= 0 or batch_limit <= 0:
+        return None
+    return f"input_tokens={input_tokens}, batch_limit={batch_limit}"
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -217,12 +580,16 @@ class D1GoalVerifier:
         threshold: float = 0.90,
         *,
         translate_goal: Callable[[str], str] | None = None,
+        input_audio_wav: bytes | None = None,
+        input_language: str | None = None,
     ) -> None:
         if not 0.5 < threshold <= 1.0:
             raise ValueError("goal verification threshold must be above 0.5 and at most 1")
         self.client = client
         self.threshold = threshold
         self.translate_goal = translate_goal
+        self.input_audio_wav = input_audio_wav
+        self.input_language = input_language
 
     def check(self, goal: str, observation: Observation) -> GoalCheck:
         model_goal = self.translate_goal(goal).strip() if self.translate_goal else goal
@@ -231,6 +598,11 @@ class D1GoalVerifier:
         if marker in visible_text:
             visible_text = visible_text.split(marker, 1)[1]
         visible_text = visible_text.split("Visible actionable elements (", 1)[0].strip()[:1200]
+        audio_guidance = (
+            "元の日本語音声と文字起こしの両方を確認し、音声を正としてください。"
+            if self.input_audio_wav is not None and self.input_language == "ja"
+            else "Compare the current page against the original spoken audio as well as its transcript; the audio is authoritative. "
+        )
         request: dict[str, Any] = {
             "state": {
                 "goal": goal,
@@ -246,13 +618,14 @@ class D1GoalVerifier:
                         "Judge only the current browser state, not the previous action or its intended effect. "
                         "First determine whether the user's request specifies a browser outcome at all. "
                         "The original request is authoritative; any machine translation is auxiliary and may be inaccurate. "
-                        "Greetings, acknowledgments, factual statements, comments, incomplete fragments, and unclear speech are not completed browser goals. "
-                        "A short transcript or a page containing a related word is not evidence that a goal is complete. "
-                        "For an unclear or non-actionable utterance, return false so the planner can ask the user what they want. "
-                        "Compare the requested end result with the current URL, page title, visible page text, and screenshot. "
-                        "Return true only when the user explicitly requested an outcome and current page evidence directly confirms that same outcome. "
-                        "For example, opening a requested page requires seeing that destination in the current page state; "
-                        "merely clicking a link is not enough."
+                        + (audio_guidance if self.input_audio_wav is not None else "")
+                        + "Greetings, acknowledgments, factual statements, comments, incomplete fragments, and unclear speech are not completed browser goals. "
+                        + "A short transcript or a page containing a related word is not evidence that a goal is complete. "
+                        + "For an unclear or non-actionable utterance, return false so the planner can ask the user what they want. "
+                        + "Compare the requested end result with the current URL, page title, visible page text, and screenshot. "
+                        + "Return true only when the user explicitly requested an outcome and current page evidence directly confirms that same outcome. "
+                        + "For example, opening a requested page requires seeing that destination in the current page state; "
+                        + "merely clicking a link is not enough."
                     ),
                     "criteria": {
                         "true": "Current page evidence directly confirms the user's requested end result.",
@@ -266,12 +639,220 @@ class D1GoalVerifier:
         if observation.screenshot is not None:
             encoded = base64.b64encode(observation.screenshot).decode("ascii")
             request["images"] = [f"data:{observation.screenshot_mime};base64,{encoded}"]
+        if self.input_audio_wav is not None:
+            request = _attach_input_audio(request, self.input_audio_wav)
         response = self.client.request(request)
         probability = parse_systemone_noul(response, "goal_reached")
         achieved = probability >= self.threshold
         return GoalCheck(
             achieved=achieved,
             evidence=f"separate D1 goal check p(true)={probability:.4f}; threshold={self.threshold:.2f}",
+        )
+
+
+class D1AudioFieldVerifier:
+    """Verify dictated form fields against D1-approved audio values and live page state."""
+
+    def __init__(
+        self, client: D1SystemOneClient, audio_wav: bytes, *, input_language: str | None = None
+    ) -> None:
+        self.client = client
+        self.audio_wav = audio_wav
+        self.input_language = input_language
+
+    def check(
+        self,
+        goal: str,
+        observation: Observation,
+        approved_values: Sequence[Mapping[str, Any]] | None = None,
+    ) -> GoalCheck:
+        if approved_values is not None:
+            return self._check_d1_approved_page_values(goal, observation, approved_values)
+        conditions = form_value_postconditions(goal)
+        if not conditions:
+            return GoalCheck(False, "no exact spoken field value could be checked", verifiable=False, requires_user=True)
+        comparisons: list[dict[str, str]] = []
+        used_fields: set[str] = set()
+        for target, transcript_value in conditions:
+            terms = normalized_target_terms(target.removesuffix("欄"))
+            generic_field_targets = {"ボックス", "フィールド", "エディター", "エリア", "入力欄", "テキスト欄"}
+            if target in generic_field_targets:
+                editable_roles = {"searchbox", "textbox", "textarea", "contenteditable", "combobox"}
+                matches = [
+                    candidate_id
+                    for candidate_id, role in observation.candidate_roles.items()
+                    if candidate_id in observation.form_values
+                    and candidate_id not in used_fields
+                    and role.casefold() in editable_roles
+                ]
+            else:
+                matches = [
+                candidate_id
+                for candidate_id, description in observation.candidate_descriptions.items()
+                if candidate_id in observation.form_values
+                and candidate_id not in used_fields
+                and terms
+                and all(term in description.casefold() for term in terms)
+                ]
+            if len(matches) != 1:
+                return GoalCheck(
+                    False,
+                    f"could not uniquely identify the observed {target!r} field for audio verification",
+                    verifiable=False,
+                    requires_user=True,
+                )
+            candidate_id = matches[0]
+            used_fields.add(candidate_id)
+            comparisons.append({
+                "field": observation.candidate_descriptions[candidate_id][:180],
+                "observed_value": observation.form_values[candidate_id],
+            })
+        if self.input_language == "ja":
+            task = "日本語音声の入力指示から、ブラウザーへ入力する値を観測値と照合する。"
+            instructions = (
+                "元の日本語音声を聞き、ブラウザーへの操作指示と、入力欄へ入れるよう指定された値を区別してください。"
+                "例えば「検索欄に[値]と入力して」では、「検索欄に」「と入力して」は操作指示で、[値]だけが入力対象です。"
+                "observed_fieldsの各値を、音声に含まれる対応する入力対象の値と比較してください。"
+                "ASRの文字起こしは使わず、観測値が音声で指定された値全体と一致する場合だけmatchesです。"
+                "同じ語のかな・漢字の表記差は許容します。語の追加、欠落、別の値はmismatch、"
+                "音声から値を聞き取れない場合はuncertainです。"
+            )
+            choices = {
+                "matches": "観測した各入力欄の値が、音声で指定された入力値と一致する。",
+                "mismatch": "観測した入力欄の値が、音声で指定された入力値と異なるか一部が欠けている。",
+                "uncertain": "音声から入力値を明確に特定できない。",
+            }
+        else:
+            task = "Compare original English speech with the observed browser field values."
+            instructions = (
+                "Listen to the original spoken audio and distinguish the browser instruction from the value to enter. "
+                "For example, in 'type [value] in the search box', 'type' and 'in the search box' are instructions; "
+                "only [value] belongs in the field. Compare each observed_fields value with the corresponding complete "
+                "dictated value, not with the whole command. Ignore any ASR transcript. Choose matches only when each "
+                "field contains the complete spoken value with no changed, added, or omitted content words. "
+                "Choose mismatch for a different or incomplete value, and uncertain when the audio is unclear."
+            )
+            choices = {
+                "matches": "Every observed field value matches its complete dictated value.",
+                "mismatch": "One or more observed field values differ from or omit spoken content.",
+                "uncertain": "The audio does not make every intended value clear.",
+            }
+        request = _attach_input_audio({
+            "state": {
+                # Do not repeat the possibly mistranscribed value to D1 here.
+                # Doing so anchors the audio comparison to ASR and can turn a
+                # confidently entered recognition error into a false success.
+                "task": task,
+                "observed_fields": comparisons,
+            },
+            "questions": {
+                "spoken_field_values": {
+                    "type": "choice",
+                    "instructions": instructions,
+                    "criteria": choices,
+                }
+            },
+        }, self.audio_wav)
+        response = self.client.request(request)
+        choice = parse_systemone_choice(response, choices, "spoken_field_values")
+        answer = choice.raw_response.get("answers", {}).get("spoken_field_values", {})
+        probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
+        match_probability = probabilities.get("matches", 0.0) if isinstance(probabilities, Mapping) else 0.0
+        mismatch_probability = probabilities.get("mismatch", 0.0) if isinstance(probabilities, Mapping) else 0.0
+        uncertain_probability = probabilities.get("uncertain", 0.0) if isinstance(probabilities, Mapping) else 0.0
+        margin = match_probability - max(mismatch_probability, uncertain_probability)
+        if (
+            choice.choice_id != "matches"
+            or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
+            or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
+        ):
+            return GoalCheck(
+                False,
+                f"D1 could not verify the observed field value against original speech (choice={choice.choice_id}, confidence={match_probability:.3f}); review the transcript",
+                requires_user=True,
+            )
+        return GoalCheck(
+            True,
+            f"D1 compared the observed field value with original speech (match probability={match_probability:.3f})",
+        )
+
+    @staticmethod
+    def _check_d1_approved_page_values(
+        goal: str,
+        observation: Observation,
+        approved_values: Sequence[Mapping[str, Any]],
+    ) -> GoalCheck:
+        """Verify page state against text D1 already approved against the original audio."""
+        conditions = form_value_postconditions(goal)
+        if not conditions or not approved_values:
+            return GoalCheck(
+                False,
+                "no D1-approved spoken value is available for an independent field check",
+                verifiable=False,
+                requires_user=True,
+            )
+        editable_roles = {"searchbox", "textbox", "textarea", "contenteditable", "combobox"}
+        editable_ids = {
+            candidate_id
+            for candidate_id, role in observation.candidate_roles.items()
+            if candidate_id in observation.form_values and role.casefold() in editable_roles
+        }
+        used_fields: set[str] = set()
+        used_approvals: set[int] = set()
+        for target, expected_value in conditions:
+            terms = normalized_target_terms(target.removesuffix("欄"))
+            candidate_ids = {
+                candidate_id
+                for candidate_id in editable_ids
+                if candidate_id not in used_fields
+                and terms
+                and all(term in observation.candidate_descriptions.get(candidate_id, "").casefold() for term in terms)
+            }
+            matching_approvals = [
+                (index, item)
+                for index, item in enumerate(approved_values)
+                if index not in used_approvals
+                and item.get("value") == expected_value
+            ]
+            if len(candidate_ids) != 1 and len(matching_approvals) == 1:
+                saved_field = str(matching_approvals[0][1].get("field", "")).casefold()
+                if saved_field:
+                    described_matches = {
+                        candidate_id
+                        for candidate_id in editable_ids
+                        if candidate_id not in used_fields
+                        and observation.candidate_descriptions.get(candidate_id, "").casefold() == saved_field
+                    }
+                    candidate_ids = described_matches
+            if len(candidate_ids) != 1 and len(conditions) == 1 and len(matching_approvals) == 1 and len(editable_ids) == 1:
+                candidate_ids = editable_ids - used_fields
+            if len(candidate_ids) != 1 or len(matching_approvals) != 1:
+                return GoalCheck(
+                    False,
+                    f"could not uniquely match the current {target!r} field to a D1-approved value",
+                    verifiable=False,
+                    requires_user=True,
+                )
+            candidate_id = next(iter(candidate_ids))
+            approval_index, approval = matching_approvals[0]
+            observed_value = observation.form_values[candidate_id]
+            if observed_value != expected_value or approval.get("value") != observed_value:
+                return GoalCheck(
+                    False,
+                    f"observed {target!r} field does not match the D1-approved spoken value",
+                    requires_user=True,
+                )
+            used_fields.add(candidate_id)
+            used_approvals.add(approval_index)
+        if len(used_approvals) != len(approved_values):
+            return GoalCheck(
+                False,
+                "the observed goal omits one or more D1-approved spoken field values",
+                requires_user=True,
+            )
+        return GoalCheck(
+            True,
+            "independent page-state check confirmed every field matches its D1-approved spoken value",
         )
 
 
@@ -307,7 +888,10 @@ class D1Planner:
         translate_goal: Callable[[str], str] | None = None,
         decision_context: str | None = None,
         require_intent_approval: bool = False,
+        input_audio_wav: bytes | None = None,
+        input_language: str | None = None,
         strategy: Literal["hierarchical", "flat"] = "hierarchical",
+        verify_visual_clicks: bool = False,
     ) -> None:
         if strategy not in {"hierarchical", "flat"}:
             raise ValueError("strategy must be 'hierarchical' or 'flat'")
@@ -318,7 +902,10 @@ class D1Planner:
             raise ValueError("decision_context must not be empty when provided")
         self._decision_context = decision_context
         self._require_intent_approval = require_intent_approval
+        self._input_audio_wav = input_audio_wav
+        self._input_language = input_language
         self._strategy = strategy
+        self._verify_visual_clicks = verify_visual_clicks
 
     def decide(
         self, goal: str, observation: Observation, history: tuple[AgentStep, ...]
@@ -331,7 +918,7 @@ class D1Planner:
             probability
             for step in reversed(history)
             if (probability := step.action.parameters.get("intent_approval_probability")) is not None
-            and probability >= 0.5
+            and probability >= MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY
         ), None)
         if self._require_intent_approval:
             if prior_approval is not None:
@@ -341,7 +928,10 @@ class D1Planner:
                     translate_goal=self._translate_goal,
                     decision_context=self._decision_context,
                     require_intent_approval=False,
+                    input_audio_wav=None,
+                    input_language=self._input_language,
                     strategy=self._strategy,
+                    verify_visual_clicks=self._verify_visual_clicks,
                 ).decide(goal, observation, history)
                 return replace(
                     resumed,
@@ -371,59 +961,110 @@ class D1Planner:
         }
         attempted_alternate_search_sites = attempted_search_sites & {"google", "youtube"}
         has_generic_search = None in attempted_search_sites
+        generic_search = offered.get("navigate-search", (None, None))[1]
+        if (
+            generic_search is not None
+            and generic_search.parameters.get("mode") == "search"
+            and generic_search.parameters.get("search_site") is None
+            and not history
+            and explicit_url(goal) is None
+        ):
+            # Make search-provider selection a D1 choice at the first search
+            # decision. The application exposes alternatives but never chooses
+            # one from task keywords or a fixed fallback order.
+            offered["navigate-search-google"] = (
+                "Search Google for general information or webpages related to the user's original goal; use it when a broad web index is the best fit rather than playable media",
+                replace(generic_search, parameters={**generic_search.parameters, "search_site": "google"}),
+            )
+            offered["navigate-search-youtube"] = (
+                "Search YouTube for a video, song, or other playable media matching the user's goal; use it when the task needs something to play",
+                replace(generic_search, parameters={**generic_search.parameters, "search_site": "youtube"}),
+            )
         current_search_is_sparse = (
             sum(role == "link" for role in observation.candidate_roles.values()) <= 1
             and not any(role in {"video", "audio"} for role in observation.candidate_roles.values())
         )
-        if attempted_alternate_search_sites and has_generic_search and current_search_is_sparse:
-            generic_action = offered.get("navigate-search", (None, None))[1]
-            offered.pop("navigate-search", None)
-            offered.pop("navigate-search-google", None)
-            offered.pop("navigate-search-youtube", None)
-            remaining_search_sites = {"google", "youtube"} - attempted_alternate_search_sites
-            if generic_action is not None:
-                for site in sorted(remaining_search_sites):
-                    if site == "youtube" and not requests_media_discovery(goal):
-                        continue
-                    offered[f"navigate-search-{site}"] = (
-                        f"Search {site.title()} for the user's original goal as a remaining provider after sparse results; select it only if it is the best next step",
-                        replace(generic_action, parameters={**generic_action.parameters, "search_site": site}),
-                    )
-            if any(key.startswith("navigate-search-") for key in offered):
-                model_context = " ".join(filter(None, (
-                    model_context,
-                    "The last alternate search returned no visible media and at most one link. One unused, relevant provider is still available. "
-                    "Choose that offered search only if it is more useful than the visible targets; otherwise ask the user. "
-                    "Do not repeat a provider already tried.",
-                )))
-            else:
-                model_context = " ".join(filter(None, (
-                    model_context,
-                    "The generic search and every relevant alternate provider returned no visible media and at most one link. "
-                    "Do not start another search. Choose a clearly relevant visible target or ask the user to refine the request.",
-                )))
         if history:
-            previous_search = history[-1]
+            previous_search = next((
+                step for step in reversed(history)
+                if step.action.action_type == "navigate"
+                and step.action.parameters.get("mode") == "search"
+            ), None)
+            previous_search_location = (
+                _search_location_key(previous_search.observation_after)
+                if previous_search is not None else None
+            )
+            current_search_location = _search_location_key(observation)
             if (
-                previous_search.observation_after == observation
-                and previous_search.action.action_type == "navigate"
-                and previous_search.action.parameters.get("mode") == "search"
-                and previous_search.action.parameters.get("search_site") is None
-                and "navigate-search" in offered
-                and sum(role == "link" for role in observation.candidate_roles.values()) <= 1
-                and not any(role in {"video", "audio"} for role in observation.candidate_roles.values())
+                previous_search is not None
+                and previous_search_location is not None
+                and previous_search_location == current_search_location
+                and current_search_is_sparse
             ):
-                generic_action = offered["navigate-search"][1]
-                offered.pop("navigate-search")
-                offered["navigate-search-google"] = (
-                    "Search Google for the user's original goal because the previous web-search page exposed no usable results; this is one alternate-provider recovery option",
-                    replace(generic_action, parameters={**generic_action.parameters, "search_site": "google"}),
-                )
-                if requests_media_discovery(goal):
-                    offered["navigate-search-youtube"] = (
-                        "Search YouTube for the user's original media-discovery goal because the previous web-search page exposed no usable results; this is one alternate-provider recovery option",
-                        replace(generic_action, parameters={**generic_action.parameters, "search_site": "youtube"}),
-                    )
+                if not observation.page_load_failed:
+                    # Reloading a successful sparse results page repeats the
+                    # same evidence. Keep reload available for actual load
+                    # failures, but let D1 choose among a new provider, a
+                    # relevant visible target, back, or clarification here.
+                    offered.pop("reload", None)
+                generic_action = offered.get("navigate-search", (None, None))[1]
+                if generic_action is None:
+                    generic_action = previous_search.action
+                # Search engines are alternatives D1 can choose from whenever
+                # the last search exposes no usable result. Offer every relevant,
+                # untried provider; do not impose a fixed provider sequence.
+                for key in ("navigate-search", "navigate-search-google", "navigate-search-youtube"):
+                    offered.pop(key, None)
+                available_providers = []
+                if observation.is_loading and not observation.page_load_failed:
+                    model_context = " ".join(filter(None, (
+                        model_context,
+                        "The previous search is still loading. Wait for it to finish and observe the results; do not reload or start another search yet.",
+                    )))
+                else:
+                    for site, choice_id in (
+                        (None, "navigate-search"),
+                        ("google", "navigate-search-google"),
+                        ("youtube", "navigate-search-youtube"),
+                    ):
+                        if site in attempted_search_sites:
+                            continue
+                        if site == "youtube" and not requests_media_discovery(goal):
+                            continue
+                        provider_name = site.title() if site else "DuckDuckGo"
+                        if site:
+                            description = (
+                                f"Search {provider_name} for the user's original goal after the previous provider returned sparse results; "
+                                "choose it only if this provider is a useful next step"
+                            )
+                        else:
+                            description = (
+                                "Search DuckDuckGo for the user's original goal after the previous provider returned sparse results; "
+                                "choose it only if this provider is a useful next step"
+                            )
+                        offered[choice_id] = (
+                            description,
+                            replace(generic_action, parameters={
+                                **generic_action.parameters,
+                                "mode": "search",
+                                "search_site": site,
+                            }),
+                        )
+                        available_providers.append(provider_name)
+                    if available_providers:
+                        model_context = " ".join(filter(None, (
+                            model_context,
+                            "The previous search loaded but returned at most one visible link and no media. "
+                            "Inspect the current observation; choose one useful, untried search provider only if it can advance the original goal. "
+                            "A reload or unrelated visible link is not a substitute for a useful result. "
+                            "Do not repeat any provider already used.",
+                        )))
+                    else:
+                        model_context = " ".join(filter(None, (
+                            model_context,
+                            "The current search and every relevant provider tried so far returned no usable results. "
+                            "Do not repeat a search or reload this sparse page. Choose a clearly relevant visible target or ask the user to refine the request.",
+                        )))
         if self._require_intent_approval:
             if "ask-user" not in offered:
                 raise ValueError("microphone intent gate requires an ask-user action")
@@ -444,7 +1085,7 @@ class D1Planner:
                             "is a browser request. In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
                             "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
                             "Greetings, acknowledgments, ordinary conversation, statements, unrelated speech, "
-                            "and unclear or incomplete phrases are false. Use the original Japanese utterance "
+                            "and unclear or incomplete phrases are false. Use the original spoken audio "
                             "as the source of truth; the machine translation is only a possibly inaccurate aid. "
                             "Machine translation may mistranslate short Japanese action verbs; do not reject an "
                             "otherwise clear request because its translation sounds awkward."
@@ -456,16 +1097,81 @@ class D1Planner:
                     }
                 },
             }
+            if self._input_audio_wav is not None:
+                if self._input_language == "ja":
+                    fidelity_instructions = (
+                        "元の日本語音声と文字起こしを比べてください。文字起こしが、話された依頼の意味と具体的な入力値を保っていればmatchesです。"
+                        "かな・漢字の表記差や句読点、フィラーの省略は、発音された語と値が同じなら不一致ではありません。"
+                        "発話された内容語や値が変わった、足りない、または追加された場合はmismatchです。音声が聞き取れない場合はuncertainです。"
+                    )
+                    fidelity_options = {
+                        "matches": "音声と文字起こしが同じ依頼と具体的な値を表している。",
+                        "mismatch": "音声と文字起こしで内容語または具体的な値が異なるか欠けている。",
+                        "uncertain": "音声が不明瞭で比較できない。",
+                    }
+                else:
+                    fidelity_instructions = (
+                        "Compare the transcript with the original microphone audio. Focus on the user's intent and exact values to be entered or searched. "
+                        "Do not require command verbs or filler words to appear in the transcript; ASR may omit an action word while preserving the actual "
+                        "topic or dictated value. Choose matches when the transcript is compatible with the request in the audio. Choose mismatch only when "
+                        "the topic or an exact requested value is changed, added, or omitted. Choose uncertain if the audio is unclear or the key value cannot be checked."
+                    )
+                    fidelity_options = {
+                        "matches": "The transcript faithfully preserves the spoken request and all relevant exact values.",
+                        "mismatch": "The transcript changes or omits a relevant spoken word or value.",
+                        "uncertain": "The speech or transcript comparison is unclear.",
+                    }
+                intent_request["questions"]["transcript_fidelity"] = {
+                    "type": "choice",
+                    "instructions": fidelity_instructions,
+                    "criteria": fidelity_options,
+                }
+                intent_request = _attach_input_audio(intent_request, self._input_audio_wav)
             started = time.perf_counter()
-            intent_response = self._client.request(intent_request)
+            try:
+                intent_response = self._client.request(intent_request)
+            except RuntimeError as exc:
+                raise RuntimeError(f"D1 voice-intent inference failed: {exc}") from None
+            transcript_fidelity: dict[str, Any] | None = None
+            if self._input_audio_wav is not None:
+                fidelity_options = intent_request["questions"]["transcript_fidelity"]["criteria"]
+                fidelity = parse_systemone_choice(
+                    intent_response, fidelity_options, "transcript_fidelity"
+                )
+                answer = fidelity.raw_response.get("answers", {}).get("transcript_fidelity", {})
+                probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
+                match_probability = probabilities.get("matches", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                mismatch_probability = probabilities.get("mismatch", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                uncertain_probability = probabilities.get("uncertain", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                margin = match_probability - max(mismatch_probability, uncertain_probability)
+                transcript_fidelity = {
+                    "choice": fidelity.choice_id,
+                    "match_probability": match_probability,
+                    "margin": margin,
+                }
+                if (
+                    fidelity.choice_id != "matches"
+                    or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
+                    or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
+                ):
+                    ask_action = offered["ask-user"][1]
+                    return replace(
+                        ask_action,
+                        parameters={
+                            **ask_action.parameters,
+                            "voice_transcript_fidelity": transcript_fidelity,
+                            "intent_approval_probability": 0.0,
+                        },
+                    )
             intent_probability = parse_systemone_noul(intent_response, "browser_request")
             intent_trace = {
                 "type": "browser_request",
                 "probability": intent_probability,
+                "transcript_fidelity": transcript_fidelity,
                 "seconds": round(time.perf_counter() - started, 6),
             }
             calls.append(intent_trace)
-            if intent_probability < 0.5:
+            if intent_probability < MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY:
                 ask_action = offered["ask-user"][1]
                 return Action(
                     action_type=ask_action.action_type,
@@ -492,11 +1198,121 @@ class D1Planner:
                 parameters={**action.parameters, "intent_approval_probability": intent_probability},
             )
 
+        def finalize_selected_action(
+            action: Action,
+            selected_choice: D1Choice,
+            trace: Mapping[str, Any],
+            choice_description: str | None = None,
+        ) -> Action:
+            spoken_value_approved: str | None = None
+            if (
+                self._require_intent_approval
+                and self._input_audio_wav is not None
+                and (
+                    action.action_type == "type_text"
+                    or (action.action_type == "navigate" and isinstance(action.parameters.get("destination"), str))
+                )
+            ):
+                try:
+                    matches, evidence = _preflight_spoken_value_action(
+                        action, self._client, self._input_audio_wav, self._input_language
+                    )
+                except Exception:
+                    matches, evidence = False, {"choice": "verification_error"}
+                calls.append({"type": "spoken_text_preflight", **evidence})
+                if not matches:
+                    ask_action = offered["ask-user"][1]
+                    trace = {**trace, "calls": calls, "spoken_text_preflight": evidence}
+                    return _action_with_decision(
+                        ask_action,
+                        D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
+                        trace,
+                    )
+                if action.action_type == "type_text":
+                    spoken_value_approved = action.parameters["text"]
+            if (
+                self._verify_visual_clicks
+                and action.action_type == "click"
+                and observation.screenshot is not None
+                and _VISUAL_REFERENCE_RE.search(goal)
+            ):
+                if "ask-user" not in offered:
+                    raise ValueError("visual click confirmation requires an ask-user action")
+                target_description = (
+                    observation.candidate_descriptions.get(action.target_id, "")
+                    if action.target_id is not None else (choice_description or "screenshot coordinate")
+                )
+                bounds = observation.candidate_bounds.get(action.target_id or "")
+                coordinate = action.parameters.get("coordinate")
+                proposed_target = target_description or "screenshot coordinate"
+                if bounds is not None:
+                    proposed_target += f" at viewport rectangle {tuple(round(value) for value in bounds)}"
+                if isinstance(coordinate, Mapping):
+                    proposed_target += f" at viewport coordinate ({coordinate.get('x')}, {coordinate.get('y')})"
+                confirmation_options = {
+                    "execute-confirmed-click": (
+                        f"The proposed click on {proposed_target} matches the target the user described in the screenshot."
+                    ),
+                    "ask-user": (
+                        "The proposed click does not match a target visible in the screenshot, or the target is unclear; ask the user without clicking."
+                    ),
+                }
+                confirmation_request = build_systemone_request(
+                    goal,
+                    observation,
+                    confirmation_options,
+                    history,
+                    instructions=(
+                        "Review the proposed click before it is executed. Compare the original request with the current screenshot and DOM description. "
+                        "Choose execute-confirmed-click only when the exact proposed target clearly matches what the user referred to. "
+                        "If the target is absent, unrelated, or uncertain, choose ask-user. This decision does not execute a click."
+                    ),
+                    decision_context=f"Proposed click target: {proposed_target}.",
+                )
+                confirmation = decide_with_trace(
+                    confirmation_request, confirmation_options, "visual-target-confirmation"
+                )
+                combined_trace = {
+                    **dict(trace),
+                    "visual_target_confirmation": dict(confirmation.raw_response),
+                    "calls": calls,
+                }
+                if (
+                    confirmation.choice_id == "ask-user"
+                    or confirmation.confidence is None
+                    or confirmation.confidence < MIN_VISUAL_CLICK_CONFIRMATION_PROBABILITY
+                ):
+                    ask_action = offered["ask-user"][1]
+                    return preserve_intent_approval(_action_with_decision(
+                        ask_action, confirmation, combined_trace
+                    ))
+                confirmed_action = _action_with_decision(
+                    action, selected_choice, combined_trace
+                )
+                return preserve_intent_approval(replace(
+                    confirmed_action,
+                    parameters={
+                        **confirmed_action.parameters,
+                        "visual_target_confirmation_probability": confirmation.confidence,
+                    },
+                ))
+            decided_action = preserve_intent_approval(_action_with_decision(action, selected_choice, trace))
+            if spoken_value_approved is not None:
+                decided_action = replace(
+                    decided_action,
+                    parameters={
+                        **decided_action.parameters,
+                        "spoken_value_preflight_approved": spoken_value_approved,
+                    },
+                )
+            return decided_action
+
         newly_visible_editors: set[str] = set()
         if history:
             previous = history[-1]
             if (
-                previous.observation_after == observation
+                previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
                 and previous.action.action_type == "navigate"
                 and previous.action.parameters.get("mode") == "search"
                 and not any(role in {"video", "audio"} for role in observation.candidate_roles.values())
@@ -509,30 +1325,34 @@ class D1Planner:
                     "choose a useful visible result only if it is relevant. If the original goal is clear and a concrete alternate-provider action is offered, select that action for one recovery attempt before asking the user. Ask the user to refine the request only when no useful recovery action is available.",
                 )))
             if (
-                previous.observation_after == observation
+                previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
                 and previous.result is not None
                 and not previous.result.success
             ):
                 model_context = " ".join(filter(None, (
                     model_context,
-                    "The previous browser action failed and the page did not change. Do not repeat the same action or destination. "
-                    "Choose a different currently offered action that can make progress, or ask the user if no useful alternative is available.",
+                    "The previous browser action failed and the page did not change. This is a fresh observation. "
+                    "Preserve the original goal; one retry may be considered only from this fresh observation when the same target is still offered and a retry could succeed. "
+                    "Otherwise choose a different currently offered action that advances the original goal, or ask the user if none is useful.",
                 )))
             elif (
-                previous.observation_after == observation
+                previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
                 and previous.result is not None
                 and not previous.result.state_changed
             ):
                 model_context = " ".join(filter(None, (
                     model_context,
                     "The previous browser action produced no observable state change and the goal is still unmet. "
-                    "Do not repeat that same action; use a different offered action or ask the user.",
+                    "This is a fresh observation. A single retry is allowed only when the current target remains valid and the new state suggests it may succeed; otherwise use a different offered action or ask the user.",
                 )))
             if (
                 previous.action.action_type == "media"
                 and previous.action.parameters.get("command") == "play"
                 and previous.result is not None and not previous.result.success
-                and previous.observation_after == observation
+                and previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
                 and observation.candidate_media_state
             ):
                 model_context = " ".join(filter(None, (
@@ -555,7 +1375,8 @@ class D1Planner:
                         "If it matches the requested field, select a text-entry operation now.",
                     )))
             if (
-                previous.observation_after == observation
+                previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
                 and previous.goal_check_after is not None
                 and not previous.goal_check_after.achieved
                 and (previous.goal_check_after.verifiable or previous.action.action_type == "finish")
@@ -581,9 +1402,18 @@ class D1Planner:
                 continue
             grouped.setdefault(group, {})[choice_id] = (description, action)
 
-        def decide_with_trace(request: Mapping[str, Any], options: Mapping[str, str]) -> D1Choice:
+        def decide_with_trace(
+            request: Mapping[str, Any], options: Mapping[str, str], phase: str
+        ) -> D1Choice:
+            nonlocal action_audio
             started = time.perf_counter()
-            choice = self._client.decide(request, options)
+            try:
+                if action_audio is not None:
+                    request = _attach_input_audio(request, action_audio)
+                    action_audio = None
+                choice = self._client.decide(request, options)
+            except RuntimeError as exc:
+                raise RuntimeError(f"D1 {phase} inference failed: {exc}") from None
             answer = choice.raw_response.get("answers", {})
             answer = answer.get("next_action", {}) if isinstance(answer, Mapping) else {}
             probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
@@ -599,6 +1429,10 @@ class D1Planner:
                 "seconds": round(time.perf_counter() - started, 6),
             })
             return choice
+
+        # The original clip is sent once for the first concrete action choice.
+        # Later loop iterations use the validated transcript plus fresh page state.
+        action_audio = self._input_audio_wav
 
         route_choice = None
         route_raw = None
@@ -621,7 +1455,7 @@ class D1Planner:
                 else " No actionable DOM targets are currently visible."
             )
             category_descriptions = {
-                "page": "Use a visible link or control on the current page. This includes typing exact text into a visible field, editing page content, selecting a form option, clicking, media, or keys. Visible links and controls include "
+                "page": "Use a visible link or control on the current page. This includes typing exact text into a visible field, editing a text field or contenteditable area, selecting a form option, clicking, media, or keys. For a clear request to replace or edit text, choose this route when a matching editable target is visible; ask only if the target or required text is missing or ambiguous. Visible links and controls include "
                 + "; ".join(visible_page_targets)
                 + ". Choose this for a request to fill or change a visible page field, even when that field is labeled Search.",
                 "address": "Use the browser address bar to open a requested URL or search for content needed to complete the user's goal when it is not on the current page. This does not type into a field shown inside the current page.",
@@ -644,11 +1478,25 @@ class D1Planner:
             route_options = {}
             select_all = is_select_all_request(goal)
             named_destination = named_open_target(goal)
-            explicit_entry = bool(re.search(r"入力|記入|\b(?:type|enter|write)\b", goal, re.I))
+            form_conditions = form_value_postconditions(goal)
+            explicit_entry = bool(form_conditions) or bool(re.search(r"入力|記入|\b(?:type|enter|write|replace|edit)\b", goal, re.I))
             revealed_entry = bool(newly_visible_editors and explicit_entry)
             explicit_scroll = not revealed_entry and bool(re.search(r"スクロール|\bscroll\b", goal, re.I))
             explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
+            unique_named_route_actions: dict[str, str] = {}
             for group, choices in grouped.items():
+                matching_named_links = {}
+                if group == "page" and named_destination:
+                    matching_named_links = {
+                        choice_id: description
+                        for choice_id, (description, action) in choices.items()
+                        if action.action_type == "click"
+                        and observation.candidate_descriptions.get(action.target_id or "", "").casefold()
+                        == f"link {named_destination.strip()}".casefold()
+                    }
+                has_unique_named_link = len(matching_named_links) == 1
+                if has_unique_named_link:
+                    unique_named_route_actions.update(matching_named_links)
                 if len(choices) == 1 or (group == "scroll" and explicit_scroll):
                     # Scrolling has at most four fixed choices. Keep each available
                     # direction directly selectable to avoid a second inference.
@@ -662,24 +1510,26 @@ class D1Planner:
                         if choice_id in {"navigate-search-google", "navigate-search-youtube"}
                     }
                     if group == "address" and provider_recovery_choices:
-                        route_options.update(provider_recovery_choices)
-                        direct_route_actions.update({key: key for key in provider_recovery_choices})
+                        for choice_id in ("navigate-search", *provider_recovery_choices):
+                            if choice_id in choices:
+                                route_options[choice_id] = choices[choice_id][0]
+                                direct_route_actions[choice_id] = choice_id
+                        if any(choice_id not in {"navigate-search", *provider_recovery_choices} for choice_id in choices):
+                            route_options[route_keys[group]] = category_descriptions[group]
                     else:
-                        route_options[route_keys[group]] = category_descriptions[group]
+                        # If the user explicitly named one visible destination,
+                        # let D1 choose that exact link at the route level. A broad
+                        # "use current page" category otherwise competes with the
+                        # concrete target and often sends D1 into an irrelevant
+                        # second selection pass.
+                        if not has_unique_named_link:
+                            route_options[route_keys[group]] = category_descriptions[group]
                     if group == "page" and select_all and "key:ctrl-a" in choices:
                         route_options["key:ctrl-a"] = choices["key:ctrl-a"][0]
                         direct_route_actions["key:ctrl-a"] = "key:ctrl-a"
-                    if group == "page" and named_destination:
-                        matching_links = {
-                            choice_id: description
-                            for choice_id, (description, action) in choices.items()
-                            if action.action_type == "click"
-                            and observation.candidate_descriptions.get(action.target_id or "", "").casefold()
-                            == f"link {named_destination.strip()}".casefold()
-                        }
-                        if len(matching_links) == 1:
-                            route_options.update(matching_links)
-                            direct_route_actions.update({key: key for key in matching_links})
+                    if has_unique_named_link:
+                        route_options.update(matching_named_links)
+                        direct_route_actions.update({key: key for key in matching_named_links})
                     if group == "page" and explicit_entry:
                         entries = {
                             choice_id: description
@@ -715,16 +1565,55 @@ class D1Planner:
                     "The requested end state is already visibly achieved in the current page. "
                     "The mere presence of a requested link, button, or visual target is not completion."
                 )
+            if len(form_conditions) == 1 and explicit_url(goal) is None:
+                requested_target, requested_value = form_conditions[0]
+                target_terms = normalized_target_terms(requested_target.removesuffix("欄"))
+                exact_text_actions = {
+                    choice_id: description
+                    for choice_id, (description, action) in offered.items()
+                    if action.action_type == "type_text"
+                    and action.parameters.get("text") == requested_value
+                    and target_terms
+                    and action.target_id in observation.candidate_descriptions
+                    and all(
+                        term in observation.candidate_descriptions[action.target_id].casefold()
+                        .replace("searchbox", "search box")
+                        .replace("textbox", "text box")
+                        for term in target_terms
+                    )
+                }
+                if len(exact_text_actions) == 1:
+                    # The original request supplies the exact text and one visible,
+                    # uniquely matching editable field supplies the target. D1 still
+                    # selects the action ID; clarification is reserved for cases
+                    # where either part is missing or ambiguous.
+                    action_id, action_description = next(iter(exact_text_actions.items()))
+                    route_options = {action_id: action_description}
+                    direct_route_actions = {action_id: action_id}
+            if len(unique_named_route_actions) == 1:
+                # The DOM has exactly one link whose visible name matches the
+                # explicitly requested destination. Keep D1 in control of whether
+                # to use it or clarify, while removing unrelated page, visual,
+                # search, and finish choices that have repeatedly distracted it.
+                # The matching link itself is still selected by D1.
+                exact_choice, exact_description = next(iter(unique_named_route_actions.items()))
+                route_options = {
+                    exact_choice: exact_description,
+                    "ask_user": route_options["ask_user"],
+                }
+                direct_route_actions = {exact_choice: exact_choice}
             recovery_search_ids = [
                 choice_id for choice_id in ("navigate-search-google", "navigate-search-youtube")
                 if choice_id in route_options
             ]
             search_recovery_instruction = (
-                "The previous generic search did not expose usable results. The original goal remains clear. "
+                "The previous search did not expose usable results. The original goal remains clear. "
                 "Choose the most suitable one of the offered alternate-provider actions "
-                f"({', '.join(recovery_search_ids)}); for playable media, YouTube is a relevant candidate. "
+                f"({', '.join(recovery_search_ids)}). If the user asked for a playable song or video and YouTube is offered, "
+                "choose YouTube unless the current evidence gives a concrete reason it cannot help. "
+                "Do not ask for an exact title or site when the user's description is enough to find a suitable item. "
                 "Search is an intermediate step, not task completion."
-                if recovery_search_ids
+                if recovery_search_ids and history and attempted_search_sites and current_search_is_sparse
                 else ""
             )
             route_request = build_systemone_request(
@@ -749,6 +1638,7 @@ class D1Planner:
                     )
                 ) + (
                     "For a browser request, choose the exact offered action when listed, including the requested scroll direction. "
+                "When exactly one offered type_text action targets the named visible text field or editor and the user supplied exact text to enter or replace, treat the request as clear and choose that action rather than ask_user. Ask only if the target or text is genuinely missing or ambiguous. Do not submit the form or press Enter unless requested. "
                     "When only a category is offered, choosing it opens its exact actions in the next decision. "
                     "If the requested page or section is already represented by a visible matching link or control, "
                     "choose that exact action when offered, or choose use_current_page when offered. "
@@ -758,6 +1648,8 @@ class D1Planner:
                     "Prioritize the original user request; a machine translation may be inaccurate. "
                     "Filling a visible page field changes the current page; it is not a web search, even if the field is labeled Search. "
                     "For explicit play or pause requests, prefer the exact media operation if offered. "
+                    "Search providers are alternatives for the same user goal: for a requested playable song or video, prefer an offered media-focused provider because it exposes playable items; for general information or webpages, prefer a broad web search. "
+                    "This is a preference, not a fixed route: use the current page when it directly supports the goal, and choose another offered route when the current evidence makes it more useful. "
                     "For a clear requested outcome whose content is not on the current page, choose search/navigation when offered; "
                     "absence of the target from the current page alone is not a reason to ask the user. "
                     "A broad discovery or media-finding goal does not require a named site; when the requested content is absent "
@@ -770,7 +1662,7 @@ class D1Planner:
                     + (" " + search_recovery_instruction if search_recovery_instruction else "")
                 ),
             )
-            route_choice = decide_with_trace(route_request, route_options)
+            route_choice = decide_with_trace(route_request, route_options, "operation-group")
             if route_choice.choice_id not in route_options:
                 raise ValueError(
                     f"D1 returned a route that was not offered: {route_choice.choice_id!r}; "
@@ -781,11 +1673,12 @@ class D1Planner:
                 selected_action = offered[direct_route_actions[route_choice.choice_id]][1]
                 if selected_action.observation_id != observation.observation_id:
                     raise ValueError("offered action is not bound to the current observation")
-                return preserve_intent_approval(_action_with_decision(
+                return finalize_selected_action(
                     selected_action,
                     route_choice,
                     {"action": route_raw, "calls": calls},
-                ))
+                    route_options[route_choice.choice_id],
+                )
             selected_group = next(
                 (group for group, route_id in route_keys.items() if route_id == route_choice.choice_id),
                 route_choice.choice_id.removeprefix("route:"),
@@ -808,6 +1701,14 @@ class D1Planner:
                 selected_offers[control_id] = offered[control_id]
         if not selected_offers:
             raise ValueError("selected action group has no available actions")
+        visible_target_count = len({
+            action.target_id
+            for _description, action in selected_offers.values()
+            if action.target_id is not None
+        })
+        selected_offers, omitted_targets = _bound_target_action_choices(
+            selected_offers, observation, goal=goal
+        )
         descriptions = {choice_id: description for choice_id, (description, _) in selected_offers.items()}
         decision_context = (
             f"D1 selected the {selected_group!r} operation group. Choose one exact action from this group. "
@@ -816,6 +1717,15 @@ class D1Planner:
             if route_choice is not None
             else None
         )
+        if omitted_targets:
+            omission_context = (
+                f"The page has {visible_target_count} "
+                f"visible target(s), but only a spatially and role-diverse subset of up to {_MAX_TARGET_ACTION_CHOICES} "
+                f"target actions is listed here; {omitted_targets} target(s) have no individual DOM action in this choice. "
+                "The screenshot grid remains available for visible targets, or scroll and observe again. "
+                "Do not assume an unlisted target is absent from the page."
+            )
+            decision_context = " ".join(filter(None, (decision_context, omission_context)))
         action_instructions = None
         if voice_intent_approved:
             action_instructions = (
@@ -834,7 +1744,7 @@ class D1Planner:
             instructions=action_instructions,
             decision_context=" ".join(part for part in (model_context, decision_context) if part) or None,
         )
-        selected = decide_with_trace(request, descriptions)
+        selected = decide_with_trace(request, descriptions, "exact-action")
         # Defensive second check for injected/mock clients as well as the HTTP client.
         if selected.choice_id not in selected_offers:
             raise ValueError(
@@ -846,7 +1756,9 @@ class D1Planner:
         trace: dict[str, Any] = {"action": dict(selected.raw_response), "calls": calls}
         if route_raw:
             trace["route"] = route_raw
-        return preserve_intent_approval(_action_with_decision(action, selected, trace))
+        return finalize_selected_action(
+            action, selected, trace, selected_offers[selected.choice_id][0]
+        )
 
 
 def _action_group(action: Action) -> str:

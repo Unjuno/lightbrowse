@@ -1,19 +1,375 @@
 import os
 from io import BytesIO
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
 import unittest
 from unittest.mock import Mock, patch
 
 from lightbrowse.app import (
     DEFAULT_D1_ENDPOINT,
     _D1Server,
+    _select_runtime_candidates,
+    _vulkan_runtime_has_device,
+    _d1_server_start_lock,
     resolve_models_directory,
     _parse_local_d1_endpoint,
     _running_model_matches,
 )
+from lightbrowse.agent_loop import Action, ActionResult, GoalCheck, LoopResult, LoopStatus, Observation
 
 
 class LocalD1EndpointTests(unittest.TestCase):
+    def test_model_setup_decline_stops_before_download_and_shows_license_terms(self):
+        from PySide6.QtWidgets import QMessageBox
+        from lightbrowse.app import LightbrowseWindow
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.setup_models_button = Mock()
+        dialog = Mock()
+        dialog.exec.return_value = QMessageBox.StandardButton.No
+        with (
+            patch("lightbrowse.app.QMessageBox") as message_box,
+            patch("lightbrowse.app.QInputDialog.getItem") as choose_runtime,
+            patch("lightbrowse.app._AssetSetupWorker") as setup_worker,
+        ):
+            message_box.Icon = QMessageBox.Icon
+            message_box.StandardButton = QMessageBox.StandardButton
+            message_box.return_value = dialog
+
+            LightbrowseWindow._confirm_and_setup_models(window)
+
+        information = dialog.setInformativeText.call_args.args[0]
+        self.assertIn("LFM Open License v1.0", information)
+        self.assertIn("USD 10 million", information)
+        self.assertIn("patent", information)
+        dialog.setDefaultButton.assert_called_once_with(QMessageBox.StandardButton.No)
+        choose_runtime.assert_not_called()
+        setup_worker.assert_not_called()
+        window.setup_models_button.setEnabled.assert_not_called()
+
+    def test_microphone_level_keeps_quiet_nonzero_input_visible(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeLabel:
+            def __init__(self):
+                self.text = ""
+
+            def setText(self, text):
+                self.text = text
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.input_level_label = FakeLabel()
+        from lightbrowse.speech import RmsPeakHold
+        window._input_level_peak = RmsPeakHold(hold_seconds=2.0)
+
+        LightbrowseWindow._on_microphone_level(window, 0.003917)
+
+        self.assertEqual(window.input_level_label.text, "Input peak (2s): 0.4% RMS")
+
+    def test_microphone_level_display_keeps_recent_peak_visible_after_speech(self):
+        from lightbrowse.app import LightbrowseWindow
+        from lightbrowse.speech import RmsPeakHold
+
+        class FakeLabel:
+            text = ""
+
+            def setText(self, text):
+                self.text = text
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.input_level_label = FakeLabel()
+        window._input_level_peak = RmsPeakHold(hold_seconds=2.0)
+        with patch("lightbrowse.speech.time.monotonic", side_effect=[10.0, 11.0]):
+            LightbrowseWindow._on_microphone_level(window, 0.12)
+            LightbrowseWindow._on_microphone_level(window, 0.0)
+
+        self.assertEqual(window.input_level_label.text, "Input peak (2s): 12.0% RMS")
+
+    def test_cancelled_worker_disables_new_task_until_late_model_reply_finishes(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeButton:
+            def __init__(self):
+                self.enabled = True
+
+            def setEnabled(self, enabled):
+                self.enabled = enabled
+
+        class FakeWorker:
+            def __init__(self):
+                self.running = True
+                self.cancelled = False
+
+            def isRunning(self):
+                return self.running
+
+            def cancel(self):
+                self.cancelled = True
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.run_button = FakeButton()
+        window.run_button.enabled = False
+        window.cancel_pending_button = FakeButton()
+        window.cancel_pending_button.enabled = True
+        window.statusBar = lambda: type("Status", (), {"showMessage": lambda *_: None})()
+        window.activity_label = type("Label", (), {"setText": lambda *_: None})()
+        window.sender = lambda: window._worker
+        window._pending_goal = "open downloads"
+        window._queued_transcripts = [("search cats", None, False, "en")]
+        window.transcript = type("Transcript", (), {"clear": lambda *_: None})()
+        window._worker = FakeWorker()
+
+        window._cancel_pending_voice_goal()
+
+        self.assertTrue(window._worker.cancelled)
+        self.assertEqual(window._queued_transcripts, [])
+        self.assertFalse(window.run_button.enabled)
+        self.assertTrue(window.cancel_pending_button.enabled)
+        self.assertTrue(window._worker.isRunning())
+
+        window._worker.running = False
+        window._on_worker_finished()
+
+        self.assertTrue(window.run_button.enabled)
+        self.assertFalse(window.cancel_pending_button.enabled)
+
+    def test_agent_failure_keeps_queued_followup_until_worker_finishes(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeButton:
+            def __init__(self):
+                self.enabled = True
+
+            def setEnabled(self, enabled):
+                self.enabled = enabled
+
+        class FakeWorker:
+            running = True
+
+            def isRunning(self):
+                return self.running
+
+        class FakeLabel:
+            def __init__(self):
+                self.text = ""
+
+            def setText(self, text):
+                self.text = text
+
+        class FakeTranscript:
+            def __init__(self):
+                self.value = ""
+
+            def setText(self, text):
+                self.value = text
+
+        class FakeStatusBar:
+            def showMessage(self, *_args):
+                pass
+
+        worker = FakeWorker()
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window._worker = worker
+        window._queued_transcripts = [("search cats", None, False, "en")]
+        window.run_button = FakeButton()
+        window.run_button.enabled = False
+        window.cancel_pending_button = FakeButton()
+        window.cancel_pending_button.enabled = True
+        window.activity_label = FakeLabel()
+        window.transcript = FakeTranscript()
+        window.statusBar = lambda: FakeStatusBar()
+        window.hands_free_checkbox = type("Checkbox", (), {"isChecked": lambda _self: False})()
+        window.sender = lambda: worker
+
+        window._on_agent_failure("local model failed")
+
+        self.assertFalse(window.run_button.enabled)
+        self.assertTrue(window.cancel_pending_button.enabled)
+        self.assertEqual(window._queued_transcripts, [("search cats", None, False, "en")])
+        self.assertEqual(window.transcript.value, "")
+
+        worker.running = False
+        window._on_worker_finished()
+
+        self.assertTrue(window.run_button.enabled)
+        self.assertFalse(window.cancel_pending_button.enabled)
+        self.assertEqual(window._queued_transcripts, [])
+        self.assertEqual(window.transcript.value, "search cats")
+        self.assertEqual(window._pending_language, "en")
+
+    def test_queued_japanese_transcript_keeps_language_for_d1_audio_questions(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeTranscript:
+            def __init__(self):
+                self.value = ""
+
+            def setText(self, value):
+                self.value = value
+
+        class FakeStatusBar:
+            def showMessage(self, *_args):
+                pass
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window._queued_transcripts = [("検索欄に猫の動画と入力して", b"audio", True, "ja")]
+        window.transcript = FakeTranscript()
+        window.statusBar = lambda: FakeStatusBar()
+        window.hands_free_checkbox = type("Checkbox", (), {"isChecked": lambda _self: True})()
+        calls = []
+        window._start_goal = lambda goal, **kwargs: calls.append((goal, kwargs))
+
+        window._show_queued_transcript()
+
+        self.assertEqual(window.transcript.value, "検索欄に猫の動画と入力して")
+        self.assertEqual(window._pending_language, "ja")
+        self.assertEqual(calls[0][1]["input_language"], "ja")
+
+    def test_agent_result_releases_task_controls(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeButton:
+            enabled = True
+
+            def setEnabled(self, enabled):
+                self.enabled = enabled
+
+        class FakeLabel:
+            def setText(self, _text):
+                pass
+
+        class FakeStatusBar:
+            def showMessage(self, *_args):
+                pass
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.run_button = FakeButton()
+        window.cancel_pending_button = FakeButton()
+        window.activity_label = FakeLabel()
+        window.statusBar = lambda: FakeStatusBar()
+        window._on_agent_result(LoopResult(
+            LoopStatus.CANCELLED,
+            (),
+            Observation("obs", "https://example.test/"),
+            GoalCheck(False),
+        ))
+
+        self.assertTrue(window.run_button.enabled)
+        self.assertFalse(window.cancel_pending_button.enabled)
+
+
+    def test_same_process_model_server_startups_are_serialized(self):
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "lightbrowse.app.tempfile.gettempdir", return_value=directory
+        ):
+            cancelled = threading.Event()
+            first_entered = threading.Event()
+            release_first = threading.Event()
+            second_entered = threading.Event()
+
+            def hold_first_startup():
+                with _d1_server_start_lock(49321, time.monotonic() + 5, cancelled):
+                    first_entered.set()
+                    release_first.wait(2)
+
+            def run_second_startup():
+                with _d1_server_start_lock(49321, time.monotonic() + 5, cancelled):
+                    second_entered.set()
+
+            first = threading.Thread(target=hold_first_startup)
+            second = threading.Thread(target=run_second_startup)
+            first.start()
+            self.assertTrue(first_entered.wait(1))
+            second.start()
+            self.assertFalse(second_entered.wait(0.1))
+            release_first.set()
+            first.join(2)
+            second.join(2)
+
+            self.assertFalse(first.is_alive())
+            self.assertFalse(second.is_alive())
+            self.assertTrue(second_entered.is_set())
+
+    def test_concurrent_server_ensure_starts_only_one_model_process(self):
+        servers = (_D1Server(), _D1Server())
+        for server in servers:
+            server.port = 49322
+            server.server_url = "http://127.0.0.1:49322"
+        model_started = threading.Event()
+        process = Mock()
+        process.poll.return_value = None
+
+        class HealthProbe:
+            def open(self, url, timeout=1):
+                if url.endswith("/health") and not model_started.is_set():
+                    raise OSError("server is still starting")
+                return BytesIO(b"healthy")
+
+        reports = []
+        failures = []
+
+        def ensure(server):
+            try:
+                server.ensure_running(reports.append)
+            except Exception as exc:
+                failures.append(exc)
+
+        with (
+            patch.object(Path, "is_file", return_value=True),
+            patch("lightbrowse.app._vulkan_runtime_has_device", return_value=False),
+            patch("lightbrowse.app.local_d1_opener", return_value=HealthProbe()),
+            patch.object(_D1Server, "_verify_running_model"),
+            patch("lightbrowse.app.subprocess.Popen", side_effect=lambda *a, **kw: (model_started.set() or process)) as spawn,
+        ):
+            workers = [threading.Thread(target=ensure, args=(server,)) for server in servers]
+            for worker in workers:
+                worker.start()
+            for worker in workers:
+                worker.join(3)
+
+        self.assertTrue(all(not worker.is_alive() for worker in workers))
+        self.assertEqual(failures, [])
+        spawn.assert_called_once()
+        for server in servers:
+            server.close()
+
+    def test_server_start_lock_serializes_separate_processes(self):
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "lightbrowse.app.tempfile.gettempdir", return_value=directory
+        ):
+            attempted = Path(directory) / "child-attempted"
+            acquired = Path(directory) / "child-acquired"
+            child_code = "\n".join((
+                "import sys, tempfile, threading, time",
+                "from pathlib import Path",
+                "from lightbrowse.app import _d1_server_start_lock",
+                "tempfile.tempdir = sys.argv[1]",
+                "root = Path(sys.argv[1])",
+                "(root / 'child-attempted').write_text('yes')",
+                "with _d1_server_start_lock(49323, time.monotonic() + 5, threading.Event()):",
+                "    (root / 'child-acquired').write_text('yes')",
+            ))
+            with _d1_server_start_lock(49323, time.monotonic() + 5, threading.Event()):
+                child = subprocess.Popen(
+                    [sys.executable, "-c", child_code, directory],
+                    cwd=Path(__file__).resolve().parents[1],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                deadline = time.monotonic() + 3
+                while not attempted.exists() and time.monotonic() < deadline:
+                    time.sleep(0.01)
+                self.assertTrue(attempted.exists())
+                time.sleep(0.1)
+                self.assertFalse(acquired.exists())
+
+            self.assertEqual(child.wait(timeout=3), 0)
+            self.assertTrue(acquired.exists())
+
     def test_default_models_directory_is_under_checkout(self):
         with patch.dict(os.environ, {}, clear=True):
             self.assertEqual(resolve_models_directory(Path("C:/lightbrowse")), Path("C:/lightbrowse/.models"))
@@ -35,6 +391,21 @@ class LocalD1EndpointTests(unittest.TestCase):
             ),
             Path("C:/Users/alice/AppData/Local/Lightbrowse/models"),
         )
+
+    def test_nuitka_package_uses_local_app_data_when_python_executable_name_differs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            setup = root / "setup"
+            setup.mkdir()
+            (setup / "download_windows_runtime.py").write_text("", encoding="utf-8")
+            self.assertEqual(
+                resolve_models_directory(
+                    root,
+                    environ={"LOCALAPPDATA": "C:/Users/alice/AppData/Local"},
+                    executable=root / "python.exe",
+                ),
+                Path("C:/Users/alice/AppData/Local/Lightbrowse/models"),
+            )
 
     def test_standalone_default_uses_actual_executable_when_argv_is_not_in_install_dir(self):
         with patch("lightbrowse.app.sys.executable", "C:/Program Files/Lightbrowse/main.exe"):
@@ -64,6 +435,47 @@ class LocalD1EndpointTests(unittest.TestCase):
             server = _D1Server(root=Path("C:/Lightbrowse"))
         self.assertEqual(server.model, Path("D:/LightbrowseModels/d1-omni-2b/d1-Omni-2B-Q8_0.gguf"))
         self.assertEqual(server.exe, Path("D:/LightbrowseModels/llama-runtime-b12651/llama-server.exe"))
+
+    def test_auto_runtime_prefers_vulkan_with_cpu_fallback(self):
+        root = Path("D:/LightbrowseModels")
+        self.assertEqual(
+            _select_runtime_candidates(root, "auto", vulkan_available=True),
+            [
+                ("vulkan", root / "llama-runtime-b12774-vulkan/llama-server.exe"),
+                ("cpu", root / "llama-runtime-b12651/llama-server.exe"),
+            ],
+        )
+
+    def test_auto_runtime_uses_cpu_when_no_vulkan_device_is_available(self):
+        root = Path("D:/LightbrowseModels")
+        self.assertEqual(
+            _select_runtime_candidates(root, "auto", vulkan_available=False),
+            [("cpu", root / "llama-runtime-b12651/llama-server.exe")],
+        )
+
+    def test_explicit_runtime_choice_is_respected(self):
+        root = Path("D:/LightbrowseModels")
+        self.assertEqual(
+            _select_runtime_candidates(root, "cpu", vulkan_available=True),
+            [("cpu", root / "llama-runtime-b12651/llama-server.exe")],
+        )
+        self.assertEqual(
+            _select_runtime_candidates(root, "vulkan", vulkan_available=False),
+            [("vulkan", root / "llama-runtime-b12774-vulkan/llama-server.exe")],
+        )
+
+    def test_invalid_runtime_choice_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "LIGHTBROWSE_D1_BACKEND"):
+            _select_runtime_candidates(Path("C:/Lightbrowse"), "cuda", vulkan_available=False)
+
+    def test_vulkan_device_detection_requires_a_reported_device(self):
+        exe = Path("C:/models/llama-server.exe")
+        with patch.object(Path, "is_file", return_value=True), patch("lightbrowse.app.subprocess.run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = "Available devices:\n  Vulkan0: NVIDIA GeForce RTX 4060 (8 GiB)"
+            self.assertTrue(_vulkan_runtime_has_device(exe))
+            run.return_value.stdout = "Available devices:\n  (none)"
+            self.assertFalse(_vulkan_runtime_has_device(exe))
 
     def test_default_endpoint_is_loopback_systemone(self):
         self.assertEqual(
@@ -152,11 +564,20 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertIn("localhost", arguments)
         self.assertIn("--no-cors-credentials", arguments)
 
+    def test_vulkan_server_arguments_enable_gpu_layers(self):
+        server = _D1Server(root=Path("C:/lightbrowse"))
+        server._active_backend = "vulkan"
+
+        arguments = server._default_server_arguments()
+
+        self.assertEqual(arguments[-2:], ["--n-gpu-layers", "auto"])
+
     def test_close_during_preparation_prevents_starting_d1(self):
         server = _D1Server()
         with (
             patch("lightbrowse.app.local_d1_opener") as opener,
             patch.object(Path, "is_file", return_value=True),
+            patch("lightbrowse.app._vulkan_runtime_has_device", return_value=False),
             patch("lightbrowse.app.subprocess.Popen") as spawn,
         ):
             opener.return_value.open.side_effect = OSError("not running yet")
@@ -179,6 +600,82 @@ class LocalD1EndpointTests(unittest.TestCase):
         with patch.dict(os.environ, {"LIGHTBROWSE_D1_MODEL": "mystery"}):
             with self.assertRaisesRegex(ValueError, "Unsupported D1 model"):
                 _D1Server()
+
+    def test_voice_typing_completion_must_match_original_audio(self):
+        from lightbrowse.app import _AgentWorker
+
+        observation = Observation(
+            "observation-1", "https://fixture.test/", candidates=("search",)
+        )
+        audio_check = GoalCheck(False, "spoken value differs from the entered value", requires_user=True)
+        seen = {"audio_check": 0, "result": None}
+
+        class FakePlanner:
+            def __init__(self, *_args, **_kwargs):
+                seen["planner_input_language"] = _kwargs.get("input_language")
+
+        class FakeLiveVerifier:
+            def begin_goal(self, _goal):
+                pass
+
+            def check(self, _goal, _observation):
+                # Simulate the false-success condition: ASR-derived page text
+                # appears to satisfy the recognized goal.
+                return GoalCheck(True, "ASR-derived condition appeared on page")
+
+        class FakeAudioFieldVerifier:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            def check(self, _goal, _observation, _approved_values=None):
+                seen["audio_check"] += 1
+                return audio_check
+
+        class FakeAudioGoalVerifier:
+            def __init__(self, *_args, **_kwargs):
+                seen["goal_input_language"] = _kwargs.get("input_language")
+
+            def check(self, *_args):
+                return GoalCheck(True, "audio goal matched")
+
+        class FakeLoop:
+            def __init__(self, observe, planner, execute, verify, **_kwargs):
+                self.observe = observe
+                self.execute = execute
+                self.verify = verify
+
+            def run(self, goal):
+                current = self.observe()
+                self.execute(
+                    Action("type_text", current.observation_id, target_id="search", parameters={"text": "wrong"}),
+                    current,
+                )
+                return self.verify(goal, current)
+
+        worker = _AgentWorker(
+            "search for the recognized phrase", Mock(), None,
+            decision_context="microphone", input_audio_wav=b"original audio",
+            input_language="ja",
+        )
+        worker._request = lambda signal, *_args: (
+            observation if signal is worker.observation_requested else ActionResult(True, True, "entered")
+        )
+        worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
+
+        with (
+            patch("lightbrowse.app.D1Planner", FakePlanner),
+            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.app.D1GoalVerifier", FakeAudioGoalVerifier),
+            patch("lightbrowse.app.AgentLoop", FakeLoop),
+        ):
+            worker.run()
+
+        self.assertEqual(seen["audio_check"], 1)
+        self.assertIs(seen["result"], audio_check)
+        self.assertTrue(worker._verify_spoken_fields)
+        self.assertEqual(seen["planner_input_language"], "ja")
+        self.assertEqual(seen["goal_input_language"], "ja")
 
 
 if __name__ == "__main__":

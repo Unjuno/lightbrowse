@@ -35,7 +35,8 @@ class WindowsModelSetupConsentTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(run.call_count, 4)
         self.assertTrue(str(run.call_args_list[0].args[0][1]).endswith("download_windows_runtime.py"))
-        self.assertTrue(str(run.call_args_list[2].args[0][1]).endswith("download_d1_2b.py"))
+        self.assertTrue(str(run.call_args_list[2].args[0][1]).endswith("download_reazon_asr.py"))
+        self.assertTrue(str(run.call_args_list[3].args[0][1]).endswith("download_d1_2b.py"))
 
     def test_noninteractive_acceptance_requires_explicit_flag(self):
         completed = type("Completed", (), {"returncode": 0})()
@@ -48,6 +49,20 @@ class WindowsModelSetupConsentTests(unittest.TestCase):
 
         self.assertEqual(result, 0)
         self.assertEqual(run.call_count, 4)
+
+    def test_vulkan_backend_is_forwarded_to_runtime_installer(self):
+        completed = type("Completed", (), {"returncode": 0})()
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            setup_windows_models.subprocess, "run", return_value=completed
+        ) as run:
+            result = setup_windows_models.main(
+                ["--model-dir", directory, "--backend", "vulkan", "--accept-d1-license"]
+            )
+
+        self.assertEqual(result, 0)
+        self.assertEqual(run.call_count, 4)
+        first_call = run.call_args_list[0].args[0]
+        self.assertEqual(first_call[-2:], ["--backend", "vulkan"])
 
 
 if __name__ == "__main__":

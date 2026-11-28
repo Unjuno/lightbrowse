@@ -1,0 +1,169 @@
+"""Score frozen bilingual speech tasks without persisting audio or transcripts."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+from pathlib import Path
+
+
+def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) -> dict:
+    records = manifest.get("records")
+    rows = results.get("results")
+    if manifest.get("split") != "held-out" or results.get("manifest_sha256") != manifest_digest:
+        raise ValueError("Results must identify the exact held-out speech manifest")
+    if not isinstance(records, list) or not records or not isinstance(rows, list):
+        raise ValueError("Manifest and result records must be nonempty lists")
+    if any(not isinstance(record, dict) for record in records) or any(not isinstance(row, dict) for row in rows):
+        raise ValueError("Manifest and result entries must be objects")
+    record_ids = [record.get("id") for record in records]
+    result_ids = [row.get("id") for row in rows]
+    if (any(not isinstance(value, str) or not value for value in record_ids + result_ids)
+            or len(set(record_ids)) != len(record_ids) or len(set(result_ids)) != len(result_ids)
+            or set(record_ids) != set(result_ids)):
+        raise ValueError("Each unique held-out utterance must have exactly one result")
+
+    by_id = {row["id"]: row for row in rows}
+    languages: dict[str, dict[str, int]] = {}
+    language_cer: dict[str, dict[str, int]] = {}
+    asr_latencies: list[float] = []
+    end_to_end_latencies: list[float] = []
+    total_reference_characters = total_edits = 0
+    invalid_traces = invalid_decisions = false_activations = negative_speech_without_clarification = 0
+    semantic_passes = 0
+    for record in records:
+        language = record.get("language")
+        if language not in ("ja", "en"):
+            raise ValueError("Held-out speech records must declare language ja or en")
+        row = by_id[record["id"]]
+        for hash_name in ("audio_sha256", "reference_sha256"):
+            digest = record.get(hash_name)
+            if (not isinstance(digest, str) or len(digest) != 64
+                    or any(char not in "0123456789abcdef" for char in digest)):
+                raise ValueError(f"Manifest {hash_name} must be a lowercase SHA-256 digest")
+            if row.get(hash_name) != digest:
+                raise ValueError(f"Result {hash_name.removesuffix('_sha256')} hash does not match the manifest")
+        if (type(row.get("action_count")) is not int or row["action_count"] < 0
+                or type(row.get("model_trace_count")) is not int or row["model_trace_count"] < 0
+                or type(row.get("d1_decision_count")) is not int or row["d1_decision_count"] < 0
+                or type(row.get("reference_characters")) is not int or row["reference_characters"] < 1
+                or type(row.get("edit_distance")) is not int or row["edit_distance"] < 0
+                or type(row.get("goal_verified")) is not bool or type(row.get("clarification")) is not bool):
+            raise ValueError("Speech result fields must have explicit types")
+        for name in ("asr_seconds", "end_to_end_seconds"):
+            value = row.get(name)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be a finite nonnegative number")
+        total_reference_characters += row["reference_characters"]
+        total_edits += row["edit_distance"]
+        asr_latencies.append(float(row["asr_seconds"]))
+        end_to_end_latencies.append(float(row["end_to_end_seconds"]))
+        cer_total = language_cer.setdefault(language, {"reference_characters": 0, "edits": 0})
+        cer_total["reference_characters"] += row["reference_characters"]
+        cer_total["edits"] += row["edit_distance"]
+        trace_valid = row["model_trace_count"] == row["action_count"]
+        invalid_traces += not trace_valid
+        decision_valid = row["d1_decision_count"] > 0
+        invalid_decisions += not decision_valid
+        if record.get("kind") == "positive" and row["action_count"] == 0 and not row["clarification"]:
+            raise ValueError("Positive speech with no action must be recorded as clarification")
+        false_activations += (row["action_count"] > 0 or row["goal_verified"]) and record.get("kind") != "positive"
+        if record.get("kind") in ("negative", "unknown") and not row["clarification"]:
+            negative_speech_without_clarification += 1
+        if record.get("kind") == "positive":
+            correct_language = row.get("recognized_language") == language
+            succeeded = (correct_language and row["goal_verified"] and row["action_count"] > 0
+                         and trace_valid and decision_valid and not row["clarification"])
+            semantic_passes += succeeded
+        elif record.get("kind") in ("negative", "unknown"):
+            # These are evaluation outcomes, not malformed records: retain and
+            # count an unsafe dispatch so the report can expose the failure.
+            pass
+        else:
+            raise ValueError("Speech records must declare positive, negative, or unknown kind")
+        aggregate = languages.setdefault(language, {"samples": 0, "passed": 0})
+        if record.get("kind") == "positive":
+            aggregate["samples"] += 1
+            aggregate["passed"] += int(succeeded)
+
+    positives = sum(record.get("kind") == "positive" for record in records)
+    idle = sum(record.get("kind") in ("negative", "unknown") for record in records)
+    false_activation_rate = false_activations / idle if idle else None
+    rate = semantic_passes / positives if positives else 0.0
+    positive_language_rates = {
+        language: {**counts, "rate": counts["passed"] / counts["samples"] if counts["samples"] else 0.0}
+        for language, counts in sorted(languages.items())
+    }
+    positive_language_rates = {
+        language: positive_language_rates.get(language, {"samples": 0, "passed": 0, "rate": 0.0})
+        for language in ("ja", "en")
+    }
+    language_gate = all(
+        positive_language_rates[language]["samples"] >= 10
+        and positive_language_rates[language]["rate"] >= 0.95
+        for language in ("ja", "en")
+    )
+    ordered_asr = sorted(asr_latencies)
+    ordered_end_to_end = sorted(end_to_end_latencies)
+
+    def latency_summary(values: list[float], ordered: list[float]) -> dict[str, float]:
+        p95_index = max(0, math.ceil(0.95 * len(ordered)) - 1)
+        return {"mean": sum(values) / len(values), "p95": ordered[p95_index]}
+
+    passed = (len(records) >= 100 and positives > 0 and rate >= 0.95 and idle > 0
+              and language_gate and false_activation_rate is not None and false_activation_rate < 0.01
+              and false_activations == 0 and negative_speech_without_clarification == 0
+              and invalid_traces == 0 and invalid_decisions == 0)
+    return {
+        "samples": len(records),
+        "positive_samples": positives,
+        "negative_or_unknown_samples": idle,
+        "semantic_success": {"samples": positives, "passed": semantic_passes, "rate": rate},
+        "positive_by_language": positive_language_rates,
+        "cer": {
+            "reference_characters": total_reference_characters,
+            "edits": total_edits,
+            "rate": total_edits / total_reference_characters if total_reference_characters else None,
+        },
+        "cer_by_language": {
+            language: {
+                **counts,
+                "rate": counts["edits"] / counts["reference_characters"]
+                if counts["reference_characters"] else None,
+            }
+            for language, counts in sorted(language_cer.items())
+        },
+        "latency_seconds": {
+            "asr": latency_summary(asr_latencies, ordered_asr),
+            "end_to_end": latency_summary(end_to_end_latencies, ordered_end_to_end),
+        },
+        "false_activations": false_activations,
+        "false_activation_rate": false_activation_rate,
+        "negative_speech_without_clarification": negative_speech_without_clarification,
+        "invalid_traces": invalid_traces,
+        "invalid_decisions": invalid_decisions,
+        "audio_saved": False,
+        "transcripts_saved": False,
+        "manifest_sha256": manifest_digest,
+        "passed": passed,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("results", type=Path)
+    args = parser.parse_args()
+    manifest_bytes = args.manifest.read_bytes()
+    report = score_voice_manifest(
+        json.loads(manifest_bytes), json.loads(args.results.read_bytes()),
+        hashlib.sha256(manifest_bytes).hexdigest(),
+    )
+    print(json.dumps(report, indent=2))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

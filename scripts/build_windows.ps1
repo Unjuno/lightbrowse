@@ -32,11 +32,12 @@ if ($version -notin @('3 11', '3 13', '3 14')) {
     throw "Use a Python 3.11, 3.13, or 3.14 Windows build environment; found $version."
 }
 $nuitkaVersion = (& $python -m nuitka --version) -join ' '
-if ($nuitkaVersion -notmatch '^4\.1\.1\b') {
-    throw "Expected Nuitka 4.1.1 from requirements-build-win.txt; found $nuitkaVersion."
+if ($nuitkaVersion -notmatch '^4\.4\b') {
+    throw "Expected Nuitka 4.4 from requirements-build-win.txt; found $nuitkaVersion."
 }
 
-$originalPath = $env:Path
+$originalEnvironment = @{}
+Get-ChildItem Env: | ForEach-Object { $originalEnvironment[$_.Name] = $_.Value }
 $originalPythonPath = $env:PYTHONPATH
 $outputDirectory = $repoRoot
 $configFile = Join-Path $repoRoot 'pysidedeploy.spec'
@@ -57,6 +58,32 @@ if ($env:LIGHTBROWSE_BUILD_OUTPUT -or $VirtualEnvironment) {
 }
 
 try {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path -LiteralPath $vswhere) {
+        $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        if ($installation) {
+            $developerCommand = Join-Path $installation 'Common7\Tools\VsDevCmd.bat'
+            if (Test-Path -LiteralPath $developerCommand) {
+                $developerEnvironment = & $env:ComSpec /d /s /c ('call "' + $developerCommand + '" -no_logo -arch=x64 -host_arch=x64 >nul && set')
+                if ($LASTEXITCODE -ne 0) {
+                    throw "Could not load the Visual Studio developer environment (exit code $LASTEXITCODE)."
+                }
+                foreach ($entry in $developerEnvironment) {
+                    if ($entry -match '^([^=]+)=(.*)$') {
+                        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+                    }
+                }
+                if (-not $env:WindowsSDKVersion) {
+                    throw 'Visual Studio did not expose a Windows SDK to the build process.'
+                }
+                if (-not $env:VCToolsVersion -or [version]$env:VCToolsVersion -lt [version]'14.44') {
+                    throw "Use the supported Visual Studio 2022 MSVC 14.44 toolset or later; found $($env:VCToolsVersion)."
+                }
+                Write-Output "Loaded Visual Studio developer environment: Windows SDK $($env:WindowsSDKVersion), MSVC $($env:VCToolsVersion)."
+            }
+        }
+    }
+
     $pcmSource = Join-Path (Join-Path $outputDirectory '.models') ('asr-source-' + [guid]::NewGuid().ToString('N'))
     & $python (Join-Path $PSScriptRoot 'prepare_pcm_asr.py') $pcmSource
     if ($LASTEXITCODE -ne 0) {
@@ -64,22 +91,6 @@ try {
     }
     $env:PYTHONPATH = if ($originalPythonPath) { "$pcmSource;$originalPythonPath" } else { $pcmSource }
 
-    if (-not (Get-Command dumpbin.exe -ErrorAction SilentlyContinue)) {
-        $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-        if (Test-Path -LiteralPath $vswhere) {
-            $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            if ($installation) {
-                $toolsets = Join-Path $installation 'VC\Tools\MSVC'
-                foreach ($toolset in (Get-ChildItem -LiteralPath $toolsets -Directory | Sort-Object { [version]$_.Name } -Descending)) {
-                    $bin = Join-Path $toolset.FullName 'bin\Hostx64\x64'
-                    if (Test-Path -LiteralPath (Join-Path $bin 'dumpbin.exe')) {
-                        $env:Path = "$bin;$originalPath"
-                        break
-                    }
-                }
-            }
-        }
-    }
     & $deploy --no-install --config-file $configFile `
         --extra-ignore-dirs '.models,tests,docs,scripts,.venv,.git,build,dist' `
         --name 'Lightbrowse' `
@@ -109,7 +120,7 @@ try {
     }
     $setupTarget = Join-Path (Split-Path -Parent $app) 'setup'
     New-Item -ItemType Directory -Path $setupTarget -Force | Out-Null
-    foreach ($setupScript in @('download_windows_runtime.py', 'download_asr.py', 'download_d1_2b.py', 'download_translation_model.py')) {
+    foreach ($setupScript in @('download_windows_runtime.py', 'download_asr.py', 'download_reazon_asr.py', 'download_d1_2b.py')) {
         $sourceScript = Join-Path (Join-Path $repoRoot 'scripts') $setupScript
         $targetScript = Join-Path $setupTarget $setupScript
         Copy-Item -LiteralPath $sourceScript -Destination $targetScript -Force
@@ -137,8 +148,12 @@ try {
     Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging-windows.md.'
 }
 finally {
-    $env:Path = $originalPath
-    $env:PYTHONPATH = $originalPythonPath
+    Get-ChildItem Env: | Where-Object { -not $originalEnvironment.ContainsKey($_.Name) } | ForEach-Object {
+        [Environment]::SetEnvironmentVariable($_.Name, $null, 'Process')
+    }
+    foreach ($name in $originalEnvironment.Keys) {
+        [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name], 'Process')
+    }
     if ($temporaryConfig -and (Test-Path -LiteralPath $temporaryConfig)) {
         Remove-Item -LiteralPath $temporaryConfig
     }

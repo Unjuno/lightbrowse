@@ -5,6 +5,16 @@ from __future__ import annotations
 from pathlib import Path
 
 
+def translate_goal_for_d1(text: str, japanese_translator) -> str:
+    """Translate Japanese goals to D1's English working language; pass English through."""
+    value = text.strip()
+    if not value:
+        return ""
+    if any("\u3040" <= char <= "\u30ff" or "\u3400" <= char <= "\u9fff" for char in value):
+        return japanese_translator.translate(value)
+    return value
+
+
 class LocalJapaneseToEnglish:
     """CTranslate2/Marian adapter; inputs and outputs remain in memory only."""
 

@@ -20,6 +20,7 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
     invalid_traces = false_completions = 0
     recovery_suite = manifest.get("suite") == "recovery"
     recovered = repeated = invalid_faults = 0
+    by_category = {}
     for case in cases:
         row = by_id[case["id"]]
         total = totals[case["environment"]]
@@ -38,7 +39,12 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         invalid_traces += not traced
         false_completions += row["completed"] and not row["independently_verified"]
         total["cases"] += 1
-        total["passed"] += traced and row["completed"] and row["independently_verified"]
+        case_passed = bool(traced and row["completed"] and row["independently_verified"])
+        total["passed"] += case_passed
+        category = case["category"]
+        category_total = by_category.setdefault(category, {"cases": 0, "passed": 0})
+        category_total["cases"] += 1
+        category_total["passed"] += case_passed
         if recovery_suite:
             steps = row.get("steps", [])
             fault = row.get("fault_step")
@@ -66,7 +72,13 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
               and local["passed"] * 100 >= local["cases"] * 90
               and public["passed"] * 100 >= public["cases"] * 80
               and false_completions == 0 and invalid_traces == 0)
-    return {"cases": len(cases), "categories": categories, **totals, "false_completions": false_completions,
+    def with_rate(counts):
+        return {**counts, "success_rate": counts["passed"] / counts["cases"] if counts["cases"] else 0.0}
+
+    return {"cases": len(cases), "categories": categories,
+            "by_environment": {name: with_rate(counts) for name, counts in totals.items()},
+            "by_category": {name: with_rate(counts) for name, counts in sorted(by_category.items())},
+            **totals, "false_completions": false_completions,
             "invalid_model_traces": invalid_traces, "passed": passed}
 
 

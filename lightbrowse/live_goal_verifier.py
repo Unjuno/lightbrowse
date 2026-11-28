@@ -3,8 +3,8 @@
 The action model remains the sole action selector. This module compiles a
 limited set of explicit user goals into observable browser-state postconditions
 (URL/search destination, named page, media state, exact field text, or a newly
-visible submission confirmation); it never chooses a browser operation or
-trusts D1's ``finish`` choice.
+visible submission confirmation / successful navigation); it never chooses a
+browser operation or trusts D1's ``finish`` choice.
 """
 
 from __future__ import annotations
@@ -20,6 +20,11 @@ _EN_SEARCH = re.compile(
     r"(?:search|look\s+up)\s+(?:for\s+)?(.+?)(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
     re.IGNORECASE,
 )
+_EN_SEARCH_FIELD_ENTRY = re.compile(
+    r"(?:please\s+)?(?:search|look\s+up)\s+for\s+(.+?)\s+in\s+(?:the\s+)?"
+    r"(?:search\s+(?:box|field|bar)|searchbox)\s*[.!?]?\s*$",
+    re.IGNORECASE,
+)
 _JA_SEARCH = re.compile(r"(.+?)を(?:ウェブ)?検索(?:して(?:ください|下さい)?|する|ください)?[。.!！]?\s*$")
 _JA_SEARCH_SITE = re.compile(r"^(YouTube|Google|Wikipedia)(?:の検索で|で)", re.IGNORECASE)
 _EN_SEARCH_SITE = re.compile(r"\bon\s+(youtube|google|wikipedia)[.!]?\s*$", re.IGNORECASE)
@@ -29,13 +34,15 @@ SEARCH_HOSTS = {
     "wikipedia": "ja.wikipedia.org",
 }
 _EN_OPEN = re.compile(
-    r"(?:open|visit|go\s+to|navigate\s+to)\s+(?:the\s+)?(.+?)(?:\s+(?:page|website|site))?[.!]?\s*$",
+    r"(?:open|visit|go\s+to|navigate\s+to)\s+(?:the\s+)?(?P<target>.+?)"
+    r"(?:\s+(?:page|website|site))?"
+    r"(?:\s+(?:on|at)\s+(?:the\s+)?(?:official\s+)?[\w.-]+(?:\s+(?:website|site))?)?[.!]?\s*$",
     re.IGNORECASE,
 )
 _JA_OPEN = re.compile(r"(.+?)(?:のページ|ページ)?(?:を開いて|に移動して|へ移動して|を表示して)(?:ください|下さい)?[。.!！]?\s*$")
 _OPEN_STOPWORDS = {
     "the", "a", "an", "page", "website", "site", "official", "の", "ページ",
-    "field", "box", "input", "欄", "公式", "サイト", "から",
+    "field", "box", "input", "area", "欄", "公式", "サイト", "から",
 }
 _TARGET_SYNONYMS = {
     "パイソン": "python",
@@ -46,6 +53,8 @@ _TARGET_SYNONYMS = {
     "検索": "search",
     "ドキュメント": "documentation",
     "検索欄": "search",
+    "検索ボックス": "search",
+    "検索フィールド": "search",
     "メッセージ欄": "message",
     "テキスト欄": "text",
 }
@@ -53,10 +62,39 @@ _EN_TEXT_ENTRY = re.compile(
     r"(?:type|enter|fill|write)\s+[\"'“](.+?)[\"'”]\s+(?:into|in)\s+(?:the\s+)?(.+?)(?:[.!?]|$)",
     re.IGNORECASE,
 )
+_EN_PUT_TEXT_ENTRY = re.compile(
+    r"\bput\s+[\"'“](.+?)[\"'”]\s+in\s+(?:the\s+)?"
+    r"(.+?\b(?:search\s+(?:query\s+)?field|search\s+box|search\s+field|"
+    r"text\s+box|text\s+field|message\s+box|message\s+field|input\s+box|"
+    r"input\s+field|editor|textbox|field|box|input))\b",
+    re.IGNORECASE,
+)
+_EN_SET_QUOTED_FIELD = re.compile(
+    r"\b(?:set|and)\s+(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]*?)\s+to\s+"
+    r"[\"'“](?P<value>.+?)[\"'”](?=\s+and\s+|\s*[.!?]|$)",
+    re.IGNORECASE,
+)
+_EN_SET_UNQUOTED_FIELD = re.compile(
+    r"\b(?:set|and)\s+(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]*?)\s+to\s+"
+    r"(?P<value>[A-Za-z0-9][A-Za-z0-9 _-]*?)(?=\s+and\s+|\s+leave\b|[.!?]|$)",
+    re.IGNORECASE,
+)
+_EN_REPLACE_FIELD = re.compile(
+    r"\breplace\s+(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]*?)\s+with\s+"
+    r"[\"'“](?P<value>.+?)[\"'”](?=\s+and\s+|\s*[.!?]|$)",
+    re.IGNORECASE,
+)
+_EN_UNQUOTED_TEXT_ENTRY = re.compile(
+    r"(?:please\s+)?(?:type|enter|fill|write)[,\s]+(.+?)[,\s]+(?:into|in)\s+(?:the\s+)?"
+    r"(.+?\b(?:search\s+box|search\s+field|text\s+box|text\s+field|message\s+box|"
+    r"message\s+field|input\s+box|input\s+field|editor|textbox|field|box|input))"
+    r"\s*[.!?]?\s*$",
+    re.IGNORECASE,
+)
 _JA_TEXT_ENTRY = re.compile(r"[「『\"](.+?)[」』\"]を(.+?)(?:に入力|に記入|に書き込んで)")
 _JA_FIELD_VALUE = re.compile(r"(.+?)(?:に|へ)[「『\"](.+?)[」』\"]を(?:入力|記入)(?:して|してください)?")
 _JA_DICTATED_FIELD_VALUE = re.compile(
-    r"^([^。!?、]+?欄)\s*(?:に|へ)\s*([^。!?、]+?)\s*と(?:入力|記入)"
+    r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と\s*)?(?:入力|記入)"
     r"(?:して(?:ください|下さい)?|する)?[。.!！]?\s*$"
 )
 _JA_SELECT_OPTION = re.compile(
@@ -201,7 +239,7 @@ def matches_safe_https_redirect(actual_url: str, requested_url: str, original_ur
 
 def explicit_search_query(goal: str) -> str | None:
     text = goal.strip().rstrip(".!")
-    match = _JA_SEARCH.search(text) or _EN_SEARCH.search(text)
+    match = _JA_SEARCH.search(text) or _EN_SEARCH_FIELD_ENTRY.search(text) or _EN_SEARCH.search(text)
     if not match:
         return None
     query = match.group(1).strip().strip("\"'「」『』")
@@ -216,13 +254,17 @@ def explicit_search_site(goal: str) -> str | None:
 
 
 def named_open_target(goal: str) -> str | None:
-    match = _EN_OPEN.search(goal.strip()) or _JA_OPEN.search(goal.strip())
+    text = goal.strip()
+    match = _EN_OPEN.search(text)
+    if not match:
+        match = _JA_OPEN.search(text)
     if not match:
         return None
-    return match.group(1).strip().strip("\"'「」『』") or None
+    target = match.groupdict().get("target") or match.group(1)
+    return target.strip().strip("\"'「」『』") or None
 
 
-def _target_terms(target: str) -> tuple[str, ...]:
+def normalized_target_terms(target: str) -> tuple[str, ...]:
     target = target.replace("公式サイト", " ").replace("から", " ").replace("の", " ")
     terms = re.findall(r"[a-z0-9]+|[ぁ-ゖァ-ヺー一-龯]+", target.casefold())
     terms = [_TARGET_SYNONYMS.get(term, term) for term in terms]
@@ -232,7 +274,16 @@ def _target_terms(target: str) -> tuple[str, ...]:
 
 def text_entry_postcondition(goal: str) -> tuple[str, str] | None:
     """Return the exact supplied value and explicitly named destination label."""
+    search_field_match = _EN_SEARCH_FIELD_ENTRY.search(goal.strip())
+    if search_field_match:
+        value = search_field_match.group(1).strip().strip("\"'“”「」『』")
+        if value:
+            return value, "search box"
     match = _EN_TEXT_ENTRY.search(goal)
+    if not match:
+        match = _EN_PUT_TEXT_ENTRY.search(goal)
+    if not match:
+        match = _EN_UNQUOTED_TEXT_ENTRY.search(goal)
     if match:
         value, target = (part.strip() for part in match.groups())
     else:
@@ -247,8 +298,24 @@ def text_entry_postcondition(goal: str) -> tuple[str, str] | None:
     return (value, target) if value and target else None
 
 
+def form_value_postconditions(goal: str) -> tuple[tuple[str, str], ...]:
+    """Extract explicit exact-value form goals without choosing browser actions."""
+    conditions: list[tuple[str, str]] = []
+    text_entry = text_entry_postcondition(goal)
+    if text_entry:
+        conditions.append((text_entry[1], text_entry[0]))
+    for pattern in (_EN_SET_QUOTED_FIELD, _EN_SET_UNQUOTED_FIELD, _EN_REPLACE_FIELD):
+        for match in pattern.finditer(goal):
+            target = " ".join(match.group("target").split()).strip(" ,;:")
+            value = " ".join(match.group("value").split()).strip(" ,;:")
+            pair = (target, value)
+            if target and value and pair not in conditions:
+                conditions.append(pair)
+    return tuple(conditions)
+
+
 def needs_form_values(goal: str) -> bool:
-    return text_entry_postcondition(goal) is not None or _JA_SELECT_OPTION.fullmatch(goal.strip()) is not None
+    return bool(form_value_postconditions(goal)) or _JA_SELECT_OPTION.fullmatch(goal.strip()) is not None
 
 
 def is_select_all_request(goal: str) -> bool:
@@ -279,6 +346,7 @@ class LiveGoalVerifier:
         self._initial_seek_id: str | None = None
         self._reload_baseline: tuple[str, int] | None = None
         self._stop_baseline: int | None = None
+        self._initial_url: str | None = None
 
     def begin_goal(self, goal: str) -> None:
         """Reset per-goal baseline so old page feedback cannot satisfy a new task."""
@@ -288,12 +356,14 @@ class LiveGoalVerifier:
         self._initial_seek_id = None
         self._reload_baseline = None
         self._stop_baseline = None
+        self._initial_url = None
 
     def check(self, goal: str, observation: Observation) -> GoalCheck:
         if goal != self._active_goal:
             self.begin_goal(goal)
         first_observation = self._initial_status_messages is None
         if first_observation:
+            self._initial_url = observation.url
             self._initial_status_messages = tuple(
                 self._normalize_status(message) for message in observation.status_messages
             )
@@ -358,7 +428,7 @@ class LiveGoalVerifier:
         option_request = _JA_SELECT_OPTION.fullmatch(goal.strip())
         if option_request:
             value, target = option_request.groups()
-            terms = _target_terms(target.strip().removesuffix("欄"))
+            terms = normalized_target_terms(target.strip().removesuffix("欄"))
             matching_fields = [
                 candidate_id for candidate_id, description in observation.candidate_descriptions.items()
                 if terms and observation.candidate_roles.get(candidate_id) == "combobox"
@@ -366,6 +436,35 @@ class LiveGoalVerifier:
             ]
             matched = len(matching_fields) == 1 and observation.form_values.get(matching_fields[0]) == value.strip()
             return GoalCheck(matched, f"requested option is selected in the unique matching field: {matched}")
+
+        form_conditions = form_value_postconditions(goal)
+        if form_conditions and explicit_url(goal) is None and not _SUBMISSION_INTENT.search(goal):
+            used_fields: set[str] = set()
+            condition_results: list[bool] = []
+            evidence: list[str] = []
+            for target, expected_value in form_conditions:
+                terms = normalized_target_terms(target.removesuffix("欄"))
+                matches = [
+                    candidate_id
+                    for candidate_id, description in observation.candidate_descriptions.items()
+                    if candidate_id in observation.form_values
+                    and candidate_id not in used_fields
+                    and terms
+                    and all(term in (
+                        description.casefold()
+                        .replace("searchbox", "search box")
+                        .replace("textbox", "text box")
+                    ) for term in terms)
+                ]
+                exact_match = len(matches) == 1
+                if exact_match:
+                    candidate_id = matches[0]
+                    used_fields.add(candidate_id)
+                    exact_match = observation.form_values[candidate_id] == expected_value
+                condition_results.append(exact_match)
+                evidence.append(f"{target!r} has the requested value: {exact_match}")
+            matched = bool(condition_results) and all(condition_results)
+            return GoalCheck(matched, "; ".join(evidence))
 
         if is_select_all_request(goal):
             return GoalCheck(
@@ -448,15 +547,28 @@ class LiveGoalVerifier:
                         "explicit submission confirmation appeared in a visible status/alert "
                         f"after the request began: {newly_visible}",
                     )
+                # A successful form submission commonly navigates or replaces the
+                # form, leaving no field value or status node to inspect. Treat a
+                # completed, successful navigation to a different page as an
+                # independently observable postcondition. Same-URL AJAX submits
+                # still need a newly visible status confirmation; otherwise the
+                # verifier must not claim success.
+                navigated_after_submit = (
+                    bool(self._initial_url)
+                    and observation.url != self._initial_url
+                    and not observation.is_loading
+                    and not observation.page_load_failed
+                    and not observation.url.startswith(("about:", "data:"))
+                )
+                if navigated_after_submit:
+                    return GoalCheck(True, "submission was followed by a successful page navigation")
                 return GoalCheck(
                     False,
-                    "the requested field text can be checked locally, but this goal also requests submission; "
-                    "include an explicit confirmation phrase in the goal and expose it in a visible "
-                    "status or alert region to verify submission",
-                    verifiable=False,
+                    "the requested submission has no new success status or completed navigation to verify it",
+                    verifiable=True,
                 )
             expected_value, requested_target = text_entry
-            target_terms = _target_terms(_TARGET_SYNONYMS.get(requested_target, requested_target.removesuffix("欄")))
+            target_terms = normalized_target_terms(_TARGET_SYNONYMS.get(requested_target, requested_target.removesuffix("欄")))
             matches = []
             if target_terms:
                 for candidate_id, description in observation.candidate_descriptions.items():
@@ -495,7 +607,7 @@ class LiveGoalVerifier:
             return GoalCheck(reached, f"current viewport reaches page top: {reached}")
 
         target = named_open_target(goal)
-        terms = _target_terms(target) if target else ()
+        terms = normalized_target_terms(target) if target else ()
         if terms:
             if observation.is_loading or observation.page_load_failed:
                 return GoalCheck(False, "named destination has not loaded successfully")

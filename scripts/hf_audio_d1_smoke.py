@@ -39,11 +39,16 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("audio", type=Path, help="Local Hugging Face audio sample (MP3/WAV/etc.)")
     parser.add_argument("--expected", choices=("ask_user", "click", "navigate"), default="ask_user")
+    parser.add_argument(
+        "--asr-cache",
+        type=Path,
+        help="Optional separate ASR cache for a local model comparison; the normal model store remains unchanged.",
+    )
     args = parser.parse_args()
     audio_path = args.audio.resolve(strict=True)
     samples = read_mono_16khz(audio_path)
     models = resolve_models_directory()
-    asr_cache = models / "asr"
+    asr_cache = (args.asr_cache or models / "asr").resolve()
     asr = LocalJapaneseASR(model_id=installed_asr_model(asr_cache), model_cache=asr_cache)
     transcript = asr.transcribe(samples, 16000)
     translator = LocalJapaneseToEnglish(models / "opus-mt-ja-en-ct2")
