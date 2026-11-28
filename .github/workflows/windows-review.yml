@@ -59,3 +59,13 @@ jobs:
             throw "Review build did not produce the expected executable: $application"
           }
           Write-Output "Validated review executable: $application"
+          Push-Location (Split-Path -Parent $application)
+          try {
+            & $application --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Packaged app smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }

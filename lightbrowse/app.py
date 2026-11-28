@@ -579,7 +579,9 @@ class _AssetSetupWorker(QThread):
 
 
 class LightbrowseWindow(QMainWindow):
-    def __init__(self, *, start_microphone: bool = True, root: Path = ROOT) -> None:
+    def __init__(
+        self, *, start_microphone: bool = True, root: Path = ROOT, smoke_test: bool = False
+    ) -> None:
         super().__init__()
         self.root = root
         self.setWindowTitle("Lightbrowse")
@@ -697,8 +699,9 @@ class LightbrowseWindow(QMainWindow):
         self.mic_button.clicked.connect(self._toggle_microphone)
         self.transcript.textEdited.connect(self._on_transcript_edit)
         self.view.urlChanged.connect(lambda url: self.address.setText(url.toString()))
-        self.view.setUrl(QUrl(self.address.text()))
-        threading.Thread(target=self._load_d1, daemon=True).start()
+        if not smoke_test:
+            self.view.setUrl(QUrl(self.address.text()))
+            threading.Thread(target=self._load_d1, daemon=True).start()
         if start_microphone:
             QTimer.singleShot(0, self._start_microphone)
 
@@ -1186,6 +1189,45 @@ class LightbrowseWindow(QMainWindow):
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Lightbrowse")
+    if "--packaged-smoke-test" in sys.argv:
+        app.setQuitOnLastWindowClosed(False)
+        window = LightbrowseWindow(start_microphone=False, smoke_test=True)
+        outcome = {"code": 2}
+
+        def finish(code: int, message: str) -> None:
+            outcome["code"] = code
+            if sys.stdout is not None:
+                print(message, flush=True)
+            window.close()
+            app.exit(code)
+
+        def on_load(ok: bool) -> None:
+            if not ok:
+                finish(1, "Packaged smoke failed: WebEngine could not render its local fixture.")
+                return
+
+            def verify_page(value) -> None:
+                if value == "Lightbrowse packaged smoke|WebEngine ready":
+                    finish(0, "Packaged smoke passed: app window, Qt WebEngine, JavaScript, and local rendering are ready.")
+                else:
+                    finish(1, f"Packaged smoke failed: unexpected local page result: {value!r}")
+
+            window.view.page().runJavaScript(
+                "document.title + '|' + document.querySelector('#status').textContent",
+                verify_page,
+            )
+
+        window.view.loadFinished.connect(on_load)
+        QTimer.singleShot(
+            20000,
+            lambda: finish(2, "Packaged smoke failed: local WebEngine fixture timed out."),
+        )
+        window.show()
+        window.view.setHtml(
+            "<!doctype html><title>Lightbrowse packaged smoke</title>"
+            "<p id='status'>WebEngine ready</p>"
+        )
+        return app.exec()
     no_microphone = "--no-microphone" in sys.argv
     window = LightbrowseWindow(start_microphone=not no_microphone)
     window.show()

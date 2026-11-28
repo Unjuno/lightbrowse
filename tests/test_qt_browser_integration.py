@@ -309,6 +309,17 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(window.mic_button.text(), "Resume microphone")
         window.close()
 
+    def test_packaged_smoke_window_skips_models_microphone_and_network_start_page(self):
+        with patch("lightbrowse.app._D1Server.ensure_running") as start_model:
+            window = LightbrowseWindow(start_microphone=False, smoke_test=True)
+            window._server.close = lambda: None
+            self.app.processEvents()
+
+            self.assertEqual(window.listen_label.text(), "Microphone: paused")
+            self.assertEqual(window.view.url().toString(), "")
+            start_model.assert_not_called()
+            window.close()
+
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
         with patch("lightbrowse.app.available_input_devices", return_value=[
             (1, "USB Condenser Microphone — MME"),
