@@ -640,6 +640,11 @@ class D1DecisionTests(unittest.TestCase):
 
         class RedirectHandler(BaseHTTPRequestHandler):
             def do_POST(self):
+                # Consume the request body before closing the connection with
+                # the redirect response. Otherwise Windows may abort the
+                # client's in-flight body write before it can observe HTTP 302.
+                body_length = int(self.headers.get("Content-Length", "0"))
+                self.rfile.read(body_length)
                 self.send_response(302)
                 self.send_header(
                     "Location",
