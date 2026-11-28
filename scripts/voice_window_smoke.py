@@ -14,7 +14,7 @@ from PySide6.QtWidgets import QApplication
 from d1_form_action_smoke import load_fixture
 from hf_audio_d1_smoke import read_mono_16khz
 from lightbrowse.agent_loop import ActionResult
-from lightbrowse.app import ASR_AUTO_RUN_DELAY_MS, LightbrowseWindow
+from lightbrowse.app import LightbrowseWindow
 from lightbrowse.speech import ContinuousVoiceListener, LocalJapaneseASR, VoiceActivitySegmenter, input_frame_for_vad
 
 
@@ -195,12 +195,8 @@ def main() -> int:
             corrected = args.correction_text
             window.transcript.setText(corrected)
             window.transcript.textEdited.emit(corrected)
-            correction_stayed_pending = not window._auto_run_timer.isActive()
-            wait = QEventLoop()
-            QTimer.singleShot(ASR_AUTO_RUN_DELAY_MS + 250, wait.quit)
-            wait.exec()
             correction_stayed_pending = (
-                correction_stayed_pending and window.transcript.text() == corrected
+                window.transcript.text() == corrected
                 and window._worker is None and not attempted_actions
             )
         if args.silent:

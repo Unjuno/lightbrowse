@@ -6,12 +6,43 @@ import wave
 
 import numpy as np
 
-from lightbrowse.voice_evaluation import asr_backend_label, spoken_fixture_passed
+from lightbrowse.agent_loop import Action, Observation
+from lightbrowse.voice_evaluation import (
+    asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
+)
 from scripts.score_voice_holdout import score_voice_manifest
 from scripts.live_tts_microphone_smoke import _read_pcm16_mono_16khz
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_local_search_smoke_allows_only_current_searchbox_click_and_edit(self):
+        observation = Observation(
+            observation_id="obs-1", url="http://127.0.0.1/",
+            candidates=("search-1", "button-1"),
+            candidate_descriptions={"search-1": "Search", "button-1": "Search"},
+            candidate_roles={"search-1": "searchbox", "button-1": "button"},
+        )
+        for action_type in ("click", "type_text"):
+            action = Action(action_type, observation_id="obs-1", target_id="search-1")
+            self.assertTrue(is_allowed_local_search_smoke_action(action, observation))
+
+    def test_local_search_smoke_rejects_stale_other_and_navigation_actions(self):
+        observation = Observation(
+            observation_id="obs-1", url="http://127.0.0.1/",
+            candidates=("search-1", "button-1", "other-1"),
+            candidate_descriptions={"search-1": "Search", "button-1": "Search", "other-1": "Comment"},
+            candidate_roles={"search-1": "searchbox", "button-1": "button", "other-1": "textbox"},
+        )
+        actions = (
+            Action("click", observation_id="stale", target_id="search-1"),
+            Action("click", observation_id="obs-1", target_id="button-1"),
+            Action("type_text", observation_id="obs-1", target_id="other-1"),
+            Action("navigate", observation_id="obs-1", parameters={"destination": "https://example.com"}),
+            Action("click", observation_id="obs-1", target_id="missing"),
+        )
+        for action in actions:
+            self.assertFalse(is_allowed_local_search_smoke_action(action, observation))
+
     def test_semantic_command_score_requires_verified_model_action_and_correct_language(self):
         manifest = {
             "split": "held-out",

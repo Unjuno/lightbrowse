@@ -36,7 +36,9 @@ from lightbrowse.speech import (
     ReazonJapaneseSpeechRecognizer,
     resample_pcm,
 )
-from lightbrowse.voice_evaluation import asr_backend_label, spoken_fixture_passed
+from lightbrowse.voice_evaluation import (
+    asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
+)
 
 
 PROMPTS = {
@@ -334,7 +336,7 @@ def main() -> int:
 
     def restricted_execute(action, observation):
         selected_actions.append(action.action_type)
-        if action.action_type != "type_text":
+        if not is_allowed_local_search_smoke_action(action, observation):
             execution = ActionResult(False, False, "Only the local search-field edit is allowed in this smoke test")
         else:
             executed_actions.append(action.action_type)

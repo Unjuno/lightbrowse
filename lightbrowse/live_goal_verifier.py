@@ -64,6 +64,7 @@ _TARGET_SYNONYMS = {
     "検索欄": "search",
     "検索ボックス": "search",
     "検索フィールド": "search",
+    "query": "search",
     "メッセージ欄": "message",
     "テキスト欄": "text",
 }
@@ -78,9 +79,30 @@ _EN_PUT_TEXT_ENTRY = re.compile(
     r"input\s+field|editor|textbox|field|box|input))\b",
     re.IGNORECASE,
 )
+_EN_UNQUOTED_PUT_TEXT_ENTRY = re.compile(
+    r"(?:please\s+)?(?:put|type|enter|write)\s+(.+?)\s+(?:in|into)\s+(?:the\s+)?"
+    r"((?:search\s+(?:query\s+)?(?:box|field|bar)|text\s+(?:box|field)|"
+    r"message\s+(?:box|field)|input\s+(?:box|field)|editor|textbox))"
+    r"\s*[.!?]?\s*$",
+    re.IGNORECASE,
+)
+_EN_FILL_FIELD_WITH_TEXT = re.compile(
+    r"(?:please\s+)?fill\s+(?:in\s+)?(?:the\s+)?"
+    r"((?:search\s+(?:query\s+)?(?:box|field|bar)|text\s+(?:box|field)|"
+    r"message\s+(?:box|field)|input\s+(?:box|field)|editor|textbox))"
+    r"\s+with\s+(.+?)[.!?]?\s*$",
+    re.IGNORECASE,
+)
 _EN_TEXT_AS_FIELD = re.compile(
     r"\b(?:type|enter|fill|write)\s+['\"“](?P<value>.+?)['\"”]\s+as\s+(?:the\s+)?"
     r"(?P<target>[A-Za-z][A-Za-z0-9 _-]{0,60}?)(?=\s*(?:[.!?]|$))",
+    re.IGNORECASE,
+)
+_EN_UNQUOTED_TEXT_AS_FIELD = re.compile(
+    r"\b(?:type|enter|fill|write)\s+(.+?)\s+as\s+(?:the\s+)?"
+    r"((?:search\s+(?:query(?:\s+(?:box|field))?|box|field|bar)|text\s+(?:box|field)|"
+    r"message\s+(?:box|field)|input\s+(?:box|field)|editor|textbox))"
+    r"\s*[.!?]?\s*$",
     re.IGNORECASE,
 )
 _EN_SET_QUOTED_FIELD = re.compile(
@@ -114,8 +136,8 @@ _EN_UNQUOTED_TEXT_ENTRY = re.compile(
 _JA_TEXT_ENTRY = re.compile(r"[「『\"](.+?)[」』\"]を(.+?)(?:に入力|に記入|に書き込んで)")
 _JA_FIELD_VALUE = re.compile(r"(.+?)(?:に|へ)[「『\"](.+?)[」』\"]を(?:入力|記入)(?:して|してください)?")
 _JA_DICTATED_FIELD_VALUE = re.compile(
-    r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と\s*)?(?:入力|記入)"
-    r"(?:して(?:ください|下さい)?|する)?[。.!！]?\s*$"
+    r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と|を)?\s*(?:入力|記入)"
+    r"(?:して(?:ください|下さい|おいて|おく|ね)?|する)?[。.!！]?\s*$"
 )
 _JA_SELECT_OPTION = re.compile(
     r"[「『]([^」』]+)[」』]を([^。！？]+?)(?:で|から)選(?:択して|んで)(?:ください)?[。.!！]?"
@@ -316,7 +338,22 @@ def text_entry_postcondition(goal: str) -> tuple[str, str] | None:
     if not match:
         match = _EN_PUT_TEXT_ENTRY.search(goal)
     if not match:
+        match = _EN_UNQUOTED_PUT_TEXT_ENTRY.search(goal)
+        if match:
+            value, target = (part.strip().strip("\"'“”「」『』") for part in match.groups())
+            return (value.rstrip(".,!?"), target) if value and target else None
+    if not match:
+        match = _EN_FILL_FIELD_WITH_TEXT.search(goal)
+        if match:
+            target, value = (part.strip().strip("\"'“”「」『』") for part in match.groups())
+            return (value.rstrip(".,!?"), target) if value and target else None
+    if not match:
         match = _EN_UNQUOTED_TEXT_ENTRY.search(goal)
+    if not match:
+        match = _EN_UNQUOTED_TEXT_AS_FIELD.search(goal)
+        if match:
+            value, target = (part.strip().strip("\"'“”「」『』") for part in match.groups())
+            return (value.rstrip(".,!?"), target) if value and target else None
     if match:
         value, target = (part.strip() for part in match.groups())
     else:

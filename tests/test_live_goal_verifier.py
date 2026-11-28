@@ -246,6 +246,40 @@ class LiveGoalVerifierTests(unittest.TestCase):
             with self.subTest(goal=goal):
                 self.assertEqual(text_entry_postcondition(goal), ("cat videos", "search box"))
 
+    def test_unquoted_english_put_and_fill_field_phrasing_extracts_only_the_value(self):
+        self.assertEqual(
+            text_entry_postcondition("Put cat video in the search box."),
+            ("cat video", "search box"),
+        )
+        self.assertEqual(
+            text_entry_postcondition("Fill the search box with cat video."),
+            ("cat video", "search box"),
+        )
+        self.assertEqual(
+            text_entry_postcondition("Enter cat video as the search query."),
+            ("cat video", "search query"),
+        )
+
+    def test_casual_japanese_enter_and_leave_field_phrasing_extracts_value(self):
+        self.assertEqual(
+            text_entry_postcondition("検索ボックスに猫の動画を入力しておいて"),
+            ("猫の動画", "検索ボックス"),
+        )
+
+    def test_search_query_alias_matches_a_visible_searchbox(self):
+        goal = "Enter cat video as the search query."
+        self.assertTrue(needs_form_values(goal))
+        result = self.verifier.check(
+            goal,
+            Observation(
+                "o1", "https://example.test/",
+                candidate_descriptions={"o1:e0": "searchbox Search"},
+                candidate_roles={"o1:e0": "searchbox"},
+                form_values={"o1:e0": "cat video"},
+            ),
+        )
+        self.assertTrue(result.achieved)
+
     def test_search_for_natural_english_phrase_extracts_only_the_query(self):
         goal = "Please search for ocean sounds in the search box."
         self.assertEqual(text_entry_postcondition(goal), ("ocean sounds", "search box"))
