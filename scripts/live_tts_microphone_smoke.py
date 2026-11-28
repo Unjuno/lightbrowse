@@ -180,6 +180,11 @@ def main() -> int:
                         help="Test voice-only dispatch by submitting every recognized phrase without transcript review")
     parser.add_argument("--asr-model-path", type=Path,
                         help="Use a specific locally installed faster-whisper snapshot for comparison")
+    parser.add_argument(
+        "--reazon-model-path",
+        type=Path,
+        help="Use a local ReazonSpeech ONNX directory with the routed ASR backend",
+    )
     parser.add_argument("--asr-store", type=Path,
                         help="Hugging Face cache directory containing pinned ASR snapshots")
     parser.add_argument("--diagnostics", action="store_true", help="Print the synthetic prompt's transient ASR transcript and UI status")
@@ -281,7 +286,17 @@ def main() -> int:
             if args.asr_model_path is not None
             else Path(installed_asr_model(asr_store))
         )
-        reazon_path = Path(installed_japanese_asr_model(asr_store))
+        if args.reazon_model_path is not None:
+            reazon_path = args.reazon_model_path.resolve(strict=True)
+            if not all((reazon_path / filename).is_file() for filename in (
+                "encoder-epoch-99-avg-1.int8.onnx",
+                "decoder-epoch-99-avg-1.int8.onnx",
+                "joiner-epoch-99-avg-1.int8.onnx",
+                "tokens.txt",
+            )):
+                parser.error("--reazon-model-path must contain the pinned ReazonSpeech ONNX files")
+        else:
+            reazon_path = Path(installed_japanese_asr_model(asr_store))
         window._asr = LanguageRoutedSpeechRecognizer(
             LocalSpeechRecognizer(
                 model_id=str(model_path), model_cache=str(asr_store),
