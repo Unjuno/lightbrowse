@@ -90,6 +90,10 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("click", "obs-1", "obs-1:e0"), observation, destinations,
             link_url="https://docs.example.test/guide",
         ))
+        self.assertTrue(is_allowed_public_action(
+            Action("click", "obs-1", "obs-1:e0"), observation, destinations,
+            link_url="https://search.example.test/goto?url=opaque-redirect-token",
+        ))
         for target_id, href in (
             ("obs-1:missing", "https://docs.example.test/guide"),
             ("obs-1:e1", "https://docs.example.test/guide"),

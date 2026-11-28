@@ -328,6 +328,47 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertTrue(recent["succeeded"])
         self.assertFalse(recent["state_changed"])
 
+    def test_no_progress_click_target_is_removed_before_d1_recovery_choice(self):
+        before = Observation(
+            "before", "https://search.example.test/",
+            candidates=("before:e0",),
+            candidate_descriptions={"before:e0": "link Getting started — pandas 3.1.1 documentation"},
+            candidate_roles={"before:e0": "link"},
+        )
+        current = Observation(
+            "current", before.url,
+            candidates=("current:e0", "current:e1"),
+            candidate_descriptions={
+                "current:e0": "link Getting started — pandas 3.1.1 documentation · Link preview",
+                "current:e1": "link Getting started — pandas 3.1.1 documentation pandas - Python",
+            },
+            candidate_roles={"current:e0": "link", "current:e1": "link"},
+        )
+        previous = AgentStep(
+            Action("click", before.observation_id, "before:e0"),
+            before,
+            result=ActionResult(True, False, "click produced no page change"),
+            observation_after=current,
+        )
+        offered = {
+            "click:e0": ("Click the exact title", Action("click", current.observation_id, "current:e0")),
+            "click:e1": ("Click the result card", Action("click", current.observation_id, "current:e1")),
+            "ask-user": ("Ask the user", Action("ask_user", current.observation_id)),
+        }
+        client = FakeChoiceClient("click:e1")
+
+        action = D1Planner(client, lambda _: offered, strategy="flat").decide(
+            "Open the official getting started documentation", current, (previous,)
+        )
+
+        submitted = client.requests[0][1]
+        context = client.requests[0][0]["state"]["decision_context"]
+        self.assertNotIn("click:e0", submitted)
+        self.assertIn("click:e1", submitted)
+        self.assertIn("ask-user", submitted)
+        self.assertIn("no observable page change", context)
+        self.assertEqual(action.target_id, "current:e1")
+
     def test_search_without_results_gives_d1_recovery_evidence(self):
         before = Observation("before", "https://example.test/", title="Home")
         current = Observation(

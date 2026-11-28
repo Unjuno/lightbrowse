@@ -71,7 +71,7 @@ def is_approved_public_final_url(actual_url, requested_url, original_url, allowe
 
 
 def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None):
-    """Allow read-only public navigation while keeping the test scope bounded."""
+    """Allow bounded direct navigation and same-origin public redirect links."""
     if action.action_type == "navigate":
         mode = action.parameters.get("mode", "url")
         destination = action.parameters.get("destination")
@@ -86,6 +86,17 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
     if action.action_type == "click":
         target_id = action.target_id
         target = urlsplit(link_url or "")
+        current = urlsplit(observation.url)
+        try:
+            same_origin = (
+                target.scheme == current.scheme == "https"
+                and target.hostname is not None
+                and current.hostname is not None
+                and target.hostname.casefold() == current.hostname.casefold()
+                and (target.port or 443) == (current.port or 443)
+            )
+        except ValueError:
+            same_origin = False
         return bool(
             target_id in observation.candidates
             and observation.candidate_roles.get(target_id) == "link"
@@ -93,10 +104,10 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
             and target.hostname
             and not target.username
             and not target.password
-            and any(
+            and (same_origin or any(
                 matches_predeclared_final_url(link_url, (destination,))
                 for destination in allowed_destinations
-            )
+            ))
         )
     if action.action_type in {"scroll", "wait", "reload", "stop_loading"}:
         return True

@@ -43,6 +43,15 @@ _VISUAL_REFERENCE_RE = re.compile(
 )
 
 
+def _stable_candidate_description(description: str) -> str:
+    """Normalize volatile accessibility labels for no-progress recovery."""
+    stable = description.split(" media_state=", 1)[0].strip()
+    preview = re.search(r"(?i)(?:[.\s·•—-]+link preview\b).*?$", stable)
+    if preview:
+        stable = stable[:preview.start()].rstrip(" .·•—-")
+    return re.sub(r"\s+", " ", stable)
+
+
 def _search_location_key(observation: Observation) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
     parts = urlsplit(observation.url)
     query = tuple(sorted(
@@ -1399,6 +1408,41 @@ class D1Planner:
                     else "The independent verifier checked this observation and the goal is still unmet. ",
                     "Use the current state to choose an operation or ask for clarification.",
                 )))
+        if history:
+            previous = history[-1]
+            if (
+                previous.action.action_type == "click"
+                and previous.result is not None
+                and not previous.result.state_changed
+                and previous.observation_after is not None
+                and previous.observation_after.observation_id == observation.observation_id
+                and previous.action.target_id is not None
+            ):
+                failed_description = _stable_candidate_description(
+                    previous.observation_before.candidate_descriptions.get(
+                        previous.action.target_id, ""
+                    )
+                )
+                if failed_description:
+                    filtered = {
+                        choice_id: item
+                        for choice_id, item in offered.items()
+                        if not (
+                            item[1].action_type == "click"
+                            and item[1].target_id in observation.candidate_descriptions
+                            and _stable_candidate_description(
+                                observation.candidate_descriptions[item[1].target_id]
+                            ) == failed_description
+                        )
+                    }
+                    if len(filtered) < len(offered):
+                        offered = filtered
+                        model_context = " ".join(filter(None, (
+                            model_context,
+                            "The previous click produced no observable page change. "
+                            "That exact visible target and duplicate labels are excluded for this decision; "
+                            "choose another useful target or ask for clarification.",
+                        )))
         if not offered:
             raise ValueError("browser offered no available actions to D1")
 
