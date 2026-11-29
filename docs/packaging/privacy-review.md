@@ -4,6 +4,12 @@ Status: preliminary source review only; **not a release clearance**.
 
 Reviewed the application source and model setup scripts at commit `878ad61` on 2026-11-28. The review identifies the expected network and local-data paths. It does not cover the final standalone binary, Qt/Chromium internals, operating-system telemetry, or third-party webpage behavior.
 
+## 2026-11-30 current-source recheck
+
+Rechecked the relevant application paths in source commit `86675e9` (the application code is unchanged through the later documentation-only commits). The browser still creates a `QWebEngineProfile` with no HTTP cache and `NoPersistentCookies`. The D1 client accepts only HTTP loopback endpoints at `/v1/systemone`, disables proxy lookup, and rejects redirects; the current-source v8/recovery runs confirmed the same local D1 endpoint. The ASR adapter processes PCM in memory and provisions model files under the local model directory. The setup flow exposes the D1 license before downloads and pins the D1/ASR/runtime sources. The source search found only the expected browser and search navigation URLs, model/license downloads, and loopback inference path; no first-party analytics, telemetry, crash-upload, or transcript/audio upload endpoint was found.
+
+The Windows package CI run `46297286490` is also only a local-rendering smoke: it deliberately disables microphone startup and uses a local HTML fixture, so it produced no realistic privacy/network capture. The source recheck does not establish what the final Qt/Chromium/native package or operating system may send, and the ordinary browser intentionally connects to websites and their embedded resources. The exact release-binary capture across first launch, idle listening, local inference, browsing, downloads, and shutdown remains open, as does a post-shutdown check for persisted browser data. Do not present the source design as a measured guarantee; release remains **NOT CLEARED**.
+
 ## Observed behavior
 
 - The Qt WebEngine profile is off the record, uses no HTTP cache, and does not persist cookies. Browser session state is intended to disappear when the process exits. The application does not provide password storage or autofill.
