@@ -101,7 +101,7 @@ class _SelectDefaults(HTMLParser):
 
 
 def _normalize_target(text: str) -> str:
-    text = re.sub(r"\b(?:textbox|combobox|field|box|input|dropdown|setting)\b|欄|ボックス|フィールド", "", text, flags=re.I)
+    text = re.sub(r"\b(?:textbox|textarea|combobox|field|box|input|dropdown|setting)\b|欄|ボックス|フィールド", "", text, flags=re.I)
     return " ".join(re.sub(r"[^\wぁ-んァ-ン一-龯]+", " ", text.casefold()).split())
 
 

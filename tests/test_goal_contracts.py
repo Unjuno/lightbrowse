@@ -74,6 +74,23 @@ class ContractGoalVerifierTests(unittest.TestCase):
 
         self.assertFalse(result.achieved)
 
+    def test_form_value_contract_matches_textarea_by_its_visible_label(self):
+        verifier = ContractGoalVerifier(GoalContract((
+            GoalCondition(
+                "form_value",
+                target_description="textbox Handling notes box",
+                equals="Keep upright during transit",
+            ),
+        )))
+        result = verifier.check("enter the handling notes", Observation(
+            "textarea-observation",
+            "https://fixture.lightbrowse.test/",
+            candidates=("fresh-textarea",),
+            candidate_descriptions={"fresh-textarea": "textarea Handling notes"},
+            form_values={"fresh-textarea": "Keep upright during transit"},
+        ))
+        self.assertTrue(result.achieved)
+
     def test_media_state_contract_checks_fresh_media_by_stable_description(self):
         verifier = ContractGoalVerifier(GoalContract((
             GoalCondition(

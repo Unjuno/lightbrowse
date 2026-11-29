@@ -8,6 +8,14 @@ from typing import Literal
 from .agent_loop import GoalCheck, Observation
 
 
+def _control_description_key(description: str) -> str:
+    """Normalize presentation-role words while retaining the exact field label."""
+    return " ".join(
+        word for word in description.casefold().split()
+        if word not in {"textbox", "textarea", "combobox", "input", "select", "field", "box", "欄", "ボックス", "フィールド"}
+    )
+
+
 @dataclass(frozen=True)
 class GoalCondition:
     """A declared observable fact; this verifier never infers user intent."""
@@ -78,7 +86,8 @@ class ContractGoalVerifier:
                     matching_ids = [
                         candidate_id
                         for candidate_id, description in observation.candidate_descriptions.items()
-                        if description.casefold() == condition.target_description.casefold()
+                        if _control_description_key(description)
+                        == _control_description_key(condition.target_description)
                     ]
                     if len(matching_ids) == 1:
                         actual = observation.form_values.get(matching_ids[0])
