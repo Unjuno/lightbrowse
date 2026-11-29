@@ -199,7 +199,7 @@ def serve_history(previous_html, current_html):
     return server
 
 
-def run_case(case, client, strategy="hierarchical", require_intent_approval=False):
+def run_case(case, client, strategy="hierarchical", require_intent_approval=True):
     goal = case["goal"]
     checks = tuple(GoalCondition(**item) for item in case.get("checks", []))
     oracle = ContractGoalVerifier(GoalContract(checks)) if checks else None
@@ -406,7 +406,10 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
     parser.add_argument("--strategy", choices=("hierarchical", "flat"), default="hierarchical")
-    parser.add_argument("--intent-gate", action="store_true", help="Run D1's browser-request yes/no decision before each fresh goal")
+    parser.add_argument(
+        "--skip-intent-gate", action="store_true",
+        help="Diagnostic only: skip the production D1 browser-request gate",
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
@@ -430,7 +433,7 @@ def main():
         **environment_provenance(),
         **source_provenance(Path(__file__).resolve().parents[1]),
         "decision_strategy": args.strategy,
-        "intent_gate": args.intent_gate,
+        "intent_gate": not args.skip_intent_gate,
         "results": [],
     }
     journal_path = args.output.with_suffix(args.output.suffix + ".jsonl")
@@ -441,7 +444,7 @@ def main():
             try:
                 row = run_case(
                     case, client, strategy=args.strategy,
-                    require_intent_approval=args.intent_gate,
+                    require_intent_approval=not args.skip_intent_gate,
                 )
             except Exception as exc:
                 row = {

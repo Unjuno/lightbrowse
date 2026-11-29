@@ -1,3 +1,4 @@
+import inspect
 import unittest
 
 from lightbrowse.agent_loop import Action, Observation
@@ -8,6 +9,7 @@ from scripts.run_local_browser_evaluation import (
     is_allowed_public_action,
     is_approved_public_final_url,
     matches_predeclared_final_url,
+    run_case,
     wrong_link_fault_action,
 )
 
@@ -71,6 +73,9 @@ class PublicCanonicalContractTests(unittest.TestCase):
         self.assertEqual(declared_public_final_urls({
             "allowed_destinations": declared, "allowed_final_urls": [],
         }), [])
+
+    def test_browser_evaluation_uses_the_production_intent_gate_by_default(self):
+        self.assertIs(inspect.signature(run_case).parameters["require_intent_approval"].default, True)
 
     def test_explicit_public_redirect_stops_for_confirmation(self):
         goal = "Open https://www.rust-lang.org/"
