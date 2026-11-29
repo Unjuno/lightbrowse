@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - ".github/workflows/windows-review.yml"
       - "lightbrowse/**"
       - "tests/**"
       - "scripts/**"
@@ -15,6 +16,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - ".github/workflows/windows-review.yml"
       - "lightbrowse/**"
       - "tests/**"
       - "scripts/**"
@@ -129,6 +131,48 @@ jobs:
             throw 'Per-user uninstall left the Lightbrowse Start Menu shortcut behind.'
           }
           Write-Output 'Clean-user install, installed launch smoke, shortcut creation, and uninstall passed.'
+
+      - name: Create review package inventory
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          $inventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-inventory.csv'
+          $files = Get-ChildItem -LiteralPath $package -Recurse -File | Sort-Object FullName
+          $inventory = foreach ($file in $files) {
+            [pscustomobject]@{
+              path = [System.IO.Path]::GetRelativePath($package, $file.FullName)
+              bytes = $file.Length
+              sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          }
+          $inventory | Export-Csv -LiteralPath $inventoryPath -NoTypeInformation -Encoding utf8
+          $application = Join-Path $package 'main.exe'
+          $signature = Get-AuthenticodeSignature -LiteralPath $application
+          $summaryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-summary.txt'
+          @(
+            "source_commit=$env:GITHUB_SHA"
+            "workflow_run_id=$env:GITHUB_RUN_ID"
+            "file_count=$($files.Count)"
+            "total_bytes=$(($files | Measure-Object -Property Length -Sum).Sum)"
+            "main_exe_sha256=$((Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant())"
+            "main_exe_authenticode_status=$($signature.Status)"
+            'distribution_status=unsigned review artifact; not approved for public distribution'
+          ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
+          Write-Output "Package inventory written: $inventoryPath"
+          Write-Output "Package summary written: $summaryPath"
+
+      - name: Upload unsigned Windows review package
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lightbrowse-windows-review-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/lightbrowse-review-build/Lightbrowse.dist/
+            ${{ runner.temp }}/lightbrowse-review-package-inventory.csv
+            ${{ runner.temp }}/lightbrowse-review-package-summary.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
 
       - name: Upload package build diagnostics
         if: ${{ always() }}
