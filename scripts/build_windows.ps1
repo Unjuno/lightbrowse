@@ -179,6 +179,10 @@ try {
             throw "Could not verify the bundled install tool: $installScript"
         }
     }
+    & $python (Join-Path $PSScriptRoot 'stage_python_license_materials.py') (Split-Path -Parent $app)
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Could not stage the locked runtime Python license materials.'
+    }
     $packageFiles = Get-ChildItem -LiteralPath (Split-Path -Parent $app) -Recurse -File
     $unexpectedFiles = $packageFiles |
         Where-Object { $_.Name -match '^(?:lib)?(?:avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale|x264|x265)[._-]' -or

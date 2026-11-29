@@ -15,6 +15,12 @@ The package contains `faster_whisper/assets/silero_vad_v6.onnx` (SHA-256 `4cbf54
 
 This successful smoke run does not cover network behavior, post-shutdown browser storage, trusted signing, model downloads, or package-wide legal clearance. It is an inspection artifact, not a release build.
 
+## Runtime Python license material staging (source change under review)
+
+The Windows build script now invokes `scripts/stage_python_license_materials.py` after the executable and setup scripts are assembled. It follows the installed `lightbrowse` runtime dependency metadata for the current build platform (without optional extras), copies recognized license text files into `licenses/Python/<name>-<version>/`, hashes the copied files, and writes `components.json`. The report currently identifies four installed runtime distributions without a license text in their wheel metadata: `ctranslate2`, `flatbuffers`, `sherpa-onnx-core`, and `tokenizers`. Their metadata/source notices are not silently substituted for the missing files. This collector is still being integrated and awaits a Windows CI package inspection; it is an inventory aid, not legal clearance or proof that every Python/native package in the executable was included.
+
+The source now sets `ORT_DISABLE_TELEMETRY=1` before its speech backends can import ONNX Runtime, with a regression test for initialization order. ONNX Runtime's upstream privacy documentation describes telemetry as enabled in supported official builds unless this opt-out is set before runtime initialization. The setting is a code-level mitigation only; no final-package network capture has yet demonstrated that all bundled runtimes and dependencies remain silent.
+
 ## Findings
 
 | Component | Evidence in the current project | Distribution consequence / remaining work |
@@ -44,6 +50,8 @@ Metadata-only package license fields are discovery aids, not proof of the licens
 - [PyPI metadata for sherpa-onnx-core 2.0.3](https://pypi.org/project/sherpa-onnx-core/2.0.3/)
 - [PyPI metadata for ONNX Runtime 1.32.0](https://pypi.org/project/onnxruntime/1.32.0/)
 - [PyPI metadata for sounddevice 0.5.6](https://pypi.org/project/sounddevice/0.5.6/)
+- [ONNX Runtime privacy and telemetry controls](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)
+- [ONNX Runtime Python API documentation](https://github.com/Microsoft/onnxruntime/blob/main/docs/python/api_summary.rst)
 
 - [Qt WebEngine licensing](https://doc.qt.io/qtforpython-6/overviews/qtwebengine-licensing.html)
 - [Systran faster-whisper-small model card](https://huggingface.co/Systran/faster-whisper-small)

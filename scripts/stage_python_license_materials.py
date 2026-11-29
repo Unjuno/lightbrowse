@@ -1,0 +1,172 @@
+"""Copy license files from Lightbrowse's locked runtime dependency closure."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.metadata as metadata
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+from typing import Iterable
+
+from packaging.markers import default_environment
+from packaging.requirements import Requirement
+from packaging.utils import canonicalize_name
+
+
+LICENSE_NAME = re.compile(r"^(license|licence|copying|notice|copyright)(?:[._-].*)?$", re.IGNORECASE)
+TEXT_LICENSE_SUFFIXES = {".adoc", ".html", ".json", ".license", ".md", ".rst", ".spdx", ".txt", ".xml", ".yaml", ".yml"}
+
+
+def _is_license_material(path: PurePosixPath) -> bool:
+    if LICENSE_NAME.fullmatch(path.name):
+        return True
+    in_license_directory = any(part.casefold() in {"license", "licenses"} for part in path.parts[:-1])
+    if not in_license_directory or "__pycache__" in path.parts:
+        return False
+    return path.suffix.casefold() in TEXT_LICENSE_SUFFIXES or not path.suffix
+
+
+def _license_relative_path(path: PurePosixPath) -> PurePosixPath:
+    if ".." in path.parts:
+        raise ValueError(f"unsafe license path in distribution metadata: {path}")
+    dist_info_index = next(
+        (index for index, part in enumerate(path.parts) if part.casefold().endswith(".dist-info")),
+        None,
+    )
+    relative = PurePosixPath(*(path.parts[dist_info_index + 1 :])) if dist_info_index is not None else PurePosixPath(path.name)
+    if relative == PurePosixPath(".") or relative.is_absolute():
+        raise ValueError(f"invalid license path in distribution metadata: {path}")
+    return relative
+
+
+def _runtime_closure(distributions: Iterable[metadata.Distribution], root: str = "lightbrowse") -> list[metadata.Distribution]:
+    by_name = {
+        canonicalize_name(dist.metadata.get("Name", "")): dist
+        for dist in distributions
+        if dist.metadata.get("Name")
+    }
+    root_name = canonicalize_name(root)
+    if root_name not in by_name:
+        raise RuntimeError(f"runtime root distribution is not installed: {root}")
+
+    environment = {**default_environment(), "extra": ""}
+    visited: set[str] = set()
+    pending = [root_name]
+    while pending:
+        name = pending.pop()
+        if name in visited:
+            continue
+        dist = by_name.get(name)
+        if dist is None:
+            raise RuntimeError(f"locked runtime dependency is missing from build environment: {name}")
+        visited.add(name)
+        for raw_requirement in dist.requires or ():
+            requirement = Requirement(raw_requirement)
+            if requirement.marker is not None and not requirement.marker.evaluate(environment):
+                continue
+            pending.append(canonicalize_name(requirement.name))
+    return [by_name[name] for name in sorted(visited)]
+
+
+def _component_record(dist: metadata.Distribution, destination: Path) -> dict:
+    name = canonicalize_name(dist.metadata["Name"])
+    version = dist.version
+    component_directory = Path("licenses") / "Python" / f"{name}-{version}"
+    copied = []
+    for entry in sorted(dist.files or (), key=lambda item: str(item).casefold()):
+        relative_entry = PurePosixPath(str(entry).replace("\\", "/"))
+        if not _is_license_material(relative_entry):
+            continue
+        relative_license = _license_relative_path(relative_entry)
+        source = Path(dist.locate_file(entry))
+        if not source.is_file():
+            continue
+        target_relative = component_directory / Path(*relative_license.parts)
+        target = destination / target_relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source.read_bytes())
+        copied.append(
+            {
+                "path": target_relative.as_posix(),
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+            }
+        )
+
+    return {
+        "name": name,
+        "version": version,
+        "license_expression": dist.metadata.get("License-Expression"),
+        "license_metadata": dist.metadata.get("License"),
+        "homepage": dist.metadata.get("Home-page"),
+        "license_files": copied,
+        "license_material_missing": not copied,
+    }
+
+
+def stage_python_license_materials(
+    distributions: Iterable[metadata.Distribution], destination: str | Path
+) -> dict:
+    """Copy available license texts for runtime dependencies and write a traceable index.
+
+    Missing files are reported explicitly. This inventory is not a substitute for
+    review of binary provenance, native transitive dependencies, or source offers.
+    """
+    destination = Path(destination)
+    components = [
+        _component_record(dist, destination)
+        for dist in _runtime_closure(distributions)
+    ]
+    manifest = {
+        "schema_version": 1,
+        "scope": (
+            "installed Lightbrowse runtime dependency closure; default platform markers; no extras; "
+            "may include dependencies excluded from the standalone payload"
+        ),
+        "components": components,
+        "components_missing_license_files": [
+            component["name"] for component in components if component["license_material_missing"]
+        ],
+        "notice": (
+            "Generated from installed distribution metadata and available license files. "
+            "It does not determine license applicability or completeness for native binaries, "
+            "vendored assets, Qt/Chromium, or model weights."
+        ),
+    }
+    license_root = destination / "licenses" / "Python"
+    license_root.mkdir(parents=True, exist_ok=True)
+    (license_root / "components.json").write_text(
+        json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+    (license_root / "README.txt").write_text(
+        "Python runtime dependency license materials\n"
+        "============================================\n"
+        "This folder contains license files copied from the installed runtime dependency closure.\n"
+        "Some dependency licenses may be listed even when the standalone packager excludes that\n"
+        "dependency; compare this inventory with the final binary/package component inventory.\n"
+        "components.json records versions, wheel metadata, copied file hashes, and missing files.\n"
+        "A generated inventory is evidence for review, not a legal clearance. Native libraries,\n"
+        "Qt/Chromium, model weights, source-offer obligations, and each transitive binary still\n"
+        "require their own provenance and notice review.\n",
+        encoding="utf-8",
+    )
+    return manifest
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 1:
+        print("usage: stage_python_license_materials.py <distribution-directory>", file=sys.stderr)
+        return 2
+    manifest = stage_python_license_materials(metadata.distributions(), args[0])
+    print(
+        "Staged license materials for "
+        f"{len(manifest['components'])} runtime Python distributions; "
+        f"{len(manifest['components_missing_license_files'])} lack license files."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
