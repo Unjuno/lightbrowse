@@ -171,6 +171,14 @@ try {
             throw "Could not verify the bundled model setup tool: $setupScript"
         }
     }
+    foreach ($installScript in @('Install-Lightbrowse.ps1', 'Uninstall-Lightbrowse.ps1')) {
+        $sourceScript = Join-Path (Join-Path $repoRoot 'scripts') $installScript
+        $targetScript = Join-Path (Split-Path -Parent $app) $installScript
+        Copy-Item -LiteralPath $sourceScript -Destination $targetScript -Force
+        if ((Get-FileHash -LiteralPath $sourceScript).Hash -ne (Get-FileHash -LiteralPath $targetScript).Hash) {
+            throw "Could not verify the bundled install tool: $installScript"
+        }
+    }
     $packageFiles = Get-ChildItem -LiteralPath (Split-Path -Parent $app) -Recurse -File
     $unexpectedFiles = $packageFiles |
         Where-Object { $_.Name -match '^(?:lib)?(?:avcodec|avdevice|avfilter|avformat|avutil|swresample|swscale|x264|x265)[._-]' -or

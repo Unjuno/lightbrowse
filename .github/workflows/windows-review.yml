@@ -99,6 +99,36 @@ jobs:
           finally {
             Pop-Location
           }
+          $installDirectory = Join-Path $env:LOCALAPPDATA 'Programs\Lightbrowse'
+          if (Test-Path -LiteralPath $installDirectory) {
+            throw "Expected a fresh per-user install path, but it already exists: $installDirectory"
+          }
+          & (Join-Path $cleanInstallDirectory 'Install-Lightbrowse.ps1')
+          if (-not (Test-Path -LiteralPath (Join-Path $installDirectory 'main.exe') -PathType Leaf)) {
+            throw 'Per-user install script did not create the application at the isolated test path.'
+          }
+          Push-Location $installDirectory
+          try {
+            & (Join-Path $installDirectory 'main.exe') --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Installed packaged app smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+          $shortcut = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Lightbrowse\Lightbrowse.lnk'
+          if (-not (Test-Path -LiteralPath $shortcut -PathType Leaf)) {
+            throw 'Per-user Start Menu shortcut was not created.'
+          }
+          & (Join-Path $installDirectory 'Uninstall-Lightbrowse.ps1')
+          if (Test-Path -LiteralPath $installDirectory) {
+            throw 'Per-user uninstall script did not remove the verified application directory.'
+          }
+          if (Test-Path -LiteralPath $shortcut) {
+            throw 'Per-user uninstall left the Lightbrowse Start Menu shortcut behind.'
+          }
+          Write-Output 'Clean-user install, installed launch smoke, shortcut creation, and uninstall passed.'
 
       - name: Upload package build diagnostics
         if: ${{ always() }}
