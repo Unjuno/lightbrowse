@@ -217,10 +217,32 @@ def offer_browser_actions(
         and bool(requested_query)
         and current_query == requested_query
     )
+    youtube_watch_page = (
+        current_url.hostname == "www.youtube.com"
+        and current_url.path == "/watch"
+        and bool(parse_qs(current_url.query).get("v"))
+    )
     for element_id in observation.candidates:
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")
+        if needs_playback_sample(goal) and current_url.hostname == "www.youtube.com":
+            if role in {"video", "audio"} and not youtube_watch_page:
+                # YouTube search/channel previews are not the requested video.
+                # Playback may only begin after D1 selects a result and the
+                # browser is on a canonical watch URL.
+                continue
+            if current_youtube_results_match and role == "link":
+                bounds = observation.candidate_bounds.get(element_id)
+                if bounds is not None and (bounds[3] < 38 or bounds[2] < 180):
+                    # Narrow/small links in result cards are typically channel,
+                    # menu, or metadata links; keep D1's choice on video cards.
+                    continue
+        if current_youtube_results_match and needs_playback_sample(goal) and role in {"video", "audio"}:
+            # A search-results preview is not proof that the requested result was
+            # opened. Require D1 to choose a matching visible result first, then
+            # expose playback controls on the destination watch page.
+            continue
         if (
             current_youtube_results_match
             and role == "button"

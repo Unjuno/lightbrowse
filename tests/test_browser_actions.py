@@ -173,6 +173,57 @@ class BrowserActionTests(unittest.TestCase):
         self.assertEqual(action.target_id, "youtube-results:e0")
         self.assertEqual(action.parameters["query"], "Sintel")
 
+    def test_youtube_search_result_preview_is_not_offered_as_requested_video_playback(self):
+        observation = Observation(
+            "youtube-preview", "https://www.youtube.com/results?search_query=Elephants+Dream+Blender+Open+Movie",
+            candidates=("result-link", "channel-link", "preview-player"),
+            candidate_descriptions={
+                "result-link": "link Elephants Dream Blender Open Movie",
+                "channel-link": "link Blender",
+                "preview-player": "video Search results preview",
+            },
+            candidate_roles={"result-link": "link", "channel-link": "link", "preview-player": "video"},
+            candidate_bounds={
+                "result-link": (300, 300, 500, 60),
+                "channel-link": (300, 370, 90, 24),
+            },
+            candidate_media_state={"preview-player": {"paused": True}},
+        )
+        offered = offer_browser_actions(
+            observation, "Search YouTube for 'Elephants Dream Blender Open Movie' and play it."
+        )
+        self.assertIn("click:result-link", offered)
+        self.assertNotIn("click:channel-link", offered)
+        self.assertFalse(any(action.action_type == "media" for _, action in offered.values()))
+
+        channel_page = Observation(
+            "youtube-channel", "https://www.youtube.com/@blender/videos",
+            candidates=("channel-player", "video-link"),
+            candidate_descriptions={
+                "channel-player": "video channel trailer",
+                "video-link": "link Elephants Dream full film",
+            },
+            candidate_roles={"channel-player": "video", "video-link": "link"},
+            candidate_media_state={"channel-player": {"paused": True}},
+        )
+        channel_actions = offer_browser_actions(
+            channel_page, "Search YouTube for 'Elephants Dream Blender Open Movie' and play it."
+        )
+        self.assertFalse(any(action.action_type == "media" for _, action in channel_actions.values()))
+        self.assertIn("click:video-link", channel_actions)
+
+        watch_page = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=TLkA0RELQ1g",
+            candidates=("watch-player",),
+            candidate_descriptions={"watch-player": "video Elephants Dream"},
+            candidate_roles={"watch-player": "video"},
+            candidate_media_state={"watch-player": {"paused": True}},
+        )
+        watch_actions = offer_browser_actions(
+            watch_page, "Search YouTube for 'Elephants Dream Blender Open Movie' and play it."
+        )
+        self.assertIn("media:watch-player:play", watch_actions)
+
     def test_matching_youtube_media_results_do_not_offer_stale_search_buttons(self):
         observation = Observation(
             "youtube-results", "https://www.youtube.com/results?search_query=Sintel+Trailer",
