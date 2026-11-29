@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 
 
@@ -26,6 +27,9 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         raise ValueError("Each unique held-out utterance must have exactly one result")
 
     by_id = {row["id"]: row for row in rows}
+    audio_digests = [record.get("audio_sha256") for record in records]
+    if len(set(audio_digests)) != len(audio_digests):
+        raise ValueError("Held-out speech records must contain unique audio; duplicate clips cannot count twice")
     languages: dict[str, dict[str, int]] = {}
     language_cer: dict[str, dict[str, int]] = {}
     asr_latencies: list[float] = []
@@ -37,6 +41,18 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         language = record.get("language")
         if language not in ("ja", "en"):
             raise ValueError("Held-out speech records must declare language ja or en")
+        if record.get("is_human_speech") is not True:
+            raise ValueError("Held-out speech records must be verified human speech; synthetic audio is not eligible")
+        speaker_id = record.get("speaker_id")
+        if not isinstance(speaker_id, str) or not re.fullmatch(r"spk[-_][A-Za-z0-9_-]{1,48}", speaker_id):
+            raise ValueError("Held-out human speech must use a pseudonymous spk_... speaker ID")
+        if record.get("source_type") not in ("user_recorded", "licensed_corpus"):
+            raise ValueError("Held-out human speech must declare user_recorded or licensed_corpus source_type")
+        rights_basis = record.get("rights_basis")
+        rights_reference = record.get("rights_reference")
+        if (rights_basis not in ("speaker_consent", "dataset_license")
+                or not isinstance(rights_reference, str) or not rights_reference.strip()):
+            raise ValueError("Held-out human speech must identify its consent or dataset-license basis")
         row = by_id[record["id"]]
         for hash_name in ("audio_sha256", "reference_sha256"):
             digest = record.get(hash_name)

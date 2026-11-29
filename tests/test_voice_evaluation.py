@@ -229,6 +229,60 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "audio hash"):
             score_voice_manifest(manifest, results, "frozen")
 
+    def test_voice_score_rejects_synthetic_or_unverified_human_speech(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "synthetic", "language": "en", "kind": "positive"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "synthetic", "recognized_language": "en", "action_count": 1,
+             "model_trace_count": 1, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.0},
+        ]}
+        _bind_integrity(manifest, results)
+        manifest["records"][0]["is_human_speech"] = False
+
+        with self.assertRaisesRegex(ValueError, "verified human speech"):
+            score_voice_manifest(manifest, results, "frozen")
+
+    def test_voice_score_rejects_identifying_speaker_labels(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "human-1", "language": "en", "kind": "positive", "speaker_id": "alice@example.com"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "human-1", "recognized_language": "en", "action_count": 1,
+             "model_trace_count": 1, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.0},
+        ]}
+        _bind_integrity(manifest, results)
+        manifest["records"][0]["speaker_id"] = "alice@example.com"
+
+        with self.assertRaisesRegex(ValueError, "pseudonymous"):
+            score_voice_manifest(manifest, results, "frozen")
+
+    def test_voice_score_rejects_duplicate_audio_under_different_ids(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "human-1", "language": "en", "kind": "positive"},
+            {"id": "human-2", "language": "en", "kind": "positive"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": sample_id, "recognized_language": "en", "action_count": 1,
+             "model_trace_count": 1, "d1_decision_count": 1,
+             "goal_verified": True, "clarification": False,
+             "reference_characters": 4, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.0}
+            for sample_id in ("human-1", "human-2")
+        ]}
+        _bind_integrity(manifest, results)
+        repeated_digest = manifest["records"][0]["audio_sha256"]
+        manifest["records"][1]["audio_sha256"] = repeated_digest
+
+        with self.assertRaisesRegex(ValueError, "unique audio"):
+            score_voice_manifest(manifest, results, "frozen")
+
     def test_generated_pcm_wav_can_be_replayed_through_the_live_input_path(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "generated.wav"
@@ -313,6 +367,11 @@ def _bind_integrity(manifest, results):
     by_id = {row["id"]: row for row in results["results"]}
     for record in manifest["records"]:
         sample_id = record["id"]
+        record.setdefault("is_human_speech", True)
+        record.setdefault("speaker_id", "spk_test_fixture")
+        record.setdefault("source_type", "user_recorded")
+        record.setdefault("rights_basis", "speaker_consent")
+        record.setdefault("rights_reference", "test-only-consent-fixture")
         audio_hash = hashlib.sha256(("audio:" + sample_id).encode()).hexdigest()
         reference_hash = hashlib.sha256(("reference:" + sample_id).encode()).hexdigest()
         record["audio_sha256"] = audio_hash
