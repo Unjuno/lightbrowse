@@ -17,6 +17,28 @@ from packaging.utils import canonicalize_name
 
 LICENSE_NAME = re.compile(r"^(license|licence|copying|notice|copyright)(?:[._-].*)?$", re.IGNORECASE)
 TEXT_LICENSE_SUFFIXES = {".adoc", ".html", ".json", ".license", ".md", ".rst", ".spdx", ".txt", ".xml", ".yaml", ".yml"}
+SUPPLEMENTAL_LICENSES = {
+    "ctranslate2": {
+        "version": "4.9.1",
+        "path": "ctranslate2-4.9.1/LICENSE",
+        "source": "https://github.com/OpenNMT/CTranslate2/blob/v4.9.1/LICENSE",
+    },
+    "flatbuffers": {
+        "version": "25.12.19",
+        "path": "flatbuffers-25.12.19/LICENSE",
+        "source": "https://github.com/google/flatbuffers/blob/v25.12.19/LICENSE",
+    },
+    "sherpa-onnx-core": {
+        "version": "2.0.3",
+        "path": "sherpa-onnx-core-2.0.3/LICENSE",
+        "source": "https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE",
+    },
+    "tokenizers": {
+        "version": "0.23.3",
+        "path": "tokenizers-0.23.3/LICENSE",
+        "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
+    },
+}
 
 
 def _is_license_material(path: PurePosixPath) -> bool:
@@ -70,7 +92,7 @@ def _runtime_closure(distributions: Iterable[metadata.Distribution], root: str =
     return [by_name[name] for name in sorted(visited)]
 
 
-def _component_record(dist: metadata.Distribution, destination: Path) -> dict:
+def _component_record(dist: metadata.Distribution, destination: Path, supplemental_root: Path) -> dict:
     name = canonicalize_name(dist.metadata["Name"])
     version = dist.version
     component_directory = Path("licenses") / "Python" / f"{name}-{version}"
@@ -91,8 +113,25 @@ def _component_record(dist: metadata.Distribution, destination: Path) -> dict:
             {
                 "path": target_relative.as_posix(),
                 "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                "source": "installed distribution",
             }
         )
+
+    supplemental = SUPPLEMENTAL_LICENSES.get(name)
+    if not copied and supplemental and version == supplemental["version"]:
+        supplemental_path = supplemental_root / supplemental["path"]
+        if supplemental_path.is_file():
+            target_relative = component_directory / "LICENSE"
+            target = destination / target_relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(supplemental_path.read_bytes())
+            copied.append(
+                {
+                    "path": target_relative.as_posix(),
+                    "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                    "source": supplemental["source"],
+                }
+            )
 
     return {
         "name": name,
@@ -106,7 +145,9 @@ def _component_record(dist: metadata.Distribution, destination: Path) -> dict:
 
 
 def stage_python_license_materials(
-    distributions: Iterable[metadata.Distribution], destination: str | Path
+    distributions: Iterable[metadata.Distribution],
+    destination: str | Path,
+    supplemental_root: str | Path | None = None,
 ) -> dict:
     """Copy available license texts for runtime dependencies and write a traceable index.
 
@@ -114,8 +155,11 @@ def stage_python_license_materials(
     review of binary provenance, native transitive dependencies, or source offers.
     """
     destination = Path(destination)
+    if supplemental_root is None:
+        supplemental_root = Path(__file__).resolve().parents[1] / "licenses" / "python-runtime"
+    supplemental_root = Path(supplemental_root)
     components = [
-        _component_record(dist, destination)
+        _component_record(dist, destination, supplemental_root)
         for dist in _runtime_closure(distributions)
     ]
     manifest = {
@@ -128,6 +172,11 @@ def stage_python_license_materials(
         "components_missing_license_files": [
             component["name"] for component in components if component["license_material_missing"]
         ],
+        "supplemental_license_sources": {
+            name: record["source"]
+            for name, record in SUPPLEMENTAL_LICENSES.items()
+            if (supplemental_root / record["path"]).is_file()
+        },
         "notice": (
             "Generated from installed distribution metadata and available license files. "
             "It does not determine license applicability or completeness for native binaries, "

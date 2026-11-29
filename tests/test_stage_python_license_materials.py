@@ -3,8 +3,9 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from scripts.stage_python_license_materials import stage_python_license_materials
+import scripts.stage_python_license_materials as staging
 
 
 class FakeDistribution:
@@ -53,7 +54,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             ]
             destination = root / "Lightbrowse.dist"
 
-            manifest = stage_python_license_materials(distributions, destination)
+            manifest = staging.stage_python_license_materials(distributions, destination)
 
             self.assertEqual(
                 [component["name"] for component in manifest["components"]],
@@ -68,6 +69,45 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             missing = next(item for item in manifest["components"] if item["name"] == "dep-b")
             self.assertTrue(missing["license_material_missing"])
             self.assertTrue((destination / "licenses/Python/README.txt").is_file())
+
+    def test_uses_tagged_supplement_only_for_exact_dependency_version(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            license_source = root / "tokenizers-0.23.3" / "LICENSE"
+            license_source.parent.mkdir(parents=True)
+            license_source.write_text("upstream pinned license", encoding="utf-8")
+            distributions = [
+                FakeDistribution(
+                    root,
+                    "lightbrowse",
+                    "0.1",
+                    requires=("tokenizers>=0.23.3",),
+                    files=(),
+                ),
+                FakeDistribution(root, "tokenizers", "0.23.3", files=()),
+            ]
+            with patch.dict(
+                staging.SUPPLEMENTAL_LICENSES,
+                {
+                    "tokenizers": {
+                        "version": "0.23.3",
+                        "path": "tokenizers-0.23.3/LICENSE",
+                        "source": "https://example.invalid/tokenizers/v0.23.3/LICENSE",
+                    }
+                },
+                clear=True,
+            ):
+                manifest = staging.stage_python_license_materials(
+                    distributions, root / "package", supplemental_root=root
+                )
+
+            component = next(item for item in manifest["components"] if item["name"] == "tokenizers")
+            self.assertFalse(component["license_material_missing"])
+            self.assertEqual(component["license_files"][0]["source"], "https://example.invalid/tokenizers/v0.23.3/LICENSE")
+            self.assertEqual(
+                (root / "package" / component["license_files"][0]["path"]).read_text(encoding="utf-8"),
+                "upstream pinned license",
+            )
 
 
 if __name__ == "__main__":
