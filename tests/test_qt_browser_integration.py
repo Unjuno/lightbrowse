@@ -28,6 +28,33 @@ from lightbrowse.speech import ASRResult
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_submit_search_requires_exact_visible_focused_query(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Search submit fixture</title>
+            <form role="search" onsubmit="event.preventDefault(); document.body.dataset.submitted=document.querySelector('input').value">
+              <input type="search" aria-label="Search"><button type="submit">Search</button>
+            </form>""",
+            QUrl("https://www.youtube.com/results?search_query=Sintel"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+        self.browser._run_js("(() => { document.querySelector('input').value='Sintel'; document.querySelector('input').focus(); return true; })()", 3000)
+        observation = self.browser.observe()
+        target = observation.focused_candidate
+        self.assertIsNotNone(target)
+        self.assertEqual(observation.candidate_roles.get(target), "searchbox")
+
+        result = self.browser.execute(
+            Action("submit_search", observation.observation_id, target, {"query": "Sintel"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.body.dataset.submitted", 3000), "Sintel")
+
     def test_automatic_microphone_context_matches_editable_transcript_flow(self):
         context = AUTO_MICROPHONE_DECISION_CONTEXT
         self.assertIn("editable transcript window", context)

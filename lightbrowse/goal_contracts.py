@@ -16,7 +16,7 @@ class GoalCondition:
     contains: str | None = None
     target_id: str | None = None
     target_description: str | None = None
-    media_property: Literal["muted", "paused"] | None = None
+    media_property: Literal["muted", "paused", "clockAdvanced"] | None = None
     equals: str | bool | None = None
 
     def __post_init__(self) -> None:
@@ -25,7 +25,7 @@ class GoalCondition:
         if self.field in {"form_value", "media_state"} and not (self.target_id or self.target_description):
             raise ValueError(f"{self.field} condition requires a candidate id or stable description")
         if self.field == "media_state":
-            if self.media_property not in {"muted", "paused"}:
+            if self.media_property not in {"muted", "paused", "clockAdvanced"}:
                 raise ValueError("media_state condition requires a supported media_property")
             if type(self.equals) is not bool or self.contains is not None:
                 raise ValueError("media_state condition requires a boolean equals value")

@@ -16,6 +16,7 @@ SUPPORTED_ACTIONS = frozenset(
     {
         "click",
         "type_text",
+        "submit_search",
         "press_key",
         "scroll",
         "navigate",
@@ -191,7 +192,7 @@ def _validate_action(action: Action, observation: Observation) -> str | None:
         key = action.parameters.get("key")
         if not isinstance(key, str) or key.upper() not in SUPPORTED_KEYS:
             return "unsupported_key"
-    if action.action_type in {"click", "type_text", "select_option"} and not (
+    if action.action_type in {"click", "type_text", "submit_search", "select_option"} and not (
         action.action_type == "click" and not action.target_id
     ):
         if not action.target_id:

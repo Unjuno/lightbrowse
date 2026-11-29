@@ -157,6 +157,56 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("scroll", "obs-1", parameters={"direction": "down"}), observation, [],
         ))
 
+    def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
+        goal = "Search YouTube for 'Sintel' and play it."
+        observation = Observation(
+            "yt-results", "https://www.youtube.com/results?search_query=Sintel",
+            candidates=("yt-results:e0", "yt-results:e1", "yt-results:e2"),
+            candidate_roles={"yt-results:e0": "searchbox", "yt-results:e1": "button", "yt-results:e2": "button"},
+            candidate_descriptions={"yt-results:e0": "textbox Search", "yt-results:e1": "button Search",
+                                    "yt-results:e2": "button Clear search query"},
+            focused_candidate="yt-results:e0",
+        )
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "yt-results", "yt-results:e0", {"text": "Sintel", "replace": True}),
+            observation, ["https://www.youtube.com/watch?v=allowed"], goal=goal,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("type_text", "yt-results", "yt-results:e0", {"text": "unrequested search"}),
+            observation, [], goal=goal,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("click", "yt-results", "yt-results:e1"), observation, [], goal=goal,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("submit_search", "yt-results", "yt-results:e0", {"query": "Sintel"}),
+            observation, [], goal=goal,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("submit_search", "yt-results", "yt-results:e0", {"query": "other"}),
+            observation, [], goal=goal,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("press_key", "yt-results", parameters={"key": "ENTER"}),
+            observation, [], goal=goal,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("press_key", "yt-results", parameters={"key": "CTRL+X"}),
+            observation, [], goal=goal,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("click", "yt-results", "yt-results:e2"), observation, [], goal=goal,
+        ))
+        home_observation = Observation(
+            "yt-home", "https://www.youtube.com/", candidates=("yt-home:e0",),
+            candidate_roles={"yt-home:e0": "textbox"},
+            candidate_descriptions={"yt-home:e0": "textbox 検索"},
+        )
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "yt-home", "yt-home:e0", {"text": "Sintel", "replace": True}),
+            home_observation, [], goal=goal,
+        ))
+
     def test_public_scope_allows_only_safe_media_controls_on_visible_media(self):
         observation = Observation(
             "media-1", "https://www.youtube.com/watch?v=example",
@@ -178,6 +228,18 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("media", "media-1", "media-1:e0", {"command": "record"}),
         ):
             self.assertFalse(is_allowed_public_action(action, observation, []))
+
+    def test_youtube_final_url_matches_only_the_predeclared_video_id(self):
+        allowed = ["https://www.youtube.com/watch?v=abc123"]
+        self.assertTrue(matches_predeclared_final_url(
+            "https://www.youtube.com/watch?v=abc123&list=PL9&index=2", allowed,
+        ))
+        self.assertFalse(matches_predeclared_final_url(
+            "https://www.youtube.com/watch?v=other123&list=PL9", allowed,
+        ))
+        self.assertFalse(matches_predeclared_final_url(
+            "https://m.youtube.com/watch?v=abc123", allowed,
+        ))
 
     def test_wrong_link_fault_supports_substitution_or_model_selected_wrong_link(self):
         observation = Observation(

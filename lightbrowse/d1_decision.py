@@ -1018,6 +1018,34 @@ class D1Planner:
         intent_probability = None
         voice_intent_approved = prior_approval is not None
         offered = self._offer_actions(observation)
+        previous = history[-1] if history else None
+        if (
+            previous is not None
+            and previous.result is not None
+            and previous.result.success
+            and previous.action.action_type == "type_text"
+            and previous.action.target_id
+            and any(
+                action.action_type == "submit_search"
+                and action.target_id.rsplit(":", 1)[-1] == previous.action.target_id.rsplit(":", 1)[-1]
+                and action.parameters.get("query") == previous.action.parameters.get("text")
+                for _description, action in offered.values()
+            )
+        ):
+            # A successful exact-query entry is already the state-changing
+            # step. Do not offer D1 the same replacement again while a
+            # guarded submit action is available; D1 still decides whether to
+            # submit or choose another currently offered page action.
+            offered = {
+                choice_id: item
+                for choice_id, item in offered.items()
+                if not (
+                    item[1].action_type == "type_text"
+                    and item[1].target_id
+                    and item[1].target_id.rsplit(":", 1)[-1] == previous.action.target_id.rsplit(":", 1)[-1]
+                    and item[1].parameters.get("text") == previous.action.parameters.get("text")
+                )
+            }
         calls: list[dict[str, Any]] = []
         attempted_search_sites = {
             step.action.parameters.get("search_site")
@@ -1607,6 +1635,7 @@ class D1Planner:
             revealed_entry = bool(newly_visible_editors and explicit_entry)
             explicit_scroll = not revealed_entry and bool(re.search(r"スクロール|\bscroll\b", goal, re.I))
             explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
+            requested_search_terms = normalized_target_terms(explicit_search_query(goal) or "")
             unique_named_route_actions: dict[str, str] = {}
             for group, choices in grouped.items():
                 matching_named_links = {}
@@ -1618,7 +1647,30 @@ class D1Planner:
                         and observation.candidate_descriptions.get(action.target_id or "", "").casefold()
                         == f"link {named_destination.strip()}".casefold()
                     }
+                relevant_search_links = {}
+                if group == "page_links" and requested_search_terms:
+                    scored_links = []
+                    for choice_id, (description, action) in choices.items():
+                        if action.action_type != "click" or not action.target_id:
+                            continue
+                        candidate_terms = normalized_target_terms(
+                            observation.candidate_descriptions.get(action.target_id, "")
+                        )
+                        score = sum(term in candidate_terms for term in requested_search_terms)
+                        if score:
+                            scored_links.append((score, choice_id, description))
+                    if scored_links:
+                        best_score = max(score for score, _choice_id, _description in scored_links)
+                        relevant_search_links = dict(
+                            (choice_id, description)
+                            for score, choice_id, description in sorted(
+                                scored_links, key=lambda item: (-item[0], item[1])
+                            )
+                            if score == best_score
+                        )
+                        relevant_search_links = dict(list(relevant_search_links.items())[:3])
                 has_unique_named_link = len(matching_named_links) == 1
+                has_relevant_search_links = bool(relevant_search_links)
                 if has_unique_named_link:
                     unique_named_route_actions.update(matching_named_links)
                 if len(choices) == 1 or (group == "scroll" and explicit_scroll):
@@ -1646,7 +1698,7 @@ class D1Planner:
                         # "use current page" category otherwise competes with the
                         # concrete target and often sends D1 into an irrelevant
                         # second selection pass.
-                        if not has_unique_named_link:
+                        if not has_unique_named_link and not has_relevant_search_links:
                             route_options[route_keys[group]] = category_descriptions[group]
                     if group == "page" and select_all and "key:ctrl-a" in choices:
                         route_options["key:ctrl-a"] = choices["key:ctrl-a"][0]
@@ -1654,6 +1706,9 @@ class D1Planner:
                     if has_unique_named_link:
                         route_options.update(matching_named_links)
                         direct_route_actions.update({key: key for key in matching_named_links})
+                    if has_relevant_search_links:
+                        route_options.update(relevant_search_links)
+                        direct_route_actions.update({key: key for key in relevant_search_links})
                     if group == "page" and explicit_entry:
                         entries = {
                             choice_id: description

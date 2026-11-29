@@ -113,6 +113,21 @@ class ContractGoalVerifierTests(unittest.TestCase):
 
         self.assertTrue(result.achieved)
 
+    def test_media_playback_contract_requires_clock_to_advance(self):
+        verifier = ContractGoalVerifier(GoalContract((
+            GoalCondition("media_state", target_description="video", media_property="clockAdvanced", equals=True),
+        )))
+        self.assertTrue(verifier.check("find and play this video", Observation(
+            "playing", "https://www.youtube.com/watch?v=example",
+            candidate_roles={"v": "video"}, candidate_descriptions={"v": "video video"},
+            candidate_media_state={"v": {"paused": False, "clockAdvanced": True}},
+        )).achieved)
+        self.assertFalse(verifier.check("find and play this video", Observation(
+            "not-actually-playing", "https://www.youtube.com/watch?v=example",
+            candidate_roles={"v": "video"}, candidate_descriptions={"v": "video video"},
+            candidate_media_state={"v": {"paused": False, "clockAdvanced": False}},
+        )).achieved)
+
     def test_media_state_contract_fails_when_target_is_ambiguous_or_unmuted(self):
         verifier = ContractGoalVerifier(GoalContract((
             GoalCondition(

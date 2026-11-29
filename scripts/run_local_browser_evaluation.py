@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 import time
 from threading import Thread
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
@@ -25,6 +25,7 @@ from lightbrowse.evaluation_diagnostics import safe_error_summary
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import (
     SEARCH_HOSTS,
+    explicit_search_query,
     explicit_url,
     matches_destination,
     needs_form_values,
@@ -57,7 +58,15 @@ def matches_predeclared_final_url(actual_url, allowed_final_urls):
         if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
             continue
         allowed.add(parts._replace(path=parts.path or "/", fragment="").geturl())
-    return normalized_actual in allowed
+        if normalized_actual in allowed:
+            return True
+        if (parts.hostname == "www.youtube.com" and parts.path == "/watch"
+                and actual.scheme == parts.scheme and actual.netloc == parts.netloc and actual.path == parts.path):
+            expected_video = parse_qs(parts.query).get("v", [])
+            actual_video = parse_qs(actual.query).get("v", [])
+            if len(expected_video) == 1 and actual_video == expected_video:
+                return True
+    return False
 
 
 def is_approved_public_final_url(actual_url, allowed_final_urls):
@@ -104,7 +113,7 @@ def wrong_link_fault_action(action, observation, target_description):
     return replace(action, target_id=target_id)
 
 
-def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None):
+def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None, goal=None):
     """Allow bounded direct navigation and same-origin public redirect links."""
     if action.action_type == "navigate":
         mode = action.parameters.get("mode", "url")
@@ -117,6 +126,48 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
             return (isinstance(destination, str) and destination in allowed_destinations
                     and matches_predeclared_final_url(destination, allowed_destinations))
         return False
+    if action.action_type == "type_text":
+        current = urlsplit(observation.url)
+        text = action.parameters.get("text")
+        description = observation.candidate_descriptions.get(action.target_id or "", "").casefold()
+        return bool(
+            current.scheme == "https"
+            and current.hostname == "www.youtube.com"
+            and current.path in {"/", "/results"}
+            and action.target_id in observation.candidates
+            and observation.candidate_roles.get(action.target_id) in {"textbox", "searchbox"}
+            and ("search" in description or "検索" in description)
+            and isinstance(text, str) and 0 < len(text.strip()) <= 120
+            and isinstance(goal, str) and text.strip().casefold() in goal.casefold()
+        )
+    if action.action_type == "press_key":
+        current = urlsplit(observation.url)
+        target_id = observation.focused_candidate
+        description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        return bool(
+            action.parameters.get("key") == "ENTER"
+            and current.scheme == "https" and current.hostname == "www.youtube.com"
+            and current.path in {"/", "/results"}
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) in {"textbox", "searchbox"}
+            and ("search" in description or "検索" in description)
+            and isinstance(goal, str) and needs_playback_sample(goal)
+        )
+    if action.action_type == "submit_search":
+        current = urlsplit(observation.url)
+        query = action.parameters.get("query")
+        target_id = action.target_id
+        description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        expected_query = explicit_search_query(goal or "") if isinstance(goal, str) else None
+        return bool(
+            current.scheme == "https" and current.hostname == "www.youtube.com"
+            and current.path in {"/", "/results"}
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) in {"textbox", "searchbox"}
+            and ("search" in description or "検索" in description)
+            and isinstance(query, str) and query == expected_query and expected_query
+            and isinstance(goal, str) and needs_playback_sample(goal)
+        )
     if action.action_type == "click":
         target_id = action.target_id
         target = urlsplit(link_url or "")
@@ -131,6 +182,13 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
             )
         except ValueError:
             same_origin = False
+        if (target_id in observation.candidates
+                and observation.candidate_roles.get(target_id) == "button"
+                and current.scheme == "https" and current.hostname == "www.youtube.com"
+                and current.path in {"/", "/results"}):
+            description = observation.candidate_descriptions.get(target_id, "").casefold()
+            if description in {"button search", "button 検索"}:
+                return True
         return bool(
             target_id in observation.candidates
             and observation.candidate_roles.get(target_id) == "link"
@@ -279,7 +337,7 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                     3000,
                 )
             if is_allowed_public_action(
-                action, observation, case["allowed_destinations"], link_url=link_url,
+                action, observation, case["allowed_destinations"], link_url=link_url, goal=goal,
             ):
                 return browser.execute(action, observation)
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")

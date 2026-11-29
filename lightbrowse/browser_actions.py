@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import parse_qs, urlsplit
 
 from .agent_loop import Action, Observation
 from .live_goal_verifier import (
@@ -149,7 +150,14 @@ def offer_browser_actions(
             parameters={"direction": "up", "fraction": 0.8},
         )
     focused_role = observation.candidate_roles.get(observation.focused_candidate or "")
-    if focused_role in {"textbox", "searchbox", "textarea", "contenteditable", "combobox"}:
+    focused_description = observation.candidate_descriptions.get(observation.focused_candidate or "", "").casefold()
+    explicit_query = explicit_search_query(goal)
+    focused_is_requested_search = (
+        focused_role in {"textbox", "searchbox"}
+        and ("search" in focused_description or "検索" in focused_description)
+        and explicit_query is not None
+    )
+    if focused_role in {"textbox", "searchbox", "textarea", "contenteditable", "combobox"} and not focused_is_requested_search:
         for key in _TEXT_FIELD_KEYS:
             key_id = key.lower().replace("+", "-")
             add(
@@ -159,6 +167,14 @@ def offer_browser_actions(
                 "press_key",
                 parameters={"key": key},
             )
+    if focused_is_requested_search and observation.focused_candidate:
+        add(
+            f"submit-search:{_stable_candidate_key(observation.focused_candidate)}",
+            f"Submit the currently focused search field only if its current text exactly matches the user's requested query: {explicit_query}",
+            "submit_search",
+            target_id=observation.focused_candidate,
+            parameters={"query": explicit_query},
+        )
 
     # Coordinate actions only make sense when the request identifies a visual
     # target. An empty DOM alone is not evidence that an arbitrary screen cell
@@ -192,10 +208,31 @@ def offer_browser_actions(
 
     payloads = _text_payloads(goal)
     volume = explicit_media_volume(goal)
+    current_url = urlsplit(observation.url)
+    current_query = " ".join(parse_qs(current_url.query).get("search_query", [""])[0].split()).casefold()
+    requested_query = " ".join((explicit_search_query(goal) or "").split()).casefold()
+    current_youtube_results_match = (
+        current_url.hostname == "www.youtube.com"
+        and current_url.path == "/results"
+        and bool(requested_query)
+        and current_query == requested_query
+    )
     for element_id in observation.candidates:
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")
+        if (
+            current_youtube_results_match
+            and role == "button"
+            and (
+                needs_playback_sample(goal)
+                or re.search(r"(?:search|検索|clear search|検索クエリをクリア)", description, re.I)
+            )
+        ):
+            # The requested query is already on this YouTube results page.
+            # Search controls are stale intermediate actions, and unrelated
+            # page buttons do not advance an explicit request to play a result.
+            continue
         add(
             f"click:{candidate_key}",
             f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}",

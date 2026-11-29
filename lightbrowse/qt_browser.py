@@ -487,6 +487,31 @@ class QtBrowser:
             )
             if result is not True:
                 return ActionResult(False, False, "text field is no longer available")
+        elif action_type == "submit_search":
+            element_id = self._require_target(action, observation)
+            query = action.parameters.get("query")
+            if not isinstance(query, str) or not query.strip():
+                return ActionResult(False, False, "search query is missing")
+            encoded_id, encoded_query = json.dumps(element_id), json.dumps(query, ensure_ascii=False)
+            result = self._run_target_js(
+                f"""(() => {{
+                    const target=findTarget({encoded_id}); const e=target?.element;
+                    if(!e || !['INPUT','TEXTAREA'].includes(e.tagName) || e.disabled || e.readOnly) return false;
+                    const label=[e.getAttribute('aria-label'),e.getAttribute('placeholder'),e.labels?.[0]?.textContent].filter(Boolean).join(' ');
+                    const role=e.type==='search' || e.getAttribute('role')==='searchbox' || /search|検索/i.test(label) ? 'searchbox' : null;
+                    if(role!=='searchbox' || !e.form) return false;
+                    const normalize=s=>String(s??'').trim().replace(/\\s+/g,' ').toLocaleLowerCase();
+                    if(normalize(e.value)!==normalize({encoded_query})) return false;
+                    const r=e.getBoundingClientRect();
+                    if(r.width<=0 || r.height<=0 || getComputedStyle(e).visibility==='hidden') return false;
+                    if(typeof e.form.requestSubmit!=='function') return false;
+                    e.form.requestSubmit();
+                    return true;
+                }})()""",
+                timeout_ms,
+            )
+            if result is not True:
+                return ActionResult(False, False, "search field changed or no longer matches the requested query")
         elif action_type == "select_option":
             element_id = self._require_target(action, observation)
             option = str(action.parameters.get("option", ""))
@@ -557,7 +582,7 @@ class QtBrowser:
             self._wait_for_navigation(timeout_ms)
         if action_type in {
             "navigate", "browser_back", "browser_forward", "reload", "click",
-            "type_text", "press_key", "select_option", "scroll",
+            "type_text", "submit_search", "press_key", "select_option", "scroll",
         }:
             self._wait_for_page_stability(timeout_ms)
         after_url = self.view.url().toString()

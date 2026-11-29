@@ -17,12 +17,14 @@ from .agent_loop import GoalCheck, Observation
 
 _URL = re.compile(r"https?://[^\s<>\"'「」『』]+", re.IGNORECASE)
 _EN_SEARCH = re.compile(
-    r"(?:search|look\s+up)\s+(?:for\s+)?(.+?)(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
+    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:for\s+)?(.+?)"
+    r"(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
     re.IGNORECASE,
 )
 _EN_SEARCH_PROVIDER = re.compile(
-    r"(?:search|look\s+up)\s+(?:(?:on|in)\s+)?(youtube|google|wikipedia)\s+for\s+(.+?)"
-    r"(?:\s+and\s+open\s+(?:that(?:\s+page)?|it|the\s+page))?\s*$",
+    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:(?:on|in)\s+)?"
+    r"(youtube|google|wikipedia)\s+for\s+(.+?)"
+    r"(?:\s+and\s+(?:open\s+(?:that(?:\s+page)?|it|the\s+page)|play\s+(?:it|the\s+video)))?\s*$",
     re.IGNORECASE,
 )
 _EN_SEARCH_FIELD_ENTRY = re.compile(
@@ -120,10 +122,15 @@ _EN_REPLACE_FIELD = re.compile(
     r"[\"'“](?P<value>.+?)[\"'”](?=\s+and\s+|\s*[.!?]|$)",
     re.IGNORECASE,
 )
+_EN_FILL_NAMED_FIELD_WITH_TEXT = re.compile(
+    r"\bfill\s+(?:in\s+)?(?:the\s+)?(?P<target>[A-Za-z][A-Za-z0-9 _-]{0,60}?)\s+"
+    r"(?:field|box|input)\s+with\s+[\"'\u201c](?P<value>.+?)[\"'\u201d](?=\s*[.!?]|$)",
+    re.IGNORECASE,
+)
 _EN_QUOTED_OPTION_SELECT = re.compile(
     r"\b(?:choose|select|pick|set)\s+['\"“].+?['\"”]\s+(?:in|for|as)\s+(?:the\s+)?"
     r"[A-Za-z][^.!?]{0,80}\b(?:field|choice|option|category|region|color|preference|"
-    r"theme|zone|type|mode|method|setting)\b",
+    r"theme|zone|type|mode|method|setting|selector|dropdown)\b",
     re.IGNORECASE,
 )
 _EN_UNQUOTED_TEXT_ENTRY = re.compile(
@@ -140,7 +147,7 @@ _JA_DICTATED_FIELD_VALUE = re.compile(
     r"(?:して(?:ください|下さい|おいて|おく|ね)?|する)?[。.!！]?\s*$"
 )
 _JA_SELECT_OPTION = re.compile(
-    r"[「『]([^」』]+)[」』]を([^。！？]+?)(?:で|から)選(?:択して|んで)(?:ください)?[。.!！]?"
+    r"[「『]([^」』]+)[」』]を([^。！？]+?)(?:で|から|として)選(?:択して|んで)(?:ください)?[。.!！]?"
 )
 _JA_UNQUOTED_SELECT_OPTION = re.compile(
     r"^(.+?(?:欄|方法|形式|場所|項目|設定|種類|色|地域|モード|方式|区分|タイプ))"
@@ -220,7 +227,7 @@ def explicit_url(goal: str) -> str | None:
 
 
 def needs_playback_sample(goal: str) -> bool:
-    return explicit_url(goal) is not None and _MEDIA_GOALS[1][0].search(_URL.sub("", goal)) is not None
+    return _MEDIA_GOALS[1][0].search(_URL.sub("", goal)) is not None and not _NEGATED_MEDIA.search(goal)
 
 
 def requests_media_discovery(goal: str) -> bool:
@@ -345,7 +352,10 @@ def form_value_postconditions(goal: str) -> tuple[tuple[str, str], ...]:
         )
         if all(pair) and pair not in conditions:
             conditions.append(pair)
-    for pattern in (_EN_SET_QUOTED_FIELD, _EN_SET_UNQUOTED_FIELD, _EN_REPLACE_FIELD):
+    for pattern in (
+        _EN_SET_QUOTED_FIELD, _EN_SET_UNQUOTED_FIELD,
+        _EN_REPLACE_FIELD, _EN_FILL_NAMED_FIELD_WITH_TEXT,
+    ):
         for match in pattern.finditer(goal):
             target = " ".join(match.group("target").split()).strip(" ,;:")
             value = " ".join(match.group("value").split()).strip(" ,;:")
@@ -366,8 +376,10 @@ def needs_form_values(goal: str) -> bool:
 
 def is_select_all_request(goal: str) -> bool:
     return re.fullmatch(
-        r"(?:please )?(?:(?:select|highlight) all(?: the)? text(?: in the focused (?:field|text field))?"
-        r"|select the entire (?:value|text) in the focused (?:textbox|text field|field))"
+        r"(?:please )?(?:(?:select|highlight) all(?: the)? text"
+        r"(?: in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))?"
+        r"|(?:select|highlight) the (?:entire|complete) (?:value|text)"
+        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))"
         r"|(?:入力欄の)?(?:(?:文字|テキスト|中身)を)?(?:すべて|全部)選択して(?:ください)?",
         goal.strip().rstrip(".。!！"),
         re.I,

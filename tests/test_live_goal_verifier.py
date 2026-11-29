@@ -3,7 +3,7 @@ import unittest
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
     LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
-    text_entry_postcondition,
+    needs_playback_sample, text_entry_postcondition,
 )
 
 
@@ -158,6 +158,27 @@ class LiveGoalVerifierTests(unittest.TestCase):
                 )
                 self.assertEqual(result.achieved, expected)
                 self.assertTrue(result.requires_user)
+
+    def test_select_observation_covers_japanese_as_select_and_english_selector(self):
+        for goal in ("「青」を表示テーマとして選んで", "Choose 'Compact' in the layout selector."):
+            with self.subTest(goal=goal):
+                self.assertTrue(needs_form_values(goal))
+        self.assertEqual(form_value_postconditions("Fill the subject field with 'Map update'."),
+                         (("subject", "Map update"),))
+        self.assertTrue(needs_form_values("Fill the subject field with 'Map update'."))
+
+    def test_select_all_recognizes_named_focused_field(self):
+        self.assertTrue(is_select_all_request("Highlight all text in the focused note field."))
+        self.assertTrue(is_select_all_request("Highlight the complete value in the focused field."))
+
+    def test_playback_sampling_covers_search_then_play_goals(self):
+        self.assertTrue(needs_playback_sample("On YouTube, find 'Me at the zoo' and play the video."))
+        self.assertEqual(explicit_search_query("Search YouTube for 'Sintel' and play it."), "Sintel")
+        self.assertEqual(explicit_search_site("Search YouTube for 'Sintel' and play it."), "youtube")
+        self.assertTrue(needs_playback_sample("Search YouTube for 'Sintel' and play it."))
+
+    def test_incidental_search_word_is_not_parsed_as_a_search_request(self):
+        self.assertIsNone(explicit_search_query("Select and replace this search text"))
 
     def test_verifies_named_destination_from_url_and_title(self):
         result = self.verifier.check(
