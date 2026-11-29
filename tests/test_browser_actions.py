@@ -85,6 +85,44 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("ask-user", offered)
         self.assertIn("finish", offered)
 
+    def test_explicit_page_edge_scroll_prunes_conflicting_and_stepwise_choices(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        bottom = offer_browser_actions(observation, "Go to the end of the rainfall measurements.")
+        self.assertIn("scroll-bottom", bottom)
+        self.assertNotIn("scroll-top", bottom)
+        self.assertNotIn("scroll-up", bottom)
+        self.assertNotIn("scroll-down", bottom)
+
+        top = offer_browser_actions(observation, "Return to the beginning of the visitor parking guide.")
+        self.assertIn("scroll-top", top)
+        self.assertNotIn("scroll-bottom", top)
+        self.assertNotIn("scroll-up", top)
+        self.assertNotIn("scroll-down", top)
+
+    def test_ambiguous_scroll_request_keeps_incremental_choices(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, "Scroll around the rainfall measurements.")
+        self.assertIn("scroll-up", offered)
+        self.assertIn("scroll-down", offered)
+
+    def test_negated_page_edge_scroll_does_not_prune_choices(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, "Do not scroll to the bottom of the report.")
+        self.assertIn("scroll-top", offered)
+        self.assertIn("scroll-bottom", offered)
+        self.assertIn("scroll-up", offered)
+        self.assertIn("scroll-down", offered)
+
     def test_search_request_does_not_offer_unrelated_reload_unless_page_failed(self):
         goal = "Search Google for the official pandas getting started documentation and open that page."
         observation = Observation("search", "https://example.com/")

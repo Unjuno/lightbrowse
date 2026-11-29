@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .agent_loop import Action, Observation
 from .live_goal_verifier import (
-    explicit_media_volume, explicit_search_query, explicit_search_site, explicit_url,
+    explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
     matches_destination, needs_playback_sample, text_entry_postcondition,
 )
 
@@ -134,32 +134,37 @@ def offer_browser_actions(
             parameters={"milliseconds": 1200},
         )
         add("stop-loading", "Stop the current page navigation", "stop_loading")
+    scroll_target = explicit_scroll_direction(goal)
     if observation.can_scroll_down:
-        add(
-            "scroll-bottom",
-            "Scroll directly to the bottom of the current page",
-            "scroll",
-            parameters={"direction": "bottom"},
-        )
-        add(
-            "scroll-down",
-            "Scroll the current page down by one viewport-sized step",
-            "scroll",
-            parameters={"direction": "down", "fraction": 0.8},
-        )
+        if scroll_target in (None, "bottom"):
+            add(
+                "scroll-bottom",
+                "Scroll directly to the bottom of the current page",
+                "scroll",
+                parameters={"direction": "bottom"},
+            )
+        if scroll_target is None:
+            add(
+                "scroll-down",
+                "Scroll the current page down by one viewport-sized step",
+                "scroll",
+                parameters={"direction": "down", "fraction": 0.8},
+            )
     if observation.can_scroll_up:
-        add(
-            "scroll-top",
-            "Scroll directly to the top of the current page",
-            "scroll",
-            parameters={"direction": "top"},
-        )
-        add(
-            "scroll-up",
-            "Scroll the current page up by one viewport-sized step",
-            "scroll",
-            parameters={"direction": "up", "fraction": 0.8},
-        )
+        if scroll_target in (None, "top"):
+            add(
+                "scroll-top",
+                "Scroll directly to the top of the current page",
+                "scroll",
+                parameters={"direction": "top"},
+            )
+        if scroll_target is None:
+            add(
+                "scroll-up",
+                "Scroll the current page up by one viewport-sized step",
+                "scroll",
+                parameters={"direction": "up", "fraction": 0.8},
+            )
     focused_role = observation.candidate_roles.get(observation.focused_candidate or "")
     focused_description = observation.candidate_descriptions.get(observation.focused_candidate or "", "").casefold()
     explicit_query = explicit_search_query(goal)

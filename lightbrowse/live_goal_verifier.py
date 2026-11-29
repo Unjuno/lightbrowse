@@ -218,6 +218,19 @@ _NEGATED_SCROLL = re.compile(
 )
 
 
+def explicit_scroll_direction(goal: str) -> str | None:
+    """Return an unambiguous page-edge target, without turning negation into a command."""
+    for direction, pattern in (("bottom", _SCROLL_BOTTOM), ("top", _SCROLL_TOP)):
+        match = pattern.search(goal)
+        if not match:
+            continue
+        nearby = goal[max(0, match.start() - 20):match.end() + 16]
+        if _NEGATED_SCROLL.search(nearby):
+            return None
+        return direction
+    return None
+
+
 def _clean_url(value: str) -> str:
     return value.rstrip("。、,.!?！？;:)")
 
