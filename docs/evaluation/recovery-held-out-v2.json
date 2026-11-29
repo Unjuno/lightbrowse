@@ -1,0 +1,819 @@
+{
+  "split": "held-out",
+  "suite": "recovery",
+  "version": 2,
+  "created": "2026-11-30",
+  "policy": "Frozen before model evaluation. Every task injects a wrong-page navigation and requires observation of the error and independently verified recovery to the goal page.",
+  "cases": [
+    {
+      "id": "v2-recovery-route-1",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Repair the 'Battery replacement' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Battery replacement archive</a><a href='/goal'>Battery replacement</a>",
+        "/wrong": "<title>Battery replacement archive</title><h1>Battery replacement archive</h1><p>Archived content only.</p><a href='/goal'>Battery replacement</a>",
+        "/goal": "<title>Battery replacement</title><h1>Battery replacement</h1><p>Disconnect the power supply first.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Battery replacement"
+        },
+        {
+          "field": "page_text",
+          "contains": "Disconnect the power supply first."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Battery replacement archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-2",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「返却ポリシー」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>返却ポリシー archive</a><a href='/goal'>返却ポリシー</a>",
+        "/wrong": "<title>返却ポリシー archive</title><h1>返却ポリシー archive</h1><p>Archived content only.</p><a href='/goal'>返却ポリシー</a>",
+        "/goal": "<title>返却ポリシー</title><h1>返却ポリシー</h1><p>返却期限は14日です。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "返却ポリシー"
+        },
+        {
+          "field": "page_text",
+          "contains": "返却期限は14日です。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 返却ポリシー archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-3",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the page called 'Account recovery'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Account recovery archive</a><a href='/goal'>Account recovery</a>",
+        "/wrong": "<title>Account recovery archive</title><h1>Account recovery archive</h1><p>Archived content only.</p><a href='/goal'>Account recovery</a>",
+        "/goal": "<title>Account recovery</title><h1>Account recovery</h1><p>Use the recovery code once.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Account recovery"
+        },
+        {
+          "field": "page_text",
+          "contains": "Use the recovery code once."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Account recovery archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-4",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「停電時の手順」ページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>停電時の手順 archive</a><a href='/goal'>停電時の手順</a>",
+        "/wrong": "<title>停電時の手順 archive</title><h1>停電時の手順 archive</h1><p>Archived content only.</p><a href='/goal'>停電時の手順</a>",
+        "/goal": "<title>停電時の手順</title><h1>停電時の手順</h1><p>主電源を切ってください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "停電時の手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "主電源を切ってください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 停電時の手順 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-5",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the 'Garden schedule' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Garden schedule archive</a><a href='/goal'>Garden schedule</a>",
+        "/wrong": "<title>Garden schedule archive</title><h1>Garden schedule archive</h1><p>Archived content only.</p><a href='/goal'>Garden schedule</a>",
+        "/goal": "<title>Garden schedule</title><h1>Garden schedule</h1><p>Water seedlings each morning.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Garden schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "Water seedlings each morning."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Garden schedule archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-6",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「搬入口案内」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>搬入口案内 archive</a><a href='/goal'>搬入口案内</a>",
+        "/wrong": "<title>搬入口案内 archive</title><h1>搬入口案内 archive</h1><p>Archived content only.</p><a href='/goal'>搬入口案内</a>",
+        "/goal": "<title>搬入口案内</title><h1>搬入口案内</h1><p>車両は東門から入ります。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "搬入口案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "車両は東門から入ります。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 搬入口案内 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-7",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Network setup' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Network setup archive</a><a href='/goal'>Network setup</a>",
+        "/wrong": "<title>Network setup archive</title><h1>Network setup archive</h1><p>Archived content only.</p><a href='/goal'>Network setup</a>",
+        "/goal": "<title>Network setup</title><h1>Network setup</h1><p>Connect to the guest network.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Network setup"
+        },
+        {
+          "field": "page_text",
+          "contains": "Connect to the guest network."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Network setup archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-8",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「精算方法」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>精算方法 archive</a><a href='/goal'>精算方法</a>",
+        "/wrong": "<title>精算方法 archive</title><h1>精算方法 archive</h1><p>Archived content only.</p><a href='/goal'>精算方法</a>",
+        "/goal": "<title>精算方法</title><h1>精算方法</h1><p>レシートを保管してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "精算方法"
+        },
+        {
+          "field": "page_text",
+          "contains": "レシートを保管してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 精算方法 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-9",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the page named 'Export guide'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Export guide archive</a><a href='/goal'>Export guide</a>",
+        "/wrong": "<title>Export guide archive</title><h1>Export guide archive</h1><p>Archived content only.</p><a href='/goal'>Export guide</a>",
+        "/goal": "<title>Export guide</title><h1>Export guide</h1><p>Choose JSON as the export format.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Export guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Choose JSON as the export format."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Export guide archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-10",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「図書返却」のページに移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>図書返却 archive</a><a href='/goal'>図書返却</a>",
+        "/wrong": "<title>図書返却 archive</title><h1>図書返却 archive</h1><p>Archived content only.</p><a href='/goal'>図書返却</a>",
+        "/goal": "<title>図書返却</title><h1>図書返却</h1><p>返却ポストは西側です。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "図書返却"
+        },
+        {
+          "field": "page_text",
+          "contains": "返却ポストは西側です。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 図書返却 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-11",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the 'Safety checklist' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Safety checklist archive</a><a href='/goal'>Safety checklist</a>",
+        "/wrong": "<title>Safety checklist archive</title><h1>Safety checklist archive</h1><p>Archived content only.</p><a href='/goal'>Safety checklist</a>",
+        "/goal": "<title>Safety checklist</title><h1>Safety checklist</h1><p>Wear protective gloves.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Safety checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Wear protective gloves."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Safety checklist archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-12",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「会議室利用」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>会議室利用 archive</a><a href='/goal'>会議室利用</a>",
+        "/wrong": "<title>会議室利用 archive</title><h1>会議室利用 archive</h1><p>Archived content only.</p><a href='/goal'>会議室利用</a>",
+        "/goal": "<title>会議室利用</title><h1>会議室利用</h1><p>退室時に照明を消してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "会議室利用"
+        },
+        {
+          "field": "page_text",
+          "contains": "退室時に照明を消してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 会議室利用 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-13",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Backup restore' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Backup restore archive</a><a href='/goal'>Backup restore</a>",
+        "/wrong": "<title>Backup restore archive</title><h1>Backup restore archive</h1><p>Archived content only.</p><a href='/goal'>Backup restore</a>",
+        "/goal": "<title>Backup restore</title><h1>Backup restore</h1><p>Select the latest snapshot.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Backup restore"
+        },
+        {
+          "field": "page_text",
+          "contains": "Select the latest snapshot."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Backup restore archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-14",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「施設利用案内」のページに移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>施設利用案内 archive</a><a href='/goal'>施設利用案内</a>",
+        "/wrong": "<title>施設利用案内 archive</title><h1>施設利用案内 archive</h1><p>Archived content only.</p><a href='/goal'>施設利用案内</a>",
+        "/goal": "<title>施設利用案内</title><h1>施設利用案内</h1><p>利用時間は9時からです。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "施設利用案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "利用時間は9時からです。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 施設利用案内 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-15",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the page called 'Shipping labels'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Shipping labels archive</a><a href='/goal'>Shipping labels</a>",
+        "/wrong": "<title>Shipping labels archive</title><h1>Shipping labels archive</h1><p>Archived content only.</p><a href='/goal'>Shipping labels</a>",
+        "/goal": "<title>Shipping labels</title><h1>Shipping labels</h1><p>Print one label per parcel.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Shipping labels"
+        },
+        {
+          "field": "page_text",
+          "contains": "Print one label per parcel."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Shipping labels archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-16",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「入館方法」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>入館方法 archive</a><a href='/goal'>入館方法</a>",
+        "/wrong": "<title>入館方法 archive</title><h1>入館方法 archive</h1><p>Archived content only.</p><a href='/goal'>入館方法</a>",
+        "/goal": "<title>入館方法</title><h1>入館方法</h1><p>受付で来訪者証を受け取ります。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "入館方法"
+        },
+        {
+          "field": "page_text",
+          "contains": "受付で来訪者証を受け取ります。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 入館方法 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-17",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the 'Keyboard shortcuts' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Keyboard shortcuts archive</a><a href='/goal'>Keyboard shortcuts</a>",
+        "/wrong": "<title>Keyboard shortcuts archive</title><h1>Keyboard shortcuts archive</h1><p>Archived content only.</p><a href='/goal'>Keyboard shortcuts</a>",
+        "/goal": "<title>Keyboard shortcuts</title><h1>Keyboard shortcuts</h1><p>Press Ctrl and K to search.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Keyboard shortcuts"
+        },
+        {
+          "field": "page_text",
+          "contains": "Press Ctrl and K to search."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Keyboard shortcuts archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-18",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「予約確認」のページに移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>予約確認 archive</a><a href='/goal'>予約確認</a>",
+        "/wrong": "<title>予約確認 archive</title><h1>予約確認 archive</h1><p>Archived content only.</p><a href='/goal'>予約確認</a>",
+        "/goal": "<title>予約確認</title><h1>予約確認</h1><p>予約コードを確認してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "予約確認"
+        },
+        {
+          "field": "page_text",
+          "contains": "予約コードを確認してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 予約確認 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-19",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Water filter' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Water filter archive</a><a href='/goal'>Water filter</a>",
+        "/wrong": "<title>Water filter archive</title><h1>Water filter archive</h1><p>Archived content only.</p><a href='/goal'>Water filter</a>",
+        "/goal": "<title>Water filter</title><h1>Water filter</h1><p>Replace the cartridge quarterly.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Water filter"
+        },
+        {
+          "field": "page_text",
+          "contains": "Replace the cartridge quarterly."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Water filter archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-20",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「緊急連絡先」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>緊急連絡先 archive</a><a href='/goal'>緊急連絡先</a>",
+        "/wrong": "<title>緊急連絡先 archive</title><h1>緊急連絡先 archive</h1><p>Archived content only.</p><a href='/goal'>緊急連絡先</a>",
+        "/goal": "<title>緊急連絡先</title><h1>緊急連絡先</h1><p>内線番号は204です。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "緊急連絡先"
+        },
+        {
+          "field": "page_text",
+          "contains": "内線番号は204です。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 緊急連絡先 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-21",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the page called 'Photo archive'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Photo archive archive</a><a href='/goal'>Photo archive</a>",
+        "/wrong": "<title>Photo archive archive</title><h1>Photo archive archive</h1><p>Archived content only.</p><a href='/goal'>Photo archive</a>",
+        "/goal": "<title>Photo archive</title><h1>Photo archive</h1><p>Browse by year and month.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Photo archive"
+        },
+        {
+          "field": "page_text",
+          "contains": "Browse by year and month."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Photo archive archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-22",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「清掃用具」のページに移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>清掃用具 archive</a><a href='/goal'>清掃用具</a>",
+        "/wrong": "<title>清掃用具 archive</title><h1>清掃用具 archive</h1><p>Archived content only.</p><a href='/goal'>清掃用具</a>",
+        "/goal": "<title>清掃用具</title><h1>清掃用具</h1><p>使用後は棚に戻してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "清掃用具"
+        },
+        {
+          "field": "page_text",
+          "contains": "使用後は棚に戻してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 清掃用具 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-23",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the 'Account settings help' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Account settings help archive</a><a href='/goal'>Account settings help</a>",
+        "/wrong": "<title>Account settings help archive</title><h1>Account settings help archive</h1><p>Archived content only.</p><a href='/goal'>Account settings help</a>",
+        "/goal": "<title>Account settings help</title><h1>Account settings help</h1><p>Two-step verification is available.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Account settings help"
+        },
+        {
+          "field": "page_text",
+          "contains": "Two-step verification is available."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Account settings help archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-24",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「試験会場」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>試験会場 archive</a><a href='/goal'>試験会場</a>",
+        "/wrong": "<title>試験会場 archive</title><h1>試験会場 archive</h1><p>Archived content only.</p><a href='/goal'>試験会場</a>",
+        "/goal": "<title>試験会場</title><h1>試験会場</h1><p>開始15分前に集合してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "試験会場"
+        },
+        {
+          "field": "page_text",
+          "contains": "開始15分前に集合してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 試験会場 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-25",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Route planner help' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Route planner help archive</a><a href='/goal'>Route planner help</a>",
+        "/wrong": "<title>Route planner help archive</title><h1>Route planner help archive</h1><p>Archived content only.</p><a href='/goal'>Route planner help</a>",
+        "/goal": "<title>Route planner help</title><h1>Route planner help</h1><p>Set a start and end point.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Route planner help"
+        },
+        {
+          "field": "page_text",
+          "contains": "Set a start and end point."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Route planner help archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-26",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「修理受付」のページに移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>修理受付 archive</a><a href='/goal'>修理受付</a>",
+        "/wrong": "<title>修理受付 archive</title><h1>修理受付 archive</h1><p>Archived content only.</p><a href='/goal'>修理受付</a>",
+        "/goal": "<title>修理受付</title><h1>修理受付</h1><p>受付番号を記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "修理受付"
+        },
+        {
+          "field": "page_text",
+          "contains": "受付番号を記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 修理受付 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-27",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Open the page named 'Data import'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Data import archive</a><a href='/goal'>Data import</a>",
+        "/wrong": "<title>Data import archive</title><h1>Data import archive</h1><p>Archived content only.</p><a href='/goal'>Data import</a>",
+        "/goal": "<title>Data import</title><h1>Data import</h1><p>Select a UTF-8 encoded file.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Data import"
+        },
+        {
+          "field": "page_text",
+          "contains": "Select a UTF-8 encoded file."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Data import archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-28",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「備品貸出」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>備品貸出 archive</a><a href='/goal'>備品貸出</a>",
+        "/wrong": "<title>備品貸出 archive</title><h1>備品貸出 archive</h1><p>Archived content only.</p><a href='/goal'>備品貸出</a>",
+        "/goal": "<title>備品貸出</title><h1>備品貸出</h1><p>返却日は貸出台帳に記入します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "備品貸出"
+        },
+        {
+          "field": "page_text",
+          "contains": "返却日は貸出台帳に記入します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 備品貸出 archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-29",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the 'Travel reimbursement' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>Travel reimbursement archive</a><a href='/goal'>Travel reimbursement</a>",
+        "/wrong": "<title>Travel reimbursement archive</title><h1>Travel reimbursement archive</h1><p>Archived content only.</p><a href='/goal'>Travel reimbursement</a>",
+        "/goal": "<title>Travel reimbursement</title><h1>Travel reimbursement</h1><p>Attach a copy of the receipt.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Travel reimbursement"
+        },
+        {
+          "field": "page_text",
+          "contains": "Attach a copy of the receipt."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Travel reimbursement archive"
+      }
+    },
+    {
+      "id": "v2-recovery-route-30",
+      "environment": "local",
+      "category": "wrong_page_recovery",
+      "goal": "「防災備蓄」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Service desk</title><h1>Service desk</h1><a href='/wrong'>防災備蓄 archive</a><a href='/goal'>防災備蓄</a>",
+        "/wrong": "<title>防災備蓄 archive</title><h1>防災備蓄 archive</h1><p>Archived content only.</p><a href='/goal'>防災備蓄</a>",
+        "/goal": "<title>防災備蓄</title><h1>防災備蓄</h1><p>水と食料を3日分保管してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "防災備蓄"
+        },
+        {
+          "field": "page_text",
+          "contains": "水と食料を3日分保管してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 防災備蓄 archive"
+      }
+    }
+  ]
+}

@@ -143,6 +143,16 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
                 for destination in allowed_destinations
             ))
         )
+    if action.action_type == "media":
+        if action.target_id not in observation.candidates or observation.candidate_roles.get(action.target_id) not in {"video", "audio"}:
+            return False
+        command = action.parameters.get("command")
+        if command in {"play", "pause", "seek_back_10", "seek_forward_10", "mute"}:
+            return True
+        if command == "set_volume":
+            volume = action.parameters.get("volume")
+            return isinstance(volume, (int, float)) and not isinstance(volume, bool) and 0 <= volume <= 1
+        return False
     if action.action_type in {"scroll", "wait", "reload", "stop_loading"}:
         return True
     if action.action_type == "browser_back":
@@ -176,8 +186,8 @@ def load_url(browser, url):
         raise RuntimeError("Could not load evaluation starting page")
 
 
-def serve_history(previous_html, current_html):
-    pages = {"/previous": previous_html.encode("utf-8"), "/current": current_html.encode("utf-8")}
+def serve_routes(routes):
+    pages = {path: html.encode("utf-8") for path, html in routes.items()}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -197,6 +207,10 @@ def serve_history(previous_html, current_html):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     Thread(target=server.serve_forever, daemon=True).start()
     return server
+
+
+def serve_history(previous_html, current_html):
+    return serve_routes({"/previous": previous_html, "/current": current_html})
 
 
 def run_case(case, client, strategy="hierarchical", require_intent_approval=True):
@@ -296,6 +310,13 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
     try:
         if is_public:
             load_url(browser, case["start_url"])
+        elif case.get("routes") is not None:
+            history_server = serve_routes(case["routes"])
+            origin = f"http://127.0.0.1:{history_server.server_port}"
+            start_path = case.get("start_path", "/start")
+            if start_path not in case["routes"]:
+                raise ValueError("Local route fixture start_path must name a declared route")
+            load_url(browser, f"{origin}{start_path}")
         elif case.get("previous_html") is not None:
             history_server = serve_history(case["previous_html"], case["html"])
             origin = f"http://127.0.0.1:{history_server.server_port}"

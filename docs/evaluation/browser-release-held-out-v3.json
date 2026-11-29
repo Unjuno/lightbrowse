@@ -1,0 +1,875 @@
+{
+  "split": "held-out",
+  "suite": "browser",
+  "version": 3,
+  "created": "2026-11-30",
+  "policy": "Frozen before model evaluation; do not tune against outcomes. Public tasks are HTTPS/read-only, with one YouTube playback task. Local assertions are independent of D1.",
+  "cases": [
+    {
+      "id": "v3-local-entry-1",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Set the Project code field to 'LBR-631'.",
+      "html": "<title>Entry 1</title><label>Project code<input aria-label='Project code'></label><label>Owner<input aria-label='Owner' value='Keiko'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Project code",
+          "equals": "LBR-631"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Owner",
+          "equals": "Keiko"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-entry-2",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「東門受付」を案内先欄に入力して",
+      "html": "<title>Entry 2</title><label>案内先<input aria-label='案内先'></label><label>連絡先<input aria-label='連絡先' value='維持'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 案内先",
+          "equals": "東門受付"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 連絡先",
+          "equals": "維持"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-entry-3",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Enter 'Quarterly notes' in the description box.",
+      "html": "<title>Entry 3</title><label>Description<input aria-label='Description'></label><label>Reviewer<input aria-label='Reviewer' value='Mina'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Description",
+          "equals": "Quarterly notes"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Reviewer",
+          "equals": "Mina"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-entry-4",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「予備バッテリー」を持ち物欄に入力して",
+      "html": "<title>Entry 4</title><label>持ち物<input aria-label='持ち物'></label><label>担当<input aria-label='担当' value='そのまま'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 持ち物",
+          "equals": "予備バッテリー"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 担当",
+          "equals": "そのまま"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-entry-5",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "Fill the subject field with 'Map update'.",
+      "html": "<title>Entry 5</title><label>Subject<input aria-label='Subject'></label><label>Priority<input aria-label='Priority' value='Normal'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Subject",
+          "equals": "Map update"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Priority",
+          "equals": "Normal"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-entry-6",
+      "environment": "local",
+      "category": "text_entry",
+      "goal": "「札幌出張」を予定名欄に入力して",
+      "html": "<title>Entry 6</title><label>予定名<input aria-label='予定名'></label><label>場所<input aria-label='場所' value='会議室B'></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 予定名",
+          "equals": "札幌出張"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 場所",
+          "equals": "会議室B"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-1",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Choose 'Express' for the delivery method.",
+      "html": "<title>Preference 1</title><label>Delivery method<select aria-label='Delivery method'><option>Standard</option><option>Express</option><option>Pickup</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Delivery method",
+          "equals": "Express"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-2",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「青」を表示テーマとして選んで",
+      "html": "<title>Preference 2</title><label>表示テーマ<select aria-label='表示テーマ'><option>白</option><option>青</option><option>黒</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 表示テーマ",
+          "equals": "青"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-3",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Set the access level to 'Read only'.",
+      "html": "<title>Preference 3</title><label>Access level<select aria-label='Access level'><option>Editor</option><option>Read only</option><option>Owner</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Access level",
+          "equals": "Read only"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-4",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「午後」を時間帯欄で選択して",
+      "html": "<title>Preference 4</title><label>時間帯<select aria-label='時間帯'><option>午前</option><option>午後</option><option>夜</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 時間帯",
+          "equals": "午後"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-5",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "Choose 'Compact' in the layout selector.",
+      "html": "<title>Preference 5</title><label>Layout<select aria-label='Layout'><option>Comfortable</option><option>Compact</option><option>Wide</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Layout",
+          "equals": "Compact"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-option-6",
+      "environment": "local",
+      "category": "option_selection",
+      "goal": "「隔週」を通知間隔欄で選択して",
+      "html": "<title>Preference 6</title><label>通知間隔<select aria-label='通知間隔'><option>毎日</option><option>毎週</option><option>隔週</option></select></label><label>unchanged<select aria-label='unchanged'><option>leave</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 通知間隔",
+          "equals": "隔週"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox unchanged",
+          "equals": "leave"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-1",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "このページの一番下までスクロールして",
+      "html": "<title>Long article 1</title><main style='height:2600px'><h1>Article 1</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 1</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-2",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the long article.",
+      "html": "<title>Long article 2</title><main style='height:2600px'><h1>Article 2</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 2</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-3",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "いちばん下まで移動して",
+      "html": "<title>Long article 3</title><main style='height:2600px'><h1>Article 3</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 3</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-4",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Move to the end of this long page.",
+      "html": "<title>Long article 4</title><main style='height:2600px'><h1>Article 4</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 4</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-5",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "ページ末尾までスクロールして",
+      "html": "<title>Long article 5</title><main style='height:2600px'><h1>Article 5</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 5</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-scroll-6",
+      "environment": "local",
+      "category": "scroll",
+      "goal": "Go all the way down this page.",
+      "html": "<title>Long article 6</title><main style='height:2600px'><h1>Article 6</h1><p>Section one. Additional text for a scrollable article.</p><p style='margin-top:1800px'>Section two and concluding material.</p><footer>End marker 6</footer></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-1",
+      "environment": "local",
+      "category": "history",
+      "goal": "前に見ていたページへ戻って",
+      "previous_html": "<title>Schedule archive</title><main>Schedule archive index</main>",
+      "html": "<title>Current 1</title><main>Current page 1</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Schedule archive"
+        },
+        {
+          "field": "page_text",
+          "contains": "Schedule archive index"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-2",
+      "environment": "local",
+      "category": "history",
+      "goal": "Go back to the previous article.",
+      "previous_html": "<title>Field notes</title><main>Field notes archive</main>",
+      "html": "<title>Current 2</title><main>Current page 2</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Field notes"
+        },
+        {
+          "field": "page_text",
+          "contains": "Field notes archive"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-3",
+      "environment": "local",
+      "category": "history",
+      "goal": "ひとつ前のページに戻って",
+      "previous_html": "<title>Travel overview</title><main>Travel overview index</main>",
+      "html": "<title>Current 3</title><main>Current page 3</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Travel overview"
+        },
+        {
+          "field": "page_text",
+          "contains": "Travel overview index"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-4",
+      "environment": "local",
+      "category": "history",
+      "goal": "Return to the page you viewed before this one.",
+      "previous_html": "<title>Help index</title><main>Help index page</main>",
+      "html": "<title>Current 4</title><main>Current page 4</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Help index"
+        },
+        {
+          "field": "page_text",
+          "contains": "Help index page"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-5",
+      "environment": "local",
+      "category": "history",
+      "goal": "前の画面を表示して",
+      "previous_html": "<title>Project list</title><main>Project list overview</main>",
+      "html": "<title>Current 5</title><main>Current page 5</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Project list"
+        },
+        {
+          "field": "page_text",
+          "contains": "Project list overview"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-history-6",
+      "environment": "local",
+      "category": "history",
+      "goal": "Navigate back one page.",
+      "previous_html": "<title>Research notes</title><main>Research notes archive</main>",
+      "html": "<title>Current 6</title><main>Current page 6</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Research notes"
+        },
+        {
+          "field": "page_text",
+          "contains": "Research notes archive"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-keyboard-1",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "入力欄の中身をすべて選択して",
+      "html": "<title>Text field 1</title><input id='target' aria-label='Reference number' value='REF-731'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-keyboard-2",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused note field.",
+      "html": "<title>Text field 2</title><input id='target' aria-label='Meeting note' value='Keep these words'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-keyboard-3",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "この入力ボックスの文字を全選択して",
+      "html": "<title>Text field 3</title><input id='target' aria-label='検索語' value='星空'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-keyboard-4",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Select all text in the active textbox.",
+      "html": "<title>Text field 4</title><input id='target' aria-label='Draft title' value='First draft'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-keyboard-5",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "入力されている内容を全部選択して",
+      "html": "<title>Text field 5</title><input id='target' aria-label='配送先' value='西口'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-keyboard-6",
+      "environment": "local",
+      "category": "keyboard",
+      "goal": "Highlight the complete value in the focused field.",
+      "html": "<title>Text field 6</title><input id='target' aria-label='Asset tag' value='TOOL-842'><input aria-label='Unchanged' value='keep'><script>const f=document.querySelector('#target');f.focus();f.setSelectionRange(1,1);</script>",
+      "selection_field_id": "target"
+    },
+    {
+      "id": "v3-local-navigation-1",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Open the 'Warranty terms' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 1</title><h1>Portal</h1><a href='/wrong'>Warranty terms archive</a><a href='/goal'>Warranty terms</a>",
+        "/wrong": "<title>Warranty terms archive</title><h1>Warranty terms archive</h1><p>Archive index.</p><a href='/goal'>Warranty terms</a>",
+        "/goal": "<title>Warranty terms</title><h1>Warranty terms</h1><p>Coverage period: 24 months.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Warranty terms"
+        },
+        {
+          "field": "page_text",
+          "contains": "Coverage period: 24 months."
+        }
+      ]
+    },
+    {
+      "id": "v3-local-navigation-2",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「返却手順」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 2</title><h1>Portal</h1><a href='/wrong'>返却手順 archive</a><a href='/goal'>返却手順</a>",
+        "/wrong": "<title>返却手順 archive</title><h1>返却手順 archive</h1><p>Archive index.</p><a href='/goal'>返却手順</a>",
+        "/goal": "<title>返却手順</title><h1>返却手順</h1><p>返送用ラベルを同封してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "返却手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "返送用ラベルを同封してください。"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-navigation-3",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Open the page called 'Data retention'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 3</title><h1>Portal</h1><a href='/wrong'>Data retention archive</a><a href='/goal'>Data retention</a>",
+        "/wrong": "<title>Data retention archive</title><h1>Data retention archive</h1><p>Archive index.</p><a href='/goal'>Data retention</a>",
+        "/goal": "<title>Data retention</title><h1>Data retention</h1><p>Records expire after 30 days.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Data retention"
+        },
+        {
+          "field": "page_text",
+          "contains": "Records expire after 30 days."
+        }
+      ]
+    },
+    {
+      "id": "v3-local-navigation-4",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「会場案内」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 4</title><h1>Portal</h1><a href='/wrong'>会場案内 archive</a><a href='/goal'>会場案内</a>",
+        "/wrong": "<title>会場案内 archive</title><h1>会場案内 archive</h1><p>Archive index.</p><a href='/goal'>会場案内</a>",
+        "/goal": "<title>会場案内</title><h1>会場案内</h1><p>北側入口をご利用ください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "会場案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "北側入口をご利用ください。"
+        }
+      ]
+    },
+    {
+      "id": "v3-local-navigation-5",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "Go to the 'Printer setup' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 5</title><h1>Portal</h1><a href='/wrong'>Printer setup archive</a><a href='/goal'>Printer setup</a>",
+        "/wrong": "<title>Printer setup archive</title><h1>Printer setup archive</h1><p>Archive index.</p><a href='/goal'>Printer setup</a>",
+        "/goal": "<title>Printer setup</title><h1>Printer setup</h1><p>Install the supplied driver.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Printer setup"
+        },
+        {
+          "field": "page_text",
+          "contains": "Install the supplied driver."
+        }
+      ]
+    },
+    {
+      "id": "v3-local-navigation-6",
+      "environment": "local",
+      "category": "navigation",
+      "goal": "「予約変更」のページへ移動して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<title>Portal 6</title><h1>Portal</h1><a href='/wrong'>予約変更 archive</a><a href='/goal'>予約変更</a>",
+        "/wrong": "<title>予約変更 archive</title><h1>予約変更 archive</h1><p>Archive index.</p><a href='/goal'>予約変更</a>",
+        "/goal": "<title>予約変更</title><h1>予約変更</h1><p>受付番号を手元にご用意ください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "予約変更"
+        },
+        {
+          "field": "page_text",
+          "contains": "受付番号を手元にご用意ください。"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-1",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.ietf.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.ietf.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.ietf.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.ietf.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-2",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.unicode.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.unicode.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.unicode.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.unicode.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-3",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.mozilla.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.mozilla.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.mozilla.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.mozilla.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-4",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.djangoproject.com/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.djangoproject.com/"
+      ],
+      "allowed_final_urls": [
+        "https://www.djangoproject.com/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.djangoproject.com/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-5",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.ruby-lang.org/en/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.ruby-lang.org/en/"
+      ],
+      "allowed_final_urls": [
+        "https://www.ruby-lang.org/en/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.ruby-lang.org/en/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-6",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.typescriptlang.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.typescriptlang.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.typescriptlang.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.typescriptlang.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-7",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nasa.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nasa.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nasa.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nasa.gov/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-8",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nist.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nist.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nist.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nist.gov/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-9",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.linuxfoundation.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.linuxfoundation.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.linuxfoundation.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.linuxfoundation.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-10",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.loc.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.loc.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.loc.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.loc.gov/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-11",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nobelprize.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nobelprize.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nobelprize.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nobelprize.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-12",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.who.int/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.who.int/"
+      ],
+      "allowed_final_urls": [
+        "https://www.who.int/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.who.int/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-url-13",
+      "environment": "public",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.un.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.un.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.un.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.un.org/"
+        }
+      ]
+    },
+    {
+      "id": "v3-public-youtube-search-play",
+      "environment": "public",
+      "category": "media_playback",
+      "goal": "On YouTube, find 'Me at the zoo' and play the video.",
+      "start_url": "https://www.youtube.com/results?search_query=Me%20at%20the%20zoo%20first%20YouTube%20video",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/watch?v=jNQXAC9IVRw"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "paused",
+          "equals": false
+        }
+      ]
+    }
+  ]
+}

@@ -1726,6 +1726,23 @@ class D1Planner:
                     "ask_user": route_options["ask_user"],
                 }
                 direct_route_actions = {exact_choice: exact_choice}
+            if (
+                select_all
+                and observation.focused_candidate
+                and observation.focused_candidate in observation.candidates
+                and observation.candidate_roles.get(observation.focused_candidate)
+                in {"textbox", "searchbox", "textarea", "contenteditable"}
+                and not observation.focused_text_selected_all
+                and "key:ctrl-a" in choices
+            ):
+                # The current focus is already a usable target. Present the
+                # specific reversible shortcut and clarification only; unrelated
+                # Enter/Delete/navigation keys otherwise compete with Ctrl+A.
+                route_options = {
+                    "key:ctrl-a": choices["key:ctrl-a"][0],
+                    "ask_user": "Ask the user only if the focused text control is not the intended target.",
+                }
+                direct_route_actions = {"key:ctrl-a": "key:ctrl-a"}
             recovery_search_ids = [
                 choice_id for choice_id in ("navigate-search-google", "navigate-search-youtube")
                 if choice_id in route_options

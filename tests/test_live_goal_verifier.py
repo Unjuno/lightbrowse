@@ -726,8 +726,10 @@ class LiveGoalVerifierTests(unittest.TestCase):
     def test_text_selection_requires_a_focused_field_and_full_selection(self):
         goal = "入力欄の文字をすべて選択して"
         self.assertTrue(is_select_all_request("すべて選択して"))
+        self.assertTrue(is_select_all_request("入力欄の中身をすべて選択して"))
         self.assertTrue(is_select_all_request("Select the entire value in the focused textbox."))
         self.assertTrue(is_select_all_request("Please select all text in the focused field."))
+        self.assertTrue(is_select_all_request("Highlight all text in the focused field."))
         self.assertFalse(is_select_all_request("Select the first result."))
         empty = Observation("e", "https://example.test/", focused_candidate="query")
         selected = Observation(

@@ -98,6 +98,21 @@ class ContractGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertIn("media_state", result.evidence)
 
+    def test_media_state_contract_allows_unique_short_role_description(self):
+        verifier = ContractGoalVerifier(GoalContract((
+            GoalCondition("media_state", target_description="video", media_property="paused", equals=False),
+        )))
+        result = verifier.check("play the video", Observation(
+            "youtube-observation", "https://www.youtube.com/watch?v=example",
+            candidates=("video-id",),
+            candidate_descriptions={
+                "video-id": "video video media_state={'paused': False, 'muted': False}"
+            },
+            candidate_media_state={"video-id": {"paused": False, "muted": False}},
+        ))
+
+        self.assertTrue(result.achieved)
+
     def test_media_state_contract_fails_when_target_is_ambiguous_or_unmuted(self):
         verifier = ContractGoalVerifier(GoalContract((
             GoalCondition(
@@ -125,6 +140,27 @@ class ContractGoalVerifierTests(unittest.TestCase):
 
         self.assertFalse(ambiguous.achieved)
         self.assertFalse(unmuted.achieved)
+
+    def test_scroll_position_contract_checks_viewport_boundary_independently(self):
+        bottom = ContractGoalVerifier(GoalContract((GoalCondition("scroll_position", equals="bottom"),)))
+        top = ContractGoalVerifier(GoalContract((GoalCondition("scroll_position", equals="top"),)))
+        observation = Observation(
+            "scroll-bottom", "http://127.0.0.1/page",
+            viewport_size=(800, 600), scroll_y=1400, scroll_height=2000,
+        )
+
+        self.assertTrue(bottom.check("scroll to bottom", observation).achieved)
+        self.assertFalse(top.check("scroll to top", observation).achieved)
+        self.assertTrue(top.check("scroll to top", Observation(
+            "scroll-top", "http://127.0.0.1/page", viewport_size=(800, 600),
+            scroll_y=0, scroll_height=2000,
+        )).achieved)
+
+    def test_scroll_bottom_fails_closed_without_viewport_measurement(self):
+        verifier = ContractGoalVerifier(GoalContract((GoalCondition("scroll_position", equals="bottom"),)))
+        self.assertFalse(verifier.check("scroll to bottom", Observation(
+            "scroll-unknown", "http://127.0.0.1/page", scroll_y=1400, scroll_height=2000,
+        )).achieved)
 
 
 if __name__ == "__main__":

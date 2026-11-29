@@ -1520,6 +1520,24 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(len(client.requests), 1)
         self.assertEqual(set(client.requests[0][1]), {"click:downloads", "ask_user"})
 
+    def test_focused_select_all_request_offers_shortcut_without_unrelated_keys(self):
+        observation = Observation(
+            "focused-input", "http://127.0.0.1/fixture",
+            candidates=("focused-input:e0",),
+            candidate_descriptions={"focused-input:e0": "textbox Project code"},
+            candidate_roles={"focused-input:e0": "textbox"},
+            focused_candidate="focused-input:e0",
+        )
+        client = FakeChoiceClient("key:ctrl-a")
+        planner = D1Planner(client, lambda obs: offer_browser_actions(
+            obs, "入力欄の中身をすべて選択して"
+        ))
+
+        action = planner.decide("入力欄の中身をすべて選択して", observation, ())
+
+        self.assertEqual((action.action_type, action.parameters["key"]), ("press_key", "CTRL+A"))
+        self.assertEqual(set(client.requests[0][1]), {"key:ctrl-a", "ask_user"})
+
     def test_model_selects_exact_action_after_routing_when_group_has_multiple_actions(self):
         observation = Observation(
             "obs-4",

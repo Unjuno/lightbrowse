@@ -12,7 +12,7 @@ from .agent_loop import GoalCheck, Observation
 class GoalCondition:
     """A declared observable fact; this verifier never infers user intent."""
 
-    field: Literal["url", "title", "page_text", "form_value", "media_state"]
+    field: Literal["url", "title", "page_text", "form_value", "media_state", "scroll_position"]
     contains: str | None = None
     target_id: str | None = None
     target_description: str | None = None
@@ -20,7 +20,7 @@ class GoalCondition:
     equals: str | bool | None = None
 
     def __post_init__(self) -> None:
-        if self.field not in {"url", "title", "page_text", "form_value", "media_state"}:
+        if self.field not in {"url", "title", "page_text", "form_value", "media_state", "scroll_position"}:
             raise ValueError(f"unsupported goal condition field: {self.field!r}")
         if self.field in {"form_value", "media_state"} and not (self.target_id or self.target_description):
             raise ValueError(f"{self.field} condition requires a candidate id or stable description")
@@ -29,6 +29,9 @@ class GoalCondition:
                 raise ValueError("media_state condition requires a supported media_property")
             if type(self.equals) is not bool or self.contains is not None:
                 raise ValueError("media_state condition requires a boolean equals value")
+        elif self.field == "scroll_position":
+            if self.media_property is not None or self.contains is not None or self.equals not in {"top", "bottom"}:
+                raise ValueError("scroll_position condition requires equals 'top' or 'bottom'")
         elif self.media_property is not None:
             raise ValueError("media_property is supported only for media_state conditions")
         elif self.equals is not None and not isinstance(self.equals, str):
@@ -89,8 +92,8 @@ class ContractGoalVerifier:
                     matching_ids = [
                         item_id
                         for item_id, description in observation.candidate_descriptions.items()
-                        if description.split(" media_state=", 1)[0].casefold()
-                        == condition.target_description.casefold()
+                        if condition.target_description.casefold()
+                        in description.split(" media_state=", 1)[0].casefold()
                         and item_id in observation.candidate_media_state
                     ]
                     candidate_id = matching_ids[0] if len(matching_ids) == 1 else None
@@ -100,6 +103,16 @@ class ContractGoalVerifier:
                     )
                 )
                 matched = type(actual) is bool and actual is condition.equals
+            elif condition.field == "scroll_position":
+                height = observation.viewport_size[1] if observation.viewport_size else 0
+                if condition.equals == "top":
+                    matched = observation.scroll_y <= 1
+                else:
+                    matched = (
+                        height > 0
+                        and observation.scroll_height >= height
+                        and observation.scroll_y + height >= observation.scroll_height - 2
+                    )
             else:
                 actual = values[condition.field]
                 matched = (

@@ -157,6 +157,28 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("scroll", "obs-1", parameters={"direction": "down"}), observation, [],
         ))
 
+    def test_public_scope_allows_only_safe_media_controls_on_visible_media(self):
+        observation = Observation(
+            "media-1", "https://www.youtube.com/watch?v=example",
+            candidates=("media-1:e0",),
+            candidate_roles={"media-1:e0": "video"},
+        )
+        for command in ("play", "pause", "seek_back_10", "seek_forward_10", "mute"):
+            with self.subTest(command=command):
+                self.assertTrue(is_allowed_public_action(
+                    Action("media", "media-1", "media-1:e0", {"command": command}), observation, [],
+                ))
+        self.assertTrue(is_allowed_public_action(
+            Action("media", "media-1", "media-1:e0", {"command": "set_volume", "volume": 0.4}),
+            observation, [],
+        ))
+        for action in (
+            Action("media", "media-1", "missing", {"command": "play"}),
+            Action("media", "media-1", "media-1:e0", {"command": "set_volume", "volume": 2}),
+            Action("media", "media-1", "media-1:e0", {"command": "record"}),
+        ):
+            self.assertFalse(is_allowed_public_action(action, observation, []))
+
     def test_wrong_link_fault_supports_substitution_or_model_selected_wrong_link(self):
         observation = Observation(
             "obs-fault", "http://127.0.0.1/fixture",
