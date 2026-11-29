@@ -668,6 +668,13 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(result.achieved)
         self.assertFalse(result.verifiable)
 
+    def test_history_paraphrases_and_textbox_select_all_paraphrases_are_recognized(self):
+        from lightbrowse.live_goal_verifier import _history_step, is_select_all_request
+        self.assertEqual(_history_step("Return to the preceding page."), -1)
+        self.assertEqual(_history_step("ブラウザで直前のページを表示してください"), -1)
+        self.assertTrue(is_select_all_request("入力ボックスの文字をすべて選択して"))
+        self.assertTrue(is_select_all_request("テキスト欄の中身を全部選択して"))
+
     def test_body_text_does_not_count_as_submission_status(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
         verifier = LiveGoalVerifier()

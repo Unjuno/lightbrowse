@@ -182,6 +182,10 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("submit_search", "yt-results", "yt-results:e0", {"query": "Sintel"}),
             observation, [], goal=goal,
         ))
+        self.assertTrue(is_allowed_public_action(
+            Action("submit_search", "yt-results", "yt-results:e0", {"query": "  SINTEL  "}),
+            observation, [], goal=goal,
+        ))
         self.assertFalse(is_allowed_public_action(
             Action("submit_search", "yt-results", "yt-results:e0", {"query": "other"}),
             observation, [], goal=goal,

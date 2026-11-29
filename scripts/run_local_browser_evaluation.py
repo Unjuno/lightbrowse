@@ -165,7 +165,8 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
             and target_id in observation.candidates
             and observation.candidate_roles.get(target_id) in {"textbox", "searchbox"}
             and ("search" in description or "検索" in description)
-            and isinstance(query, str) and query == expected_query and expected_query
+            and isinstance(query, str) and expected_query
+            and " ".join(query.split()).casefold() == " ".join(expected_query.split()).casefold()
             and isinstance(goal, str) and needs_playback_sample(goal)
         )
     if action.action_type == "click":
@@ -458,6 +459,9 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                  "succeeded": bool(step.result and step.result.success),
                  "state_changed": bool(step.result and step.result.state_changed),
                  "validation_error": step.validation_error,
+                 "action_result_message": (
+                     step.result.message[:240] if step.result and not step.result.success else None
+                 ),
                  "observation_after_id": step.observation_after.observation_id if step.observation_after else None,
                  "observation_after_url": step.observation_after.url if step.observation_after else None,
                  "observation_after_title": step.observation_after.title if step.observation_after else None,
