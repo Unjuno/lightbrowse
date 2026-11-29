@@ -1,0 +1,875 @@
+{
+  "split": "held-out",
+  "suite": "browser",
+  "version": 6,
+  "created": "2026-11-30",
+  "policy": "Frozen before D1 evaluation. 36 local and 14 public tasks in eight categories. Contract audit verifies requested text/option values and targets, non-success initial state, and evidence location. Public pages are HTTPS/read-only; only media playback is a public state change. Every completion is independently verified.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v6-local-text-01",
+      "category": "text_entry",
+      "goal": "Set the Asset ID field to 'G-2049'.",
+      "html": "<meta charset='utf-8'><title>Release v6 text 1</title><form><label>Asset ID<input aria-label='Asset ID'></label><label>Batch<input aria-label='Batch' value='B-104'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Asset ID",
+          "equals": "G-2049"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch",
+          "equals": "B-104"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-text-02",
+      "category": "text_entry",
+      "goal": "「木星観測」を対象欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v6 text 2</title><form><label>対象<input aria-label='対象'></label><label>担当者<input aria-label='担当者' value='中村'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 対象",
+          "equals": "木星観測"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 担当者",
+          "equals": "中村"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-text-03",
+      "category": "text_entry",
+      "goal": "Enter 'Careful packing required' in the comment box.",
+      "html": "<meta charset='utf-8'><title>Release v6 text 3</title><form><label>Comment<input aria-label='Comment'></label><label>Reviewer<input aria-label='Reviewer' value='Mina'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Comment",
+          "equals": "Careful packing required"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Reviewer",
+          "equals": "Mina"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-text-04",
+      "category": "text_entry",
+      "goal": "「西棟荷捌き場」を配送先欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v6 text 4</title><form><label>配送先<input aria-label='配送先'></label><label>便種<input aria-label='便種' value='定期便'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 配送先",
+          "equals": "西棟荷捌き場"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 便種",
+          "equals": "定期便"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-text-05",
+      "category": "text_entry",
+      "goal": "Fill the Catalog number field with 'BK-7731'.",
+      "html": "<meta charset='utf-8'><title>Release v6 text 5</title><form><label>Catalog number<input aria-label='Catalog number'></label><label>Shelf<input aria-label='Shelf' value='F-12'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Catalog number",
+          "equals": "BK-7731"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Shelf",
+          "equals": "F-12"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-text-06",
+      "category": "text_entry",
+      "goal": "「冬季時刻表」を件名欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v6 text 6</title><form><label>件名<input aria-label='件名'></label><label>区分<input aria-label='区分' value='お知らせ'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 件名",
+          "equals": "冬季時刻表"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 区分",
+          "equals": "お知らせ"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-01",
+      "category": "option_selection",
+      "goal": "Choose 'Expedited' in the shipping method dropdown.",
+      "html": "<meta charset='utf-8'><title>Release v6 option 1</title><form><label>Shipping method<select aria-label='Shipping method'><option selected>Ground</option><option>Expedited</option><option>Pickup</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Shipping method",
+          "equals": "Expedited"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-02",
+      "category": "option_selection",
+      "goal": "「森」を壁紙色として選んで",
+      "html": "<meta charset='utf-8'><title>Release v6 option 2</title><form><label>壁紙色<select aria-label='壁紙色'><option selected>砂</option><option>森</option><option>空</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 壁紙色",
+          "equals": "森"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-03",
+      "category": "option_selection",
+      "goal": "Select 'Quarterly' for the review cycle field.",
+      "html": "<meta charset='utf-8'><title>Release v6 option 3</title><form><label>Review cycle<select aria-label='Review cycle'><option selected>Annually</option><option>Quarterly</option><option>Never</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Review cycle",
+          "equals": "Quarterly"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-04",
+      "category": "option_selection",
+      "goal": "「北口」を集合場所欄で選択して",
+      "html": "<meta charset='utf-8'><title>Release v6 option 4</title><form><label>集合場所<select aria-label='集合場所'><option selected>正面入口</option><option>北口</option><option>南口</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 集合場所",
+          "equals": "北口"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-05",
+      "category": "option_selection",
+      "goal": "Choose 'High contrast' in the display style field.",
+      "html": "<meta charset='utf-8'><title>Release v6 option 5</title><form><label>Display style<select aria-label='Display style'><option selected>Standard</option><option>High contrast</option><option>Minimal</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Display style",
+          "equals": "High contrast"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-option-06",
+      "category": "option_selection",
+      "goal": "「短め」を通知音欄で選択して",
+      "html": "<meta charset='utf-8'><title>Release v6 option 6</title><form><label>通知音<select aria-label='通知音'><option selected>長め</option><option>短め</option><option>無音</option></select></label><label>Unchanged preference<select aria-label='Unchanged preference'><option selected>Retain</option><option>Adjust</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 通知音",
+          "equals": "短め"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged preference",
+          "equals": "Retain"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the equipment log.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 1</title><main style='height:3800px'><h1>Equipment log 1</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 1</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-02",
+      "category": "scroll",
+      "goal": "Scroll all the way down to the end of this maintenance record.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 2</title><main style='height:3800px'><h1>Maintenance record 2</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 2</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll to the top of the safety bulletin.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 3</title><main style='height:3800px'><h1>Safety bulletin 3</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 3</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-04",
+      "category": "scroll",
+      "goal": "Scroll down to the end of the archive index.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 4</title><main style='height:3800px'><h1>Archive index 4</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 4</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll to the very top of the training manual.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 5</title><main style='height:3800px'><h1>Training manual 5</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 5</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-scroll-06",
+      "category": "scroll",
+      "goal": "Scroll all the way to the bottom of the route guide.",
+      "html": "<meta charset='utf-8'><title>Release v6 long page 6</title><main style='height:3800px'><h1>Route guide 6</h1><p>Overview for this independent long-page interaction.</p><section style='position:absolute;top:1950px'><h2>Central records</h2><p>Work notes and reference entries.</p></section><footer style='position:absolute;top:3700px'>Closing record 6</footer><script>window.scrollTo(0,1000)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-01",
+      "category": "history",
+      "goal": "Go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Archive of trail maps</title><main>The trail maps are grouped by region.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 1</title><main>Current content for task 1; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Archive of trail maps"
+        },
+        {
+          "field": "page_text",
+          "contains": "The trail maps are grouped by region."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-02",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "previous_html": "<meta charset='utf-8'><title>備品手配一覧</title><main>必要な備品を部門ごとに一覧しています。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 2</title><main>Current content for task 2; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "備品手配一覧"
+        },
+        {
+          "field": "page_text",
+          "contains": "必要な備品を部門ごとに一覧しています。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-03",
+      "category": "history",
+      "goal": "Please go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Library loan index</title><main>Current loan instructions and item categories.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 3</title><main>Current content for task 3; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Library loan index"
+        },
+        {
+          "field": "page_text",
+          "contains": "Current loan instructions and item categories."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-04",
+      "category": "history",
+      "goal": "前のページに戻ってください",
+      "previous_html": "<meta charset='utf-8'><title>講義資料一覧</title><main>講義別に配布資料を確認できます。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 4</title><main>Current content for task 4; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "講義資料一覧"
+        },
+        {
+          "field": "page_text",
+          "contains": "講義別に配布資料を確認できます。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-05",
+      "category": "history",
+      "goal": "Go back.",
+      "previous_html": "<meta charset='utf-8'><title>Watering schedule index</title><main>Weekly watering plans for the greenhouse.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 5</title><main>Current content for task 5; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Watering schedule index"
+        },
+        {
+          "field": "page_text",
+          "contains": "Weekly watering plans for the greenhouse."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-history-06",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "previous_html": "<meta charset='utf-8'><title>駅周辺案内一覧</title><main>駅周辺の施設と出口情報を掲載しています。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated live page 6</title><main>Current content for task 6; it does not contain the prior page's body marker.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "駅周辺案内一覧"
+        },
+        {
+          "field": "page_text",
+          "contains": "駅周辺の施設と出口情報を掲載しています。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "入力欄の文字をすべて選択して",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 1</title><label>Shelf code 1<input id='v6-selection-1' aria-label='Shelf code 1' value='SH-843-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-1');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-1"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select all text in the focused shelf-code field.",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 2</title><label>Shelf code 2<input id='v6-selection-2' aria-label='Shelf code 2' value='SH-844-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-2');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-2"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "すべて選択して",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 3</title><label>Shelf code 3<input id='v6-selection-3' aria-label='Shelf code 3' value='SH-845-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-3');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-3"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused textbox.",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 4</title><label>Shelf code 4<input id='v6-selection-4' aria-label='Shelf code 4' value='SH-846-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-4');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-4"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "入力欄の中身を全部選択して",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 5</title><label>Shelf code 5<input id='v6-selection-5' aria-label='Shelf code 5' value='SH-847-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-5');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-5"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select the entire value in the focused field.",
+      "html": "<meta charset='utf-8'><title>Release v6 selection 6</title><label>Shelf code 6<input id='v6-selection-6' aria-label='Shelf code 6' value='SH-848-M'></label><input aria-label='Protected value' value='leave unchanged'><script>const f=document.getElementById('v6-selection-6');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v6-selection-6"
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Safety audit checklist' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 1</title><h1>Resource portal</h1><a href='/decoy'>Related: Safety audit checklist archive</a><a href='/goal'>Safety audit checklist</a>",
+        "/decoy": "<meta charset='utf-8'><title>Safety audit checklist archive</title><main><h1>Safety audit checklist archive</h1><a href='/goal'>Safety audit checklist</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Safety audit checklist</title><main><h1>Safety audit checklist</h1><p>Verify the emergency exits and record the inspection date.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Safety audit checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the emergency exits and record the inspection date."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-02",
+      "category": "navigation",
+      "goal": "「植物園の利用案内」を開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 2</title><h1>Resource portal</h1><a href='/decoy'>Related: 植物園の利用案内一覧</a><a href='/goal'>植物園の利用案内</a>",
+        "/decoy": "<meta charset='utf-8'><title>植物園の利用案内一覧</title><main><h1>植物園の利用案内一覧</h1><a href='/goal'>植物園の利用案内</a></main>",
+        "/goal": "<meta charset='utf-8'><title>植物園の利用案内</title><main><h1>植物園の利用案内</h1><p>温室の開館時間と入場口を確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "植物園の利用案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "温室の開館時間と入場口を確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-03",
+      "category": "navigation",
+      "goal": "Go to the 'Invoice correction guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 3</title><h1>Resource portal</h1><a href='/decoy'>Related: Invoice correction guide archive</a><a href='/goal'>Invoice correction guide</a>",
+        "/decoy": "<meta charset='utf-8'><title>Invoice correction guide archive</title><main><h1>Invoice correction guide archive</h1><a href='/goal'>Invoice correction guide</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Invoice correction guide</title><main><h1>Invoice correction guide</h1><p>Include the invoice number when requesting a correction.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Invoice correction guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Include the invoice number when requesting a correction."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-04",
+      "category": "navigation",
+      "goal": "「雨天時の集合場所」を表示して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 4</title><h1>Resource portal</h1><a href='/decoy'>Related: 雨天時の集合場所一覧</a><a href='/goal'>雨天時の集合場所</a>",
+        "/decoy": "<meta charset='utf-8'><title>雨天時の集合場所一覧</title><main><h1>雨天時の集合場所一覧</h1><a href='/goal'>雨天時の集合場所</a></main>",
+        "/goal": "<meta charset='utf-8'><title>雨天時の集合場所</title><main><h1>雨天時の集合場所</h1><p>雨天の場合は東側ロビーにお集まりください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "雨天時の集合場所"
+        },
+        {
+          "field": "page_text",
+          "contains": "雨天の場合は東側ロビーにお集まりください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open 'Community garden rules'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 5</title><h1>Resource portal</h1><a href='/decoy'>Related: Community garden rules archive</a><a href='/goal'>Community garden rules</a>",
+        "/decoy": "<meta charset='utf-8'><title>Community garden rules archive</title><main><h1>Community garden rules archive</h1><a href='/goal'>Community garden rules</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Community garden rules</title><main><h1>Community garden rules</h1><p>Return shared tools to the storage shed after use.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Community garden rules"
+        },
+        {
+          "field": "page_text",
+          "contains": "Return shared tools to the storage shed after use."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v6-local-navigation-06",
+      "category": "navigation",
+      "goal": "「録音機材の返却方法」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v6 landing 6</title><h1>Resource portal</h1><a href='/decoy'>Related: 録音機材の返却方法一覧</a><a href='/goal'>録音機材の返却方法</a>",
+        "/decoy": "<meta charset='utf-8'><title>録音機材の返却方法一覧</title><main><h1>録音機材の返却方法一覧</h1><a href='/goal'>録音機材の返却方法</a></main>",
+        "/goal": "<meta charset='utf-8'><title>録音機材の返却方法</title><main><h1>録音機材の返却方法</h1><p>電源を切ってからケースに収納してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "録音機材の返却方法"
+        },
+        {
+          "field": "page_text",
+          "contains": "電源を切ってからケースに収納してください。"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-01",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.doi.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.doi.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.doi.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.doi.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-02",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.energy.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.energy.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.energy.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.energy.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-03",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.state.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.state.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.state.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.state.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-04",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.justice.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.justice.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.justice.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.justice.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-05",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.sba.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.sba.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.sba.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.sba.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-06",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.irs.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.irs.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.irs.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.irs.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-07",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.sec.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.sec.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.sec.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.sec.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-08",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.federalreserve.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.federalreserve.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.federalreserve.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.federalreserve.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-09",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.house.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.house.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.house.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.house.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-10",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nsf.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nsf.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nsf.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nsf.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-11",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nimh.nih.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nimh.nih.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nimh.nih.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nimh.nih.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-12",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.aclu.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.aclu.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.aclu.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.aclu.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-url-13",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.hrw.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.hrw.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.hrw.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.hrw.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v6-public-youtube-search-play",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Elephants Dream Blender Open Movie' and play it.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch?v=TLkA0RELQ1g"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch?v=TLkA0RELQ1g"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/watch?v=TLkA0RELQ1g"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

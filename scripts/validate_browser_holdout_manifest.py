@@ -25,6 +25,36 @@ def _quoted_values(text: str) -> list[str]:
     return re.findall(r"['\"\u201c\u300c\u300e]([^'\"\u201d\u300d\u300f]+)['\"\u201d\u300d\u300f]", text)
 
 
+class _PageText(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.title_parts: list[str] = []
+        self.text_parts: list[str] = []
+        self._in_title = False
+
+    def handle_starttag(self, tag, _attrs):
+        if tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title_parts.append(data)
+        else:
+            self.text_parts.append(data)
+
+    @property
+    def title(self) -> str:
+        return " ".join("".join(self.title_parts).split())
+
+    @property
+    def text(self) -> str:
+        return " ".join(" ".join(self.text_parts).split())
+
+
 class _SelectDefaults(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
@@ -153,8 +183,11 @@ def validate(manifest: dict) -> list[str]:
                 fail("select-all request is not recognized by the product verifier")
             if not case.get("selection_field_id"):
                 fail("keyboard case requires an independently checked selection_field_id")
-            if case.get("selection_field_id") not in case.get("html", ""):
+            html = case.get("html", "")
+            if case.get("selection_field_id") not in html:
                 fail("selection_field_id is absent from fixture HTML")
+            if "setSelectionRange(1,1)" not in html.replace(" ", ""):
+                fail("keyboard target must start with a partial, not complete, text selection")
         elif category == "scroll":
             direction = "bottom" if re.search(r"\bbottom\b|\u4e00\u756a\u4e0b|\u6700\u4e0b|\bend\b|\bdown\b", goal, re.I) else "top" if re.search(r"\btop\b|\u4e00\u756a\u4e0a|\u5148\u982d", goal, re.I) else None
             if direction is None:
@@ -167,15 +200,34 @@ def validate(manifest: dict) -> list[str]:
                 fail("named navigation request is not recognized by the product verifier")
             elif not any(c.get("field") == "title" and c.get("equals") == target for c in checks):
                 fail("navigation title contract does not match requested page")
-            if not case.get("routes") or case.get("start_path") not in case.get("routes", {}):
-                fail("local navigation fixture must provide its start route")
+            routes = case.get("routes") or {}
+            if not routes or case.get("start_path") not in routes or "/goal" not in routes:
+                fail("local navigation fixture must provide its start and goal routes")
+            else:
+                destination_page = _PageText(); destination_page.feed(routes["/goal"])
+                start_page = _PageText(); start_page.feed(routes[case["start_path"]])
+                for condition in checks:
+                    if condition.get("field") == "page_text" and condition.get("contains") not in destination_page.text:
+                        fail("navigation body contract is absent from the declared goal route")
+                    if condition.get("field") == "page_text" and condition.get("contains") in start_page.text:
+                        fail("navigation body contract is already present on the start route")
         elif category == "history":
             if _history_step(goal) != -1:
                 fail("history request is not recognized as a backward navigation goal")
-            if not case.get("previous_html") or not case.get("html"):
+            previous_html, current_html = case.get("previous_html", ""), case.get("html", "")
+            if not previous_html or not current_html:
                 fail("history task needs distinct current and previous pages")
-            if not any(c.get("field") in {"title", "page_text", "url"} for c in checks):
-                fail("history task requires an independent destination check")
+            previous_page, current_page = _PageText(), _PageText()
+            previous_page.feed(previous_html)
+            current_page.feed(current_html)
+            title_conditions = [c for c in checks if c.get("field") == "title"]
+            if len(title_conditions) != 1 or title_conditions[0].get("equals") != previous_page.title:
+                fail("history title contract must match the actual previous-page title")
+            body_conditions = [c for c in checks if c.get("field") == "page_text"]
+            if not body_conditions or not all(c.get("contains") in previous_page.text for c in body_conditions):
+                fail("history body contract must exist in the actual previous page")
+            if any(c.get("contains") in current_page.text for c in body_conditions):
+                fail("history body contract must not already exist on the current page")
         elif category == "public_navigation":
             requested = explicit_url(goal)
             destinations = case.get("allowed_destinations", [])

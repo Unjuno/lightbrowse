@@ -459,6 +459,12 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                  "state_changed": bool(step.result and step.result.state_changed),
                  "validation_error": step.validation_error,
                  "observation_after_id": step.observation_after.observation_id if step.observation_after else None,
+                 "observation_after_url": step.observation_after.url if step.observation_after else None,
+                 "observation_after_title": step.observation_after.title if step.observation_after else None,
+                 "observation_after_loading": step.observation_after.is_loading if step.observation_after else None,
+                 "goal_check_after": ({"achieved": step.goal_check_after.achieved,
+                                       "evidence": step.goal_check_after.evidence}
+                                      if step.goal_check_after else None),
                  "action_sha256": hashlib.sha256(json.dumps([
                      step.action.action_type, step.action.target_id,
                      {key: value for key, value in step.action.parameters.items() if key != "decision_confidence"},
