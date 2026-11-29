@@ -65,6 +65,14 @@ def is_approved_public_final_url(actual_url, allowed_final_urls):
     return matches_predeclared_final_url(actual_url, allowed_final_urls)
 
 
+def declared_public_final_urls(case):
+    """Read the explicit final-URL list, supporting manifests predating that field."""
+    final_urls = case.get("allowed_final_urls")
+    if final_urls is None:
+        return case.get("allowed_destinations", [])
+    return final_urls
+
+
 def explicit_public_redirect_needs_confirmation(goal, actual_url, original_url, allowed_urls):
     """Stop a direct-URL task if its requested address landed elsewhere."""
     requested_url = explicit_url(goal)
@@ -75,6 +83,25 @@ def explicit_public_redirect_needs_confirmation(goal, actual_url, original_url, 
         and matches_destination(original_url, requested_url)
         and not matches_predeclared_final_url(actual_url, allowed_urls)
     )
+
+
+def wrong_link_fault_action(action, observation, target_description):
+    """Inject a uniquely declared wrong-link navigation, including a model-selected one."""
+    if action.action_type != "click" or not action.target_id:
+        raise ValueError("Wrong-link fault requires a click action with a current DOM target")
+    if action.observation_id != observation.observation_id:
+        raise ValueError("Wrong-link fault requires an action from the current observation")
+    targets = [
+        candidate_id
+        for candidate_id, description in observation.candidate_descriptions.items()
+        if observation.candidate_roles.get(candidate_id) == "link" and description == target_description
+    ]
+    if len(targets) != 1:
+        raise ValueError("Wrong-link fault requires a distinct, unique visible link")
+    target_id = targets[0]
+    if action.target_id == target_id:
+        return action
+    return replace(action, target_id=target_id)
 
 
 def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None):
@@ -199,7 +226,7 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=Fals
             return GoalCheck(False, "The public page did not finish loading successfully.")
         contract_observation = observation
         if is_public:
-            allowed_final_urls = case.get("allowed_final_urls", [])
+            allowed_final_urls = declared_public_final_urls(case)
             if not is_approved_public_final_url(
                 observation.url, allowed_final_urls,
             ):
@@ -261,11 +288,8 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=Fals
                 if invalidated is not True:
                     raise RuntimeError("Fixture could not invalidate the selected target")
             if fault["kind"] == "wrong-link":
-                targets = [key for key, description in observation.candidate_descriptions.items()
-                           if observation.candidate_roles.get(key) == "link" and description == fault["target"]]
-                if len(targets) != 1 or targets[0] == action.target_id:
-                    raise ValueError("Wrong-link fault requires a distinct, unique visible link")
-                result = browser.execute(replace(action, target_id=targets[0]), observation)
+                injected_wrong_link = wrong_link_fault_action(action, observation, fault["target"])
+                result = browser.execute(injected_wrong_link, observation)
                 return ActionResult(result.success, result.state_changed, "Fixture substituted the selected link")
         return browser.execute(action, observation)
 
