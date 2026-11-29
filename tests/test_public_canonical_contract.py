@@ -245,6 +245,21 @@ class PublicCanonicalContractTests(unittest.TestCase):
             "https://m.youtube.com/watch?v=abc123", allowed,
         ))
 
+    def test_youtube_watch_path_contract_allows_any_single_video_id(self):
+        allowed = ["https://www.youtube.com/watch"]
+        self.assertTrue(matches_predeclared_final_url(
+            "https://www.youtube.com/watch?v=any-public-result&list=PL9", allowed,
+        ))
+        self.assertTrue(matches_predeclared_final_url(
+            "https://www.youtube.com/watch", allowed,
+        ))
+        self.assertFalse(matches_predeclared_final_url(
+            "https://www.youtube.com/watch?list=PL9", allowed,
+        ))
+        self.assertFalse(matches_predeclared_final_url(
+            "https://m.youtube.com/watch?v=abc123", allowed,
+        ))
+
     def test_wrong_link_fault_supports_substitution_or_model_selected_wrong_link(self):
         observation = Observation(
             "obs-fault", "http://127.0.0.1/fixture",

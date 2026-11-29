@@ -84,15 +84,26 @@ def offer_browser_actions(
             Action(action_type=action_type, observation_id=observation.observation_id, **kwargs),
         )
 
+    current_url = urlsplit(observation.url)
+    current_query = " ".join(parse_qs(current_url.query).get("search_query", [""])[0].split()).casefold()
+    requested_query = " ".join((explicit_search_query(goal) or "").split()).casefold()
+    current_youtube_results_match = (
+        current_url.hostname == "www.youtube.com"
+        and current_url.path == "/results"
+        and bool(requested_query)
+        and current_query == requested_query
+    )
+    search_results_are_current_goal = current_youtube_results_match and needs_playback_sample(goal)
     search_query = explicit_search_query(goal) or goal.strip()
     search_site = explicit_search_site(goal)
     search_provider = search_site.title() if search_site else "DuckDuckGo"
-    add(
-        "navigate-search",
-        f"Search {search_provider} for {search_query}; use when the requested content is not already available on the current page, and do not search for a topic mentioned only in passing",
-        "navigate",
-        parameters={"destination": search_query, "mode": "search", "search_site": search_site},
-    )
+    if not search_results_are_current_goal:
+        add(
+            "navigate-search",
+            f"Search {search_provider} for {search_query}; use when the requested content is not already available on the current page, and do not search for a topic mentioned only in passing",
+            "navigate",
+            parameters={"destination": search_query, "mode": "search", "search_site": search_site},
+        )
     destination = explicit_url(goal)
     at_destination = bool(destination and matches_destination(observation.url, destination))
     if destination and not at_destination:
@@ -167,7 +178,7 @@ def offer_browser_actions(
                 "press_key",
                 parameters={"key": key},
             )
-    if focused_is_requested_search and observation.focused_candidate:
+    if focused_is_requested_search and observation.focused_candidate and not search_results_are_current_goal:
         add(
             f"submit-search:{_stable_candidate_key(observation.focused_candidate)}",
             f"Submit the currently focused search field only if its current text exactly matches the user's requested query: {explicit_query}",
@@ -208,15 +219,6 @@ def offer_browser_actions(
 
     payloads = _text_payloads(goal)
     volume = explicit_media_volume(goal)
-    current_url = urlsplit(observation.url)
-    current_query = " ".join(parse_qs(current_url.query).get("search_query", [""])[0].split()).casefold()
-    requested_query = " ".join((explicit_search_query(goal) or "").split()).casefold()
-    current_youtube_results_match = (
-        current_url.hostname == "www.youtube.com"
-        and current_url.path == "/results"
-        and bool(requested_query)
-        and current_query == requested_query
-    )
     youtube_watch_page = (
         current_url.hostname == "www.youtube.com"
         and current_url.path == "/watch"
@@ -242,6 +244,15 @@ def offer_browser_actions(
             # A search-results preview is not proof that the requested result was
             # opened. Require D1 to choose a matching visible result first, then
             # expose playback controls on the destination watch page.
+            continue
+        if (
+            current_youtube_results_match
+            and needs_playback_sample(goal)
+            and role in {"textbox", "searchbox"}
+            and ("search" in description.casefold() or "検索" in description)
+        ):
+            # The requested query is already on the results page. Do not offer
+            # search entry again; D1 must choose a visible result next.
             continue
         if (
             current_youtube_results_match

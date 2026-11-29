@@ -161,7 +161,7 @@ class BrowserActionTests(unittest.TestCase):
 
     def test_focused_searchbox_offers_model_selected_exact_query_submit(self):
         observation = Observation(
-            "youtube-results", "https://www.youtube.com/results?search_query=Sintel",
+            "youtube-results", "https://www.youtube.com/results?search_query=Other",
             candidates=("youtube-results:e0",),
             candidate_descriptions={"youtube-results:e0": "searchbox Search"},
             candidate_roles={"youtube-results:e0": "textbox"},
@@ -227,16 +227,22 @@ class BrowserActionTests(unittest.TestCase):
     def test_matching_youtube_media_results_do_not_offer_stale_search_buttons(self):
         observation = Observation(
             "youtube-results", "https://www.youtube.com/results?search_query=Sintel+Trailer",
-            candidates=("video-link", "search-button", "filter-button"),
+            candidates=("video-link", "search-field", "search-button", "filter-button"),
             candidate_descriptions={
                 "video-link": "link Sintel trailer",
+                "search-field": "searchbox Search",
                 "search-button": "button Search",
                 "filter-button": "button Filters",
             },
-            candidate_roles={"video-link": "link", "search-button": "button", "filter-button": "button"},
+            candidate_roles={"video-link": "link", "search-field": "searchbox",
+                             "search-button": "button", "filter-button": "button"},
+            focused_candidate="search-field",
         )
         offered = offer_browser_actions(observation, "Search YouTube for 'Sintel Trailer' and play it.")
         self.assertIn("click:video-link", offered)
+        self.assertNotIn("navigate-search", offered)
+        self.assertNotIn("submit-search:search-field", offered)
+        self.assertFalse(any(key.startswith("type:search-field:") for key in offered))
         self.assertNotIn("click:search-button", offered)
         self.assertNotIn("click:filter-button", offered)
 

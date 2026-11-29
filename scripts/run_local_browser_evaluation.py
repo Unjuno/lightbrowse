@@ -64,7 +64,9 @@ def matches_predeclared_final_url(actual_url, allowed_final_urls):
                 and actual.scheme == parts.scheme and actual.netloc == parts.netloc and actual.path == parts.path):
             expected_video = parse_qs(parts.query).get("v", [])
             actual_video = parse_qs(actual.query).get("v", [])
-            if len(expected_video) == 1 and actual_video == expected_video:
+            if (len(expected_video) == 1 and actual_video == expected_video) or (
+                not expected_video and len(actual_video) == 1 and bool(actual_video[0])
+            ):
                 return True
     return False
 
@@ -311,9 +313,11 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                 if redirected:
                     evidence = "The requested address redirected elsewhere; confirm the page shown."
                 return GoalCheck(False, evidence, requires_user=redirected)
-            contract_observation = replace(
-                observation, url=case["allowed_destinations"][0]
-            )
+            # Verify the actual URL shown by the browser. Rewriting a declared
+            # canonical redirect back to the requested URL can falsely reject
+            # an explicitly allowed final destination and hides what was
+            # actually presented to the user.
+            contract_observation = observation
         contract_check = oracle.check(goal, contract_observation) if oracle else GoalCheck(True)
         if not selection_field:
             return contract_check

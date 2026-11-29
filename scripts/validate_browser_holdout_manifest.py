@@ -247,6 +247,14 @@ def validate(manifest: dict) -> list[str]:
                 fail("media playback needs independent advancing-clock verification")
             if not any(c.get("field") == "url" for c in checks):
                 fail("media playback needs an independent destination URL check")
+            if not requested:
+                titles = [c.get("contains", "") for c in checks if c.get("field") == "title"]
+                query = next(iter(_quoted_values(goal)), "")
+                query_terms = [term.casefold() for term in re.findall(r"[\w]+", query) if len(term) >= 4]
+                if not titles or not query_terms or not any(
+                    term in title.casefold() for title in titles for term in query_terms
+                ):
+                    fail("YouTube search/play task must independently match the result title to a meaningful query term")
         if environment == "public" and any(action.get("kind") == "submit" for action in case.get("actions", [])):
             fail("public tasks must not submit forms")
     return errors

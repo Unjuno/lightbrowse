@@ -1,0 +1,849 @@
+{
+  "split": "held-out",
+  "suite": "browser",
+  "version": 12,
+  "created": "2026-11-30",
+  "policy": "New 50-case held-out evaluation frozen before execution on this revision. Contains 36 local and 14 public tasks across eight categories, with new local values, page evidence, public destinations, and a new YouTube search. Public redirects are declared before execution. Media success requires a YouTube watch page, a title matching the requested subject, and independently observed playback-clock advancement; no result identifier is fixed in advance. Every completion requires independent page-state verification.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v12-local-text-01",
+      "category": "text_entry",
+      "goal": "Put 'BX-7406' in the Crate label field.",
+      "html": "<meta charset='utf-8'><title>Record Crate label</title><form><label>Crate label<input aria-label='Crate label'></input></label><label>Dock<input aria-label='Dock' value='East ramp'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Crate label",
+          "equals": "BX-7406"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Dock",
+          "equals": "East ramp"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-text-02",
+      "category": "text_entry",
+      "goal": "「公開確認」を審査メモに入力して",
+      "html": "<meta charset='utf-8'><title>Record 審査メモ</title><form><label>審査メモ<input aria-label='審査メモ'></input></label><label>担当<input aria-label='担当' value='森'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 審査メモ",
+          "equals": "公開確認"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 担当",
+          "equals": "森"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-text-03",
+      "category": "text_entry",
+      "goal": "Enter 'Replace filter before winter' in the Pump service notes area.",
+      "html": "<meta charset='utf-8'><title>Record Pump service notes</title><form><label>Pump service notes<textarea aria-label='Pump service notes'></textarea></label><label>Shift<input aria-label='Shift' value='Night'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textarea Pump service notes",
+          "equals": "Replace filter before winter"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Shift",
+          "equals": "Night"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-text-04",
+      "category": "text_entry",
+      "goal": "「受取時間変更」を連絡欄に記入して",
+      "html": "<meta charset='utf-8'><title>Record 連絡欄</title><form><label>連絡欄<input aria-label='連絡欄'></input></label><label>通知先<input aria-label='通知先' value='管理室'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 連絡欄",
+          "equals": "受取時間変更"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 通知先",
+          "equals": "管理室"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-text-05",
+      "category": "text_entry",
+      "goal": "Fill the Archive reference field with 'ARC-29-Q'.",
+      "html": "<meta charset='utf-8'><title>Record Archive reference</title><form><label>Archive reference<input aria-label='Archive reference'></input></label><label>Collection<input aria-label='Collection' value='Maps'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Archive reference",
+          "equals": "ARC-29-Q"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Collection",
+          "equals": "Maps"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-text-06",
+      "category": "text_entry",
+      "goal": "「点検完了」を状態欄に入力して",
+      "html": "<meta charset='utf-8'><title>Record 状態</title><form><label>状態<input aria-label='状態'></input></label><label>報告者<input aria-label='報告者' value='小林'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 状態",
+          "equals": "点検完了"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 報告者",
+          "equals": "小林"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-01",
+      "category": "option_selection",
+      "goal": "Choose 'Electric carrier' in the delivery method dropdown.",
+      "html": "<meta charset='utf-8'><title>Options Delivery method</title><label>Delivery method<select aria-label='Delivery method'><option selected>Collection</option><option>Electric carrier</option><option>Freight</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Delivery method",
+          "equals": "Electric carrier"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-02",
+      "category": "option_selection",
+      "goal": "「午後3時台」を面談希望枠で選んで",
+      "html": "<meta charset='utf-8'><title>Options 面談希望枠</title><label>面談希望枠<select aria-label='面談希望枠'><option selected>午前</option><option>午後3時台</option><option>夕方</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 面談希望枠",
+          "equals": "午後3時台"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-03",
+      "category": "option_selection",
+      "goal": "Select 'Every 18 months' for the inspection schedule field.",
+      "html": "<meta charset='utf-8'><title>Options Inspection schedule</title><label>Inspection schedule<select aria-label='Inspection schedule'><option selected>Monthly</option><option>Annual</option><option>Every 18 months</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Inspection schedule",
+          "equals": "Every 18 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-04",
+      "category": "option_selection",
+      "goal": "「青葉棟の小会議室」を開催場所として選択して",
+      "html": "<meta charset='utf-8'><title>Options 開催場所</title><label>開催場所<select aria-label='開催場所'><option selected>第1会議室</option><option>第2会議室</option><option>青葉棟の小会議室</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 開催場所",
+          "equals": "青葉棟の小会議室"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-05",
+      "category": "option_selection",
+      "goal": "Set the chart palette to 'Thermal bands'.",
+      "html": "<meta charset='utf-8'><title>Options Chart palette</title><label>Chart palette<select aria-label='Chart palette'><option selected>Color</option><option>Pastel</option><option>Thermal bands</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Chart palette",
+          "equals": "Thermal bands"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-option-06",
+      "category": "option_selection",
+      "goal": "「第2・第4週」を巡回周期として選んで",
+      "html": "<meta charset='utf-8'><title>Options 巡回周期</title><label>巡回周期<select aria-label='巡回周期'><option selected>毎週</option><option>第2・第4週</option><option>月次</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 巡回周期",
+          "equals": "第2・第4週"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the ferry maintenance log.",
+      "html": "<meta charset='utf-8'><title>Ferry maintenance log</title><main style='height:5300px'><h1>Ferry maintenance log</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the beginning of the sculpture inventory.",
+      "html": "<meta charset='utf-8'><title>Sculpture inventory</title><main style='height:5300px'><h1>Sculpture inventory</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-03",
+      "category": "scroll",
+      "goal": "Reach the end of the water usage statement.",
+      "html": "<meta charset='utf-8'><title>Water usage statement</title><main style='height:5300px'><h1>Water usage statement</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-04",
+      "category": "scroll",
+      "goal": "Scroll back to the top of the trail conditions guide.",
+      "html": "<meta charset='utf-8'><title>Trail conditions guide</title><main style='height:5300px'><h1>Trail conditions guide</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-05",
+      "category": "scroll",
+      "goal": "Go to the bottom of the greenhouse temperature record.",
+      "html": "<meta charset='utf-8'><title>Greenhouse temperature record</title><main style='height:5300px'><h1>Greenhouse temperature record</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-scroll-06",
+      "category": "scroll",
+      "goal": "Go all the way back to the top of the delivery handbook.",
+      "html": "<meta charset='utf-8'><title>Delivery handbook</title><main style='height:5300px'><h1>Delivery handbook</h1><p>Opening marker: first item.</p><section style='position:absolute;top:2600px'><h2>Middle record</h2><p>Intermediate notes.</p></section><footer style='position:absolute;top:5150px'>Closing marker: last item.</footer><script>window.scrollTo(0,1680)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-01",
+      "category": "history",
+      "goal": "Return to the preceding page.",
+      "previous_html": "<meta charset='utf-8'><title>Coastal weather station</title><main>Wind readings are recorded before the morning report.</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 1</title><main>This current notice 1 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Coastal weather station"
+        },
+        {
+          "field": "page_text",
+          "contains": "Wind readings are recorded before the morning report."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-02",
+      "category": "history",
+      "goal": "ブラウザで直前のページを表示してください",
+      "previous_html": "<meta charset='utf-8'><title>貸出機材の返却</title><main>付属品を確認して受付カウンターへお戻しください。</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 2</title><main>This current notice 2 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "貸出機材の返却"
+        },
+        {
+          "field": "page_text",
+          "contains": "付属品を確認して受付カウンターへお戻しください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-03",
+      "category": "history",
+      "goal": "Return to the preceding page.",
+      "previous_html": "<meta charset='utf-8'><title>Neighborhood seed library</title><main>Packets are grouped by planting month and sunlight.</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 3</title><main>This current notice 3 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Neighborhood seed library"
+        },
+        {
+          "field": "page_text",
+          "contains": "Packets are grouped by planting month and sunlight."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-04",
+      "category": "history",
+      "goal": "ブラウザで直前のページを表示してください",
+      "previous_html": "<meta charset='utf-8'><title>施設鍵の保管場所</title><main>使用後は番号札と一緒に管理担当へ返却します。</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 4</title><main>This current notice 4 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "施設鍵の保管場所"
+        },
+        {
+          "field": "page_text",
+          "contains": "使用後は番号札と一緒に管理担当へ返却します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-05",
+      "category": "history",
+      "goal": "Return to the preceding page.",
+      "previous_html": "<meta charset='utf-8'><title>Regional rail timetable</title><main>Weekend departures use the east platform.</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 5</title><main>This current notice 5 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Regional rail timetable"
+        },
+        {
+          "field": "page_text",
+          "contains": "Weekend departures use the east platform."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-history-06",
+      "category": "history",
+      "goal": "ブラウザで直前のページを表示してください",
+      "previous_html": "<meta charset='utf-8'><title>展示作品の搬入</title><main>搬入口の利用時間を事前に施設係へ連絡してください。</main>",
+      "html": "<meta charset='utf-8'><title>Current notice 6</title><main>This current notice 6 does not include the earlier page detail.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "展示作品の搬入"
+        },
+        {
+          "field": "page_text",
+          "contains": "搬入口の利用時間を事前に施設係へ連絡してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all text in the focused manifest-number field.",
+      "html": "<meta charset='utf-8'><title>Selection fixture 1</title><label>Manifest number<input id='v12-select-1' aria-label='Manifest number' value='MF-832'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-1');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-1"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "入力ボックスの文字をすべて選択して",
+      "html": "<meta charset='utf-8'><title>Selection fixture 2</title><label>受付番号<input id='v12-select-2' aria-label='受付番号' value='FR-240'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-2');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-2"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select all text in the focused cabinet-key field.",
+      "html": "<meta charset='utf-8'><title>Selection fixture 3</title><label>Cabinet key<input id='v12-select-3' aria-label='Cabinet key' value='CK-117'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-3');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-3"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "テキスト欄の中身を全部選択して",
+      "html": "<meta charset='utf-8'><title>Selection fixture 4</title><label>備品コード<input id='v12-select-4' aria-label='備品コード' value='ST-693'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-4');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-4"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select all text in the focused meter-reading field.",
+      "html": "<meta charset='utf-8'><title>Selection fixture 5</title><label>Meter reading<input id='v12-select-5' aria-label='Meter reading' value='MR-58'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-5');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-5"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "入力ボックスの文字を全部選択して",
+      "html": "<meta charset='utf-8'><title>Selection fixture 6</title><label>荷札番号<input id='v12-select-6' aria-label='荷札番号' value='PK-406'></label><input aria-label='Keep unchanged' value='untouched'><script>const f=document.getElementById('v12-select-6');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v12-select-6"
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Canal bridge inspection' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Infrastructure records portal</title><h1>Infrastructure records portal</h1><a href='/decoy'>Archived Canal bridge inspection page</a><a href='/goal'>Canal bridge inspection</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived Canal bridge inspection page</title><main><h1>Archived Canal bridge inspection page</h1><a href='/goal'>Canal bridge inspection</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Canal bridge inspection</title><main><h1>Canal bridge inspection</h1><p>The southern hinge was serviced during the spring closure.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Canal bridge inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "The southern hinge was serviced during the spring closure."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-02",
+      "category": "navigation",
+      "goal": "「予約機器の受け取り」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>地域施設予約案内</title><h1>地域施設予約案内</h1><a href='/decoy'>Archived 予約機器の受け取り page</a><a href='/goal'>予約機器の受け取り</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived 予約機器の受け取り page</title><main><h1>Archived 予約機器の受け取り page</h1><a href='/goal'>予約機器の受け取り</a></main>",
+        "/goal": "<meta charset='utf-8'><title>予約機器の受け取り</title><main><h1>予約機器の受け取り</h1><p>受付で利用番号を提示してから機材をご確認ください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "予約機器の受け取り"
+        },
+        {
+          "field": "page_text",
+          "contains": "受付で利用番号を提示してから機材をご確認ください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'Open data licensing guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Public data catalogue</title><h1>Public data catalogue</h1><a href='/decoy'>Archived Open data licensing guide page</a><a href='/goal'>Open data licensing guide</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived Open data licensing guide page</title><main><h1>Archived Open data licensing guide page</h1><a href='/goal'>Open data licensing guide</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Open data licensing guide</title><main><h1>Open data licensing guide</h1><p>Attribution details accompany every downloadable dataset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Open data licensing guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Attribution details accompany every downloadable dataset."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-04",
+      "category": "navigation",
+      "goal": "「冷蔵設備の温度記録」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>研究室運用マニュアル</title><h1>研究室運用マニュアル</h1><a href='/decoy'>Archived 冷蔵設備の温度記録 page</a><a href='/goal'>冷蔵設備の温度記録</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived 冷蔵設備の温度記録 page</title><main><h1>Archived 冷蔵設備の温度記録 page</h1><a href='/goal'>冷蔵設備の温度記録</a></main>",
+        "/goal": "<meta charset='utf-8'><title>冷蔵設備の温度記録</title><main><h1>冷蔵設備の温度記録</h1><p>朝夕の測定値を点検表へ転記してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "冷蔵設備の温度記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "朝夕の測定値を点検表へ転記してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Urban tree planting plan' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>City ecology project</title><h1>City ecology project</h1><a href='/decoy'>Archived Urban tree planting plan page</a><a href='/goal'>Urban tree planting plan</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived Urban tree planting plan page</title><main><h1>Archived Urban tree planting plan page</h1><a href='/goal'>Urban tree planting plan</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Urban tree planting plan</title><main><h1>Urban tree planting plan</h1><p>New saplings are placed outside underground utility corridors.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Urban tree planting plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "New saplings are placed outside underground utility corridors."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v12-local-navigation-06",
+      "category": "navigation",
+      "goal": "「災害備蓄品の確認」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>防災センター情報</title><h1>防災センター情報</h1><a href='/decoy'>Archived 災害備蓄品の確認 page</a><a href='/goal'>災害備蓄品の確認</a>",
+        "/decoy": "<meta charset='utf-8'><title>Archived 災害備蓄品の確認 page</title><main><h1>Archived 災害備蓄品の確認 page</h1><a href='/goal'>災害備蓄品の確認</a></main>",
+        "/goal": "<meta charset='utf-8'><title>災害備蓄品の確認</title><main><h1>災害備蓄品の確認</h1><p>期限が近い食品は地域の配布計画へ回してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "災害備蓄品の確認"
+        },
+        {
+          "field": "page_text",
+          "contains": "期限が近い食品は地域の配布計画へ回してください。"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-01",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.worldbank.org/en/about",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.worldbank.org/en/about"
+      ],
+      "allowed_final_urls": [
+        "https://www.worldbank.org/ext/en/who-we-are"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.worldbank.org/ext/en/who-we-are"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-02",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.unicef.org/what-we-do",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.unicef.org/what-we-do"
+      ],
+      "allowed_final_urls": [
+        "https://www.unicef.org/what-we-do"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.unicef.org/what-we-do"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-03",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.wfp.org/about",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.wfp.org/about"
+      ],
+      "allowed_final_urls": [
+        "https://www.wfp.org/who-we-are"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.wfp.org/who-we-are"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-04",
+      "category": "public_navigation",
+      "goal": "Open this website: https://commission.europa.eu/about_en",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://commission.europa.eu/about_en"
+      ],
+      "allowed_final_urls": [
+        "https://commission.europa.eu/about_en"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://commission.europa.eu/about_en"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-05",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.bl.uk/about-us",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.bl.uk/about-us"
+      ],
+      "allowed_final_urls": [
+        "https://www.bl.uk/about"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.bl.uk/about"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-06",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nationalgallery.org.uk/about-us",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.nationalgallery.org.uk/about-us"
+      ],
+      "allowed_final_urls": [
+        "https://www.nationalgallery.org.uk/about-us"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nationalgallery.org.uk/about-us"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-07",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.unesco.org/en",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.unesco.org/en"
+      ],
+      "allowed_final_urls": [
+        "https://www.unesco.org/en"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.unesco.org/en"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-08",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.gatesfoundation.org/about",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.gatesfoundation.org/about"
+      ],
+      "allowed_final_urls": [
+        "https://www.gatesfoundation.org/about"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.gatesfoundation.org/about"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-09",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.cancer.gov/about-cancer",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.cancer.gov/about-cancer"
+      ],
+      "allowed_final_urls": [
+        "https://www.cancer.gov/about-cancer"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.cancer.gov/about-cancer"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-10",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nhs.uk/about-us/",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.nhs.uk/about-us/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nhs.uk/about-us/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nhs.uk/about-us/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-11",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.gov.scot/about/",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.gov.scot/about/"
+      ],
+      "allowed_final_urls": [
+        "https://www.gov.scot/about/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.gov.scot/about/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-12",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nature.org/en-us/about-us/",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.nature.org/en-us/about-us/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nature.org/en-us/about-us/who-we-are/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nature.org/en-us/about-us/who-we-are/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-url-13",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nps.gov/aboutus/index.htm",
+      "start_url": "https://example.org/",
+      "allowed_destinations": [
+        "https://www.nps.gov/aboutus/index.htm"
+      ],
+      "allowed_final_urls": [
+        "https://www.nps.gov/aboutus/index.htm"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nps.gov/aboutus/index.htm"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v12-public-youtube-search-play",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Agent 327 Operation Barbershop Blender Studio' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Agent 327"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}
