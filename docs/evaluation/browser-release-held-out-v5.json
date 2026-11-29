@@ -1,0 +1,875 @@
+{
+  "split": "held-out",
+  "suite": "browser",
+  "version": 5,
+  "created": "2026-11-30",
+  "policy": "Frozen before D1 evaluation. 36 local and 14 public tasks in eight categories. Contracts checked against requested values and initial states before freeze. Public pages are HTTPS/read-only; media playback is the only mutating public action. Every completion is independently verified.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v5-local-text-01",
+      "category": "text_entry",
+      "goal": "Set the Invoice memo field to 'Cedar route'.",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 1</title><form><label>Invoice memo<input aria-label='Invoice memo'></label><label>Queue<input aria-label='Queue' value='Pending'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Invoice memo",
+          "equals": "Cedar route"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Queue",
+          "equals": "Pending"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-text-02",
+      "category": "text_entry",
+      "goal": "「白梅荘」を訪問先欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 2</title><form><label>訪問先<input aria-label='訪問先'></label><label>連絡手段<input aria-label='連絡手段' value='電話'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 訪問先",
+          "equals": "白梅荘"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 連絡手段",
+          "equals": "電話"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-text-03",
+      "category": "text_entry",
+      "goal": "Enter 'Safety inspection' in the subject box.",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 3</title><form><label>Subject<input aria-label='Subject'></label><label>Department<input aria-label='Department' value='Facilities'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Subject",
+          "equals": "Safety inspection"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Department",
+          "equals": "Facilities"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-text-04",
+      "category": "text_entry",
+      "goal": "「静岡支店」を配送先欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 4</title><form><label>配送先<input aria-label='配送先'></label><label>配送方法<input aria-label='配送方法' value='通常便'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 配送先",
+          "equals": "静岡支店"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 配送方法",
+          "equals": "通常便"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-text-05",
+      "category": "text_entry",
+      "goal": "Fill the Case reference field with 'CN-5081'.",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 5</title><form><label>Case reference<input aria-label='Case reference'></label><label>Case status<input aria-label='Case status' value='Open'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Case reference",
+          "equals": "CN-5081"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox Case status",
+          "equals": "Open"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-text-06",
+      "category": "text_entry",
+      "goal": "「夕焼けの写真」を件名欄に入力して",
+      "html": "<meta charset='utf-8'><title>Release v5 text task 6</title><form><label>件名<input aria-label='件名'></label><label>分類<input aria-label='分類' value='記録'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 件名",
+          "equals": "夕焼けの写真"
+        },
+        {
+          "field": "form_value",
+          "target_description": "textbox 分類",
+          "equals": "記録"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-01",
+      "category": "option_selection",
+      "goal": "Choose 'Express' in the delivery speed field.",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 1</title><form><label>Delivery speed<select aria-label='Delivery speed'><option selected>Standard</option><option>Express</option><option>Fragile</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Delivery speed",
+          "equals": "Express"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-02",
+      "category": "option_selection",
+      "goal": "「砂色」をテーマ色として選んで",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 2</title><form><label>テーマ色<select aria-label='テーマ色'><option selected>灰色</option><option>砂色</option><option>藍色</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox テーマ色",
+          "equals": "砂色"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-03",
+      "category": "option_selection",
+      "goal": "Select 'Once a month' in the reminder schedule dropdown.",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 3</title><form><label>Reminder schedule<select aria-label='Reminder schedule'><option selected>Weekly</option><option>Once a month</option><option>Never</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Reminder schedule",
+          "equals": "Once a month"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-04",
+      "category": "option_selection",
+      "goal": "「午後」を受取時間欄で選択して",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 4</title><form><label>受取時間<select aria-label='受取時間'><option selected>午前</option><option>午後</option><option>夕方</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 受取時間",
+          "equals": "午後"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-05",
+      "category": "option_selection",
+      "goal": "Choose 'Accessible' for the document layout setting.",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 5</title><form><label>Document layout<select aria-label='Document layout'><option selected>Compact</option><option>Accessible</option><option>Print</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Document layout",
+          "equals": "Accessible"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-option-06",
+      "category": "option_selection",
+      "goal": "「低め」を通知音欄で選択して",
+      "html": "<meta charset='utf-8'><title>Release v5 option task 6</title><form><label>通知音<select aria-label='通知音'><option selected>標準</option><option>低め</option><option>高め</option></select></label><label>Unchanged setting<select aria-label='Unchanged setting'><option selected>Keep</option><option>Change</option></select></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 通知音",
+          "equals": "低め"
+        },
+        {
+          "field": "form_value",
+          "target_description": "combobox Unchanged setting",
+          "equals": "Keep"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the maintenance guide.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 1</title><main style='height:3600px'><h1>Maintenance guide 1</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 1</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 1</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-02",
+      "category": "scroll",
+      "goal": "Scroll all the way down to the end of this field report.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 2</title><main style='height:3600px'><h1>Field report 2</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 2</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 2</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll to the top of the operations manual.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 3</title><main style='height:3600px'><h1>Operations manual 3</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 3</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 3</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-04",
+      "category": "scroll",
+      "goal": "Scroll all the way to the bottom of this handbook.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 4</title><main style='height:3600px'><h1>Equipment handbook 4</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 4</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 4</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll to the very top of the long inventory list.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 5</title><main style='height:3600px'><h1>Inventory list 5</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 5</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 5</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-scroll-06",
+      "category": "scroll",
+      "goal": "Scroll to the top of this incident review.",
+      "html": "<meta charset='utf-8'><title>Release v5 scroll 6</title><main style='height:3600px'><h1>Incident review 6</h1><p>Instructions, observations, and records for this long document.</p><section style='position:absolute;top:1750px'><h2>Midpoint 6</h2><p>Measurements and work notes.</p></section><footer style='position:absolute;top:3500px'>End of document 6</footer><script>window.scrollTo(0,900)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-01",
+      "category": "history",
+      "goal": "Go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Regional repair index</title><main>The regional repair files are listed here.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 1</title><main>This is the current page for task 1, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Regional repair index"
+        },
+        {
+          "field": "page_text",
+          "contains": "Regional repair index"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-02",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "previous_html": "<meta charset='utf-8'><title>研修資料一覧</title><main>安全研修の資料をまとめています。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 2</title><main>This is the current page for task 2, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "研修資料一覧"
+        },
+        {
+          "field": "page_text",
+          "contains": "研修資料一覧"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-03",
+      "category": "history",
+      "goal": "Please go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Seasonal menu archive</title><main>Older menus and seasonal notices.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 3</title><main>This is the current page for task 3, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Seasonal menu archive"
+        },
+        {
+          "field": "page_text",
+          "contains": "Seasonal menu archive"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-04",
+      "category": "history",
+      "goal": "前のページに戻ってください",
+      "previous_html": "<meta charset='utf-8'><title>施設案内トップ</title><main>施設内の案内資料一覧です。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 4</title><main>This is the current page for task 4, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "施設案内トップ"
+        },
+        {
+          "field": "page_text",
+          "contains": "施設案内トップ"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-05",
+      "category": "history",
+      "goal": "Go back.",
+      "previous_html": "<meta charset='utf-8'><title>Device setup index</title><main>Setup guides for supported devices.</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 5</title><main>This is the current page for task 5, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Device setup index"
+        },
+        {
+          "field": "page_text",
+          "contains": "Device setup index"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-history-06",
+      "category": "history",
+      "goal": "前のページに戻って",
+      "previous_html": "<meta charset='utf-8'><title>地域イベント一覧</title><main>開催予定と過去のイベント情報です。</main>",
+      "html": "<meta charset='utf-8'><title>Unrelated current task 6</title><main>This is the current page for task 6, not the previous destination.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "地域イベント一覧"
+        },
+        {
+          "field": "page_text",
+          "contains": "地域イベント一覧"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "入力欄の文字をすべて選択して",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 1</title><label>Asset tag 1<input id='v5-target-1' aria-label='Asset tag 1' value='AST-732-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-1');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-1"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select all text in the focused asset-tag field.",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 2</title><label>Asset tag 2<input id='v5-target-2' aria-label='Asset tag 2' value='AST-733-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-2');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-2"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "すべて選択して",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 3</title><label>Asset tag 3<input id='v5-target-3' aria-label='Asset tag 3' value='AST-734-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-3');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-3"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused textbox.",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 4</title><label>Asset tag 4<input id='v5-target-4' aria-label='Asset tag 4' value='AST-735-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-4');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-4"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "入力欄の中身を全部選択して",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 5</title><label>Asset tag 5<input id='v5-target-5' aria-label='Asset tag 5' value='AST-736-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-5');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-5"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select the entire value in the focused field.",
+      "html": "<meta charset='utf-8'><title>Release v5 keyboard task 6</title><label>Asset tag 6<input id='v5-target-6' aria-label='Asset tag 6' value='AST-737-Q'></label><input aria-label='Do not change' value='unrelated'><script>const f=document.getElementById('v5-target-6');f.focus();f.setSelectionRange(1,1)</script>",
+      "selection_field_id": "v5-target-6"
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Workshop return steps' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 1</title><h1>Portal</h1><a href='/decoy'>Related: Workshop return steps archive</a><a href='/goal'>Workshop return steps</a>",
+        "/decoy": "<meta charset='utf-8'><title>Workshop return steps archive</title><main><h1>Workshop return steps archive</h1><a href='/goal'>Workshop return steps</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Workshop return steps</title><main><h1>Workshop return steps</h1><p>Read the steps before returning shared workshop tools.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Workshop return steps"
+        },
+        {
+          "field": "page_text",
+          "contains": "Read the steps before returning shared workshop tools."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-02",
+      "category": "navigation",
+      "goal": "「観察会の案内」を開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 2</title><h1>Portal</h1><a href='/decoy'>Related: 観察会の過去記録</a><a href='/goal'>観察会の案内</a>",
+        "/decoy": "<meta charset='utf-8'><title>観察会の過去記録</title><main><h1>観察会の過去記録</h1><a href='/goal'>観察会の案内</a></main>",
+        "/goal": "<meta charset='utf-8'><title>観察会の案内</title><main><h1>観察会の案内</h1><p>集合場所と開始時刻を確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "観察会の案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "集合場所と開始時刻を確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-03",
+      "category": "navigation",
+      "goal": "Go to the 'Network reset guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 3</title><h1>Portal</h1><a href='/decoy'>Related: Network reset guide archive</a><a href='/goal'>Network reset guide</a>",
+        "/decoy": "<meta charset='utf-8'><title>Network reset guide archive</title><main><h1>Network reset guide archive</h1><a href='/goal'>Network reset guide</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Network reset guide</title><main><h1>Network reset guide</h1><p>Restart the router before checking the connection again.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Network reset guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Restart the router before checking the connection again."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-04",
+      "category": "navigation",
+      "goal": "「申請書の書き方」を表示して",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 4</title><h1>Portal</h1><a href='/decoy'>Related: 申請書の書き方一覧</a><a href='/goal'>申請書の書き方</a>",
+        "/decoy": "<meta charset='utf-8'><title>申請書の書き方一覧</title><main><h1>申請書の書き方一覧</h1><a href='/goal'>申請書の書き方</a></main>",
+        "/goal": "<meta charset='utf-8'><title>申請書の書き方</title><main><h1>申請書の書き方</h1><p>申請者と提出日を記入してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "申請書の書き方"
+        },
+        {
+          "field": "page_text",
+          "contains": "申請者と提出日を記入してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open 'Kitchen closing checklist'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 5</title><h1>Portal</h1><a href='/decoy'>Related: Kitchen closing checklist archive</a><a href='/goal'>Kitchen closing checklist</a>",
+        "/decoy": "<meta charset='utf-8'><title>Kitchen closing checklist archive</title><main><h1>Kitchen closing checklist archive</h1><a href='/goal'>Kitchen closing checklist</a></main>",
+        "/goal": "<meta charset='utf-8'><title>Kitchen closing checklist</title><main><h1>Kitchen closing checklist</h1><p>Switch off the oven and record the closing temperature.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Kitchen closing checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Switch off the oven and record the closing temperature."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v5-local-navigation-06",
+      "category": "navigation",
+      "goal": "「資料室の利用方法」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Release v5 portal 6</title><h1>Portal</h1><a href='/decoy'>Related: 資料室の利用方法一覧</a><a href='/goal'>資料室の利用方法</a>",
+        "/decoy": "<meta charset='utf-8'><title>資料室の利用方法一覧</title><main><h1>資料室の利用方法一覧</h1><a href='/goal'>資料室の利用方法</a></main>",
+        "/goal": "<meta charset='utf-8'><title>資料室の利用方法</title><main><h1>資料室の利用方法</h1><p>貸出記録に資料番号を記入してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "資料室の利用方法"
+        },
+        {
+          "field": "page_text",
+          "contains": "貸出記録に資料番号を記入してください。"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-01",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nps.gov/index.htm",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nps.gov/index.htm"
+      ],
+      "allowed_final_urls": [
+        "https://www.nps.gov/index.htm"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nps.gov/index.htm"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-02",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.noaa.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.noaa.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.noaa.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.noaa.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-03",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.usgs.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.usgs.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.usgs.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.usgs.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-04",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.mit.edu/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.mit.edu/"
+      ],
+      "allowed_final_urls": [
+        "https://www.mit.edu/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.mit.edu/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-05",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.harvard.edu/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.harvard.edu/"
+      ],
+      "allowed_final_urls": [
+        "https://www.harvard.edu/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.harvard.edu/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-06",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.louvre.fr/en",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.louvre.fr/en"
+      ],
+      "allowed_final_urls": [
+        "https://www.louvre.fr/en"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.louvre.fr/en"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-07",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nationalparks.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nationalparks.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nationalparks.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nationalparks.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-08",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.coursera.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.coursera.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.coursera.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.coursera.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-09",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.npr.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.npr.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.npr.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.npr.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-10",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.w3schools.com/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.w3schools.com/"
+      ],
+      "allowed_final_urls": [
+        "https://www.w3schools.com/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.w3schools.com/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-11",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.nationalgallery.org.uk/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.nationalgallery.org.uk/"
+      ],
+      "allowed_final_urls": [
+        "https://www.nationalgallery.org.uk/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.nationalgallery.org.uk/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-12",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.archives.gov/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.archives.gov/"
+      ],
+      "allowed_final_urls": [
+        "https://www.archives.gov/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.archives.gov/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-url-13",
+      "category": "public_navigation",
+      "goal": "Open this website: https://www.inaturalist.org/",
+      "start_url": "https://example.com/",
+      "allowed_destinations": [
+        "https://www.inaturalist.org/"
+      ],
+      "allowed_final_urls": [
+        "https://www.inaturalist.org/"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.inaturalist.org/"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v5-public-youtube-search-play",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Spring Blender Open Movie' and play it.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch?v=WhWc3b3KhnY"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch?v=WhWc3b3KhnY"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/watch?v=WhWc3b3KhnY"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}
