@@ -7,6 +7,14 @@ Latest manually staged inventory candidate remains `D:/CodexData/Lightbrowse/bui
 
 This is an engineering inventory of the current candidate and the upstream terms located so far. It is not a complete legal review. Do not treat the package as a public release until all shipped files have traceable source/license records and the required notices are assembled and checked.
 
+## 2026-11-30 current-source CI artifact inspection
+
+Downloaded the unsigned review artifact from Windows CI run [46303383915](https://github.com/Unjuno/lightbrowse/actions/runs/46303383915), built from source commit `93d05c9`. Its 509-file, 708,268,548-byte package matches all 509 entries in the uploaded SHA-256 inventory; there are zero missing files or hash/size mismatches. `main.exe` SHA-256 is `4dc53fbde73567fc52b58e723e6b41e2e30c191f459fe698c751f2fd882432b7` and Authenticode status is `NotSigned`. The downloaded executable passes its local packaged WebEngine/JavaScript/rendering smoke test. A filename scan for license, notice, copying, third-party, SPDX, and SBOM materials found only the root first-party `LICENSE`; this current CI package does not include a complete third-party notice/SBOM set. This differs from the older manually staged SDK candidate described below and does not clear Qt/Chromium obligations.
+
+The package contains `faster_whisper/assets/silero_vad_v6.onnx` (SHA-256 `4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2`). I downloaded the pinned PyPI `faster-whisper==1.2.1` wheel (`79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7`) and independently hashed its embedded ONNX member; it is byte-identical to the artifact payload. This establishes the immediate package provenance. Faster-whisper 1.2.1 declares MIT and includes that member in its wheel; Silero's upstream repository is also MIT-licensed. Still include and review the upstream attribution/license in the package notice set rather than treating package metadata alone as full legal clearance. The maintainer's v6.2.3 ONNX discussion refers to a different file hash, so this evidence does not identify the model's exact upstream commit/revision. Sources: [faster-whisper v1.2.1 package manifest](https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/MANIFEST.in), [faster-whisper license](https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/LICENSE), [Silero VAD repository and license](https://github.com/snakers4/silero-vad), [maintainer confirmation for v6.2.3 ONNX weights](https://github.com/snakers4/silero-vad/discussions/817).
+
+This successful smoke run does not cover network behavior, post-shutdown browser storage, trusted signing, model downloads, or package-wide legal clearance. It is an inspection artifact, not a release build.
+
 ## Findings
 
 | Component | Evidence in the current project | Distribution consequence / remaining work |
