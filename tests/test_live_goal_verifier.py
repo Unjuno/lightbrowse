@@ -641,6 +641,20 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(verifier.check(goal, mid_page).achieved)
         self.assertTrue(verifier.check(goal, top).achieved)
 
+    def test_natural_end_and_beginning_requests_are_recognized(self):
+        verifier = LiveGoalVerifier()
+        bottom = Observation(
+            "o-end", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=1200, scroll_height=1800,
+        )
+        top = Observation(
+            "o-beginning", "https://example.test/long", viewport_size=(800, 600),
+            scroll_y=0, scroll_height=1800,
+        )
+        self.assertTrue(verifier.check("Reach the very end of the orchard work plan.", bottom).achieved)
+        self.assertTrue(verifier.check("Return to the beginning of the guide.", top).achieved)
+        self.assertTrue(verifier.check("記事の末尾まで移動して", bottom).achieved)
+
     def test_negated_scroll_goal_is_not_reported_as_achieved(self):
         goal = "Don't scroll to the bottom of the page"
         verifier = LiveGoalVerifier()

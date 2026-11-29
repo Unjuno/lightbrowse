@@ -189,7 +189,7 @@ def validate(manifest: dict) -> list[str]:
             if "setSelectionRange(1,1)" not in html.replace(" ", ""):
                 fail("keyboard target must start with a partial, not complete, text selection")
         elif category == "scroll":
-            direction = "bottom" if re.search(r"\bbottom\b|\u4e00\u756a\u4e0b|\u6700\u4e0b|\bend\b|\bdown\b", goal, re.I) else "top" if re.search(r"\btop\b|\u4e00\u756a\u4e0a|\u5148\u982d", goal, re.I) else None
+            direction = "bottom" if re.search(r"\bbottom\b|\u4e00\u756a\u4e0b|\u6700\u4e0b|\bend\b|\bdown\b|\u6700\u7d42\u884c|\u672b\u5c3e|\u6700\u5f8c", goal, re.I) else "top" if re.search(r"\btop\b|\u4e00\u756a\u4e0a|\u5148\u982d|\bbeginning\b", goal, re.I) else None
             if direction is None:
                 fail("scroll direction is not explicit")
             if not any(c.get("field") == "scroll_position" and c.get("equals") == direction for c in checks):

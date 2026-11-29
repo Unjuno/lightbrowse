@@ -194,15 +194,21 @@ def explicit_media_volume(goal: str) -> int | None:
     percent = int(match.group(1))
     return percent if percent <= 100 else None
 _SCROLL_BOTTOM = re.compile(
-    r"(?:scroll\s+(?:to\s+)?(?:the\s+)?bottom|bottom\s+of\s+(?:the\s+)?page|"
+    r"(?:scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"
+    r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?end"
+    r"(?:\s+of\s+(?:the\s+)?(?:page|document|report|log|plan|guide|list|article))?|"
+    r"bottom\s+of\s+(?:the\s+)?page|"
     r"一番下までスクロール|最下部までスクロール|ページの一番下(?:まで|に)|"
-    r"一番下(?:まで|に)(?:移動|表示))",
+    r"一番下(?:まで|に)(?:移動|表示)|(?:最後|末尾|最終行)まで(?:スクロール|移動|進んで))",
     re.IGNORECASE,
 )
 _SCROLL_TOP = re.compile(
-    r"(?:scroll\s+(?:to\s+)?(?:the\s+)?top|top\s+of\s+(?:the\s+)?page|"
+    r"(?:scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?top|"
+    r"(?:return|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:back\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?beginning"
+    r"(?:\s+of\s+(?:the\s+)?(?:page|document|report|log|plan|guide|list|article))?|"
+    r"top\s+of\s+(?:the\s+)?page|"
     r"一番上までスクロール|最上部までスクロール|ページの一番上(?:まで|に)|"
-    r"一番上(?:まで|に)(?:移動|表示))",
+    r"一番上(?:まで|に)(?:移動|表示)|先頭まで(?:スクロール|移動|戻って))",
     re.IGNORECASE,
 )
 _NEGATED_SCROLL = re.compile(

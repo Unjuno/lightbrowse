@@ -1633,7 +1633,10 @@ class D1Planner:
             form_conditions = form_value_postconditions(goal)
             explicit_entry = bool(form_conditions) or bool(re.search(r"入力|記入|\b(?:type|enter|write|replace|edit)\b", goal, re.I))
             revealed_entry = bool(newly_visible_editors and explicit_entry)
-            explicit_scroll = not revealed_entry and bool(re.search(r"スクロール|\bscroll\b", goal, re.I))
+            explicit_scroll = not revealed_entry and bool(re.search(
+                r"スクロール|\bscroll\b|\b(?:reach|go|move|return)\b.{0,30}\b(?:end|bottom|beginning|top)\b|"
+                r"(?:最後|末尾|最終行|先頭)まで(?:移動|進んで|戻って)", goal, re.I,
+            ))
             explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
             requested_search_terms = normalized_target_terms(explicit_search_query(goal) or "")
             unique_named_route_actions: dict[str, str] = {}
