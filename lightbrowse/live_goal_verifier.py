@@ -246,43 +246,6 @@ def matches_destination(actual_url: str, destination: str) -> bool:
     )
 
 
-def matches_safe_https_redirect(actual_url: str, requested_url: str, original_url: str) -> bool:
-    """Accept only an HTTPS redirect staying on the requested site's canonical host."""
-    try:
-        requested = urlsplit(requested_url)
-        original = urlsplit(original_url)
-        actual = urlsplit(actual_url)
-        requested_port = requested.port or 443
-        original_port = original.port or 443
-        actual_port = actual.port or 443
-    except ValueError:
-        return False
-
-    if not matches_destination(original_url, requested_url):
-        return False
-    if any(part.scheme.casefold() != "https" for part in (requested, original, actual)):
-        return False
-    if any(not part.hostname or part.username is not None or part.password is not None
-           for part in (requested, original, actual)):
-        return False
-    if requested_port != original_port or requested_port != actual_port:
-        return False
-
-    requested_host = requested.hostname.casefold()
-    actual_host = actual.hostname.casefold()
-    if actual_host != requested_host:
-        requested_base = requested_host.removeprefix("www.")
-        actual_base = actual_host.removeprefix("www.")
-        if requested_base != actual_base or requested_host == requested_base == actual_host:
-            return False
-
-    if requested.query and actual.query != requested.query:
-        return False
-    if requested.fragment and actual.fragment != requested.fragment:
-        return False
-    return True
-
-
 def explicit_search_query(goal: str) -> str | None:
     text = goal.strip().rstrip(".!")
     provider_match = _EN_SEARCH_PROVIDER.search(text)
@@ -574,14 +537,11 @@ class LiveGoalVerifier:
             matched = matches_destination(observation.url, destination)
             if (not matched and observation.original_history_url
                     and matches_destination(observation.original_history_url, destination)):
-                matched = matches_safe_https_redirect(
-                    observation.url, destination, observation.original_history_url,
+                return GoalCheck(
+                    False,
+                    "The requested address redirected to a different URL. Confirm the page shown.",
+                    requires_user=True,
                 )
-                if not matched:
-                    return GoalCheck(
-                        False, "The requested address redirected to a different URL. Confirm the page shown.",
-                        requires_user=True,
-                    )
             if not matched or (text_entry is None and not has_media_postcondition):
                 return GoalCheck(
                     matched,

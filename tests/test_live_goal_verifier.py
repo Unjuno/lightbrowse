@@ -110,7 +110,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(result.achieved)
         self.assertTrue(result.verifiable)
 
-    def test_explicit_https_url_accepts_same_site_canonical_redirect(self):
+    def test_explicit_https_url_requires_confirmation_for_same_site_redirect(self):
         cases = (
             ("https://www.rust-lang.org/", "https://rust-lang.org/"),
             ("https://www.gnome.org/", "https://www.gnome.org/ja/"),
@@ -121,8 +121,9 @@ class LiveGoalVerifierTests(unittest.TestCase):
                     f"Open {requested}",
                     Observation("o1", final, original_history_url=requested),
                 )
-                self.assertTrue(result.achieved)
+                self.assertFalse(result.achieved)
                 self.assertTrue(result.verifiable)
+                self.assertTrue(result.requires_user)
 
     def test_explicit_https_url_still_confirms_cross_site_redirect(self):
         requested = "https://www.openssh.com/"
@@ -149,13 +150,14 @@ class LiveGoalVerifierTests(unittest.TestCase):
         requested = "https://example.com/watch?id=42#player"
         for final, expected in (("https://example.com/watch?id=43#player", False),
                                 ("https://example.com/watch?id=42#other", False),
-                                ("https://example.com/video?id=42#player", True)):
+                                ("https://example.com/video?id=42#player", False)):
             with self.subTest(final=final):
                 result = self.verifier.check(
                     f"Open {requested}",
                     Observation("o1", final, original_history_url=requested),
                 )
                 self.assertEqual(result.achieved, expected)
+                self.assertTrue(result.requires_user)
 
     def test_verifies_named_destination_from_url_and_title(self):
         result = self.verifier.check(

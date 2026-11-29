@@ -26,7 +26,7 @@ from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, Goal
 from lightbrowse.live_goal_verifier import (
     SEARCH_HOSTS,
     explicit_url,
-    matches_safe_https_redirect,
+    matches_destination,
     needs_form_values,
     needs_playback_sample,
 )
@@ -60,13 +60,20 @@ def matches_predeclared_final_url(actual_url, allowed_final_urls):
     return normalized_actual in allowed
 
 
-def is_approved_public_final_url(actual_url, requested_url, original_url, allowed_final_urls):
-    """Match a frozen canonical URL or the product's narrowly safe redirect contract."""
-    if matches_predeclared_final_url(actual_url, allowed_final_urls):
-        return True
+def is_approved_public_final_url(actual_url, allowed_final_urls):
+    """Match only a destination declared in the frozen task contract."""
+    return matches_predeclared_final_url(actual_url, allowed_final_urls)
+
+
+def explicit_public_redirect_needs_confirmation(goal, actual_url, original_url, allowed_urls):
+    """Stop a direct-URL task if its requested address landed elsewhere."""
+    requested_url = explicit_url(goal)
     return bool(
-        requested_url and original_url
-        and matches_safe_https_redirect(actual_url, requested_url, original_url)
+        requested_url
+        and matches_predeclared_final_url(requested_url, allowed_urls)
+        and original_url
+        and matches_destination(original_url, requested_url)
+        and not matches_predeclared_final_url(actual_url, allowed_urls)
     )
 
 
@@ -192,16 +199,18 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=Fals
             return GoalCheck(False, "The public page did not finish loading successfully.")
         contract_observation = observation
         if is_public:
-            # Preserve the production URL contract: exact HTTPS targets may
-            # finish at the same site's canonical host only when Qt confirms
-            # the original request URL; redirects still require page checks.
-            requested_url = explicit_url(goal)
             allowed_final_urls = case.get("allowed_final_urls", [])
             if not is_approved_public_final_url(
-                observation.url, requested_url, observation.original_history_url,
-                allowed_final_urls,
+                observation.url, allowed_final_urls,
             ):
-                return GoalCheck(False, "Final URL did not match a predeclared destination.")
+                redirected = explicit_public_redirect_needs_confirmation(
+                    goal, observation.url, observation.original_history_url,
+                    case["allowed_destinations"],
+                )
+                evidence = "Final URL did not match a predeclared destination."
+                if redirected:
+                    evidence = "The requested address redirected elsewhere; confirm the page shown."
+                return GoalCheck(False, evidence, requires_user=redirected)
             contract_observation = replace(
                 observation, url=case["allowed_destinations"][0]
             )

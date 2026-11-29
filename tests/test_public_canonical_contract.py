@@ -3,6 +3,7 @@ import unittest
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
 from scripts.run_local_browser_evaluation import (
+    explicit_public_redirect_needs_confirmation,
     is_allowed_public_action,
     is_approved_public_final_url,
     matches_predeclared_final_url,
@@ -41,20 +42,39 @@ class PublicCanonicalContractTests(unittest.TestCase):
             "https://example.test/", ["https://user:secret@example.test/"]
         ))
 
-    def test_accepts_only_same_site_safe_redirect_when_original_matches_request(self):
+    def test_requires_frozen_final_url_even_when_original_request_matches(self):
         requested = "https://www.rust-lang.org/"
+        self.assertFalse(is_approved_public_final_url(
+            "https://rust-lang.org/", []
+        ))
         self.assertTrue(is_approved_public_final_url(
-            "https://rust-lang.org/", requested, requested, []
+            requested, [requested]
         ))
         self.assertFalse(is_approved_public_final_url(
-            "https://rust-lang.org/", requested, "https://example.com/", []
+            "https://rust-lang.org/", []
         ))
         self.assertFalse(is_approved_public_final_url(
-            "https://rust-lang.org.evil.test/", requested, requested, []
+            "https://rust-lang.org.evil.test/", []
         ))
         self.assertFalse(is_approved_public_final_url(
-            "https://www.openssh.org/", "https://www.openssh.com/",
-            "https://www.openssh.com/", [],
+            "https://www.openssh.org/", [],
+        ))
+
+    def test_explicit_public_redirect_stops_for_confirmation(self):
+        goal = "Open https://www.rust-lang.org/"
+        declared = ["https://www.rust-lang.org/"]
+
+        self.assertTrue(explicit_public_redirect_needs_confirmation(
+            goal, "https://rust-lang.org/", "https://www.rust-lang.org/", declared,
+        ))
+        self.assertFalse(explicit_public_redirect_needs_confirmation(
+            goal, "https://www.rust-lang.org/", "https://example.com/", declared,
+        ))
+        self.assertFalse(explicit_public_redirect_needs_confirmation(
+            goal, "https://rust-lang.org/", None, declared,
+        ))
+        self.assertFalse(explicit_public_redirect_needs_confirmation(
+            goal, "https://www.rust-lang.org/", "https://www.rust-lang.org/", declared,
         ))
 
     def test_public_scope_allows_nonempty_search_and_frozen_exact_url_only(self):
