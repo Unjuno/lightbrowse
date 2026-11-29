@@ -10,6 +10,12 @@ Rechecked the relevant application paths in source commit `86675e9` (the applica
 
 The Windows package CI run `46297286490` is also only a local-rendering smoke: it deliberately disables microphone startup and uses a local HTML fixture, so it produced no realistic privacy/network capture. The source recheck does not establish what the final Qt/Chromium/native package or operating system may send, and the ordinary browser intentionally connects to websites and their embedded resources. The exact release-binary capture across first launch, idle listening, local inference, browsing, downloads, and shutdown remains open, as does a post-shutdown check for persisted browser data. Do not present the source design as a measured guarantee; release remains **NOT CLEARED**.
 
+## 2026-11-29 ONNX Runtime telemetry mitigation
+
+The speech backends include ONNX-based runtime code. ONNX Runtime's own privacy documentation states that telemetry is enabled in its supported official builds by default and describes `ORT_DISABLE_TELEMETRY=1` as the opt-out, which must be present before runtime initialization. Lightbrowse now sets that variable during package initialization before application and speech modules can import or load an ONNX runtime. A subprocess regression confirmed the environment is set and `onnxruntime` has not yet been imported. This closes the identified application initialization-order gap; it does not measure or prove zero telemetry/network traffic in the final standalone package. The release binary still needs the network capture described below, including the separate sherpa-onnx runtime and other native components.
+
+Primary source: [ONNX Runtime privacy and telemetry controls](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md).
+
 ## Observed behavior
 
 - The Qt WebEngine profile is off the record, uses no HTTP cache, and does not persist cookies. Browser session state is intended to disappear when the process exits. The application does not provide password storage or autofill.
