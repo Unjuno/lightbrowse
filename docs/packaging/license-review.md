@@ -50,6 +50,10 @@ Metadata-only package license fields are discovery aids, not proof of the licens
 - [PyPI metadata for sherpa-onnx-core 2.0.3](https://pypi.org/project/sherpa-onnx-core/2.0.3/)
 - [PyPI metadata for ONNX Runtime 1.32.0](https://pypi.org/project/onnxruntime/1.32.0/)
 - [PyPI metadata for sounddevice 0.5.6](https://pypi.org/project/sounddevice/0.5.6/)
+- [CTranslate2 v4.9.1 license](https://github.com/OpenNMT/CTranslate2/blob/v4.9.1/LICENSE)
+- [FlatBuffers v25.12.19 license](https://github.com/google/flatbuffers/blob/v25.12.19/LICENSE)
+- [sherpa-onnx v2.0.3 license](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE)
+- [Hugging Face tokenizers v0.23.3 license](https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE)
 - [ONNX Runtime privacy and telemetry controls](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md)
 - [ONNX Runtime Python API documentation](https://github.com/Microsoft/onnxruntime/blob/main/docs/python/api_summary.rst)
 
