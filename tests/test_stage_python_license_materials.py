@@ -92,6 +92,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
                     "tokenizers": {
                         "version": "0.23.3",
                         "path": "tokenizers-0.23.3/LICENSE",
+                        "sha256": hashlib.sha256(b"upstream pinned license").hexdigest(),
                         "source": "https://example.invalid/tokenizers/v0.23.3/LICENSE",
                     }
                 },
@@ -108,6 +109,23 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
                 (root / "package" / component["license_files"][0]["path"]).read_text(encoding="utf-8"),
                 "upstream pinned license",
             )
+
+            with patch.dict(
+                staging.SUPPLEMENTAL_LICENSES,
+                {
+                    "tokenizers": {
+                        "version": "0.23.3",
+                        "path": "tokenizers-0.23.3/LICENSE",
+                        "sha256": "0" * 64,
+                        "source": "https://example.invalid/tokenizers/v0.23.3/LICENSE",
+                    }
+                },
+                clear=True,
+            ):
+                with self.assertRaisesRegex(RuntimeError, "pinned upstream license hash mismatch"):
+                    staging.stage_python_license_materials(
+                        distributions, root / "bad-package", supplemental_root=root
+                    )
 
 
 if __name__ == "__main__":

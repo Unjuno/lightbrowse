@@ -21,21 +21,25 @@ SUPPLEMENTAL_LICENSES = {
     "ctranslate2": {
         "version": "4.9.1",
         "path": "ctranslate2-4.9.1/LICENSE",
+        "sha256": "54aa79d9fe3c09e67a16dcd95b9e88676405a6ec174efda31036983cf7672ecb",
         "source": "https://github.com/OpenNMT/CTranslate2/blob/v4.9.1/LICENSE",
     },
     "flatbuffers": {
         "version": "25.12.19",
         "path": "flatbuffers-25.12.19/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
         "source": "https://github.com/google/flatbuffers/blob/v25.12.19/LICENSE",
     },
     "sherpa-onnx-core": {
         "version": "2.0.3",
         "path": "sherpa-onnx-core-2.0.3/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
         "source": "https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE",
     },
     "tokenizers": {
         "version": "0.23.3",
         "path": "tokenizers-0.23.3/LICENSE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
     },
 }
@@ -121,10 +125,17 @@ def _component_record(dist: metadata.Distribution, destination: Path, supplement
     if not copied and supplemental and version == supplemental["version"]:
         supplemental_path = supplemental_root / supplemental["path"]
         if supplemental_path.is_file():
+            supplemental_bytes = supplemental_path.read_bytes()
+            supplemental_hash = hashlib.sha256(supplemental_bytes).hexdigest()
+            if supplemental_hash != supplemental["sha256"]:
+                raise RuntimeError(
+                    f"pinned upstream license hash mismatch for {name} {version}: "
+                    f"{supplemental_hash} != {supplemental['sha256']}"
+                )
             target_relative = component_directory / "LICENSE"
             target = destination / target_relative
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(supplemental_path.read_bytes())
+            target.write_bytes(supplemental_bytes)
             copied.append(
                 {
                     "path": target_relative.as_posix(),
