@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from lightbrowse.goal_contracts import GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import (
     explicit_url,
+    explicit_search_query,
     form_value_postconditions,
     is_select_all_request,
     named_open_target,
@@ -250,6 +251,8 @@ def validate(manifest: dict) -> list[str]:
             if not requested:
                 titles = [c.get("contains", "") for c in checks if c.get("field") == "title"]
                 query = next(iter(_quoted_values(goal)), "")
+                if explicit_search_query(goal) != query:
+                    fail("YouTube search/play parser must preserve the exact quoted query before freezing the task")
                 query_terms = [term.casefold() for term in re.findall(r"[\w]+", query) if len(term) >= 4]
                 if not titles or not query_terms or not any(
                     term in title.casefold() for title in titles for term in query_terms

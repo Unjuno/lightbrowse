@@ -53,6 +53,34 @@ class FakeVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_successful_query_entry_is_not_offered_again_when_submission_is_available(self):
+        goal = "Search YouTube for 'Agent 327 Operation Barbershop Blender Studio' and play a matching video."
+        current = Observation(
+            "current", "https://www.youtube.com/", candidates=("current:e0", "current:e1"),
+            candidate_descriptions={"current:e0": "textbox Search", "current:e1": "button Search"},
+            candidate_roles={"current:e0": "searchbox", "current:e1": "button"},
+            focused_candidate="current:e0",
+        )
+        previous = AgentStep(
+            Action("type_text", "previous", "previous:e0", {
+                "text": "Agent 327 Operation Barbershop Blender Studio", "replace": True,
+            }),
+            Observation("previous", "https://www.youtube.com/"),
+            result=ActionResult(True, True),
+            observation_after=current,
+            goal_check_after=GoalCheck(False),
+        )
+        client = FakeChoiceClient(["use_current_page", "submit-search:e0"])
+
+        action = D1Planner(client, lambda observation: offer_browser_actions(observation, goal)).decide(
+            goal, current, (previous,)
+        )
+
+        self.assertEqual(action.action_type, "submit_search")
+        direct_choices = client.requests[-1][1]
+        self.assertIn("submit-search:e0", direct_choices)
+        self.assertFalse(any(choice.startswith("type:") for choice in direct_choices))
+
     def test_visual_click_confirmation_can_reject_an_unrelated_dom_target(self):
         observation = Observation(
             "visual-confirm-negative",
