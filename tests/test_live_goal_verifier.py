@@ -678,11 +678,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
         from lightbrowse.live_goal_verifier import _history_step, is_select_all_request
         self.assertEqual(_history_step("Return to the preceding page."), -1)
         self.assertEqual(_history_step("Go back to the page visited immediately before this one."), -1)
+        self.assertEqual(_history_step("Return to the page immediately before this one."), -1)
+        self.assertEqual(_history_step("Return to the page you opened just before this one."), -1)
+        self.assertEqual(_history_step("Navigate back to the previous page."), -1)
+        self.assertEqual(_history_step("ひとつ前に見ていたページに戻ってください"), -1)
         self.assertEqual(_history_step("ブラウザで直前のページを表示してください"), -1)
         self.assertTrue(is_select_all_request("入力ボックスの文字をすべて選択して"))
         self.assertTrue(is_select_all_request("テキスト欄の中身を全部選択して"))
         self.assertTrue(is_select_all_request("入力フィールドの文字をすべて選択してください"))
         self.assertTrue(is_select_all_request("入力ボックスの中身を全て選択してください"))
+        self.assertTrue(is_select_all_request("入力欄の中の文字をすべて選択してください"))
+        self.assertTrue(is_select_all_request("テキストフィールドの内容を全部選択して"))
+        self.assertTrue(is_select_all_request("入力ボックス内をすべて選択してください"))
 
     def test_body_text_does_not_count_as_submission_status(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
