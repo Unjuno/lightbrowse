@@ -455,12 +455,13 @@ def _preflight_spoken_value_action(
     if input_language == "ja":
         purpose = "日本語の音声指示から、ブラウザーへ入力する値を確認する。"
         instructions = (
-            "元の日本語音声から、ブラウザーへの操作指示と、入力するよう話された値を分けてください。"
-            "proposed_textと比べるのは入力値だけです。例えば「検索欄に猫の動画と入力して」と話した場合、"
-            "「検索欄に」と「と入力して」は操作指示であり、入力値は「猫の動画」です。"
-            "音声から聞き取れる入力値全体とproposed_textが同じ発音・意味で、内容語の追加や欠落がない場合だけmatchesです。"
-            "かな・漢字の表記差は許容します。ASRの文字起こしを根拠に推測せず、値が異なる場合はmismatch、"
-            "音声が不明瞭で値を特定できない場合はuncertainです。"
+            f"音声指示から入力する値の候補は「{proposed_text}」です。元の音声を直接聞いて候補と比べてください。"
+            "操作指示と、入力するよう指定された値を分けます。比べるのは入力値だけです。"
+            "操作指示（例:「検索欄に」「入力してください」）は比較しません。"
+            "入力値全体が音声ではっきり話され、その発音・意味が候補全体と一致するときだけmatchesです。"
+            "単語の途中で切れた候補、値の一部が欠けた候補、別の内容語を含む候補はmismatchです。"
+            "漢字・かなの表記差だけは許容します。ASRの文字起こしや文脈から値を補完せず、"
+            "元の音声が不明瞭で完全な値を確認できない場合だけuncertainです。"
         )
         options = {
             "matches": "提案された入力値が発話された具体的な値と一致する。",
@@ -1312,6 +1313,21 @@ class D1Planner:
                     or (action.action_type == "navigate" and isinstance(action.parameters.get("destination"), str))
                 )
             ):
+                if action.action_type == "type_text":
+                    dictated_values = {value for _target, value in form_value_postconditions(goal)}
+                    proposed_value = action.parameters.get("text")
+                    if dictated_values and proposed_value not in dictated_values:
+                        ask_action = offered["ask-user"][1]
+                        trace = {
+                            **trace,
+                            "calls": calls,
+                            "spoken_text_preflight": {"choice": "transcript_value_mismatch"},
+                        }
+                        return _action_with_decision(
+                            ask_action,
+                            D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
+                            trace,
+                        )
                 try:
                     matches, evidence = _preflight_spoken_value_action(
                         action, self._client, self._input_audio_wav, self._input_language

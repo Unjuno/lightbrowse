@@ -862,7 +862,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         content = client.requests[0][0]["state"]["messages"][0]["content"]
         self.assertEqual(content[1]["type"], "input_audio")
 
-    def test_microphone_text_is_checked_against_audio_before_type_action_is_returned(self):
+    def test_microphone_text_is_rejected_when_d1_proposal_disagrees_with_parsed_value(self):
         class Client(FakeVoiceDecisionClient):
             def __init__(self):
                 super().__init__(0.99, "type:search")
@@ -898,21 +898,96 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         action = planner.decide("検索欄に猫のドームへと入力して", observation, ())
 
         self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(len(client.preflight_requests), 1)
+        self.assertEqual(client.preflight_requests, [])
         self.assertEqual(
-            client.preflight_requests[0]["state"]["proposed_text"], "猫の動画"
+            json.loads(action.raw_response)["spoken_text_preflight"]["choice"],
+            "transcript_value_mismatch",
         )
-        self.assertNotIn("recognized_transcript", client.preflight_requests[0]["state"])
+
+    def test_microphone_text_cannot_enter_a_truncated_parsed_value(self):
+        observation = Observation(
+            "voice-form-truncated", "https://example.test/", candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+        )
+        offered = {
+            "type:search": (
+                "Replace text in Search",
+                Action("type_text", "voice-form-truncated", "search", {"text": "猫の動"}),
+            ),
+            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form-truncated")),
+        }
+        client = FakeVoiceDecisionClient(0.99, "type:search")
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        ).decide("検索ボックスに猫の動画と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        trace = json.loads(action.raw_response)
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
+
+    def test_microphone_audio_preflight_compares_only_a_matching_transcript_value(self):
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "type:search")
+                self.preflight_requests = []
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.preflight_requests.append(request)
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "mismatch",
+                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
+                    }}}
+                return super().request(request)
+
+        observation = Observation(
+            "voice-form-matching", "https://example.test/", candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+        )
+        offered = {
+            "type:search": (
+                "Replace text in Search",
+                Action("type_text", "voice-form-matching", "search", {"text": "猫の動画"}),
+            ),
+            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form-matching")),
+        }
+        client = Client()
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        ).decide("検索欄に猫の動画と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(len(client.preflight_requests), 1)
+        request = client.preflight_requests[0]
+        self.assertEqual(request["state"]["proposed_text"], "猫の動画")
+        self.assertNotIn("recognized_transcript", request["state"])
         self.assertIn(
-            "元の日本語音声",
-            client.preflight_requests[0]["questions"]["proposed_text_fidelity"]["instructions"],
+            "元の音声を直接聞いて",
+            request["questions"]["proposed_text_fidelity"]["instructions"],
         )
         self.assertIn(
             "入力値だけ",
-            client.preflight_requests[0]["questions"]["proposed_text_fidelity"]["instructions"],
+            request["questions"]["proposed_text_fidelity"]["instructions"],
         )
-        self.assertIn("日本語の音声", client.preflight_requests[0]["state"]["purpose"])
-        self.assertNotIn("speech-derived", client.preflight_requests[0]["state"]["purpose"])
+        self.assertIn(
+            "候補全体",
+            request["questions"]["proposed_text_fidelity"]["instructions"],
+        )
+        self.assertIn(
+            "単語の途中で切れた候補",
+            request["questions"]["proposed_text_fidelity"]["instructions"],
+        )
+        self.assertIn("日本語の音声", request["state"]["purpose"])
+        self.assertNotIn("speech-derived", request["state"]["purpose"])
         self.assertIn("type:search", client.requests[0][1])
 
     def test_microphone_type_action_carries_only_a_d1_audio_approved_value(self):
