@@ -62,7 +62,7 @@ if ($env:LIGHTBROWSE_BUILD_OUTPUT -or $VirtualEnvironment) {
     $icon = Join-Path $venvRoot 'Lib/site-packages/PySide6/scripts/deploy_lib/pyside_icon.ico'
     $configText = [regex]::Replace($configText, '(?m)^icon = .*$', "icon = $icon")
     $configText = [regex]::Replace($configText, '(?m)^(extra_args\s*=\s*.*)\s--quiet\b', '$1')
-    $configText = [regex]::Replace($configText, '(?m)^(extra_args\s*=\s*.*)$', '$1 --show-memory')
+    $configText = [regex]::Replace($configText, '(?m)^(extra_args\s*=\s*.*)$', '$1 --show-memory --show-progress --assume-yes-for-downloads')
     [System.IO.File]::WriteAllText($temporaryConfig, $configText, [System.Text.UTF8Encoding]::new($false))
     $configFile = $temporaryConfig
 }
@@ -124,7 +124,7 @@ try {
         $buildProcess.Refresh()
         if ($buildProcess.HasExited) { break }
         $elapsed = [int]((Get-Date) - $buildStartedAt).TotalSeconds
-        Write-Output "Package build still running after $elapsed seconds. Recent compiler output:"
+        Write-Output "Package build process still running after $elapsed seconds (PID $($buildProcess.Id)). Recent compiler output:"
         foreach ($logPath in @($buildStdout, $buildStderr)) {
             if (Test-Path -LiteralPath $logPath) {
                 Get-Content -LiteralPath $logPath -Tail 8 | ForEach-Object { Write-Output $_ }

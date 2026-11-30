@@ -26,6 +26,14 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Removed unused Qt WebEngine DevTools debug resources", script)
         self.assertIn("Could not remove unused Qt WebEngine DevTools debug resources", script)
 
+    def test_windows_build_enables_noninteractive_nuitka_and_captures_periodic_progress(self):
+        script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
+
+        spec = (ROOT / "pysidedeploy.spec").read_text(encoding="utf-8")
+        self.assertIn("--assume-yes-for-downloads", script + spec)
+        self.assertIn("--show-progress", script + spec)
+        self.assertIn("Package build process still running", script)
+
     def test_qt_webengine_sdk_stage_uses_7zip_for_the_sdk_archive(self):
         script = (ROOT / "scripts" / "stage_windows_webengine_sdk.ps1").read_text(encoding="utf-8")
 
