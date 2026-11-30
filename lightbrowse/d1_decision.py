@@ -1313,21 +1313,38 @@ class D1Planner:
                     or (action.action_type == "navigate" and isinstance(action.parameters.get("destination"), str))
                 )
             ):
+                transcript_value_mismatch = False
                 if action.action_type == "type_text":
                     dictated_values = {value for _target, value in form_value_postconditions(goal)}
                     proposed_value = action.parameters.get("text")
-                    if dictated_values and proposed_value not in dictated_values:
-                        ask_action = offered["ask-user"][1]
-                        trace = {
-                            **trace,
-                            "calls": calls,
-                            "spoken_text_preflight": {"choice": "transcript_value_mismatch"},
-                        }
-                        return _action_with_decision(
-                            ask_action,
-                            D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
-                            trace,
+                    transcript_value_mismatch = bool(
+                        dictated_values and proposed_value not in dictated_values
+                    )
+                elif action.action_type == "navigate":
+                    destination = action.parameters.get("destination")
+                    mode = action.parameters.get("mode")
+                    if mode == "search":
+                        dictated_query = explicit_search_query(goal)
+                        transcript_value_mismatch = bool(
+                            dictated_query is not None and destination != dictated_query
                         )
+                    else:
+                        dictated_url = explicit_url(goal)
+                        transcript_value_mismatch = bool(
+                            dictated_url is not None and destination != dictated_url
+                        )
+                if transcript_value_mismatch:
+                    ask_action = offered["ask-user"][1]
+                    trace = {
+                        **trace,
+                        "calls": calls,
+                        "spoken_text_preflight": {"choice": "transcript_value_mismatch"},
+                    }
+                    return _action_with_decision(
+                        ask_action,
+                        D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
+                        trace,
+                    )
                 try:
                     matches, evidence = _preflight_spoken_value_action(
                         action, self._client, self._input_audio_wav, self._input_language

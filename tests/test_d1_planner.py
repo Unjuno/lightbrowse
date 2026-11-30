@@ -1054,6 +1054,33 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "ask_user")
         self.assertEqual(client.preflight_requests[0]["state"]["proposed_text"], "cats")
 
+    def test_microphone_search_query_cannot_be_truncated_from_parsed_request(self):
+        observation = Observation("voice-search-truncated", "https://example.test/", screenshot=b"fixture")
+        offered = {
+            "navigate-search": (
+                "Search for cats",
+                Action("navigate", "voice-search-truncated", parameters={
+                    "mode": "search", "destination": "cats",
+                }),
+            ),
+            "ask-user": (
+                "Review the recognized request",
+                Action("ask_user", "voice-search-truncated"),
+            ),
+        }
+        client = FakeVoiceDecisionClient(0.99, "navigate-search")
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            strategy="flat",
+        ).decide("Search for cute cats", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        trace = json.loads(action.raw_response)
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
+
     def test_microphone_intent_gate_abstains_on_uncertain_model_score(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.581, "click:downloads")
