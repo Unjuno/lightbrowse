@@ -32,12 +32,14 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
     def test_qt_source_license_materials_match_frozen_sha256_manifest(self):
         root = ROOT / "licenses" / "QtWebEngine" / "source-materials"
         manifest = json.loads((root / "SHA256SUMS.json").read_text(encoding="utf-8-sig"))
+        attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")
         actual_paths = {
             path.relative_to(root).as_posix()
             for path in root.rglob("*")
             if path.is_file() and path.name != "SHA256SUMS.json"
         }
 
+        self.assertIn("licenses/QtWebEngine/source-materials/** text eol=lf", attributes)
         self.assertEqual(actual_paths, {item["path"] for item in manifest})
         self.assertEqual(len(manifest), 16)
         for item in manifest:

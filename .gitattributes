@@ -4,3 +4,4 @@ docs/evaluation/recovery-held-out-v2.json text eol=lf
 docs/evaluation/browser-release-held-out-v5.json text eol=lf
 docs/evaluation/browser-release-held-out-v6.json text eol=lf
 licenses/python-runtime/** text eol=lf
+licenses/QtWebEngine/source-materials/** text eol=lf
