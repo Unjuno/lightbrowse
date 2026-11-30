@@ -23,7 +23,12 @@ from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, Goal
 from lightbrowse.live_goal_verifier import LiveGoalVerifier
 from lightbrowse.d1_decision import build_systemone_request
 from lightbrowse.qt_browser import QtBrowser, _image_has_visual_content, create_off_the_record_profile
-from lightbrowse.app import AUTO_MICROPHONE_DECISION_CONTEXT, LightbrowseWindow, _BridgeRequest
+from lightbrowse.app import (
+    AUTO_MICROPHONE_DECISION_CONTEXT,
+    LightbrowseWindow,
+    _BridgeRequest,
+    _open_source_notices_text,
+)
 from lightbrowse.speech import ASRResult
 
 
@@ -345,6 +350,21 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertEqual(window.listen_label.text(), "Microphone: paused")
             self.assertEqual(window.view.url().toString(), "")
             start_model.assert_not_called()
+            window.close()
+
+    def test_open_source_notices_are_discoverable_and_identify_webengine_components(self):
+        with patch("lightbrowse.app._D1Server.ensure_running"):
+            window = LightbrowseWindow(start_microphone=False, smoke_test=True)
+            window._server.close = lambda: None
+            action = next(
+                action for action in window.menuBar().actions()
+                if action.text() == "Open-source notices"
+            )
+            notice, details = _open_source_notices_text(window.root / "licenses")
+            self.assertIn("Qt WebEngine", notice)
+            self.assertIn("Chromium", notice)
+            self.assertIn("package license folder", details)
+            self.assertIn("licenses", details)
             window.close()
 
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):

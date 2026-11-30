@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from huggingface_hub.errors import LocalEntryNotFoundError
 from PySide6.QtCore import QObject, QThread, QTimer, QUrl, Qt, Signal, Slot
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -154,6 +155,14 @@ def _select_runtime_candidates(
     if backend == "vulkan":
         return [vulkan]
     return ([vulkan] if vulkan_available else []) + [cpu]
+
+
+def _open_source_notices_text(license_directory: Path) -> tuple[str, str]:
+    return (
+        "Lightbrowse includes Qt WebEngine, which incorporates Chromium, and other third-party software.",
+        "These components are licensed separately from Lightbrowse. Their license texts and notices "
+        f"are provided in the package license folder:\n{license_directory}",
+    )
 
 
 def _vulkan_runtime_has_device(executable: Path) -> bool:
@@ -687,6 +696,8 @@ class LightbrowseWindow(QMainWindow):
         root_widget.setLayout(layout)
         self.setCentralWidget(root_widget)
         self.setStatusBar(QStatusBar())
+        notices_action = self.menuBar().addAction("Open-source notices")
+        notices_action.triggered.connect(self._show_open_source_notices)
 
         go.clicked.connect(self._navigate_from_address)
         self.address.returnPressed.connect(self._navigate_from_address)
@@ -704,6 +715,27 @@ class LightbrowseWindow(QMainWindow):
             threading.Thread(target=self._load_d1, daemon=True).start()
         if start_microphone:
             QTimer.singleShot(0, self._start_microphone)
+
+    def _show_open_source_notices(self) -> None:
+        license_directory = self.root / "licenses"
+        notice, details = _open_source_notices_text(license_directory)
+        dialog = QMessageBox(self)
+        dialog.setIcon(QMessageBox.Icon.Information)
+        dialog.setWindowTitle("Open-source notices")
+        dialog.setText(notice)
+        dialog.setInformativeText(details)
+        open_button = dialog.addButton("Open license folder", QMessageBox.ButtonRole.ActionRole)
+        dialog.addButton(QMessageBox.StandardButton.Close)
+        dialog.exec()
+        if dialog.clickedButton() is open_button:
+            if license_directory.is_dir():
+                QDesktopServices.openUrl(QUrl.fromLocalFile(str(license_directory)))
+            else:
+                QMessageBox.warning(
+                    self,
+                    "License folder unavailable",
+                    f"The packaged license folder was not found:\n{license_directory}",
+                )
 
     def _load_d1(self) -> None:
         try:
