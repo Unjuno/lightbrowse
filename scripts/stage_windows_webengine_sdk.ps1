@@ -57,9 +57,20 @@ $sourceFiles = Join-Path $destinationPath 'source-materials'
 New-Item -ItemType Directory -Path $sdkFiles | Out-Null
 New-Item -ItemType Directory -Path $sourceFiles | Out-Null
 $binaries = @('bin/Qt6WebEngineCore.dll', 'bin/Qt6WebEngineWidgets.dll', 'bin/QtWebEngineProcess.exe')
-& tar.exe -xf $archivePath -C $sdkFiles @binaries resources translations/qtwebengine_locales sbom
+$sevenZipCommand = Get-Command 7z.exe -ErrorAction SilentlyContinue
+$sevenZipPath = if ($sevenZipCommand) { $sevenZipCommand.Source } else { $null }
+if (-not $sevenZipPath -and $env:ProgramFiles) {
+    $candidateSevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+    if (Test-Path -LiteralPath $candidateSevenZip -PathType Leaf) {
+        $sevenZipPath = $candidateSevenZip
+    }
+}
+if (-not $sevenZipPath) {
+    throw '7-Zip is required to extract the Qt WebEngine SDK archive.'
+}
+& $sevenZipPath x -y "-o$sdkFiles" $archivePath @binaries resources translations/qtwebengine_locales sbom | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    throw "Could not extract Qt SDK files (tar exit $LASTEXITCODE)."
+    throw "Could not extract Qt SDK files with 7-Zip (exit $LASTEXITCODE)."
 }
 $sourceMembers = @(
     'qtwebengine-everywhere-src-6.140.0/LICENSE.md',
@@ -131,6 +142,15 @@ These materials were copied from the hash-verified Qt WebEngine 6.140.0 Windows 
 The SPDX files enumerate third-party packages and extracted license data for the SDK build. They are provided for attribution and review; their presence alone is not a legal clearance or proof that every notice/source-offer requirement is met. See the Lightbrowse packaging documentation before redistribution.
 '@
 Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'README.txt') -Value $qtReadme -Encoding utf8
+$matchingSourceNotice = @'
+Qt WebEngine 6.140.0 corresponding source archive
+
+Official source archive: https://download.qt.io/official_releases/qtwebengine/6.140/6.140.0/src/qtwebengine-everywhere-src-6.140.0.tar.xz
+SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3
+
+This identifies the matching upstream source archive for review and reproducible retrieval. It does not by itself establish that every source-offer, relinking, modification-notice, or other redistribution obligation for the complete application package has been met. See the package review documentation before redistribution.
+'@
+Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'CORRESPONDING-SOURCE.txt') -Value $matchingSourceNotice -Encoding utf8
 
 $inventory = @(Get-ChildItem -LiteralPath $output -Recurse -File | Sort-Object FullName | ForEach-Object {
     [ordered]@{
