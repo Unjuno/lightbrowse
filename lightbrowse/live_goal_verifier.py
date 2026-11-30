@@ -143,6 +143,11 @@ _EN_UNQUOTED_TEXT_ENTRY = re.compile(
 )
 _JA_TEXT_ENTRY = re.compile(r"[「『\"](.+?)[」』\"]を(.+?)(?:に入力|に記入|に書き込んで)")
 _JA_FIELD_VALUE = re.compile(r"(.+?)(?:に|へ)[「『\"](.+?)[」』\"]を(?:入力|記入)(?:して|してください)?")
+_JA_UNQUOTED_VALUE_FIELD_ENTRY = re.compile(
+    r"^([^。！？!?、]+?)を([^。！？!?、]+?(?:欄|ボックス|フィールド|エディター|エリア))"
+    r"(?:に|へ)(?:入力|記入|書き込んで?|記載)(?:して(?:ください|下さい|おいて|おく|ね)?|ください|下さい)?"
+    r"[。.!！]?\s*$"
+)
 _JA_DICTATED_FIELD_VALUE = re.compile(
     r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と|を)?\s*(?:入力|記入)"
     r"(?:して(?:ください|下さい|おいて|おく|ね)?|する)?[。.!！]?\s*$"
@@ -351,10 +356,17 @@ def text_entry_postcondition(goal: str) -> tuple[str, str] | None:
         if match:
             value, target = (part.strip() for part in match.groups())
         else:
-            match = _JA_FIELD_VALUE.search(goal) or _JA_DICTATED_FIELD_VALUE.fullmatch(goal.strip())
+            match = (
+                _JA_FIELD_VALUE.search(goal)
+                or _JA_UNQUOTED_VALUE_FIELD_ENTRY.fullmatch(goal.strip())
+                or _JA_DICTATED_FIELD_VALUE.fullmatch(goal.strip())
+            )
             if not match:
                 return None
-            target, value = (part.strip() for part in match.groups())
+            if match.re is _JA_UNQUOTED_VALUE_FIELD_ENTRY:
+                value, target = (part.strip() for part in match.groups())
+            else:
+                target, value = (part.strip() for part in match.groups())
     return (value, target) if value and target else None
 
 

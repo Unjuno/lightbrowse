@@ -358,7 +358,7 @@ class ReazonJapaneseSpeechRecognizer:
 
 
 class LanguageRoutedSpeechRecognizer:
-    """Use multilingual Whisper for language detection/English and Reazon for Japanese."""
+    """Use multilingual Whisper for both languages and Reazon for empty Japanese output."""
 
     def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
         self.multilingual = multilingual
@@ -385,21 +385,26 @@ class LanguageRoutedSpeechRecognizer:
                 if session is not None
                 else detected
             )
+        primary = (
+            self.multilingual.finish_transcription(session)
+            if session is not None
+            else detected
+        )
+        if primary.text.strip():
+            return replace(primary, language="ja")
         try:
             japanese = self.japanese.transcribe(samples, sample_rate)
         except Exception:
-            # A missing or failing Japanese backend must never auto-submit an
-            # unverified Whisper transcript as if the preferred route succeeded.
-            # Do not decode the discarded Whisper iterator just for fallback.
+            # A missing fallback must never auto-submit an empty transcript.
             return replace(detected, text="", language="und")
         return replace(
             japanese,
             language="ja",
             language_probability=detected.language_probability,
-            inference_seconds=detected.inference_seconds + japanese.inference_seconds,
+            inference_seconds=primary.inference_seconds + japanese.inference_seconds,
             max_no_speech_probability=(
-                detected.max_no_speech_probability
-                if detected.max_no_speech_probability is not None
+                primary.max_no_speech_probability
+                if primary.max_no_speech_probability is not None
                 else japanese.max_no_speech_probability
             ),
         )

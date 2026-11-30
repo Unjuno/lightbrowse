@@ -331,6 +331,17 @@ class BrowserActionTests(unittest.TestCase):
         action = offered["type:search-field:dictated"][1]
         self.assertEqual(action.parameters["text"], "ねこの動画")
 
+    def test_japanese_value_before_search_field_offers_exact_value_to_d1(self):
+        observation = Observation(
+            "unquoted-ja-reversed", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+        )
+        offered = offer_browser_actions(observation, "猫の動画を検索欄に入力して")
+        action = offered["type:search-field:dictated"][1]
+        self.assertEqual(action.parameters["text"], "猫の動画")
+
     def test_browser_action_choices_are_bound_to_the_observed_page(self):
         observation = Observation("obs-42", "https://example.test/")
 

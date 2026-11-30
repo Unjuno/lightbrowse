@@ -511,6 +511,10 @@ class LiveGoalVerifierTests(unittest.TestCase):
             ("ねこの動画", "検索ボックス"),
         )
         self.assertEqual(
+            text_entry_postcondition("猫の動画を検索欄に入力して"),
+            ("猫の動画", "検索欄"),
+        )
+        self.assertEqual(
             text_entry_postcondition("ボックスに猫の動画と入力して"),
             ("猫の動画", "ボックス"),
         )

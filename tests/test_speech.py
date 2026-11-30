@@ -101,23 +101,39 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
 
         self.assertEqual(warmed, ["multilingual"])
 
-    def test_japanese_uses_reazon_transcript_and_keeps_whisper_language_detection(self):
+    def test_japanese_prefers_multilingual_whisper_transcript(self):
         class Multilingual:
             def transcribe(self, _samples, _sample_rate):
                 return ASRResult("検索ボックスに猫のドームと入力", "ja", 0.94, 2.0, -0.2, 0.01)
 
         class Japanese:
             def transcribe(self, _samples, _sample_rate):
-                return ASRResult("ボックスに猫の動画と入力", "ja", 1.0, 0.2, -0.1, 0.0)
+                raise AssertionError("Reazon should only be the empty-transcript fallback")
 
         result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
             np.ones(160, dtype=np.float32), 16000
         )
-        self.assertEqual(result.text, "ボックスに猫の動画と入力")
+        self.assertEqual(result.text, "検索ボックスに猫のドームと入力")
         self.assertEqual(result.language, "ja")
         self.assertEqual(result.language_probability, 0.94)
-        self.assertEqual(result.inference_seconds, 2.2)
+        self.assertEqual(result.inference_seconds, 2.0)
         self.assertEqual(result.max_no_speech_probability, 0.01)
+
+    def test_japanese_uses_reazon_only_when_whisper_returns_no_text(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("", "ja", 0.94, 2.0, None, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("日本語の結果", "ja", 1.0, 0.2, -0.1, 0.0)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+        self.assertEqual(result.text, "日本語の結果")
+        self.assertEqual(result.language_probability, 0.94)
+        self.assertEqual(result.inference_seconds, 2.2)
 
     def test_english_uses_whisper_and_does_not_run_japanese_recognizer(self):
         class Multilingual:
@@ -137,7 +153,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
     def test_japanese_backend_failure_blocks_automatic_language_routing(self):
         class Multilingual:
             def transcribe(self, _samples, _sample_rate):
-                return ASRResult("uncertain Japanese", "ja", 0.99, 0.4, -0.2, 0.01)
+                return ASRResult("", "ja", 0.99, 0.4, None, 0.01)
 
         class Japanese:
             def transcribe(self, _samples, _sample_rate):
@@ -150,7 +166,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         self.assertEqual(result.language, "und")
         self.assertFalse(is_auto_submit_confident(result))
 
-    def test_japanese_route_uses_whisper_language_info_without_decoding_discarded_text(self):
+    def test_japanese_route_uses_whisper_transcript_after_language_detection(self):
         decoded = []
 
         class Model:
@@ -174,11 +190,11 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         routed = LanguageRoutedSpeechRecognizer(LocalJapaneseASR(model=Model()), Japanese())
         result = routed.transcribe(np.ones(16000, dtype=np.float32), 16000)
 
-        self.assertEqual(result.text, "日本語の結果")
+        self.assertEqual(result.text, "incorrect discarded text")
         self.assertEqual(result.language, "ja")
         self.assertAlmostEqual(result.language_probability, 0.98)
-        self.assertEqual(result.max_no_speech_probability, 0.0)
-        self.assertEqual(decoded, [])
+        self.assertEqual(result.max_no_speech_probability, 0.01)
+        self.assertEqual(decoded, [True])
 
     def test_english_route_consumes_the_same_whisper_segments_after_language_detection(self):
         decoded = []
