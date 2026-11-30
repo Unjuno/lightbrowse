@@ -146,6 +146,15 @@ try {
     if (-not (Test-Path -LiteralPath $app)) {
         throw "Expected standalone app was not produced at $app."
     }
+    $devtoolsDebugPak = Join-Path (Split-Path -Parent $app) 'qtwebengine_devtools_resources.debug.pak'
+    if (Test-Path -LiteralPath $devtoolsDebugPak -PathType Leaf) {
+        $debugPakBytes = (Get-Item -LiteralPath $devtoolsDebugPak).Length
+        Remove-Item -LiteralPath $devtoolsDebugPak
+        if (Test-Path -LiteralPath $devtoolsDebugPak) {
+            throw 'Could not remove unused Qt WebEngine DevTools debug resources.'
+        }
+        Write-Output "Removed unused Qt WebEngine DevTools debug resources ($debugPakBytes bytes)."
+    }
     $licenseSource = Join-Path $repoRoot 'LICENSE'
     if (-not (Test-Path -LiteralPath $licenseSource -PathType Leaf)) {
         throw 'The first-party LICENSE file is missing from the source checkout.'
