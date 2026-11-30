@@ -24,6 +24,10 @@ Launched that exact `main.exe` normally for 15 seconds with `--no-microphone` an
 
 This is useful exact-binary evidence, not a full packet capture or a claim that all traffic is limited to those addresses. It does not cover idle microphone listening, ASR/D1 inference, browsing multiple sites, downloads, OS traffic, or a full before/after scan of user-data locations. The broader final-package network and storage audit remains open; release remains **NOT CLEARED**.
 
+## Exact-package isolated storage probe (2026-11-30)
+
+Re-ran the exact `main.exe` from artifact `15345047678` visibly with `--no-microphone`, while pointing `LOCALAPPDATA`, `APPDATA`, and `LIGHTBROWSE_MODELS_DIR` at a fresh isolated directory tree. The ordinary browser window opened, ran for about 10 seconds, and accepted a normal window close. File snapshots before launch, during the open window, and after process exit showed zero files in the isolated AppData, LocalAppData, and model-store directories. The app process exited normally. This supports the intended no-persistent-browser-profile behavior for this exact no-microphone run; it does not cover arbitrary app-data paths, model setup/downloads, speech inference, Windows-wide telemetry, or every page/cache path. An earlier attempt to terminate a hidden GUI process was not used as normal-close evidence; the visible rerun above is the valid close test.
+
 ## Observed behavior
 
 - The Qt WebEngine profile is off the record, uses no HTTP cache, and does not persist cookies. Browser session state is intended to disappear when the process exits. The application does not provide password storage or autofill.
