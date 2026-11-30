@@ -277,6 +277,65 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("for a requested playable song or video, prefer an offered media-focused provider", instructions)
         self.assertIn("This is a preference, not a fixed route", instructions)
 
+    def test_explicit_search_goal_keeps_d1_choice_but_removes_unrelated_page_routes(self):
+        observation = Observation(
+            "start", "https://www.python.org/", title="Python.org",
+            candidates=("link-1", "link-2"),
+            candidate_roles={"link-1": "link", "link-2": "link"},
+            candidate_descriptions={"link-1": "link Downloads", "link-2": "link Community"},
+        )
+        client = FakeChoiceClient("navigate-search")
+
+        def offer(obs):
+            return {
+                "navigate-search": (
+                    "Search YouTube for lofi hip hop radio",
+                    Action("navigate", obs.observation_id,
+                           parameters={"mode": "search", "destination": "lofi hip hop radio", "search_site": "youtube"}),
+                ),
+                "click:downloads": (
+                    "Open Downloads",
+                    Action("click", obs.observation_id, "link-1"),
+                ),
+                "click:community": (
+                    "Open Community",
+                    Action("click", obs.observation_id, "link-2"),
+                ),
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+                "finish": ("Finish", Action("finish", obs.observation_id)),
+            }
+
+        selected = D1Planner(client, offer).decide(
+            "Search YouTube for lofi hip hop radio.", observation, (),
+        )
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["destination"], "lofi hip hop radio")
+        route_options = client.requests[0][1]
+        self.assertEqual(set(route_options), {"navigate-search"})
+        self.assertEqual(route_options["navigate-search"], "Search YouTube for lofi hip hop radio")
+
+    def test_negative_youtube_mention_is_not_reduced_to_a_search_action(self):
+        observation = Observation("start", "https://www.python.org/", title="Python.org")
+        client = FakeChoiceClient("ask-user")
+
+        def offer(obs):
+            return {
+                "navigate-search": (
+                    "Search the web for the full utterance",
+                    Action("navigate", obs.observation_id,
+                           parameters={"mode": "search", "destination": obs.title, "search_site": None}),
+                ),
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+            }
+
+        selected = D1Planner(client, offer).decide(
+            "Don't search YouTube for cats; I'm only mentioning it.", observation, (),
+        )
+
+        self.assertEqual(selected.action_type, "ask_user")
+        self.assertNotEqual(set(client.requests[0][1]), {"navigate-search"})
+
     def test_search_provider_candidates_are_not_keyword_filtered_by_application(self):
         observation = Observation("start", "https://example.test/", title="Home")
         client = FakeChoiceClient("navigate-search-google")

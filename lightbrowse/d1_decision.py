@@ -1780,6 +1780,40 @@ class D1Planner:
                     "The requested end state is already visibly achieved in the current page. "
                     "The mere presence of a requested link, button, or visual target is not completion."
                 )
+            requested_search_site = explicit_search_site(goal)
+            requested_search_query = explicit_search_query(goal)
+            focused_search_field = (
+                observation.focused_candidate is not None
+                and observation.candidate_roles.get(observation.focused_candidate)
+                in {"searchbox", "textbox"}
+            )
+            if requested_search_site and requested_search_query and not focused_search_field:
+                exact_search_actions = {
+                    action_id: description
+                    for action_id, (description, action) in offered.items()
+                    if action.action_type == "navigate"
+                    and action.parameters.get("mode") == "search"
+                    and action.parameters.get("search_site") == requested_search_site
+                    and action.parameters.get("destination") == requested_search_query
+                }
+                if len(exact_search_actions) == 1:
+                    # This grammar only matches an explicit search imperative with
+                    # a concrete provider and query. The parser has already excluded
+                    # generic conversation; don't let unrelated visible page links
+                    # or an unnecessary clarification veto that exact operation.
+                    # D1 still receives and selects the exact browser action.
+                    search_action_id = next(iter(exact_search_actions))
+                    provider_name = {
+                        "youtube": "YouTube",
+                        "google": "Google",
+                        "wikipedia": "Wikipedia",
+                    }.get(requested_search_site, requested_search_site.title())
+                    route_options = {
+                        search_action_id: (
+                            f"Search {provider_name} for {requested_search_query}"
+                        )
+                    }
+                    direct_route_actions.update({key: key for key in exact_search_actions})
             if len(form_conditions) == 1 and explicit_url(goal) is None:
                 requested_target, requested_value = form_conditions[0]
                 target_terms = normalized_target_terms(requested_target.removesuffix("欄"))

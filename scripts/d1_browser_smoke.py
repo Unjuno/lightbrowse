@@ -21,7 +21,7 @@ from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
 from lightbrowse.live_goal_verifier import LiveGoalVerifier
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
-from lightbrowse.translation import LocalJapaneseToEnglish
+from lightbrowse.translation import LocalJapaneseToEnglish, translate_goal_for_d1
 
 
 def _redact_fixture_evidence(evidence: dict) -> dict:
@@ -158,7 +158,10 @@ def main() -> int:
             timeout=float(os.environ.get("LIGHTBROWSE_SMOKE_D1_TIMEOUT_SECONDS", "120")),
         ),
         lambda obs: offer_browser_actions(obs, goal),
-        translate_goal=lambda text: os.environ.get("LIGHTBROWSE_SMOKE_TRANSLATED_GOAL") or translator.translate(text),
+        translate_goal=lambda text: (
+            os.environ.get("LIGHTBROWSE_SMOKE_TRANSLATED_GOAL")
+            or translate_goal_for_d1(text, translator)
+        ),
         decision_context=(
             AUTO_MICROPHONE_DECISION_CONTEXT
             if automatic_microphone
