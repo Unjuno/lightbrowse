@@ -4,20 +4,20 @@ The normative requirements and release gates are in [`docs/specification.md`](do
 
 Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) and the live gate table in [`docs/specification.md`](docs/specification.md#10-evaluation-requirements) for evidence and open gates.
 
-### Release work status — 2026-11-30
+### Release work status — 2026-12-01
 
 | Gate | Latest result | Status |
 | --- | --- | --- |
-| Frozen browser evaluation | v14: 34/36 local (94.4%), 12/14 public (85.7%), 8 categories, zero false completion | Pass for the frozen set |
-| Frozen recovery evaluation | v5: 30/30, zero invalid traces/repeats/false completion | Pass for the frozen set |
-| Source suite and Windows package | CI run 46355517947: 467 tests; unsigned package, Qt stage, packaged smoke, per-user install/launch/uninstall pass | Pass for review build |
-| Human bilingual speech | Four acoustic-loop TTS regressions passed, but no qualifying held-out human set | Open |
-| Current Windows release artifact | CI artifact 15349760332 inventory/hash verified; exact-package no-microphone startup/storage probe completed | Open: full privacy scope and release clearance |
-| Privacy and redistribution | Narrow package probe completed; native scan found a PortAudio notice missing from the inspected artifact; source stager now includes a hash-pinned notice, pending a fresh package. Full runtime audit and Qt/Chromium/native/model source/notice review remain unfinished | Open |
-| Trusted signing | No Code Signing EKU certificate or configured signing service in the environment | Open |
+| Held-out browser evaluation | v16: 36/36 local (100%), 13/14 public (92.9%), 8 categories; zero false completion and invalid model traces. One public page was blocked by Cloudflare and counts as a failure. | Pass for this bounded set |
+| Held-out recovery evaluation | v6: 30/30 (100%); zero false completion, invalid traces, invalid faults, or no-progress repeats. | Pass for this bounded fault set |
+| Browser actions beyond link selection | Live development smokes: YouTube playback/retry, five local form/editor/media fixtures, and public-page scrolling passed. These are exposed cases and do not add held-out benchmark trials. | Partial; broaden held-out task classes |
+| Windows review package | CI run 46490993233 for `55b262b`: 483 source tests; 597 files / 638,871,183 bytes; clean-folder and per-user install/launch/uninstall passed. Exact package opened offline on `about:blank`; 20-second no-microphone probe saw zero established TCP sockets and zero files in monitored isolated paths. `main.exe` is unsigned. | Review build pass; release open |
+| Human bilingual speech | No qualifying held-out human command recordings or results. TTS and synthetic microphone regressions are development-only. | Open |
+| Exact-package privacy | The startup-only probe is bounded; microphone, ASR/D1, model setup, arbitrary browsing/downloads, transient/UDP connections and complete persistence paths remain unmeasured. | Open |
+| Third-party licensing and notices | First-party Apache-2.0 is documented; Qt/Chromium corresponding source, relinking/installation information, binary crosswalk, native notices and model/runtime distribution terms have not been cleared. | Open |
+| Trusted signing | Current candidate reports `NotSigned`; no trusted signing identity/service is configured. | Open |
 
-The next engineering work should preserve the passing frozen browser/recovery gates and validate the exact release candidate. Completion still depends on a qualifying human speech set, final-package privacy/install evidence, completed distribution review, and a trusted signing identity. Do not publish a binary while any of those gates remains open.
-
+The next engineering work is to preserve the frozen browser/recovery scores, expand independent representative task coverage, and complete repeatable exact-package privacy/install checks. Public release still requires the human bilingual speech gate, full distribution review, final-candidate privacy scope, and trusted signing. Do not publish a binary while any gate remains open.
 ## Milestone 0 — Reproducible project and specification
 
 - Keep the user goal, always-listening interaction, local inference, model-led decisions, and final release gates in the system specification.
