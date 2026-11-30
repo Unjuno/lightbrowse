@@ -10,9 +10,9 @@ Current release status is **NOT READY**. See [`docs/evaluation/current-status.md
 | --- | --- | --- |
 | Frozen browser evaluation | v14: 34/36 local (94.4%), 12/14 public (85.7%), 8 categories, zero false completion | Pass for the frozen set |
 | Frozen recovery evaluation | v5: 30/30, zero invalid traces/repeats/false completion | Pass for the frozen set |
-| Source suite | 469 tests + 83 subtests; compileall and diff check pass | Pass |
+| Source suite | 465 test methods; compileall and diff check pass | Pass |
 | Human bilingual speech | Four acoustic-loop TTS regressions passed, but no qualifying held-out human set | Open |
-| Current Windows release artifact | Prior hosted CI install path passed, but no current-source clean-account package audit | Open |
+| Current Windows release artifact | Qt 6.140.0 SDK/source notice staging is wired into CI; current-source run and clean-account audit are pending | Open |
 | Privacy and redistribution | No final-package network/storage audit; complete Qt/Chromium/native/model notice and corresponding-source review unfinished | Open |
 | Trusted signing | No Code Signing EKU certificate or configured signing service in the environment | Open |
 

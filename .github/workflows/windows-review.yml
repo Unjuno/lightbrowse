@@ -80,12 +80,60 @@ jobs:
             throw "Review build did not produce the expected executable: $application"
           }
           Write-Output "Validated review executable: $application"
+
+      - name: Stage hash-verified Qt WebEngine runtime and notices
+        shell: pwsh
+        run: |
+          $downloadDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-qt-webengine-inputs'
+          $candidateDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-release-candidate'
+          New-Item -ItemType Directory -Path $downloadDirectory | Out-Null
+          $sdkArchive = Join-Path $downloadDirectory 'qtwebengine-msvc2022-x64.7z'
+          $sourceArchive = Join-Path $downloadDirectory 'qtwebengine-everywhere-src-6.140.0.tar.xz'
+          Invoke-WebRequest `
+            -Uri 'https://download.qt.io/online/qtsdkrepository/windows_x86/extensions/qtwebengine/6120/61400/msvc2022_64/extensions.qtwebengine.6120.61400.win64_msvc2022_64/6.12.0-0-202611110526qtwebengine-Windows-Windows_11_24H2-MSVC2022-Windows-Windows_11_24H2-X86_64.7z' `
+            -OutFile $sdkArchive
+          Invoke-WebRequest `
+            -Uri 'https://download.qt.io/official_releases/qtwebengine/6.140/6.140.0/src/qtwebengine-everywhere-src-6.140.0.tar.xz' `
+            -OutFile $sourceArchive
+          $sdkHash = (Get-FileHash -LiteralPath $sdkArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sourceHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sdkHash -ne '42cb94baf8f9d29a9e8f5710baab6ee036dc32d23053953257aac8fd9a22f39f') {
+            throw "Qt WebEngine SDK archive hash mismatch: $sdkHash"
+          }
+          if ($sourceHash -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
+            throw "Qt WebEngine source archive hash mismatch: $sourceHash"
+          }
+          $distribution = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          .\scripts\stage_windows_webengine_sdk.ps1 `
+            -Distribution $distribution `
+            -SdkArchive $sdkArchive `
+            -SourceArchive $sourceArchive `
+            -Destination $candidateDirectory
+          Write-Output "Hash-verified Qt SDK and license materials staged in $candidateDirectory"
+
+          $package = Join-Path $candidateDirectory 'Lightbrowse.dist'
+          $candidateApplication = Join-Path $package 'main.exe'
+          if (-not (Test-Path -LiteralPath $candidateApplication -PathType Leaf)) {
+            throw "Staged candidate is missing its executable: $candidateApplication"
+          }
+          Push-Location $package
+          try {
+            & $candidateApplication --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Qt SDK-staged package smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+          Write-Output 'Qt SDK-staged package passed the packaged WebEngine/JavaScript/render smoke.'
+
           $cleanInstallDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-clean-folder-smoke'
           if (Test-Path -LiteralPath $cleanInstallDirectory) {
             throw "Expected a fresh clean-folder smoke path, but it already exists: $cleanInstallDirectory"
           }
           New-Item -ItemType Directory -Path $cleanInstallDirectory | Out-Null
-          Copy-Item -Path (Join-Path (Split-Path -Parent $application) '*') -Destination $cleanInstallDirectory -Recurse
+          Copy-Item -Path (Join-Path $package '*') -Destination $cleanInstallDirectory -Recurse
           $cleanApplication = Join-Path $cleanInstallDirectory 'main.exe'
           if (-not (Test-Path -LiteralPath $cleanApplication -PathType Leaf)) {
             throw "Clean-folder copy is missing the application executable: $cleanApplication"
@@ -135,7 +183,7 @@ jobs:
       - name: Create review package inventory
         shell: pwsh
         run: |
-          $package = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          $package = Join-Path $env:RUNNER_TEMP 'lightbrowse-release-candidate\Lightbrowse.dist'
           $inventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-inventory.csv'
           $files = Get-ChildItem -LiteralPath $package -Recurse -File | Sort-Object FullName
           $inventory = foreach ($file in $files) {
@@ -156,6 +204,7 @@ jobs:
             "total_bytes=$(($files | Measure-Object -Property Length -Sum).Sum)"
             "main_exe_sha256=$((Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant())"
             "main_exe_authenticode_status=$($signature.Status)"
+            'qtwebengine_status=hash-verified Qt 6.140.0 WebEngine SDK staged; copyright/source materials included'
             'distribution_status=unsigned review artifact; not approved for public distribution'
           ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
           Write-Output "Package inventory written: $inventoryPath"
@@ -167,7 +216,7 @@ jobs:
         with:
           name: lightbrowse-windows-review-${{ github.run_id }}
           path: |
-            ${{ runner.temp }}/lightbrowse-review-build/Lightbrowse.dist/
+            ${{ runner.temp }}/lightbrowse-release-candidate/Lightbrowse.dist/
             ${{ runner.temp }}/lightbrowse-review-package-inventory.csv
             ${{ runner.temp }}/lightbrowse-review-package-summary.txt
           if-no-files-found: error
