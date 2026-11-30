@@ -183,6 +183,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
             with self.subTest(goal=goal):
                 self.assertEqual(_history_step(goal), -1)
 
+    def test_additional_natural_history_variants_map_to_back_navigation(self):
+        for goal in (
+            "Go back to my previous page.",
+            "Please return to the page that was open before this one.",
+            "Show the page I visited just before this one.",
+            "直前に表示していたページへ戻ってください。",
+            "一つ前に開いていたページに戻してください。",
+            "前に表示していたページに戻ってください。",
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(_history_step(goal), -1)
+
     def test_playback_sampling_covers_search_then_play_goals(self):
         self.assertTrue(needs_playback_sample("On YouTube, find 'Me at the zoo' and play the video."))
         self.assertEqual(explicit_search_query("Search YouTube for 'Sintel' and play it."), "Sintel")
