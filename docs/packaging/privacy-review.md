@@ -8,6 +8,12 @@ Windows CI run [46512220965](https://github.com/Unjuno/lightbrowse/actions/runs/
 
 This verifies only the bounded idle startup path of this exact binary. No microphone, ASR/D1 inference, model download, arbitrary web page, or browser download was exercised; socket sampling misses short-lived connections, UDP/QUIC, TLS contents, and other processes. The full privacy gate remains **NOT CLEARED**.
 
+## 2026-12-01 corrected package-snapshot probe
+
+Windows CI run [46522512422](https://github.com/Unjuno/lightbrowse/actions/runs/46522512422) rebuilt the review package from source commit `0da8dff4b0ffe0df4715c8b93100b1dfd4348922`. The 597-file package is 638,912,655 bytes; `main.exe` SHA-256 is `3718d061ed1fb185c262fd2ef2c09e9c67e7a5677a3338ed9543bb17c47a4888` and Authenticode is `NotSigned`. The isolated 20-second `about:blank` run requested normal close and exited with code 0. The probe reported explicit empty arrays for established TCP endpoints and before/during/after snapshots of isolated AppData, LocalAppData, model-store, and temp roots. This exact run's report and inventory are artifact `lightbrowse-windows-audit-46522512422`.
+
+This confirms the report distinguishes empty from missing measurements for the no-microphone startup case. It still does not cover microphone capture, ASR/D1 inference, model setup/download, arbitrary websites, downloads, brief TCP connections, UDP/QUIC, TLS contents, OS traffic, or storage locations outside the isolated roots; it is not full privacy clearance.
+
 ## 2026-12-01 exact-package limited startup probe
 
 Windows CI run [46480308403](https://github.com/Unjuno/lightbrowse/actions/runs/46480308403) built source commit `a1671f6c138801e334658c5853445269df0a994c`. Its 597-file review package has `main.exe` SHA-256 `1a5408e83683ac2c1e1df3d5d0b9ee79d0d55b3240bf1167d6a7acfbde5c1559` and Authenticode `NotSigned`. In a fresh isolated profile, the exact executable ran for 20 seconds with `--no-microphone`, requested a normal close, and exited with code 0. The before/during/after file snapshots were empty for isolated roaming AppData, LocalAppData, model-store, and temporary roots.
