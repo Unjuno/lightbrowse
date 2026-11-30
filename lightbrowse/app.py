@@ -452,19 +452,6 @@ class _AgentWorker(QThread):
     def run(self) -> None:
         try:
             live_verifier = LiveGoalVerifier()
-            planner = D1Planner(
-                self.client,
-                lambda observation: offer_browser_actions(
-                    observation, self.goal,
-                    allow_finish=live_verifier.check(self.goal, observation).achieved,
-                ),
-                translate_goal=self.translate_goal,
-                decision_context=self.decision_context,
-                require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
-                input_audio_wav=self.input_audio_wav,
-                input_language=self.input_language,
-                verify_visual_clicks=True,
-            )
             audio_field_verifier = (
                 D1AudioFieldVerifier(
                     self.client,
@@ -483,22 +470,25 @@ class _AgentWorker(QThread):
             )
             spoken_text_was_entered = False
             approved_spoken_values: list[dict[str, str | None]] = []
+            last_goal_check: GoalCheck | None = None
 
             def verify(goal: str, observation: Observation) -> GoalCheck:
+                nonlocal last_goal_check
                 check = live_verifier.check(goal, observation)
+                verified = check
                 if (
                     check.achieved
                     and audio_field_verifier is not None
                     and (needs_form_values(goal) or spoken_text_was_entered)
                 ):
                     try:
-                        return audio_field_verifier.check(
+                        verified = audio_field_verifier.check(
                             goal, observation, tuple(approved_spoken_values)
                         )
                     except Exception:
                         # Do not report dictation complete unless the current
                         # field state matches a value D1 approved against audio.
-                        return GoalCheck(
+                        verified = GoalCheck(
                             False,
                             "D1 could not validate the observed form value against original speech; review the transcript",
                             requires_user=True,
@@ -507,19 +497,33 @@ class _AgentWorker(QThread):
                     try:
                         audio_check = audio_goal_verifier.check(goal, observation)
                     except Exception:
-                        return GoalCheck(
+                        verified = GoalCheck(
                             False,
                             "D1 could not validate the browser result against original speech; review the request",
                             requires_user=True,
                         )
-                    if not audio_check.achieved:
-                        return GoalCheck(
+                    else:
+                        verified = audio_check if audio_check.achieved else GoalCheck(
                             False,
                             "The observed browser state could not be confirmed against original speech; review the request",
                             requires_user=True,
                         )
-                    return audio_check
-                return check
+                last_goal_check = verified
+                return verified
+
+            planner = D1Planner(
+                self.client,
+                lambda observation: offer_browser_actions(
+                    observation, self.goal,
+                    allow_finish=bool(last_goal_check and last_goal_check.achieved),
+                ),
+                translate_goal=self.translate_goal,
+                decision_context=self.decision_context,
+                require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
+                input_audio_wav=self.input_audio_wav,
+                input_language=self.input_language,
+                verify_visual_clicks=True,
+            )
 
             def observe() -> Observation:
                 self.progress.emit("Observing browser page")
