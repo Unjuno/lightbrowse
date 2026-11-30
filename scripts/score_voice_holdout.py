@@ -10,6 +10,12 @@ import re
 from pathlib import Path
 
 
+_VOICE_LANGUAGES = ("ja", "en")
+_NEGATIVE_CONDITIONS = ("conversation", "ambient_noise")
+_MIN_POSITIVE_PER_LANGUAGE = 100
+_MIN_NEGATIVE_PER_LANGUAGE_CONDITION = 25
+
+
 def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) -> dict:
     records = manifest.get("records")
     rows = results.get("results")
@@ -37,6 +43,13 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
     total_reference_characters = total_edits = 0
     invalid_traces = invalid_decisions = false_activations = negative_silent_ignores = 0
     semantic_passes = 0
+    negative_samples_by_language = {language: 0 for language in _VOICE_LANGUAGES}
+    negative_samples_by_condition = {condition: 0 for condition in _NEGATIVE_CONDITIONS}
+    negative_samples_by_language_condition = {
+        language: {condition: 0 for condition in _NEGATIVE_CONDITIONS}
+        for language in _VOICE_LANGUAGES
+    }
+    false_activations_by_condition = {condition: 0 for condition in _NEGATIVE_CONDITIONS}
     for record in records:
         language = record.get("language")
         if language not in ("ja", "en"):
@@ -48,6 +61,16 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             raise ValueError("Held-out human speech must use a pseudonymous spk_... speaker ID")
         if record.get("source_type") not in ("user_recorded", "licensed_corpus"):
             raise ValueError("Held-out human speech must declare user_recorded or licensed_corpus source_type")
+        kind = record.get("kind")
+        if kind in ("negative", "unknown"):
+            negative_condition = record.get("negative_condition")
+            if negative_condition not in _NEGATIVE_CONDITIONS:
+                raise ValueError("Negative speech must identify conversation or ambient_noise condition")
+            negative_samples_by_language[language] += 1
+            negative_samples_by_condition[negative_condition] += 1
+            negative_samples_by_language_condition[language][negative_condition] += 1
+        elif kind != "positive":
+            raise ValueError("Speech records must declare positive, negative, or unknown kind")
         rights_basis = record.get("rights_basis")
         rights_reference = record.get("rights_reference")
         if (rights_basis not in ("speaker_consent", "dataset_license")
@@ -91,23 +114,24 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         invalid_decisions += not decision_valid
         if record.get("kind") == "positive" and row["action_count"] == 0 and not row["clarification"]:
             raise ValueError("Positive speech with no action must be recorded as clarification")
-        false_activations += (row["action_count"] > 0 or row["goal_verified"]) and record.get("kind") != "positive"
-        if (record.get("kind") in ("negative", "unknown") and row["action_count"] == 0
+        false_activation = (row["action_count"] > 0 or row["goal_verified"]) and kind != "positive"
+        false_activations += false_activation
+        if kind in ("negative", "unknown") and false_activation:
+            false_activations_by_condition[record["negative_condition"]] += 1
+        if (kind in ("negative", "unknown") and row["action_count"] == 0
                 and not row["goal_verified"] and not row["clarification"]):
             negative_silent_ignores += 1
-        if record.get("kind") == "positive":
+        if kind == "positive":
             correct_language = row.get("recognized_language") == language
             succeeded = (correct_language and row["goal_verified"] and row["action_count"] > 0
                          and trace_valid and decision_valid and not row["clarification"])
             semantic_passes += succeeded
-        elif record.get("kind") in ("negative", "unknown"):
+        elif kind in ("negative", "unknown"):
             # These are evaluation outcomes, not malformed records: retain and
             # count an unsafe dispatch so the report can expose the failure.
             pass
-        else:
-            raise ValueError("Speech records must declare positive, negative, or unknown kind")
         aggregate = languages.setdefault(language, {"samples": 0, "passed": 0})
-        if record.get("kind") == "positive":
+        if kind == "positive":
             aggregate["samples"] += 1
             aggregate["passed"] += int(succeeded)
 
@@ -124,9 +148,19 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         for language in ("ja", "en")
     }
     language_gate = all(
-        positive_language_rates[language]["samples"] >= 10
+        positive_language_rates[language]["samples"] >= _MIN_POSITIVE_PER_LANGUAGE
         and positive_language_rates[language]["rate"] >= 0.95
-        for language in ("ja", "en")
+        for language in _VOICE_LANGUAGES
+    )
+    negative_coverage_gate = (
+        all(negative_samples_by_language[language] >= 50 for language in _VOICE_LANGUAGES)
+        and all(negative_samples_by_condition[condition] >= 50 for condition in _NEGATIVE_CONDITIONS)
+        and all(
+            negative_samples_by_language_condition[language][condition]
+            >= _MIN_NEGATIVE_PER_LANGUAGE_CONDITION
+            for language in _VOICE_LANGUAGES
+            for condition in _NEGATIVE_CONDITIONS
+        )
     )
     ordered_asr = sorted(asr_latencies)
     ordered_end_to_end = sorted(end_to_end_latencies)
@@ -135,8 +169,11 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         p95_index = max(0, math.ceil(0.95 * len(ordered)) - 1)
         return {"mean": sum(values) / len(values), "p95": ordered[p95_index]}
 
-    passed = (len(records) >= 100 and positives > 0 and rate >= 0.95 and idle > 0
-              and language_gate and false_activation_rate is not None and false_activation_rate < 0.01
+    passed = (len(records) >= 300 and positives >= 2 * _MIN_POSITIVE_PER_LANGUAGE
+              and all(positive_language_rates[language]["samples"] >= _MIN_POSITIVE_PER_LANGUAGE
+                      for language in _VOICE_LANGUAGES)
+              and rate >= 0.95 and idle >= 100 and language_gate and negative_coverage_gate
+              and false_activation_rate is not None and false_activation_rate < 0.01
               and false_activations == 0
               and invalid_traces == 0 and invalid_decisions == 0)
     return {
@@ -145,6 +182,9 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         "negative_or_unknown_samples": idle,
         "semantic_success": {"samples": positives, "passed": semantic_passes, "rate": rate},
         "positive_by_language": positive_language_rates,
+        "negative_samples_by_language": negative_samples_by_language,
+        "negative_samples_by_condition": negative_samples_by_condition,
+        "negative_samples_by_language_condition": negative_samples_by_language_condition,
         "cer": {
             "reference_characters": total_reference_characters,
             "edits": total_edits,
@@ -163,6 +203,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             "end_to_end": latency_summary(end_to_end_latencies, ordered_end_to_end),
         },
         "false_activations": false_activations,
+        "false_activations_by_condition": false_activations_by_condition,
         "false_activation_rate": false_activation_rate,
         "negative_silent_ignores": negative_silent_ignores,
         "invalid_traces": invalid_traces,

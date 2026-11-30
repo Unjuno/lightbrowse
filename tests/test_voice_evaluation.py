@@ -102,7 +102,8 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
     def test_negative_speech_with_an_action_is_reported_as_false_activation(self):
         manifest = {"split": "held-out", "records": [
-            {"id": "idle-ja", "language": "ja", "kind": "negative"},
+            {"id": "idle-ja", "language": "ja", "kind": "negative",
+             "negative_condition": "conversation"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
             {"id": "idle-ja", "recognized_language": "ja", "action_count": 1,
@@ -140,12 +141,20 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
     def test_voice_gate_requires_positive_japanese_and_english_evidence(self):
         records = []
         rows = []
-        for index in range(100):
-            language = "en" if index < 20 else "ja"
-            is_idle = index >= 95
+        for index in range(300):
+            if index < 100:
+                language, is_idle = "ja", False
+            elif index < 200:
+                language, is_idle = "en", False
+            else:
+                language = "ja" if index < 250 else "en"
+                is_idle = True
             case_id = f"command-{index}"
-            records.append({"id": case_id, "language": language,
-                            "kind": "negative" if is_idle else "positive"})
+            record = {"id": case_id, "language": language,
+                      "kind": "negative" if is_idle else "positive"}
+            if is_idle:
+                record["negative_condition"] = "conversation" if index % 2 == 0 else "ambient_noise"
+            records.append(record)
             rows.append({"id": case_id, "recognized_language": language,
                          "action_count": 0 if is_idle else 1,
                          "model_trace_count": 0 if is_idle else 1,
@@ -160,17 +169,26 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         report = score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
 
         self.assertTrue(report["passed"])
-        self.assertEqual(report["positive_by_language"]["en"]["samples"], 20)
+        self.assertEqual(report["positive_by_language"]["en"]["samples"], 100)
+        self.assertEqual(report["negative_samples_by_language"], {"en": 50, "ja": 50})
+        self.assertEqual(report["negative_samples_by_condition"], {"ambient_noise": 50, "conversation": 50})
 
     def test_voice_gate_rejects_a_language_with_too_few_positive_samples(self):
         records = []
         rows = []
-        for index in range(100):
-            language = "en" if index < 99 else "ja"
-            is_idle = index >= 95
+        for index in range(300):
+            if index < 200:
+                language, is_idle = "en", False
+            elif index < 250:
+                language, is_idle = "ja", True
+            else:
+                language, is_idle = "en", True
             case_id = f"cmd-{index}"
-            records.append({"id": case_id, "language": language,
-                            "kind": "negative" if is_idle else "positive"})
+            record = {"id": case_id, "language": language,
+                      "kind": "negative" if is_idle else "positive"}
+            if is_idle:
+                record["negative_condition"] = "conversation" if index % 2 == 0 else "ambient_noise"
+            records.append(record)
             rows.append({"id": case_id, "recognized_language": language,
                          "action_count": 0 if is_idle else 1,
                          "model_trace_count": 0 if is_idle else 1, "d1_decision_count": 1,
@@ -185,15 +203,39 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         self.assertFalse(report["passed"])
 
+    def test_voice_gate_rejects_missing_negative_condition_labels(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "idle-ja", "language": "ja", "kind": "negative"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [{
+            "id": "idle-ja", "recognized_language": "ja", "action_count": 0,
+            "model_trace_count": 0, "d1_decision_count": 0,
+            "goal_verified": False, "clarification": False,
+            "reference_characters": 4, "edit_distance": 0,
+            "asr_seconds": 0.2, "end_to_end_seconds": 1.0,
+        }]}
+        _bind_integrity(manifest, results)
+
+        with self.assertRaisesRegex(ValueError, "conversation or ambient_noise"):
+            score_voice_manifest(manifest, results, "frozen")
+
     def test_voice_gate_accepts_silent_ignore_of_unrelated_speech(self):
         records = []
         rows = []
-        for index in range(100):
-            language = "en" if index < 20 else "ja"
-            is_idle = index >= 95
+        for index in range(300):
+            if index < 100:
+                language, is_idle = "ja", False
+            elif index < 200:
+                language, is_idle = "en", False
+            else:
+                language = "ja" if index < 250 else "en"
+                is_idle = True
             case_id = f"clarify-{index}"
-            records.append({"id": case_id, "language": language,
-                            "kind": "negative" if is_idle else "positive"})
+            record = {"id": case_id, "language": language,
+                      "kind": "negative" if is_idle else "positive"}
+            if is_idle:
+                record["negative_condition"] = "conversation" if index % 2 == 0 else "ambient_noise"
+            records.append(record)
             rows.append({"id": case_id, "recognized_language": language,
                          "action_count": 0 if is_idle else 1,
                          "model_trace_count": 0 if is_idle else 1,
@@ -208,7 +250,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         report = score_voice_manifest(manifest, results, "frozen")
 
-        self.assertEqual(report["negative_silent_ignores"], 5)
+        self.assertEqual(report["negative_silent_ignores"], 100)
         self.assertEqual(report["false_activation_rate"], 0.0)
         self.assertEqual(report["invalid_decisions"], 0)
         self.assertTrue(report["passed"])
