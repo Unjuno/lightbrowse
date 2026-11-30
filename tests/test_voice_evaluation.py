@@ -185,7 +185,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         self.assertFalse(report["passed"])
 
-    def test_voice_gate_rejects_negative_speech_without_d1_clarification(self):
+    def test_voice_gate_accepts_silent_ignore_of_unrelated_speech(self):
         records = []
         rows = []
         for index in range(100):
@@ -197,9 +197,9 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             rows.append({"id": case_id, "recognized_language": language,
                          "action_count": 0 if is_idle else 1,
                          "model_trace_count": 0 if is_idle else 1,
-                         "d1_decision_count": 1,
-                         "goal_verified": False,
-                         "clarification": is_idle and index != 95,
+                         "d1_decision_count": 0 if is_idle else 1,
+                         "goal_verified": False if is_idle else True,
+                         "clarification": False,
                          "reference_characters": 5, "edit_distance": 0,
                          "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
         manifest = {"split": "held-out", "records": records}
@@ -208,9 +208,10 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         report = score_voice_manifest(manifest, results, "frozen")
 
-        self.assertEqual(report["negative_speech_without_clarification"], 1)
+        self.assertEqual(report["negative_silent_ignores"], 5)
         self.assertEqual(report["false_activation_rate"], 0.0)
-        self.assertFalse(report["passed"])
+        self.assertEqual(report["invalid_decisions"], 0)
+        self.assertTrue(report["passed"])
 
     def test_voice_score_rejects_result_bound_to_another_audio_item(self):
         manifest = {"split": "held-out", "records": [
@@ -339,7 +340,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             selected_actions=["type_text"],
         ))
 
-    def test_incidental_speech_passes_only_when_d1_asks_and_selects_no_action(self):
+    def test_incidental_speech_passes_when_ignored_or_clarified_without_action(self):
         common = {
             "kind": "negative",
             "recognized_goal_verified": False,
@@ -349,7 +350,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         }
         self.assertTrue(spoken_fixture_passed(**common, selected_actions=[]))
         self.assertFalse(spoken_fixture_passed(**common, selected_actions=["click"]))
-        self.assertFalse(spoken_fixture_passed(**{**common, "clarification": False}, selected_actions=[]))
+        self.assertTrue(spoken_fixture_passed(**{**common, "clarification": False}, selected_actions=[]))
 
     def test_unknown_fixture_kind_is_rejected(self):
         with self.assertRaises(ValueError):

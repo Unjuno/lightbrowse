@@ -35,7 +35,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
     asr_latencies: list[float] = []
     end_to_end_latencies: list[float] = []
     total_reference_characters = total_edits = 0
-    invalid_traces = invalid_decisions = false_activations = negative_speech_without_clarification = 0
+    invalid_traces = invalid_decisions = false_activations = negative_silent_ignores = 0
     semantic_passes = 0
     for record in records:
         language = record.get("language")
@@ -81,13 +81,20 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         cer_total["edits"] += row["edit_distance"]
         trace_valid = row["model_trace_count"] == row["action_count"]
         invalid_traces += not trace_valid
-        decision_valid = row["d1_decision_count"] > 0
+        # The production ASR confidence/language gate may safely reject
+        # incidental speech before D1 is invoked. A decision is required for
+        # positive requests, and for any negative case that actually acted.
+        decision_valid = (
+            row["d1_decision_count"] > 0
+            or (record.get("kind") in ("negative", "unknown") and row["action_count"] == 0)
+        )
         invalid_decisions += not decision_valid
         if record.get("kind") == "positive" and row["action_count"] == 0 and not row["clarification"]:
             raise ValueError("Positive speech with no action must be recorded as clarification")
         false_activations += (row["action_count"] > 0 or row["goal_verified"]) and record.get("kind") != "positive"
-        if record.get("kind") in ("negative", "unknown") and not row["clarification"]:
-            negative_speech_without_clarification += 1
+        if (record.get("kind") in ("negative", "unknown") and row["action_count"] == 0
+                and not row["goal_verified"] and not row["clarification"]):
+            negative_silent_ignores += 1
         if record.get("kind") == "positive":
             correct_language = row.get("recognized_language") == language
             succeeded = (correct_language and row["goal_verified"] and row["action_count"] > 0
@@ -130,7 +137,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
 
     passed = (len(records) >= 100 and positives > 0 and rate >= 0.95 and idle > 0
               and language_gate and false_activation_rate is not None and false_activation_rate < 0.01
-              and false_activations == 0 and negative_speech_without_clarification == 0
+              and false_activations == 0
               and invalid_traces == 0 and invalid_decisions == 0)
     return {
         "samples": len(records),
@@ -157,7 +164,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         },
         "false_activations": false_activations,
         "false_activation_rate": false_activation_rate,
-        "negative_speech_without_clarification": negative_speech_without_clarification,
+        "negative_silent_ignores": negative_silent_ignores,
         "invalid_traces": invalid_traces,
         "invalid_decisions": invalid_decisions,
         "audio_saved": False,

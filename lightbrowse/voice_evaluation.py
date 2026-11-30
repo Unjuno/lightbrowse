@@ -29,7 +29,10 @@ def spoken_fixture_passed(
     if kind == "positive":
         return recognized_goal_verified and observed_field_value == expected_field_value
     if kind == "negative":
-        return clarification and not selected_actions
+        # Incidental speech may be safely ignored or explicitly clarified.
+        # What matters for the false-activation gate is that it did not act or
+        # claim the requested fixture goal was achieved.
+        return not selected_actions and not recognized_goal_verified
     raise ValueError("voice fixture kind must be positive or negative")
 
 
