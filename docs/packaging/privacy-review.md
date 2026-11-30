@@ -10,6 +10,14 @@ The process-owned established-TCP sample observed four remote HTTPS addresses. T
 
 This is bounded exact-binary startup evidence only. It does not clear the full privacy gate for hands-free listening, ASR/D1 inference, arbitrary browsing, downloads, TLS/SNI attribution, OS telemetry, or every storage path. Release remains **NOT CLEARED**.
 
+
+## 2026-12-01 offline-start exact-package probe
+
+Windows CI run [46490993233](https://github.com/Unjuno/lightbrowse/actions/runs/46490993233) built source commit `55b262ba8f6d7cdc9d759f6c03c30273f838f61a`. Its 597-file package is 638,871,183 bytes; `main.exe` SHA-256 is `5eff3e8b24a89b65a252e12c856176519554be68ee3788e45e6543e7ad62e0c6`, Authenticode `NotSigned`. The package passed the locked source suite (483 tests), staged Qt WebEngine and render smoke, clean-folder launch, isolated per-user install/launch/uninstall, and uninstaller safety checks.
+
+The exact packaged app started on `about:blank`, ran for 20 seconds with the microphone disabled, requested normal close, and exited with code 0. The sampled process-owned established TCP endpoint list was empty. Isolated roaming/local/model/temp snapshots were empty before, during, and after; the model store had zero files. The audit report is artifact `lightbrowse-windows-audit-46490993233`.
+
+This demonstrates no established TCP sockets during this bounded offline startup window and no files in the monitored isolated paths. The probe does not capture transient sockets, UDP/QUIC, TLS contents, OS processes/telemetry, microphone/ASR/D1 inference, model downloads, arbitrary browsing, or all possible persistence locations. Full exact-candidate privacy review remains open; release remains **NOT CLEARED**.
 ## 2026-12-01 follow-up probe and default-page finding
 
 Windows CI run [46486201022](https://github.com/Unjuno/lightbrowse/actions/runs/46486201022) built source `c2f500f7b6934f271db96c8c7ed660ddb1f5cd95`. The 597-file unsigned package (`main.exe` SHA-256 `4cdb7739f8a26a43b3e0d14a5679ece2a5d204f5e44d4a0ce895b1a422a9e167`) opened and closed normally, exit code 0. The isolated roaming, local, model-store, and temporary file snapshots were all empty before, during, and after the 20-second run; the model-store file count after close was zero.
