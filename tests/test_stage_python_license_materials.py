@@ -208,6 +208,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
                     root / "package",
                     supplemental_root=root,
                     runtime_version="3.14.10",
+                    runtime_license_path=license_source,
                 )
 
 

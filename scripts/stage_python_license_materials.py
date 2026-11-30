@@ -193,7 +193,11 @@ def stage_python_license_materials(
     runtime_version = runtime_version or "{}.{}.{}".format(*sys.version_info[:3])
     pinned_runtime = CPYTHON_RUNTIME_LICENSES.get(runtime_version)
     if pinned_runtime is not None:
-        runtime_license_source = supplemental_root / pinned_runtime["path"]
+        runtime_license_source = (
+            Path(runtime_license_path)
+            if runtime_license_path
+            else Path(__file__).resolve().parents[1] / "licenses" / "python-runtime" / pinned_runtime["path"]
+        )
         expected_runtime_hash = pinned_runtime["sha256"]
         runtime_license_provenance = pinned_runtime["source"]
     else:
