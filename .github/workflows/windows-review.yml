@@ -233,6 +233,25 @@ jobs:
           if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
             throw 'Package privacy probe did not create its report.'
           }
+          $privacyReport = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
+          foreach ($field in @('files_before', 'files_during', 'files_after', 'endpoints')) {
+            $value = $privacyReport.$field
+            if ($null -eq $value -or $value -isnot [array]) {
+              throw "Package privacy probe field '$field' must be an explicit JSON array."
+            }
+          }
+          if ($privacyReport.files_before.Count -ne 0 -or
+              $privacyReport.files_during.Count -ne 0 -or
+              $privacyReport.files_after.Count -ne 0 -or
+              $privacyReport.model_store_file_count_after -ne 0) {
+            throw 'No-microphone about:blank package probe created a file under the isolated app/model/temp roots.'
+          }
+          if ($privacyReport.endpoints.Count -ne 0) {
+            throw 'No-microphone about:blank package probe created an established process-owned TCP connection.'
+          }
+          if (-not $privacyReport.exited_normally -or $privacyReport.forced_termination) {
+            throw 'Exact-package privacy probe did not close normally.'
+          }
           Write-Output "Exact-package startup network/storage report written: $reportPath"
 
       - name: Create review package inventory

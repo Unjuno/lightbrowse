@@ -49,7 +49,10 @@ function Get-DirectorySnapshot([string[]]$Roots) {
             })
         }
     }
-    return @($items | Sort-Object path)
+    # Preserve an empty array as [] in the JSON report instead of allowing the
+    # PowerShell pipeline to collapse it to $null. Null would make “no files”
+    # indistinguishable from a missing or uncollected snapshot.
+    Write-Output -NoEnumerate (@($items | Sort-Object path))
 }
 
 function Get-ProcessTree([int]$RootProcessId) {
