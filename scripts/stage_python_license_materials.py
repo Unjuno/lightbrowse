@@ -15,7 +15,11 @@ from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
 
-LICENSE_NAME = re.compile(r"^(license|licence|copying|notice|copyright)(?:[._-].*)?$", re.IGNORECASE)
+LICENSE_NAME = re.compile(
+    r"^(?:(?:license|licence|copying|notice|copyright)(?:[._-].*)?"
+    r"|third[-_. ]?party[-_. ]?(?:licenses?|notices?)(?:[._-].*)?)$",
+    re.IGNORECASE,
+)
 TEXT_LICENSE_SUFFIXES = {".adoc", ".html", ".json", ".license", ".md", ".rst", ".spdx", ".txt", ".xml", ".yaml", ".yml"}
 SUPPLEMENTAL_LICENSES = {
     "ctranslate2": {

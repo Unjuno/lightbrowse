@@ -84,6 +84,31 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             self.assertTrue(missing["license_material_missing"])
             self.assertTrue((destination / "licenses/Python/README.txt").is_file())
 
+    def test_stages_top_level_third_party_notice_file(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._copy_portaudio_license(root)
+            notice = Path("onnxruntime/ThirdPartyNotices.txt")
+            (root / notice).parent.mkdir(parents=True)
+            (root / notice).write_text("third-party notices", encoding="utf-8")
+            app = FakeDistribution(
+                root, "lightbrowse", "0.1", requires=("onnxruntime>=1.32",), files=()
+            )
+            runtime = FakeDistribution(root, "onnxruntime", "1.32.0", files=(notice,))
+
+            manifest = staging.stage_python_license_materials(
+                [app, runtime], root / "package", supplemental_root=root
+            )
+
+            component = next(item for item in manifest["components"] if item["name"] == "onnxruntime")
+            self.assertFalse(component["license_material_missing"])
+            copied = component["license_files"][0]
+            self.assertEqual(copied["path"], "licenses/Python/onnxruntime-1.32.0/ThirdPartyNotices.txt")
+            self.assertEqual(
+                (root / "package" / copied["path"]).read_text(encoding="utf-8"),
+                "third-party notices",
+            )
+
     def test_uses_tagged_supplement_only_for_exact_dependency_version(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
