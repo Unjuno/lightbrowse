@@ -2003,6 +2003,12 @@ Further checked the [MLCommons Multilingual Spoken Words](https://mlcommons.org/
 
 The latest hosted CI per-user installation ran inside a fresh GitHub-hosted Windows runner account; it is not a separate physical-user test of the downloadable artifact. It starts the app in packaged smoke mode, which deliberately does not enable the microphone or external network. A final-package network/persistence audit remains open.
 
+## 2026-11-30 Japanese human-command corpus sourcing follow-up
+
+Checked the official ELRA catalog for a human-recorded Japanese command corpus. `Japanese Speech Data By Mobile Phone - 474 Hours` (ELRA-S0451) reports 1,245 native Japanese speakers and includes generic, human-machine interaction, smart-home, and in-car command categories. The same catalog lists its license as `Commercial Use - ELRA VAR` and displays a price of EUR 85,557; a reduced subset may be requested. This is not an open/free dataset suitable to assume or redistribute, so no purchase, access request, or download was made. It is a possible separately licensed evaluation source only if the owner later chooses to fund and accept its terms. Source: [official ELRA catalog entry](https://catalog.elra.info/en-us/repository/browse/ELRA-S0451/).
+
+The bilingual positive human-command gate therefore remains open. Current Common Voice material and generated TTS are useful ASR/regression probes but are not natural browser-command intent data; the 100-item English open-yap negative set covers unrelated conversation only. The available evidence still does not establish the required held-out Japanese/English human command accuracy or false-activation rate. Do not label those surrogate results as a pass. A future human-command set must be independently sourced or recorded with documented speaker consent, frozen before tuning, and evaluated with the existing production audio-to-D1 path.
+
 ## 2026-11-30 Qt notice-stage CI wiring
 
 - Updated `.github/workflows/windows-review.yml` so the Windows review job fetches the exact Qt WebEngine 6.140.0 MSVC 2022 SDK and verifies its pinned SHA-256, stages SDK binaries/resources plus source license texts and SPDX/SBOM files into the review package, then runs packaged launch, clean-folder, per-user install, and uninstall checks against that staged candidate. The full corresponding source archive was locally verified; CI now uses the matching source license texts checked into the repository with per-file hashes instead of downloading the 582 MB archive on every run.
