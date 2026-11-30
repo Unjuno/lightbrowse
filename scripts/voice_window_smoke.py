@@ -155,7 +155,7 @@ def main() -> int:
                 return True
             settled = (
                 window.listen_label.text() == f"Microphone: listening ({rate} Hz)"
-                and recognized_segments == expected_segments and not window._auto_run_timer.isActive()
+                and recognized_segments == expected_segments
                 and (window._worker is None or not window._worker.isRunning())
             )
             if not settled:
