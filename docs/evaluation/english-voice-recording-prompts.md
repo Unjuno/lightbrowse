@@ -1,6 +1,6 @@
 # English voice-command recording prompts
 
-Record each prompt once with four or more consenting English speakers for at least 100 positive command utterances. Use pseudonymous speaker IDs and retain raw clips only in the local evaluation workspace, not in the repository. Reserve these recordings for the frozen evaluation. Preserve natural pacing and ordinary pronunciation; do not ask speakers to imitate synthesized speech. Record the intended fixture ID and reference text separately from audio. Document the recording conditions and consent basis before scoring.
+Record each of the 25 prompts once with each of four or more consenting English speakers (at least 100 positive command utterances). Use pseudonymous speaker IDs and retain raw clips only in the local evaluation workspace, not in the repository. Reserve these recordings for the frozen evaluation. Preserve natural pacing and ordinary pronunciation; do not ask speakers to imitate synthesized speech. Record the intended fixture ID and reference text separately from audio. Document the recording conditions and consent basis before scoring.
 
 Pair these cases with the Japanese prompt set in `japanese-voice-recording-prompts.md`. The equivalent task and fixture state must be used in both languages. Use only isolated local fixtures; no live accounts, passwords, personal information, or public submissions are needed.
 
