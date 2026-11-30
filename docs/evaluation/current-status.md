@@ -15,6 +15,10 @@ Latest source commit `ca60c5f8da68c579eee9ebf0c3ac960d4e4f1faf` also passed all 
 - The microphone was paused and the window closed normally after the test. No audio file was created. These three TTS prompts are development regression checks only; they are not human utterances, held-out items, or a bilingual semantic accuracy score. The result is one English goal success, one Japanese conservative clarification, and one Japanese misrecognition safely withheld—not release-gate evidence.
 - The smoke did not capture network traffic or scan user-data locations before/after the live ASR/D1 run. The full exact-package privacy gate remains open.
 
+## 2026-11-30 production ASR-router Japanese TTS regression
+
+Ran `scripts/live_tts_microphone_smoke.py` through the physical USB mic and selected speaker on the current source tree, using the production routed ASR and local D1 with hands-free dispatch. The prompt 「検索ボックスに猫の動画と入力して」 was recognized exactly; D1 approved the audio/transcript match, chose the visible search field, entered `猫の動画`, and the independent fixture verifier passed. End-to-end time was 12.6 seconds and captured input peak was 8.9% RMS. No audio file was created and the test harness did not persist its transient transcript. This is one synthetic development regression, not a human or held-out speech result, and not an end-to-end public YouTube search.
+
 ## 2026-11-30 speech-data lead check
 
 - Mozilla Data Collective lists Common Voice Scripted Speech 27.0 Japanese under CC0-1.0, with 585,330 read clips from 7,852 speakers. Its datasheet forbids speaker identification and redistribution. It is a candidate for a held-out Japanese non-command / false-activation probe, subject to using the approved download route and preserving those restrictions; it does not supply natural browser-command prompts and cannot satisfy the semantic-command accuracy gate. English Common Voice likewise remains read speech rather than task instructions.
