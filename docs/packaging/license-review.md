@@ -6,7 +6,31 @@ Reviewed: 2026-11-30
 
 ## Latest exact hosted review artifact (2026-11-30)
 
-Windows CI run [46378234657](https://github.com/Unjuno/lightbrowse/actions/runs/46378234657), built from source commit `8ab1a4a319ecaf549146aad63738bc603289dfc4`, is the latest Windows package. Its locked source suite, unsigned standalone build, pinned Qt WebEngine SDK staging, packaged/clean-folder smoke, fresh per-user install/launch/uninstall, and inventory steps passed. The CI inventory reports 598 files / 714,314,968 bytes and `main.exe` SHA-256 `df8c2c4caa2ce94e0b0dcdd14bfc68f29ee771209ab6e3f21689abbed2f41fef`, Authenticode `NotSigned`. It lists the CPython 3.14.10 notice at `licenses/Python/cpython-3.14.10/LICENSE.txt` (35,407 bytes; SHA-256 `935cf13e19f8c31b497d20b05d73623431a226b230c3599bc30fa3348979bc68`), the PortAudio notice, and the ONNX Runtime third-party notices. This verifies CPython notice staging and the Windows package pipeline, not final release readiness. Qt/Chromium corresponding-source/relink obligations, full component-to-binary/notice review, package privacy checks, and trusted signing remain open. See [Windows packaging status](../packaging-windows.md).
+Windows CI run [46396123159](https://github.com/Unjuno/lightbrowse/actions/runs/46396123159), built from source commit `ca60c5f8da68c579eee9ebf0c3ac960d4e4f1faf`, is the latest Windows package. Its locked source suite, unsigned standalone build, pinned Qt WebEngine SDK staging, packaged/clean-folder smoke, fresh per-user install/launch/uninstall, and inventory steps passed. The CI inventory reports 598 files / 714,324,696 bytes. The exact `main.exe` SHA-256 is `563e6f173e51a3af597f146e2018e6ea09f51cf6b2318001aeb8fc704f0e7096`; Authenticode is `NotSigned`. The package includes the CPython 3.14.10 notice at `licenses/Python/cpython-3.14.10/LICENSE.txt` (35,407 bytes; SHA-256 `935cf13e19f8c31b497d20b05d73623431a226b230c3599bc30fa3348979bc68`), the PortAudio notice, and the ONNX Runtime third-party notices. This verifies the latest unsigned Windows package pipeline and those notice files, not final release readiness. Qt/Chromium corresponding-source/relink obligations, complete component-to-binary/notice review, package privacy checks, and trusted signing remain open. See [Windows packaging status](../packaging-windows.md).
+
+### Exact latest-package native PE inventory
+
+An independent read-only scan of that extracted package found 117 PE files (`.exe`, `.dll`, `.pyd`): 92 had a valid Authenticode signature and 25 were unsigned. The unsigned paths resolve by package location to Lightbrowse (1) and bundled Python components: cffi (1), PortAudio (1), WebRTC VAD (1), CTranslate2 (2), Hugging Face Xet (1), NumPy/OpenBLAS (14), ONNX Runtime (1), sherpa-onnx (1), Tokenizers (1), and PyYAML (1). The scan result, including per-file size and SHA-256, is stored outside the repository at `D:/CodexData/Lightbrowse/release-evidence-20261130-ca60c5f/native-binary-inventory-57c3392.csv`.
+
+This is a path-based inventory, not proof of ownership, exact upstream source revision, or redistribution compliance. Valid vendor signatures do not establish license compliance, and unsigned files do not by themselves imply a violation. A verified binary-to-distribution/source/license crosswalk, the corresponding-source and relink package, and a complete notice review are still required before release.
+
+The package path and its `licenses/Python/components.json` provide this initial crosswalk for the unsigned third-party files. Versions and copied notice paths below are taken from the exact extracted package; the license expressions are the package collector's metadata and are intentionally left blank where it supplied none.
+
+| Native package path(s) | Distribution / version | Package license metadata | Notice material in package |
+| --- | --- | --- | --- |
+| `_cffi_backend.pyd` | cffi 2.1.1 | MIT-0 | `licenses/Python/cffi-2.1.1/licenses/LICENSE` |
+| `_sounddevice_data/portaudio-binaries/libportaudio64bit.dll` | PortAudio 19.7.0, via sounddevice 0.5.6 | sounddevice: MIT; PortAudio is separate | `licenses/Native/portaudio-19.7.0/LICENSE.txt`; `licenses/Python/sounddevice-0.5.6/licenses/LICENSE` |
+| `_webrtcvad.pyd` | webrtcvad-wheels 2.0.14.post1 | not reported | `licenses/Python/webrtcvad-wheels-2.0.14.post1/licenses/LICENSE` |
+| `ctranslate2.dll`, `ctranslate2/_ext.pyd` | CTranslate2 4.9.1 | not reported | `licenses/Python/ctranslate2-4.9.1/LICENSE` |
+| `hf_xet/hf_xet.pyd` | hf-xet 1.8.0 | Apache-2.0 | `licenses/Python/hf-xet-1.8.0/licenses/LICENSE` |
+| `numpy.libs/libscipy_openblas64_*.dll`, `numpy/**.pyd` | NumPy 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Multiple NumPy and bundled-source license files under `licenses/Python/numpy-2.5.5/` |
+| `onnxruntime.dll` | ONNX Runtime 1.32.0 | not reported | `licenses/Python/onnxruntime-1.32.0/LICENSE` and `ThirdPartyNotices.txt` |
+| `sherpa_onnx/lib/_sherpa_onnx.pyd` | sherpa-onnx 2.0.3 | not reported | `licenses/Python/sherpa-onnx-2.0.3/licenses/LICENSE` |
+| `tokenizers/tokenizers.pyd` | Tokenizers 0.23.3 | not reported | `licenses/Python/tokenizers-0.23.3/LICENSE` |
+| `yaml/_yaml.pyd` | PyYAML 6.0.4 | not reported | `licenses/Python/pyyaml-6.0.4/licenses/LICENSE` |
+| `main.exe` | Lightbrowse | Apache-2.0 | `LICENSE` |
+
+This improves traceability but is not the completed binary-source review. In particular, component metadata is absent for several native extensions, NumPy bundles additional code with separate notices, and the PortAudio DLL's origin is distinct from the sounddevice Python package. Match each shipped native hash to its exact wheel or source build, inspect all applicable terms, and produce a user-facing notice plus the Qt/Chromium corresponding-source/relink materials before treating distribution as cleared.
 
 ## CPython runtime notice staging fix (2026-11-30)
 
