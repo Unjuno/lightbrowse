@@ -43,6 +43,14 @@ SUPPLEMENTAL_LICENSES = {
         "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
     },
 }
+SUPPLEMENTAL_NATIVE_LICENSES = {
+    "portaudio": {
+        "version": "19.7.0",
+        "path": "portaudio-19.7.0/LICENSE.txt",
+        "sha256": "ec52a1952d701f94e5135719a47376da4ee0b4a0201f1cafb49f61db6480ac3d",
+        "source": "https://github.com/PortAudio/portaudio/blob/v19.7.0/LICENSE.txt",
+    },
+}
 
 
 def _is_license_material(path: PurePosixPath) -> bool:
@@ -173,6 +181,31 @@ def stage_python_license_materials(
         _component_record(dist, destination, supplemental_root)
         for dist in _runtime_closure(distributions)
     ]
+    native_components = []
+    for name, supplemental in SUPPLEMENTAL_NATIVE_LICENSES.items():
+        source = supplemental_root / supplemental["path"]
+        if not source.is_file():
+            raise RuntimeError(f"pinned native license material is missing: {source}")
+        source_bytes = source.read_bytes()
+        source_hash = hashlib.sha256(source_bytes).hexdigest()
+        if source_hash != supplemental["sha256"]:
+            raise RuntimeError(
+                f"pinned native license hash mismatch for {name} {supplemental['version']}: "
+                f"{source_hash} != {supplemental['sha256']}"
+            )
+        relative = Path("licenses") / "Native" / supplemental["path"]
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(source_bytes)
+        native_components.append(
+            {
+                "name": name,
+                "version": supplemental["version"],
+                "license_file": relative.as_posix(),
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                "source": supplemental["source"],
+            }
+        )
     manifest = {
         "schema_version": 1,
         "scope": (
@@ -180,6 +213,7 @@ def stage_python_license_materials(
             "may include dependencies excluded from the standalone payload"
         ),
         "components": components,
+        "supplemental_native_components": native_components,
         "components_missing_license_files": [
             component["name"] for component in components if component["license_material_missing"]
         ],
@@ -187,6 +221,9 @@ def stage_python_license_materials(
             name: record["source"]
             for name, record in SUPPLEMENTAL_LICENSES.items()
             if (supplemental_root / record["path"]).is_file()
+        },
+        "supplemental_native_license_sources": {
+            name: record["source"] for name, record in SUPPLEMENTAL_NATIVE_LICENSES.items()
         },
         "notice": (
             "Generated from installed distribution metadata and available license files. "
@@ -206,6 +243,7 @@ def stage_python_license_materials(
         "Some dependency licenses may be listed even when the standalone packager excludes that\n"
         "dependency; compare this inventory with the final binary/package component inventory.\n"
         "components.json records versions, wheel metadata, copied file hashes, and missing files.\n"
+        "licenses/Native includes explicitly pinned third-party native notices.\n"
         "A generated inventory is evidence for review, not a legal clearance. Native libraries,\n"
         "Qt/Chromium, model weights, source-offer obligations, and each transitive binary still\n"
         "require their own provenance and notice review.\n",

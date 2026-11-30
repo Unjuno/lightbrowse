@@ -10,10 +10,10 @@ Current release status is **NOT READY**. See [`docs/evaluation/current-status.md
 | --- | --- | --- |
 | Frozen browser evaluation | v14: 34/36 local (94.4%), 12/14 public (85.7%), 8 categories, zero false completion | Pass for the frozen set |
 | Frozen recovery evaluation | v5: 30/30, zero invalid traces/repeats/false completion | Pass for the frozen set |
-| Source suite | 465 test methods; compileall and diff check pass | Pass |
+| Source suite and Windows package | CI run 46355517947: 467 tests; unsigned package, Qt stage, packaged smoke, per-user install/launch/uninstall pass | Pass for review build |
 | Human bilingual speech | Four acoustic-loop TTS regressions passed, but no qualifying held-out human set | Open |
-| Current Windows release artifact | Qt 6.140.0 SDK/source notice staging is wired into CI; current-source run and clean-account audit are pending | Open |
-| Privacy and redistribution | No final-package network/storage audit; complete Qt/Chromium/native/model notice and corresponding-source review unfinished | Open |
+| Current Windows release artifact | CI artifact 15349760332 inventory/hash verified; exact-package no-microphone startup/storage probe completed | Open: full privacy scope and release clearance |
+| Privacy and redistribution | Narrow package probe completed; native scan found a PortAudio notice missing from the inspected artifact; source stager now includes a hash-pinned notice, pending a fresh package. Full runtime audit and Qt/Chromium/native/model source/notice review remain unfinished | Open |
 | Trusted signing | No Code Signing EKU certificate or configured signing service in the environment | Open |
 
 The next engineering work should preserve the passing frozen browser/recovery gates and validate the exact release candidate. Completion still depends on a qualifying human speech set, final-package privacy/install evidence, completed distribution review, and a trusted signing identity. Do not publish a binary while any of those gates remains open.

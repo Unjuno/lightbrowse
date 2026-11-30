@@ -21,6 +21,15 @@ class FakeDistribution:
 
 
 class StagePythonLicenseMaterialsTests(unittest.TestCase):
+    @staticmethod
+    def _copy_portaudio_license(root: Path) -> Path:
+        relative = Path(staging.SUPPLEMENTAL_NATIVE_LICENSES["portaudio"]["path"])
+        source = Path(staging.__file__).resolve().parents[1] / "licenses" / "python-runtime" / relative
+        destination = root / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(source.read_bytes())
+        return destination
+
     def test_stages_runtime_closure_license_texts_and_flags_missing_material(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -64,6 +73,11 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             copied = manifest["components"][0]["license_files"][0]
             copied_path = destination / copied["path"]
             self.assertEqual(copied["sha256"], hashlib.sha256(copied_path.read_bytes()).hexdigest())
+            portaudio = manifest["supplemental_native_components"][0]
+            portaudio_path = destination / portaudio["license_file"]
+            self.assertEqual(portaudio["name"], "portaudio")
+            self.assertEqual(portaudio["version"], "19.7.0")
+            self.assertEqual(portaudio["sha256"], hashlib.sha256(portaudio_path.read_bytes()).hexdigest())
             self.assertFalse((destination / "licenses/Python/dep-a-2.0/AUTHORS.py").exists())
             self.assertFalse((destination / "licenses/Python/dep-a-2.0/licenses/__pycache__/licenses.cpython-314.pyc").exists())
             missing = next(item for item in manifest["components"] if item["name"] == "dep-b")
@@ -73,6 +87,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
     def test_uses_tagged_supplement_only_for_exact_dependency_version(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
+            self._copy_portaudio_license(root)
             license_source = root / "tokenizers-0.23.3" / "LICENSE"
             license_source.parent.mkdir(parents=True)
             license_source.write_text("upstream pinned license", encoding="utf-8")
@@ -126,6 +141,17 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
                     staging.stage_python_license_materials(
                         distributions, root / "bad-package", supplemental_root=root
                     )
+
+    def test_rejects_modified_pinned_native_license(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            native_license = root / staging.SUPPLEMENTAL_NATIVE_LICENSES["portaudio"]["path"]
+            native_license.parent.mkdir(parents=True)
+            native_license.write_text("modified notice", encoding="utf-8")
+            distribution = FakeDistribution(root, "lightbrowse", "0.1", files=())
+
+            with self.assertRaisesRegex(RuntimeError, "pinned native license hash mismatch"):
+                staging.stage_python_license_materials([distribution], root / "package", supplemental_root=root)
 
 
 if __name__ == "__main__":
