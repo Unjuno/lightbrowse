@@ -12,6 +12,12 @@ Review of `score_voice_holdout.py` found that a nominal 100-record manifest coul
 
 Focused voice evaluator tests pass (**24 passed**). The complete local suite passes (**483 tests, 83 subtests**); `compileall`, `pip check`, `uv lock --check`, and `git diff --check` also pass. No human recordings were available or used for this change; the human bilingual voice gate remains open.
 
+### Human speech corpus suitability follow-up
+
+Checked additional primary dataset listings. CMU's TeamTalk corpus has 1,600+ human English route instructions, but it is for robot navigation and its project page says the files are free to download without stating a reuse license; it is not cleared for this public product evaluation. The MIVIA/FELICE speech-command dataset is labeled Italian by Zenodo, although the description mentions real and synthetic industrial commands plus ordinary worker speech; this does not establish Japanese/English coverage for our gate. A Japanese voice-assistant intent corpus (YJ_AmbigDialogue) is CC BY 4.0 but is text dialogue rather than audio, and Magic Data's 100-sentence Japanese commands are text-only under CC BY-NC-ND 4.0. A 9,999-row English robotics audio dataset reviewed here says it was generated with Parler-TTS, so it is synthetic and ineligible as human speech. None closes the bilingual human-audio requirement; no terms were accepted and no audio was downloaded.
+
+Sources: [CMU TeamTalk corpus](https://www.cs.cmu.edu/~robotnavcps/), [MIVIA/FELICE Zenodo record](https://zenodo.org/records/14771083), [Yahoo Japan YJ_AmbigDialogue](https://github.com/yahoojapan/YJ_AmbigDialogue), [Magic Data Japanese command corpus](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/), [VLM Robotics Voice Commands dataset card](https://huggingface.co/datasets/cagataydev/vlm-voice-audio).
+
 ## 2026-11-30 package-size check
 
 A disposable copy of the previous extracted review package passed `--packaged-smoke-test` after removing Qt WebEngine's 75,843,657-byte DevTools debug resource. The build strips that exact file after Nuitka packaging, and the Qt SDK staging step excludes the same filename while preserving the three smaller debug resources. The source suite passed 478 tests and 83 subtests before adding the new SDK-stage regression assertion; a fresh Windows CI package run is still required to verify the staged result and quantify the final artifact size.
