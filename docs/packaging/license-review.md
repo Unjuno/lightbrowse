@@ -4,6 +4,12 @@ Status: **OPEN — not cleared for distribution**
 
 Reviewed: 2026-11-30
 
+## Latest exact-source Windows review artifact (2026-12-01)
+
+Windows CI run [46512220965](https://github.com/Unjuno/lightbrowse/actions/runs/46512220965) built source commit `ee1bf81d28f0efd35ecc79d193d7c19435c69ce3`. It passed **489 source tests**, generated a 597-file package (638,912,655 bytes), hash-verified and staged the Qt 6.14.0 WebEngine SDK materials, then passed packaged smoke, isolated per-user install/launch/uninstall, and the uninstaller safety checks. `main.exe` SHA-256 is `bc1a39da6a6b37dd81c6526516247452aa7d6aba517db464cb0dea52f9d7d352`; Authenticode status is `NotSigned`. The exact package inventory and probe report are preserved outside the repository at `D:/CodexData/Lightbrowse/audit-46512220965/`.
+
+The package is an unsigned review artifact and is **not cleared for public distribution**. Staging SDK copyright/source materials does not complete the Qt/Chromium corresponding-source and relinking obligations or the full native-component-to-source/license/notice crosswalk. The model weights/runtime are separately provisioned and their exact-version notices still need to be tied to the final release package. Trusted signing also remains unavailable. See [privacy review](privacy-review.md) for the limited no-microphone probe on this exact binary.
+
 ## Latest Windows review artifact (2026-11-30)
 
 Windows CI run [46416002405](https://github.com/Unjuno/lightbrowse/actions/runs/46416002405), built from source commit `e522f055a99251f5bea4b28262aaeab3a3ad615d`, passed the 473-test locked source suite, unsigned standalone build, hash-pinned Qt WebEngine staging, packaged and clean-folder smoke, and per-user install/launch/uninstall. Its CI inventory reports 598 files / 714,324,696 bytes. The exact `main.exe` SHA-256 is `918b3fc2e1890bd66ec8a59649a14fc5e9165690a6afda396e932b50ebc7a23b`; Authenticode is `NotSigned`. The compact audit inventory and summary are preserved at `D:/CodexData/Lightbrowse/release-audit-46416002405/`; the complete 714 MB package was not independently extracted. The inventory includes the CPython 3.14.10 notice, the pinned PortAudio notice, and ONNX Runtime third-party notices. This verifies those package-pipeline checks, not complete redistribution compliance. Qt/Chromium corresponding-source/relink obligations, complete component-to-binary/notice review, exact-package privacy checks, and trusted signing remain open. See [Windows packaging status](../packaging-windows.md).

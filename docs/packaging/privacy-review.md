@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 current exact-package no-microphone startup probe
+
+Windows CI run [46512220965](https://github.com/Unjuno/lightbrowse/actions/runs/46512220965) built source commit `ee1bf81d28f0efd35ecc79d193d7c19435c69ce3`. Its 597-file package has `main.exe` SHA-256 `bc1a39da6a6b37dd81c6526516247452aa7d6aba517db464cb0dea52f9d7d352` and Authenticode `NotSigned`. The exact executable opened on `about:blank`, ran for 20 seconds with `--no-microphone`, closed normally (exit code 0), and the probe observed zero process-owned established TCP endpoints and zero files in the isolated app-data/model/temp roots. The full report is artifact `15425697114`, with local copy at `D:/CodexData/Lightbrowse/audit-46512220965/lightbrowse-package-privacy-probe.json`.
+
+This verifies only the bounded idle startup path of this exact binary. No microphone, ASR/D1 inference, model download, arbitrary web page, or browser download was exercised; socket sampling misses short-lived connections, UDP/QUIC, TLS contents, and other processes. The full privacy gate remains **NOT CLEARED**.
+
 ## 2026-12-01 exact-package limited startup probe
 
 Windows CI run [46480308403](https://github.com/Unjuno/lightbrowse/actions/runs/46480308403) built source commit `a1671f6c138801e334658c5853445269df0a994c`. Its 597-file review package has `main.exe` SHA-256 `1a5408e83683ac2c1e1df3d5d0b9ee79d0d55b3240bf1167d6a7acfbde5c1559` and Authenticode `NotSigned`. In a fresh isolated profile, the exact executable ran for 20 seconds with `--no-microphone`, requested a normal close, and exited with code 0. The before/during/after file snapshots were empty for isolated roaming AppData, LocalAppData, model-store, and temporary roots.
