@@ -16,6 +16,14 @@ The speech backends include ONNX-based runtime code. ONNX Runtime's own privacy 
 
 Primary source: [ONNX Runtime privacy and telemetry controls](https://github.com/microsoft/onnxruntime/blob/main/docs/Privacy.md).
 
+## Exact Windows review-package runtime probe (2026-11-30)
+
+Downloaded Windows CI artifact `15345047678` for source commit `0161014aaa032fc377e61c954a9bf20e029098ff`; the complete archive SHA-256 matches GitHub's published digest. All 595 package files match the uploaded size/SHA-256 inventory, with no missing or unlisted files. The exact packaged `main.exe --packaged-smoke-test` passed local WebEngine, JavaScript, and rendering checks.
+
+Launched that exact `main.exe` normally for 15 seconds with `--no-microphone` and an empty isolated model-store directory, then closed its window normally. Process-level socket sampling observed five remote TCP endpoints, all on HTTPS port 443: `142.251.169.95`, `151.101.0.223`, `151.101.128.223`, `159.89.245.108`, and `3.164.143.73`. The browser's initial Python.org page and its embedded resources are expected to create network traffic, but this short sample did not attribute every endpoint to a hostname or inspect packet payloads. The isolated model store remained empty. No microphone, D1 inference, model downloads, or user-supplied page text were included in this probe.
+
+This is useful exact-binary evidence, not a full packet capture or a claim that all traffic is limited to those addresses. It does not cover idle microphone listening, ASR/D1 inference, browsing multiple sites, downloads, OS traffic, or a full before/after scan of user-data locations. The broader final-package network and storage audit remains open; release remains **NOT CLEARED**.
+
 ## Observed behavior
 
 - The Qt WebEngine profile is off the record, uses no HTTP cache, and does not persist cookies. Browser session state is intended to disappear when the process exits. The application does not provide password storage or autofill.
