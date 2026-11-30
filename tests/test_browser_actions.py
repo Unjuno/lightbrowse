@@ -5,6 +5,15 @@ from lightbrowse.browser_actions import offer_browser_actions
 
 
 class BrowserActionTests(unittest.TestCase):
+    def test_finish_is_not_offered_before_independent_goal_verification(self):
+        observation = Observation("unverified", "https://example.test/", can_go_back=True)
+
+        offered = offer_browser_actions(observation, "Go back to the previous page.", allow_finish=False)
+
+        self.assertNotIn("finish", offered)
+        self.assertIn("browser-back", offered)
+        self.assertIn("finish", offer_browser_actions(observation, "Go back to the previous page.", allow_finish=True))
+
     def test_navigation_uses_only_the_url_from_a_compound_request(self):
         observation = Observation("obs", "https://example.test/")
         destination = "https://example.test/watch?v=42"

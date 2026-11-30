@@ -466,7 +466,9 @@ def run_case(
             )
         planner = D1Planner(
             client,
-            lambda observation: offer_browser_actions(observation, goal),
+            lambda observation: offer_browser_actions(
+                observation, goal, allow_finish=verify_fixture(observation).achieved
+            ),
             strategy=strategy,
             require_intent_approval=require_intent_approval,
         )

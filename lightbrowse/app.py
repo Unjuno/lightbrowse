@@ -451,9 +451,13 @@ class _AgentWorker(QThread):
 
     def run(self) -> None:
         try:
+            live_verifier = LiveGoalVerifier()
             planner = D1Planner(
                 self.client,
-                lambda observation: offer_browser_actions(observation, self.goal),
+                lambda observation: offer_browser_actions(
+                    observation, self.goal,
+                    allow_finish=live_verifier.check(self.goal, observation).achieved,
+                ),
                 translate_goal=self.translate_goal,
                 decision_context=self.decision_context,
                 require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
@@ -461,7 +465,6 @@ class _AgentWorker(QThread):
                 input_language=self.input_language,
                 verify_visual_clicks=True,
             )
-            live_verifier = LiveGoalVerifier()
             audio_field_verifier = (
                 D1AudioFieldVerifier(
                     self.client,

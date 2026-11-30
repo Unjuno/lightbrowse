@@ -71,7 +71,7 @@ def _candidate_screen_position(observation: Observation, element_id: str) -> str
 
 
 def offer_browser_actions(
-    observation: Observation, goal: str
+    observation: Observation, goal: str, *, allow_finish: bool = True
 ) -> dict[str, tuple[str, Action]]:
     """Enumerate possible ordinary browser actions; the model chooses the next one."""
     if not goal.strip():
@@ -319,9 +319,10 @@ def offer_browser_actions(
         "ask_user",
         parameters={"question": "Please clarify what you want the browser to do."},
     )
-    add(
-        "finish",
-        "Propose completion only if current page state visibly proves the user's goal is already complete; merely seeing the target is not proof",
-        "finish",
-    )
+    if allow_finish:
+        add(
+            "finish",
+            "Propose completion only if current page state visibly proves the user's goal is already complete; merely seeing the target is not proof",
+            "finish",
+        )
     return offered
