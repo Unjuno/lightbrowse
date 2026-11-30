@@ -8,7 +8,7 @@ Latest source commit `e522f055a99251f5bea4b28262aaeab3a3ad615d` also passed all 
 
 ## 2026-11-30 package-size check
 
-A disposable copy of the previous extracted review package passed `--packaged-smoke-test` after removing Qt WebEngine's 75,843,657-byte DevTools debug resource. The build strips it after Nuitka packaging, and the Qt SDK staging step now excludes it too. The source suite passed 478 tests and 83 subtests before adding the new SDK-stage regression assertion; a fresh Windows CI package run is still required to verify the staged result and quantify the final artifact size.
+A disposable copy of the previous extracted review package passed `--packaged-smoke-test` after removing Qt WebEngine's 75,843,657-byte DevTools debug resource. The build strips that exact file after Nuitka packaging, and the Qt SDK staging step excludes the same filename while preserving the three smaller debug resources. The source suite passed 478 tests and 83 subtests before adding the new SDK-stage regression assertion; a fresh Windows CI package run is still required to verify the staged result and quantify the final artifact size.
 
 ## 2026-11-30 latest voice-scoring correction
 
