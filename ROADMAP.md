@@ -2,7 +2,21 @@
 
 The normative requirements and release gates are in [`docs/specification.md`](docs/specification.md). This roadmap sequences that full scope; later milestones do not replace earlier acceptance requirements.
 
-Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) for the latest measured evidence and open gates. Foundation milestones have working implementations, but each exit condition below requires its stated evidence before it can be considered complete.
+Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) and the live gate table in [`docs/specification.md`](docs/specification.md#10-evaluation-requirements) for evidence and open gates.
+
+### Release work status — 2026-11-30
+
+| Gate | Latest result | Status |
+| --- | --- | --- |
+| Frozen browser evaluation | v14: 34/36 local (94.4%), 12/14 public (85.7%), 8 categories, zero false completion | Pass for the frozen set |
+| Frozen recovery evaluation | v5: 30/30, zero invalid traces/repeats/false completion | Pass for the frozen set |
+| Source suite | 469 tests + 83 subtests; compileall and diff check pass | Pass |
+| Human bilingual speech | Four acoustic-loop TTS regressions passed, but no qualifying held-out human set | Open |
+| Current Windows release artifact | Prior hosted CI install path passed, but no current-source clean-account package audit | Open |
+| Privacy and redistribution | No final-package network/storage audit; complete Qt/Chromium/native/model notice and corresponding-source review unfinished | Open |
+| Trusted signing | No Code Signing EKU certificate or configured signing service in the environment | Open |
+
+The next engineering work should preserve the passing frozen browser/recovery gates and validate the exact release candidate. Completion still depends on a qualifying human speech set, final-package privacy/install evidence, completed distribution review, and a trusted signing identity. Do not publish a binary while any of those gates remains open.
 
 ## Milestone 0 — Reproducible project and specification
 
