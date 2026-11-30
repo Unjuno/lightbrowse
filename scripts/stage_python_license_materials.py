@@ -55,6 +55,13 @@ SUPPLEMENTAL_NATIVE_LICENSES = {
         "source": "https://github.com/PortAudio/portaudio/blob/v19.7.0/LICENSE.txt",
     },
 }
+CPYTHON_RUNTIME_LICENSES = {
+    "3.14.10": {
+        "path": "cpython-3.14.10/LICENSE.txt",
+        "sha256": "935cf13e19f8c31b497d20b05d73623431a226b230c3599bc30fa3348979bc68",
+        "source": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip",
+    }
+}
 
 
 def _is_license_material(path: PurePosixPath) -> bool:
@@ -171,6 +178,8 @@ def stage_python_license_materials(
     distributions: Iterable[metadata.Distribution],
     destination: str | Path,
     supplemental_root: str | Path | None = None,
+    runtime_version: str | None = None,
+    runtime_license_path: str | Path | None = None,
 ) -> dict:
     """Copy available license texts for runtime dependencies and write a traceable index.
 
@@ -181,6 +190,29 @@ def stage_python_license_materials(
     if supplemental_root is None:
         supplemental_root = Path(__file__).resolve().parents[1] / "licenses" / "python-runtime"
     supplemental_root = Path(supplemental_root)
+    runtime_version = runtime_version or "{}.{}.{}".format(*sys.version_info[:3])
+    pinned_runtime = CPYTHON_RUNTIME_LICENSES.get(runtime_version)
+    if pinned_runtime is not None:
+        runtime_license_source = supplemental_root / pinned_runtime["path"]
+        expected_runtime_hash = pinned_runtime["sha256"]
+        runtime_license_provenance = pinned_runtime["source"]
+    else:
+        runtime_license_source = Path(runtime_license_path) if runtime_license_path else Path(sys.base_prefix) / "LICENSE.txt"
+        expected_runtime_hash = None
+        runtime_license_provenance = f"CPython {runtime_version} build environment"
+    if not runtime_license_source.is_file():
+        raise RuntimeError(f"CPython runtime license material is missing: {runtime_license_source}")
+    runtime_license_bytes = runtime_license_source.read_bytes()
+    runtime_license_hash = hashlib.sha256(runtime_license_bytes).hexdigest()
+    if expected_runtime_hash is not None and runtime_license_hash != expected_runtime_hash:
+        raise RuntimeError(
+            f"pinned CPython license hash mismatch for {runtime_version}: "
+            f"{runtime_license_hash} != {expected_runtime_hash}"
+        )
+    runtime_license_relative = Path("licenses") / "Python" / f"cpython-{runtime_version}" / "LICENSE.txt"
+    runtime_license_target = destination / runtime_license_relative
+    runtime_license_target.parent.mkdir(parents=True, exist_ok=True)
+    runtime_license_target.write_bytes(runtime_license_bytes)
     components = [
         _component_record(dist, destination, supplemental_root)
         for dist in _runtime_closure(distributions)
@@ -212,6 +244,12 @@ def stage_python_license_materials(
         )
     manifest = {
         "schema_version": 1,
+        "cpython_runtime": {
+            "version": runtime_version,
+            "license_file": runtime_license_relative.as_posix(),
+            "sha256": runtime_license_hash,
+            "source": runtime_license_provenance,
+        },
         "scope": (
             "installed Lightbrowse runtime dependency closure; default platform markers; no extras; "
             "may include dependencies excluded from the standalone payload"
@@ -243,7 +281,9 @@ def stage_python_license_materials(
     (license_root / "README.txt").write_text(
         "Python runtime dependency license materials\n"
         "============================================\n"
-        "This folder contains license files copied from the installed runtime dependency closure.\n"
+        "This folder contains the CPython runtime license and license files copied from the\n"
+        "installed runtime dependency closure. cpython-<version>/LICENSE.txt is the notice for\n"
+        "the interpreter bundled with this build.\n"
         "Some dependency licenses may be listed even when the standalone packager excludes that\n"
         "dependency; compare this inventory with the final binary/package component inventory.\n"
         "components.json records versions, wheel metadata, copied file hashes, and missing files.\n"

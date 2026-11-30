@@ -178,6 +178,38 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "pinned native license hash mismatch"):
                 staging.stage_python_license_materials([distribution], root / "package", supplemental_root=root)
 
+    def test_stages_hash_pinned_cpython_runtime_license(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            distribution = FakeDistribution(root, "lightbrowse", "0.1", files=())
+
+            manifest = staging.stage_python_license_materials(
+                [distribution], root / "package", runtime_version="3.14.10"
+            )
+
+            record = manifest["cpython_runtime"]
+            target = root / "package" / record["license_file"]
+            self.assertEqual(record["version"], "3.14.10")
+            self.assertEqual(record["source"], staging.CPYTHON_RUNTIME_LICENSES["3.14.10"]["source"])
+            self.assertEqual(record["sha256"], staging.CPYTHON_RUNTIME_LICENSES["3.14.10"]["sha256"])
+            self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), record["sha256"])
+
+    def test_rejects_modified_pinned_cpython_runtime_license(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            license_source = root / staging.CPYTHON_RUNTIME_LICENSES["3.14.10"]["path"]
+            license_source.parent.mkdir(parents=True)
+            license_source.write_text("tampered CPython license", encoding="utf-8")
+            distribution = FakeDistribution(root, "lightbrowse", "0.1", files=())
+
+            with self.assertRaisesRegex(RuntimeError, "pinned CPython license hash mismatch"):
+                staging.stage_python_license_materials(
+                    [distribution],
+                    root / "package",
+                    supplemental_root=root,
+                    runtime_version="3.14.10",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
