@@ -266,8 +266,11 @@ class QtBrowser:
             )
             self.view.setUrl(QUrl(base_url + quote_plus(value)))
             return
+        if value.casefold() == "about:blank":
+            self.view.setUrl(QUrl("about:blank"))
+            return
         if not _is_http_url(value):
-            raise ValueError("Only explicit http(s) URLs may be opened as URLs")
+            raise ValueError("Only explicit http(s) URLs or about:blank may be opened as URLs")
         self.view.setUrl(QUrl(value))
 
     def observe(

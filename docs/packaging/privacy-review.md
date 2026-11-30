@@ -1,6 +1,6 @@
 # Privacy and network review
 
-Status: preliminary source review only; **not a release clearance**.
+Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
 ## 2026-12-01 exact-package limited startup probe
 
@@ -9,6 +9,12 @@ Windows CI run [46480308403](https://github.com/Unjuno/lightbrowse/actions/runs/
 The process-owned established-TCP sample observed four remote HTTPS addresses. The runner DNS cache associated them with `console.python.org`, `2p66nmmycsj3.statuspage.io`, `ajax.googleapis.com`, and one shared address with both `analytics.python.org` and `pypi.org`. This probe cannot attribute the shared address to one hostname or distinguish page resources from app behavior using TLS contents; it also misses short-lived sockets, UDP/QUIC, and other processes. No microphone, local inference, model download, or user-provided page text was involved. The report is artifact `15408898915` (`lightbrowse-windows-audit-46480308403`); the package artifact is `15409712192`.
 
 This is bounded exact-binary startup evidence only. It does not clear the full privacy gate for hands-free listening, ASR/D1 inference, arbitrary browsing, downloads, TLS/SNI attribution, OS telemetry, or every storage path. Release remains **NOT CLEARED**.
+
+## 2026-12-01 follow-up probe and default-page finding
+
+Windows CI run [46486201022](https://github.com/Unjuno/lightbrowse/actions/runs/46486201022) built source `c2f500f7b6934f271db96c8c7ed660ddb1f5cd95`. The 597-file unsigned package (`main.exe` SHA-256 `4cdb7739f8a26a43b3e0d14a5679ece2a5d204f5e44d4a0ce895b1a422a9e167`) opened and closed normally, exit code 0. The isolated roaming, local, model-store, and temporary file snapshots were all empty before, during, and after the 20-second run; the model-store file count after close was zero.
+
+The probe observed four established process-owned TCP/443 endpoints whose DNS cache matches included `www.python.org`/`analytics.python.org`, `console.python.org`, `ajax.googleapis.com`, and `2p66nmmycsj3.statuspage.io`. The app's current default page was Python.org, so startup itself initiated external browsing requests. TLS contents were not captured, so the socket sample cannot establish whether each connection was first-party page content, analytics, or a separate app request. This is avoidable unsolicited startup traffic for a generic browser. The source now starts on `about:blank` and treats that exact built-in URL as safe navigation; the next Windows package run will verify startup traffic again. No microphone input, model installation/download, D1 inference, or user-supplied text was included in this run. This does not clear the broader final-package privacy gate.
 
 Reviewed the application source and model setup scripts at commit `878ad61` on 2026-11-28. The review identifies the expected network and local-data paths. It does not cover the final standalone binary, Qt/Chromium internals, operating-system telemetry, or third-party webpage behavior.
 

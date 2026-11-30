@@ -619,7 +619,7 @@ class LightbrowseWindow(QMainWindow):
         self._pending_language: str | None = None
         self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None]] = []
 
-        self.address = QLineEdit("https://www.python.org/")
+        self.address = QLineEdit("about:blank")
         self.address.setPlaceholderText("URL or search request")
         go = QPushButton("Go")
         back = QPushButton("Back")
@@ -1051,7 +1051,9 @@ class LightbrowseWindow(QMainWindow):
         if not value:
             return
         parts = __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(value)
-        if parts.scheme in {"http", "https"} and parts.netloc:
+        if value.casefold() == "about:blank" or (
+            parts.scheme in {"http", "https"} and parts.netloc
+        ):
             self.browser.navigate(value, "url")
         else:
             self.browser.navigate(value, "search")

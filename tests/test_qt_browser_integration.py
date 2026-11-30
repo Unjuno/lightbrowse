@@ -33,6 +33,18 @@ from lightbrowse.speech import ASRResult
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_about_blank_can_be_opened_as_an_offline_url(self):
+        observation = self.browser.observe()
+
+        result = self.browser.execute(
+            Action("navigate", observation.observation_id,
+                   parameters={"destination": "about:blank", "mode": "url"}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.view.url().toString(), "about:blank")
+
     def test_submit_search_requires_exact_visible_focused_query(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)
@@ -340,6 +352,20 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(window.listen_label.text(), "Microphone: paused")
         self.assertEqual(window.mic_button.text(), "Resume microphone")
         window.close()
+
+    def test_normal_window_starts_on_offline_blank_page(self):
+        with patch("lightbrowse.app._D1Server.ensure_running"):
+            window = LightbrowseWindow(start_microphone=False)
+            window._server.close = lambda: None
+            self.app.processEvents()
+
+            self.assertEqual(window.view.url().toString(), "about:blank")
+            self.assertEqual(window.address.text(), "about:blank")
+            with patch.object(window.browser, "navigate") as navigate:
+                window.address.setText("about:blank")
+                window._navigate_from_address()
+                navigate.assert_called_once_with("about:blank", "url")
+            window.close()
 
     def test_packaged_smoke_window_skips_models_microphone_and_network_start_page(self):
         with patch("lightbrowse.app._D1Server.ensure_running") as start_model:
