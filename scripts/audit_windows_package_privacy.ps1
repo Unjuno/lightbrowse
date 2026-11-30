@@ -1,0 +1,188 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [string]$PackageDirectory,
+    [Parameter(Mandatory = $true)]
+    [string]$OutputPath,
+    [int]$ObserveSeconds = 20
+)
+
+$ErrorActionPreference = 'Stop'
+$application = Join-Path (Resolve-Path -LiteralPath $PackageDirectory) 'main.exe'
+if (-not (Test-Path -LiteralPath $application -PathType Leaf)) {
+    throw "Packaged executable not found: $application"
+}
+if ($ObserveSeconds -lt 5 -or $ObserveSeconds -gt 120) {
+    throw 'ObserveSeconds must be between 5 and 120.'
+}
+
+$auditRoot = Join-Path $env:RUNNER_TEMP "lightbrowse-package-privacy-$env:GITHUB_RUN_ID"
+if (Test-Path -LiteralPath $auditRoot) {
+    throw "Expected a fresh isolated privacy-audit directory: $auditRoot"
+}
+$appData = Join-Path $auditRoot 'roaming'
+$localAppData = Join-Path $auditRoot 'local'
+$modelStore = Join-Path $localAppData 'Lightbrowse\models'
+$temporary = Join-Path $auditRoot 'temp'
+foreach ($directory in @($appData, $localAppData, $modelStore, $temporary)) {
+    New-Item -ItemType Directory -Path $directory -Force | Out-Null
+}
+
+$environmentNames = @(
+    'APPDATA', 'LOCALAPPDATA', 'LIGHTBROWSE_MODELS_DIR', 'TEMP', 'TMP',
+    'QT_QPA_PLATFORM', 'QTWEBENGINE_CHROMIUM_FLAGS'
+)
+$previousEnvironment = @{}
+foreach ($name in $environmentNames) {
+    $previousEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
+}
+
+function Get-DirectorySnapshot([string[]]$Roots) {
+    $items = [System.Collections.Generic.List[object]]::new()
+    foreach ($root in $Roots) {
+        if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+        foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue) {
+            $items.Add([pscustomobject]@{
+                path = [System.IO.Path]::GetRelativePath($auditRoot, $file.FullName)
+                bytes = $file.Length
+                sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            })
+        }
+    }
+    return @($items | Sort-Object path)
+}
+
+function Get-ProcessTree([int]$RootProcessId) {
+    $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+    $ids = [System.Collections.Generic.HashSet[int]]::new()
+    [void]$ids.Add($RootProcessId)
+    $changed = $true
+    while ($changed) {
+        $changed = $false
+        foreach ($processInfo in $processes) {
+            if ($ids.Contains([int]$processInfo.ParentProcessId) -and $ids.Add([int]$processInfo.ProcessId)) {
+                $changed = $true
+            }
+        }
+    }
+    return ,$ids
+}
+
+$connections = @{}
+$process = $null
+$normalCloseRequested = $false
+$exitedNormally = $false
+$forcedTermination = $false
+$before = @()
+$during = @()
+$after = @()
+$duringCaptured = $false
+try {
+    $env:APPDATA = $appData
+    $env:LOCALAPPDATA = $localAppData
+    $env:LIGHTBROWSE_MODELS_DIR = $modelStore
+    $env:TEMP = $temporary
+    $env:TMP = $temporary
+    $env:QT_QPA_PLATFORM = 'windows'
+    $env:QTWEBENGINE_CHROMIUM_FLAGS = '--disable-gpu --disable-gpu-compositing'
+
+    $before = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
+    $process = Start-Process -FilePath $application -ArgumentList '--no-microphone' `
+        -WorkingDirectory (Split-Path -Parent $application) -WindowStyle Normal -PassThru
+    $deadline = [DateTime]::UtcNow.AddSeconds($ObserveSeconds)
+    while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
+        $ids = Get-ProcessTree -RootProcessId $process.Id
+        $processRows = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $ids.Contains([int]$_.ProcessId) })
+        $processNames = @{}
+        foreach ($row in $processRows) { $processNames[[int]$row.ProcessId] = [string]$row.Name }
+        foreach ($connection in @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+                Where-Object { $ids.Contains([int]$_.OwningProcess) })) {
+            $key = '{0}|{1}|{2}' -f $connection.OwningProcess, $connection.RemoteAddress, $connection.RemotePort
+            if (-not $connections.ContainsKey($key)) {
+                $connections[$key] = [ordered]@{
+                    process_id = [int]$connection.OwningProcess
+                    process_name = $processNames[[int]$connection.OwningProcess]
+                    remote_address = [string]$connection.RemoteAddress
+                    remote_port = [int]$connection.RemotePort
+                    protocol = 'TCP'
+                    samples = 0
+                }
+            }
+            $connections[$key].samples++
+        }
+        if (-not $duringCaptured -and
+            [DateTime]::UtcNow -gt $deadline.AddSeconds(-[Math]::Max(1, [int]($ObserveSeconds / 2)))) {
+            $during = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
+            $duringCaptured = $true
+        }
+        Start-Sleep -Milliseconds 250
+        $process.Refresh()
+    }
+    $process.Refresh()
+    if ($process.HasExited) {
+        throw "Lightbrowse exited during the observation window with code $($process.ExitCode)."
+    }
+
+    $normalCloseRequested = $process.CloseMainWindow()
+    if ($normalCloseRequested) {
+        $exitedNormally = $process.WaitForExit(15000)
+    }
+    if (-not $exitedNormally) {
+        $forcedTermination = $true
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        [void]$process.WaitForExit(5000)
+    }
+    $after = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
+
+    $dnsCache = @(Get-DnsClientCache -ErrorAction SilentlyContinue)
+    $endpointRows = foreach ($connection in ($connections.Values | Sort-Object remote_address, remote_port, process_name)) {
+        $matchingDns = @($dnsCache | Where-Object { [string]$_.Data -eq [string]$connection.remote_address } |
+            ForEach-Object { [string]$_.Entry } | Sort-Object -Unique)
+        [pscustomobject]@{
+            process_id = $connection.process_id
+            process_name = $connection.process_name
+            remote_address = $connection.remote_address
+            remote_port = $connection.remote_port
+            protocol = $connection.protocol
+            samples = $connection.samples
+            matching_dns_cache_names = $matchingDns
+        }
+    }
+    $report = [ordered]@{
+        run_id = $env:GITHUB_RUN_ID
+        source_commit = $env:GITHUB_SHA
+        executable_sha256 = (Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant()
+        microphone = 'disabled via --no-microphone'
+        observation_seconds = $ObserveSeconds
+        normal_close_requested = $normalCloseRequested
+        exited_normally = ($normalCloseRequested -and $exitedNormally -and $process.ExitCode -eq 0)
+        forced_termination = $forcedTermination
+        process_exit_code = if ($process.HasExited) { $process.ExitCode } else { $null }
+        endpoints = @($endpointRows)
+        files_before = $before
+        files_during = $during
+        files_after = $after
+        model_store_file_count_after = @($after | Where-Object { $_.path -like 'local/Lightbrowse/models/*' }).Count
+        limits = @(
+            'Process-owned established TCP sockets sampled every 250 ms; brief sockets, UDP/QUIC, TLS contents, and other OS processes are not captured.',
+            'No microphone input, model installation/download, D1 inference, or user-supplied page text is included.',
+            'This is an isolated no-microphone startup and default-page probe, not a complete privacy audit.'
+        )
+    }
+    $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputPath -Encoding utf8
+    Write-Output "Privacy probe report written: $OutputPath"
+    Write-Output "Observed process-owned TCP endpoints: $(@($endpointRows).Count); app-data files after close: $($after.Count)."
+}
+finally {
+    if ($null -ne $process) {
+        $process.Refresh()
+        if (-not $process.HasExited) {
+            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+            [void]$process.WaitForExit(5000)
+        }
+    }
+    foreach ($name in $environmentNames) {
+        [Environment]::SetEnvironmentVariable($name, $previousEnvironment[$name], 'Process')
+    }
+}

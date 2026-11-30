@@ -11,6 +11,13 @@
   "intent_gate": true,
   "total": 50,
   "categories": 8,
+  "model_decisions": {
+    "decision_points": 86,
+    "offered_candidate_count_distribution": {"1": 7, "2": 12, "3": 2, "4": 22, "5": 14, "6": 22, "7": 5, "8": 1, "9": 1},
+    "tasks_with_at_least_one_multi_candidate_choice": 44,
+    "tasks_with_only_single_candidate_decisions": 6,
+    "single_candidate_tasks": "v16-local-text-01 through v16-local-text-06"
+  },
   "local": {"passed": 36, "total": 36},
   "public": {"passed": 13, "total": 14},
   "by_category": {

@@ -221,6 +221,20 @@ jobs:
           }
           Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
+      - name: Capture exact-package startup network and storage probe
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP 'lightbrowse-release-candidate\Lightbrowse.dist'
+          $reportPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-package-privacy-probe.json'
+          .\scripts\audit_windows_package_privacy.ps1 `
+            -PackageDirectory $package `
+            -OutputPath $reportPath `
+            -ObserveSeconds 20
+          if (-not (Test-Path -LiteralPath $reportPath -PathType Leaf)) {
+            throw 'Package privacy probe did not create its report.'
+          }
+          Write-Output "Exact-package startup network/storage report written: $reportPath"
+
       - name: Create review package inventory
         shell: pwsh
         run: |
@@ -259,6 +273,7 @@ jobs:
           path: |
             ${{ runner.temp }}/lightbrowse-review-package-inventory.csv
             ${{ runner.temp }}/lightbrowse-review-package-summary.txt
+            ${{ runner.temp }}/lightbrowse-package-privacy-probe.json
           if-no-files-found: error
           compression-level: 6
           retention-days: 30

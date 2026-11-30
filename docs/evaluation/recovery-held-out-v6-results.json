@@ -11,6 +11,11 @@
   "intent_gate": true,
   "recovery_cases": 30,
   "recovered": 30,
+  "model_decisions": {
+    "decision_points": 60,
+    "offered_candidate_count_distribution": {"2": 60},
+    "all_choices_were_between_target_action_and_asking_user": true
+  },
   "invalid_faults": 0,
   "identical_repeats_on_same_observation": 0,
   "invalid_model_traces": 0,
