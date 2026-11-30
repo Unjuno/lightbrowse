@@ -206,6 +206,12 @@ Primary sources checked:
 
 ## 2026-11-30 Qt WebEngine distribution gate, clarified against Qt's current guidance
 
+### Qt / Qt WebEngine version relationship checked (2026-12-01)
+
+The Windows package uses PySide6/Qt 6.12.0 and the Qt WebEngine 6.140.0 extension. This is not, by itself, evidence of a mismatched Qt ABI: the official SDK repository path pins the extension under Qt `6120` and WebEngine `61400`, and Qt's WebEngine overview explicitly allows using a newer WebEngine with an earlier Qt version back to the latest Qt LTS. Qt's release table identifies Qt 6.12 as LTS. The hosted package smoke also passed after staging this SDK. This closes the version-relationship question only; it does not close the corresponding-source/relink obligations or establish that all shipped libraries have been mapped to their exact source.
+
+Evidence: [Qt WebEngine Overview](https://doc.qt.io/qt-6/qtwebengine-overview.html), [Qt Releases](https://doc.qt.io/qt-6/qt-releases.html), and the official SDK repository path used by the pinned Windows archive: `.../qtwebengine/6120/61400/...`.
+
 The staged Windows package contains Qt/Chromium license texts, SPDX/SBOM files, and `CORRESPONDING-SOURCE.txt` pointing to the hash-pinned Qt WebEngine 6.140.0 source archive. These are useful evidence and notices, but they are not the source archive, an explicit written source offer with retrieval instructions, or proof that a recipient can replace and relink the exact LGPL libraries in the delivered application. The package build currently stages the Qt SDK runtime; the release workflow does not stage a corresponding-source bundle or a relinking kit/installation information, and the final UI has not been checked for a prominent LGPL notice and license text access.
 
 Qt's official LGPL guidance says the complete corresponding source of the library used with the application must be delivered or covered by a written offer, even if the library was not modified; recipients must be allowed to change and relink the library, with sufficient installation information where LGPLv3 applies; and the LGPL text plus a prominent notice must be provided. Qt WebEngine specifically combines Qt-project code with Chromium code and says both license sets apply. Therefore the following are release blockers to close against the exact candidate, not assumptions that can be cleared by the current SBOM:
