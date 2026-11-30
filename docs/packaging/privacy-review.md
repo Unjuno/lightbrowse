@@ -45,3 +45,11 @@ Re-ran the exact `main.exe` from artifact `15345047678` visibly with `--no-micro
 - Repeat the privacy checks after any packaging, Qt, Chromium, ASR, or inference-runtime change.
 
 Until those checks pass, describe the privacy properties as source-level design and current test evidence, not as a verified property of a released installer.
+
+## Exact latest Windows review artifact probe (2026-11-30)
+
+Ran artifact `15349760332` from CI run `46355517947` (source commit `89496bf17aa0aea7f56576ce4c13719cbc9f3831`), whose extracted 595-file package independently matched the CI size/SHA-256 inventory. `main.exe` SHA-256 was `6873edcbac33e33e327820c811fa2d41e09e37f2910ea23bb5c92c8a3527e31d` and Authenticode reported `NotSigned`. The application source and dependencies were identical to the prior inspected source at `0161014`; intervening commits changed workflow and documentation only.
+
+Launched the exact executable for a short normal startup probe with `--no-microphone`, using fresh isolated `LOCALAPPDATA`, `APPDATA`, and `LIGHTBROWSE_MODELS_DIR` directories. It loaded its default Python.org page and closed normally with exit code 0. Process-level sampling observed four remote HTTPS/443 endpoints: `142.251.24.95`, `151.101.0.223`, `3.164.143.32`, and `159.89.245.108`. `151.101.0.223` is among the current DNS answers for `www.python.org`; the other endpoints were not conclusively attributed to a hostname, and no packet payload or TLS SNI capture was performed. There was no microphone input, model/runtime, D1 inference, download, or user-supplied page text in this run. No files were created under the isolated app-data/model directories before or after exit; Windows did create empty `Microsoft/Windows/Caches` directory scaffolding under isolated `LOCALAPPDATA`.
+
+This narrows the exact-package startup/storage evidence, but it is not the required full privacy gate. Idle microphone listening, real ASR/D1 inference, download behavior, multiple sites, payload inspection, Windows-wide telemetry, and a complete clean-profile scan remain untested. Release remains **NOT CLEARED**.
