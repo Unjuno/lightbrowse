@@ -174,24 +174,40 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             "ja": {"speakers": 4, "minimum_samples_per_speaker": 25},
             "en": {"speakers": 4, "minimum_samples_per_speaker": 25},
         })
+        self.assertEqual(report["positive_prompt_coverage"], {
+            "ja": {"prompts": 25, "minimum_speakers_per_prompt": 4},
+            "en": {"prompts": 25, "minimum_speakers_per_prompt": 4},
+        })
         self.assertEqual(report["negative_samples_by_language"], {"en": 50, "ja": 50})
         self.assertEqual(report["negative_samples_by_condition"], {"ambient_noise": 50, "conversation": 50})
 
         for record in records:
             if record["kind"] == "positive":
                 record["speaker_id"] = "spk_single_person"
-        speaker_skew_report = score_voice_manifest(
+        with self.assertRaisesRegex(ValueError, "one positive recording per frozen prompt"):
+            score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
+
+        language_counts = {"ja": 0, "en": 0}
+        for record in records:
+            if record["kind"] == "positive":
+                language = record["language"]
+                language_counts[language] += 1
+                prompt_prefix = "jp" if language == "ja" else "en"
+                record["prompt_id"] = f"{prompt_prefix}01"
+                record["speaker_id"] = f"spk_{language}_unique_{language_counts[language]}"
+        repeated_prompt_report = score_voice_manifest(
             {"split": "held-out", "records": records}, results, "frozen"
         )
-        self.assertFalse(speaker_skew_report["passed"])
+        self.assertFalse(repeated_prompt_report["passed"])
+        self.assertEqual(repeated_prompt_report["positive_prompt_coverage"]["ja"]["prompts"], 1)
 
     def test_voice_gate_rejects_a_language_with_too_few_positive_samples(self):
         records = []
         rows = []
         for index in range(300):
-            if index < 200:
+            if index < 100:
                 language, is_idle = "en", False
-            elif index < 250:
+            elif index < 200:
                 language, is_idle = "ja", True
             else:
                 language, is_idle = "en", True
@@ -437,8 +453,12 @@ def _bind_integrity(manifest, results):
         if "speaker_id" not in record:
             language = record["language"]
             if record.get("kind") == "positive":
-                speaker_index = positive_counts_by_language[language] // 25 + 1
+                positive_index = positive_counts_by_language[language]
+                prompt_index = positive_index // 4 + 1
+                speaker_index = positive_index % 4 + 1
                 positive_counts_by_language[language] += 1
+                prompt_prefix = "jp" if language == "ja" else "en"
+                record["prompt_id"] = f"{prompt_prefix}{prompt_index:02d}"
                 record["speaker_id"] = f"spk_{language}_{speaker_index}"
             else:
                 record["speaker_id"] = f"spk_{language}_negative"
