@@ -398,7 +398,9 @@ def is_select_all_request(goal: str) -> bool:
     return re.fullmatch(
         r"(?:please )?(?:(?:select|highlight) all(?: the)? text"
         r"(?: in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))?"
-        r"|(?:select|highlight) the (?:entire|complete) (?:value|text)"
+        r"|(?:select|highlight) every character"
+        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field)"
+        r"|(?:select|highlight) the (?:entire|complete|full) (?:value|text)"
         r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))"
         r"|(?:(?:入力欄|入力ボックス|入力フィールド|テキスト欄|テキストボックス|テキストフィールド)"
         r"(?:の(?:中の?)?|内(?:の)?)?)?"
@@ -412,12 +414,17 @@ def _history_step(goal: str) -> int:
     prompt = goal.strip().rstrip("。.!！").strip()
     if re.fullmatch(
         r"(?:ブラウザ[ー]?で)?(?:前のページに戻って|直前のページを表示して|一つ前のページに戻って|"
-        r"この前に表示したページに戻って|ひとつ前に見ていたページに戻って|直前に見ていたページへ戻って)(?:ください)?|"
+        r"この前に表示したページに戻って|ひとつ前に見ていたページに戻って|直前に見ていたページへ戻って|"
+        r"その前に見ていたページに戻(?:って|して)|ひとつ前の閲覧ページに戻って)(?:ください)?|"
         r"(?:please )?(?:go back(?: to the previous page| to the page visited immediately before this one)?|"
         r"go back to the immediately preceding page|go back to the previously visited page|"
         r"navigate back to the previous page|return to the preceding page|"
         r"return to the page immediately before this one|return to the page you opened just before this one|"
-        r"return to the previously visited page)", prompt, re.I,
+        r"return to the previously visited page|"
+        r"take me back to the page i was on just before this one|"
+        r"show the page i was on right before this one|"
+        r"return to where i was just before this page|"
+        r"go back to where i was before this page)", prompt, re.I,
     ):
         return -1
     if re.fullmatch(r"(?:ブラウザ[ー]?で)?次のページに進んで(?:ください)?|(?:please )?go forward(?: to the next page)?", prompt, re.I):
