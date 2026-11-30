@@ -1,0 +1,20 @@
+{
+  "suite": "recovery-held-out",
+  "version": 6,
+  "evaluated_on": "2026-12-01",
+  "source_revision": "b1108f330fd16ecfcdb77cfd613ce2e72fe007d8",
+  "source_tree_dirty_flag_from_runner": true,
+  "manifest": "recovery-held-out-v6.json",
+  "manifest_sha256": "3a0bc38fcb302696f7677530ea87d50984206c40868045da0ed2868759cb67cf",
+  "model": "d1-Omni-2B-Q8_0.gguf",
+  "strategy": "hierarchical",
+  "intent_gate": true,
+  "recovery_cases": 30,
+  "recovered": 30,
+  "invalid_faults": 0,
+  "identical_repeats_on_same_observation": 0,
+  "invalid_model_traces": 0,
+  "false_completions": 0,
+  "pass": true,
+  "scope_note": "Bounded wrong-page fault-injection evidence for this manifest; not a claim of arbitrary-web recovery. The b1108f3 revision adds the recovery manifest and generator over browser source revision 36d283b. Detailed raw run file with local model paths and action traces remains outside the repository."
+}

@@ -1,0 +1,36 @@
+{
+  "suite": "browser-release-held-out",
+  "version": 16,
+  "evaluated_on": "2026-12-01",
+  "source_revision": "36d283b4c5b463d28fdfc16827b7dd7e5ad48993",
+  "source_tree_dirty_flag_from_runner": true,
+  "manifest": "browser-release-held-out-v16.json",
+  "manifest_sha256": "57e1bb0f545bb97b36532d0f9ed906c3f0720c7e10558931479526ddf6436a8c",
+  "model": "d1-Omni-2B-Q8_0.gguf",
+  "strategy": "hierarchical",
+  "intent_gate": true,
+  "total": 50,
+  "categories": 8,
+  "local": {"passed": 36, "total": 36},
+  "public": {"passed": 13, "total": 14},
+  "by_category": {
+    "history": {"passed": 6, "total": 6},
+    "keyboard": {"passed": 6, "total": 6},
+    "media_playback": {"passed": 1, "total": 1},
+    "navigation": {"passed": 6, "total": 6},
+    "option_selection": {"passed": 6, "total": 6},
+    "public_navigation": {"passed": 12, "total": 13},
+    "scroll": {"passed": 6, "total": 6},
+    "text_entry": {"passed": 6, "total": 6}
+  },
+  "false_completions": 0,
+  "invalid_model_traces": 0,
+  "failed_case": {
+    "id": "v16-public-url-06",
+    "url": "https://www.w3.org/WAI/tips/",
+    "observed_title": "Just a moment...",
+    "reason": "Cloudflare challenge / unexpected HTTP status; counted as failure"
+  },
+  "pass": true,
+  "scope_note": "Bounded held-out evidence for these tasks and sites; not a claim of arbitrary-web success. Detailed raw run file with local model paths and action traces remains outside the repository."
+}
