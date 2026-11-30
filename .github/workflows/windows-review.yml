@@ -157,6 +157,10 @@ jobs:
           if (Test-Path -LiteralPath $installDirectory) {
             throw "Expected a fresh per-user install path, but it already exists: $installDirectory"
           }
+          $modelStore = Join-Path $env:LOCALAPPDATA 'Lightbrowse\models'
+          New-Item -ItemType Directory -Path $modelStore -Force | Out-Null
+          $modelSentinel = Join-Path $modelStore 'ci-uninstall-preservation-check.txt'
+          Set-Content -LiteralPath $modelSentinel -Value 'keep-model-store' -Encoding ascii
           & (Join-Path $cleanInstallDirectory 'Install-Lightbrowse.ps1')
           if (-not (Test-Path -LiteralPath (Join-Path $installDirectory 'main.exe') -PathType Leaf)) {
             throw 'Per-user install script did not create the application at the isolated test path.'
@@ -182,7 +186,36 @@ jobs:
           if (Test-Path -LiteralPath $shortcut) {
             throw 'Per-user uninstall left the Lightbrowse Start Menu shortcut behind.'
           }
-          Write-Output 'Clean-user install, installed launch smoke, shortcut creation, and uninstall passed.'
+          if (-not (Test-Path -LiteralPath $modelSentinel -PathType Leaf) -or
+              (Get-Content -LiteralPath $modelSentinel -Raw).Trim() -ne 'keep-model-store') {
+            throw 'Per-user uninstall modified or removed the separate model store.'
+          }
+          Write-Output 'Clean-user install, installed launch smoke, shortcut creation, model-store preservation, and uninstall passed.'
+
+          $unverifiedRoot = Join-Path ([System.IO.Path]::GetTempPath()) 'lightbrowse-uninstall-guard-review'
+          if (Test-Path -LiteralPath $unverifiedRoot) {
+            throw "Expected a fresh uninstaller-guard path, but it already exists: $unverifiedRoot"
+          }
+          New-Item -ItemType Directory -Path $unverifiedRoot | Out-Null
+          $unverifiedSentinel = Join-Path $unverifiedRoot 'user-data.txt'
+          Set-Content -LiteralPath $unverifiedSentinel -Value 'must-remain' -Encoding ascii
+          $refused = $false
+          try {
+            & (Join-Path $cleanInstallDirectory 'Uninstall-Lightbrowse.ps1') -InstallRoot $unverifiedRoot
+          }
+          catch {
+            if ($_.Exception.Message -like '*Refusing to remove an unverified Lightbrowse installation*') {
+              $refused = $true
+            }
+            else {
+              throw
+            }
+          }
+          if (-not $refused -or -not (Test-Path -LiteralPath $unverifiedSentinel -PathType Leaf) -or
+              (Get-Content -LiteralPath $unverifiedSentinel -Raw).Trim() -ne 'must-remain') {
+            throw 'Uninstaller did not safely refuse the unmarked directory or changed its contents.'
+          }
+          Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
       - name: Create review package inventory
         shell: pwsh
