@@ -1971,6 +1971,10 @@ The publisher's [Google Speech Commands data card](https://huggingface.co/datase
 
 Further checked the [MLCommons Multilingual Spoken Words](https://mlcommons.org/datasets/multilingual-spoken-words/) source: the corpus is CC BY 4.0 and focuses on one-second keyword spotting, but its listed languages do not include Japanese and the available small prototype subset is English/Spanish. It therefore cannot supply the required Japanese/English natural browser-command set. No audio was downloaded. The only new eligible lead from this screening remains English-only keyword/negative robustness material, not a qualifying semantic benchmark.
 
+### 2026-11-30 Meta speech dataset agreement recheck
+
+Read the provider's current [ASR Fairness Evaluation Dataset agreement](https://ai.meta.com/datasets/speech-fairness-downloads/). Its license grants a limited, non-transferable, non-sublicensable right only to evaluate model robustness and algorithmic fairness in language/speech applications, forbids any other purpose, and allows Meta to require deletion. This can support a private English ASR robustness/fairness slice if the authorized project representative accepts the agreement, but it does not authorize a general browser-command success benchmark or public redistribution. Since no authorized representative has accepted the agreement, no download or use is recorded. The provider also identifies the associated corpus as an ASR fairness resource, not a bilingual browser-command set. The Japanese semantic command gate remains unfilled; the high-cost ELRA Japanese command corpus or newly consented recordings remain possible routes. No purchase or external form submission was made.
+
 ## 2026-11-30 current release-gate update (source `6139dc1`)
 
 ### Browser and recovery acceptance
