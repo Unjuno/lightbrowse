@@ -1,4 +1,6 @@
 from configparser import ConfigParser
+import hashlib
+import json
 from pathlib import Path
 import unittest
 
@@ -25,6 +27,23 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertNotIn("tar.exe -xf $archivePath", script)
         self.assertIn("SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3", script)
         self.assertIn("CORRESPONDING-SOURCE.txt", script)
+        self.assertIn("-SourceLicenseMaterials $sourceLicenseMaterials", (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8"))
+
+    def test_qt_source_license_materials_match_frozen_sha256_manifest(self):
+        root = ROOT / "licenses" / "QtWebEngine" / "source-materials"
+        manifest = json.loads((root / "SHA256SUMS.json").read_text(encoding="utf-8-sig"))
+        actual_paths = {
+            path.relative_to(root).as_posix()
+            for path in root.rglob("*")
+            if path.is_file() and path.name != "SHA256SUMS.json"
+        }
+
+        self.assertEqual(actual_paths, {item["path"] for item in manifest})
+        self.assertEqual(len(manifest), 16)
+        for item in manifest:
+            payload = (root / item["path"]).read_bytes()
+            self.assertEqual(len(payload), item["bytes"], item["path"])
+            self.assertEqual(hashlib.sha256(payload).hexdigest(), item["sha256"], item["path"])
 
 
 if __name__ == "__main__":

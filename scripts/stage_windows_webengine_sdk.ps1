@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Distribution,
     [Parameter(Mandatory)][string]$SdkArchive,
-    [Parameter(Mandatory)][string]$SourceArchive,
+    [Parameter(Mandatory)][string]$SourceLicenseMaterials,
     [Parameter(Mandatory)][string]$Destination
 )
 
@@ -29,15 +29,32 @@ function Assert-TreeMatches {
 
 $distributionPath = (Resolve-Path -LiteralPath $Distribution).Path
 $archivePath = (Resolve-Path -LiteralPath $SdkArchive).Path
-$sourceArchivePath = (Resolve-Path -LiteralPath $SourceArchive).Path
+$sourceLicensePath = (Resolve-Path -LiteralPath $SourceLicenseMaterials).Path
 $destinationPath = [IO.Path]::GetFullPath($Destination)
 $expectedArchiveHash = '42cb94baf8f9d29a9e8f5710baab6ee036dc32d23053953257aac8fd9a22f39f'
-$expectedSourceArchiveHash = '82352854A1D01DFE6ABEEFAF023554E4722C1D7DF48BA3CE0078F6C0A9C7E1A3'
 if ((Get-FileHash -LiteralPath $archivePath).Hash -ne $expectedArchiveHash) {
     throw 'Expected the Qt WebEngine 6.140.0 Windows x64 MSVC 2022 archive.'
 }
-if ((Get-FileHash -LiteralPath $sourceArchivePath).Hash -ne $expectedSourceArchiveHash) {
-    throw 'Expected the matching Qt WebEngine 6.140.0 source archive.'
+$sourceManifestPath = Join-Path $sourceLicensePath 'SHA256SUMS.json'
+if (-not (Test-Path -LiteralPath $sourceManifestPath -PathType Leaf)) {
+    throw 'The pinned Qt WebEngine source license-material manifest is missing.'
+}
+$sourceManifest = @(Get-Content -LiteralPath $sourceManifestPath -Raw | ConvertFrom-Json)
+$actualSourceFiles = @(Get-ChildItem -LiteralPath $sourceLicensePath -Recurse -File | Where-Object Name -ne 'SHA256SUMS.json')
+$manifestPaths = @($sourceManifest | ForEach-Object path | Sort-Object)
+$actualPaths = @($actualSourceFiles | ForEach-Object { [IO.Path]::GetRelativePath($sourceLicensePath, $_.FullName).Replace('\', '/') } | Sort-Object)
+if (-not $sourceManifest.Count -or (Compare-Object $manifestPaths $actualPaths)) {
+    throw 'The Qt WebEngine source license-material inventory differs from its pinned manifest.'
+}
+foreach ($entry in $sourceManifest) {
+    if ([IO.Path]::IsPathRooted($entry.path) -or $entry.path.Split('/') -contains '..') {
+        throw "Unsafe path in Qt WebEngine source license-material manifest: $($entry.path)"
+    }
+    $file = Join-Path $sourceLicensePath ($entry.path.Replace('/', '\'))
+    if ((Get-Item -LiteralPath $file).Length -ne $entry.bytes -or
+        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.sha256) {
+        throw "Qt WebEngine source license material failed SHA-256 verification: $($entry.path)"
+    }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $distributionPath 'main.exe') -PathType Leaf)) {
     throw 'Distribution must point to an existing Lightbrowse.dist folder.'
@@ -53,9 +70,7 @@ if (-not [IO.Path]::IsPathRooted($relativeDestination) -and
 
 $output = Join-Path $destinationPath 'Lightbrowse.dist'
 $sdkFiles = Join-Path $destinationPath 'sdk-materials'
-$sourceFiles = Join-Path $destinationPath 'source-materials'
 New-Item -ItemType Directory -Path $sdkFiles | Out-Null
-New-Item -ItemType Directory -Path $sourceFiles | Out-Null
 $binaries = @('bin/Qt6WebEngineCore.dll', 'bin/Qt6WebEngineWidgets.dll', 'bin/QtWebEngineProcess.exe')
 $sevenZipCommand = Get-Command 7z.exe -ErrorAction SilentlyContinue
 $sevenZipPath = if ($sevenZipCommand) { $sevenZipCommand.Source } else { $null }
@@ -71,17 +86,6 @@ if (-not $sevenZipPath) {
 & $sevenZipPath x -y "-o$sdkFiles" $archivePath @binaries resources translations/qtwebengine_locales sbom | Out-Null
 if ($LASTEXITCODE -ne 0) {
     throw "Could not extract Qt SDK files with 7-Zip (exit $LASTEXITCODE)."
-}
-$sourceMembers = @(
-    'qtwebengine-everywhere-src-6.140.0/LICENSE.md',
-    'qtwebengine-everywhere-src-6.140.0/LICENSE.Chromium',
-    'qtwebengine-everywhere-src-6.140.0/LICENSES',
-    'qtwebengine-everywhere-src-6.140.0/src/3rdparty/chromium/LICENSE',
-    'qtwebengine-everywhere-src-6.140.0/src/3rdparty/chromium/LICENSE.chromium_os'
-)
-& tar.exe -xf $sourceArchivePath -C $sourceFiles @sourceMembers
-if ($LASTEXITCODE -ne 0) {
-    throw "Could not extract Qt source license materials (tar exit $LASTEXITCODE)."
 }
 & robocopy.exe $distributionPath $output /E /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -ge 8) {
@@ -113,12 +117,12 @@ foreach ($group in @(@{Files = $rootFiles; Path = $output}, @{Files = $locales; 
 $qtLicenseOutput = Join-Path $output 'licenses/QtWebEngine'
 New-Item -ItemType Directory -Path $qtLicenseOutput -Force | Out-Null
 foreach ($license in @(
-    @{Source = 'qtwebengine-everywhere-src-6.140.0/LICENSE.md'; Name = 'QtWebEngine-LICENSE.md'},
-    @{Source = 'qtwebengine-everywhere-src-6.140.0/LICENSE.Chromium'; Name = 'QtWebEngine-LICENSE.Chromium'},
-    @{Source = 'qtwebengine-everywhere-src-6.140.0/src/3rdparty/chromium/LICENSE'; Name = 'Chromium-LICENSE'},
-    @{Source = 'qtwebengine-everywhere-src-6.140.0/src/3rdparty/chromium/LICENSE.chromium_os'; Name = 'Chromium-LICENSE.chromium_os'}
+    @{Source = 'LICENSE.md'; Name = 'QtWebEngine-LICENSE.md'},
+    @{Source = 'LICENSE.Chromium'; Name = 'QtWebEngine-LICENSE.Chromium'},
+    @{Source = 'chromium/LICENSE'; Name = 'Chromium-LICENSE'},
+    @{Source = 'chromium/LICENSE.chromium_os'; Name = 'Chromium-LICENSE.chromium_os'}
 )) {
-    $source = Join-Path $sourceFiles $license.Source
+    $source = Join-Path $sourceLicensePath $license.Source
     $target = Join-Path $qtLicenseOutput $license.Name
     Copy-Item -LiteralPath $source -Destination $target -Force
     if ((Get-FileHash -LiteralPath $target).Hash -ne (Get-FileHash -LiteralPath $source).Hash) {
@@ -126,11 +130,18 @@ foreach ($license in @(
     }
 }
 $licenseDirectory = Join-Path $qtLicenseOutput 'LICENSES'
-Copy-Item -LiteralPath (Join-Path $sourceFiles 'qtwebengine-everywhere-src-6.140.0/LICENSES') -Destination $licenseDirectory -Recurse
+New-Item -ItemType Directory -Path $licenseDirectory -Force | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $sourceLicensePath 'LICENSES') -File | Copy-Item -Destination $licenseDirectory -Force
 $spdxOutput = Join-Path $qtLicenseOutput 'SPDX'
-Copy-Item -LiteralPath (Join-Path $sdkFiles 'sbom') -Destination $spdxOutput -Recurse
+New-Item -ItemType Directory -Path $spdxOutput -Force | Out-Null
+Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'sbom') -Recurse -File | ForEach-Object {
+    $relative = [IO.Path]::GetRelativePath((Join-Path $sdkFiles 'sbom'), $_.FullName)
+    $target = Join-Path $spdxOutput $relative
+    New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+    Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+}
 $licenseCount = Assert-TreeMatches `
-    -Source (Join-Path $sourceFiles 'qtwebengine-everywhere-src-6.140.0/LICENSES') `
+    -Source (Join-Path $sourceLicensePath 'LICENSES') `
     -Destination $licenseDirectory `
     -Description 'Qt WebEngine license text'
 $sbomCount = Assert-TreeMatches `
@@ -138,7 +149,7 @@ $sbomCount = Assert-TreeMatches `
     -Destination $spdxOutput `
     -Description 'Qt WebEngine SPDX/SBOM'
 $qtReadme = @'
-These materials were copied from the hash-verified Qt WebEngine 6.140.0 Windows SDK and matching source archive.
+The license texts were extracted from the matching Qt WebEngine 6.140.0 source archive, whose URL and SHA-256 are recorded in CORRESPONDING-SOURCE.txt. Their source copies and SHA-256 manifest are maintained in the Lightbrowse repository under licenses/QtWebEngine/source-materials/.
 The SPDX files enumerate third-party packages and extracted license data for the SDK build. They are provided for attribution and review; their presence alone is not a legal clearance or proof that every notice/source-offer requirement is met. See the Lightbrowse packaging documentation before redistribution.
 '@
 Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'README.txt') -Value $qtReadme -Encoding utf8
