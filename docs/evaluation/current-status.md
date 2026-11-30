@@ -6,6 +6,14 @@
 
 The current candidate remains an unsigned review artifact, not a release. Full exact-package privacy evidence, complete redistribution/source obligations, human bilingual command evaluation, and trusted signing remain open.
 
+## 2026-12-01 live D1 browser-operation smoke checks
+
+- Ran `scripts/d1_url_playback_smoke.py --fail-first-play` against the public YouTube test video. D1 chose the requested URL and play action. The harness deliberately failed the first play attempt; after a fresh page observation, D1 retried and the independent playback verifier passed. Result: `completed`, `verified=true`, `fault_injected=true`, `recovered_after_new_observation=true` in four decisions.
+- Ran `scripts/d1_form_action_smoke.py --live-verifier` against five isolated local fixtures: exact search-field entry, select option, multi-field form, contenteditable editor, and media mute. All five were independently verified (`passed=5,total=5`). The browser profile reported off-the-record.
+- Ran `scripts/d1_public_scroll_smoke.py --edge bottom` on the public MDN video article. D1 selected one scroll-to-bottom action and the independent check verified `scroll_y=21968` of `scroll_height=22768` with an 1100x800 viewport.
+
+These are useful model-driven integration smokes for video playback/recovery, form and editor input, media control, and scrolling. They are exposed development cases, not new frozen or held-out benchmark trials, and do not alter the v14/recovery-v5 release scores or provide human-voice accuracy evidence.
+
 ## 2026-12-01 voice evaluation sample-balance gate
 
 Review of `score_voice_holdout.py` found that a nominal 100-record manifest could pass with only 10 positive commands in one language and a single no-command clip, even though the recording protocol called for much broader bilingual coverage. Tightened the scorer to require every one of the 25 frozen positive prompts in each language to be recorded once by each of four or more speakers. This yields at least 100 positive utterances per language and prevents speaker, language, or prompt skew. Require 100 separate human non-command recordings, with at least 25 examples in each language/condition stratum: conversation and speech over ambient noise. All negative records identify their condition, and reports include sample and false-activation counts by language and condition. Synthetic samples remain ineligible.
