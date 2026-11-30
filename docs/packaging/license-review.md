@@ -14,23 +14,23 @@ An independent read-only scan of that extracted package found 117 PE files (`.ex
 
 This is a path-based inventory, not proof of ownership, exact upstream source revision, or redistribution compliance. Valid vendor signatures do not establish license compliance, and unsigned files do not by themselves imply a violation. A verified binary-to-distribution/source/license crosswalk, the corresponding-source and relink package, and a complete notice review are still required before release.
 
-The package path and its `licenses/Python/components.json` provide this initial crosswalk for the unsigned third-party files. Versions and copied notice paths below are taken from the exact extracted package; the license expressions are the package collector's metadata and are intentionally left blank where it supplied none.
+The package path and its `licenses/Python/components.json` provide this initial crosswalk for the unsigned third-party files. Versions and copied notice paths below come from the extracted run `46396123159` package. The compact audit for newer run `46416002405` shows the same hash for `components.json` and for all 116 third-party native PE files; only first-party `main.exe` differs from the 463961 native scan. The legacy `license_metadata` strings are distinguished from SPDX expressions; where metadata is absent, a license text may still be present but must be reviewed directly.
 
 | Native package path(s) | Distribution / version | Package license metadata | Notice material in package |
 | --- | --- | --- | --- |
 | `_cffi_backend.pyd` | cffi 2.1.1 | MIT-0 | `licenses/Python/cffi-2.1.1/licenses/LICENSE` |
 | `_sounddevice_data/portaudio-binaries/libportaudio64bit.dll` | PortAudio 19.7.0, via sounddevice 0.5.6 | sounddevice: MIT; PortAudio is separate | `licenses/Native/portaudio-19.7.0/LICENSE.txt`; `licenses/Python/sounddevice-0.5.6/licenses/LICENSE` |
-| `_webrtcvad.pyd` | webrtcvad-wheels 2.0.14.post1 | not reported | `licenses/Python/webrtcvad-wheels-2.0.14.post1/licenses/LICENSE` |
-| `ctranslate2.dll`, `ctranslate2/_ext.pyd` | CTranslate2 4.9.1 | not reported | `licenses/Python/ctranslate2-4.9.1/LICENSE` |
+| `_webrtcvad.pyd` | webrtcvad-wheels 2.0.14.post1 | legacy metadata: MIT | `licenses/Python/webrtcvad-wheels-2.0.14.post1/licenses/LICENSE` |
+| `ctranslate2.dll`, `ctranslate2/_ext.pyd` | CTranslate2 4.9.1 | legacy metadata: MIT; packaged LICENSE text begins “MIT License” | `licenses/Python/ctranslate2-4.9.1/LICENSE` |
 | `hf_xet/hf_xet.pyd` | hf-xet 1.8.0 | Apache-2.0 | `licenses/Python/hf-xet-1.8.0/licenses/LICENSE` |
 | `numpy.libs/libscipy_openblas64_*.dll`, `numpy/**.pyd` | NumPy 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | Multiple NumPy and bundled-source license files under `licenses/Python/numpy-2.5.5/` |
-| `onnxruntime.dll` | ONNX Runtime 1.32.0 | not reported | `licenses/Python/onnxruntime-1.32.0/LICENSE` and `ThirdPartyNotices.txt` |
-| `sherpa_onnx/lib/_sherpa_onnx.pyd` | sherpa-onnx 2.0.3 | not reported | `licenses/Python/sherpa-onnx-2.0.3/licenses/LICENSE` |
-| `tokenizers/tokenizers.pyd` | Tokenizers 0.23.3 | not reported | `licenses/Python/tokenizers-0.23.3/LICENSE` |
-| `yaml/_yaml.pyd` | PyYAML 6.0.4 | not reported | `licenses/Python/pyyaml-6.0.4/licenses/LICENSE` |
+| `onnxruntime.dll` | ONNX Runtime 1.32.0 | legacy metadata: MIT License | `licenses/Python/onnxruntime-1.32.0/LICENSE` and `ThirdPartyNotices.txt` |
+| `sherpa_onnx/lib/_sherpa_onnx.pyd` | sherpa-onnx 2.0.3 | legacy metadata: Apache licensed; packaged LICENSE text is Apache 2.0 | `licenses/Python/sherpa-onnx-2.0.3/licenses/LICENSE` |
+| `tokenizers/tokenizers.pyd` | Tokenizers 0.23.3 | no license metadata; packaged LICENSE text is Apache 2.0 | `licenses/Python/tokenizers-0.23.3/LICENSE` |
+| `yaml/_yaml.pyd` | PyYAML 6.0.4 | legacy metadata: MIT | `licenses/Python/pyyaml-6.0.4/licenses/LICENSE` |
 | `main.exe` | Lightbrowse | Apache-2.0 | `LICENSE` |
 
-This improves traceability but is not the completed binary-source review. In particular, component metadata is absent for several native extensions, NumPy bundles additional code with separate notices, and the PortAudio DLL's origin is distinct from the sounddevice Python package. Match each shipped native hash to its exact wheel or source build, inspect all applicable terms, and produce a user-facing notice plus the Qt/Chromium corresponding-source/relink materials before treating distribution as cleared.
+This improves traceability but is not the completed binary-source review. Native package paths can be linked to their Python distributions and notice files, but the exact hashes have not all been matched back to upstream wheel artifacts/source builds; NumPy bundles additional code with separate notices, and the PortAudio DLL is distinct from the sounddevice Python package. Inspect all applicable terms, confirm package-origin records, and produce a user-facing notice plus the Qt/Chromium corresponding-source/relink materials before treating distribution as cleared.
 
 ## CPython runtime notice staging fix (2026-11-30)
 
