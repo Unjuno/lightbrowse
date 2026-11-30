@@ -170,8 +170,20 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         self.assertTrue(report["passed"])
         self.assertEqual(report["positive_by_language"]["en"]["samples"], 100)
+        self.assertEqual(report["positive_speaker_coverage"], {
+            "ja": {"speakers": 4, "minimum_samples_per_speaker": 25},
+            "en": {"speakers": 4, "minimum_samples_per_speaker": 25},
+        })
         self.assertEqual(report["negative_samples_by_language"], {"en": 50, "ja": 50})
         self.assertEqual(report["negative_samples_by_condition"], {"ambient_noise": 50, "conversation": 50})
+
+        for record in records:
+            if record["kind"] == "positive":
+                record["speaker_id"] = "spk_single_person"
+        speaker_skew_report = score_voice_manifest(
+            {"split": "held-out", "records": records}, results, "frozen"
+        )
+        self.assertFalse(speaker_skew_report["passed"])
 
     def test_voice_gate_rejects_a_language_with_too_few_positive_samples(self):
         records = []
@@ -418,10 +430,18 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
 def _bind_integrity(manifest, results):
     by_id = {row["id"]: row for row in results["results"]}
+    positive_counts_by_language = {"ja": 0, "en": 0}
     for record in manifest["records"]:
         sample_id = record["id"]
         record.setdefault("is_human_speech", True)
-        record.setdefault("speaker_id", "spk_test_fixture")
+        if "speaker_id" not in record:
+            language = record["language"]
+            if record.get("kind") == "positive":
+                speaker_index = positive_counts_by_language[language] // 25 + 1
+                positive_counts_by_language[language] += 1
+                record["speaker_id"] = f"spk_{language}_{speaker_index}"
+            else:
+                record["speaker_id"] = f"spk_{language}_negative"
         record.setdefault("source_type", "user_recorded")
         record.setdefault("rights_basis", "speaker_consent")
         record.setdefault("rights_reference", "test-only-consent-fixture")

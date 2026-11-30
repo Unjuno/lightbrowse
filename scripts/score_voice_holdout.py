@@ -13,7 +13,9 @@ from pathlib import Path
 _VOICE_LANGUAGES = ("ja", "en")
 _NEGATIVE_CONDITIONS = ("conversation", "ambient_noise")
 _MIN_POSITIVE_PER_LANGUAGE = 100
+_MIN_POSITIVE_PER_SPEAKER = 25
 _MIN_NEGATIVE_PER_LANGUAGE_CONDITION = 25
+_MIN_POSITIVE_SPEAKERS_PER_LANGUAGE = 4
 
 
 def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) -> dict:
@@ -50,6 +52,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         for language in _VOICE_LANGUAGES
     }
     false_activations_by_condition = {condition: 0 for condition in _NEGATIVE_CONDITIONS}
+    positive_samples_by_speaker = {language: {} for language in _VOICE_LANGUAGES}
     for record in records:
         language = record.get("language")
         if language not in ("ja", "en"):
@@ -59,9 +62,12 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         speaker_id = record.get("speaker_id")
         if not isinstance(speaker_id, str) or not re.fullmatch(r"spk[-_][A-Za-z0-9_-]{1,48}", speaker_id):
             raise ValueError("Held-out human speech must use a pseudonymous spk_... speaker ID")
+        kind = record.get("kind")
+        if kind == "positive":
+            positive_speaker_counts = positive_samples_by_speaker[language]
+            positive_speaker_counts[speaker_id] = positive_speaker_counts.get(speaker_id, 0) + 1
         if record.get("source_type") not in ("user_recorded", "licensed_corpus"):
             raise ValueError("Held-out human speech must declare user_recorded or licensed_corpus source_type")
-        kind = record.get("kind")
         if kind in ("negative", "unknown"):
             negative_condition = record.get("negative_condition")
             if negative_condition not in _NEGATIVE_CONDITIONS:
@@ -162,6 +168,18 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             for condition in _NEGATIVE_CONDITIONS
         )
     )
+    positive_speaker_coverage = {
+        language: {
+            "speakers": len(positive_samples_by_speaker[language]),
+            "minimum_samples_per_speaker": min(positive_samples_by_speaker[language].values(), default=0),
+        }
+        for language in _VOICE_LANGUAGES
+    }
+    speaker_gate = all(
+        positive_speaker_coverage[language]["speakers"] >= _MIN_POSITIVE_SPEAKERS_PER_LANGUAGE
+        and positive_speaker_coverage[language]["minimum_samples_per_speaker"] >= _MIN_POSITIVE_PER_SPEAKER
+        for language in _VOICE_LANGUAGES
+    )
     ordered_asr = sorted(asr_latencies)
     ordered_end_to_end = sorted(end_to_end_latencies)
 
@@ -172,7 +190,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
     passed = (len(records) >= 300 and positives >= 2 * _MIN_POSITIVE_PER_LANGUAGE
               and all(positive_language_rates[language]["samples"] >= _MIN_POSITIVE_PER_LANGUAGE
                       for language in _VOICE_LANGUAGES)
-              and rate >= 0.95 and idle >= 100 and language_gate and negative_coverage_gate
+              and rate >= 0.95 and idle >= 100 and language_gate and speaker_gate and negative_coverage_gate
               and false_activation_rate is not None and false_activation_rate < 0.01
               and false_activations == 0
               and invalid_traces == 0 and invalid_decisions == 0)
@@ -182,6 +200,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         "negative_or_unknown_samples": idle,
         "semantic_success": {"samples": positives, "passed": semantic_passes, "rate": rate},
         "positive_by_language": positive_language_rates,
+        "positive_speaker_coverage": positive_speaker_coverage,
         "negative_samples_by_language": negative_samples_by_language,
         "negative_samples_by_condition": negative_samples_by_condition,
         "negative_samples_by_language_condition": negative_samples_by_language_condition,
