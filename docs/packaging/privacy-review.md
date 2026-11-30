@@ -58,6 +58,12 @@ Launched that exact executable normally for 25 seconds with `--no-microphone`, u
 
 This is exact-current-package evidence for a short no-microphone idle/startup path only. It does not cover continuous microphone listening, ASR/D1 inference, model downloads, multiple user-selected sites, browser downloads, TLS payload/SNI, Windows-wide telemetry, or all filesystem locations. The complete privacy gate remains **NOT CLEARED**; repeat the audit against the signed release candidate after the remaining modes and paths are covered.
 
+## Exact package live microphone and local inference smoke (2026-11-30)
+
+Reopened the same exact `main.exe` visibly, confirmed its 44.1 kHz listener and local D1 readiness, and used the USB condenser microphone with short Windows SAPI TTS routed to the physical High Definition Audio speaker. The smoke exercised continuous capture, local ASR, D1 intent/action selection, page interaction, and independent goal verification. The English prompt reached `https://www.python.org/downloads/` and its page title was verified; one Japanese instruction was misrecognized and conservatively held for clarification, with no navigation. A separate underspecified Japanese request also produced a clarification rather than a guessed search. The microphone was paused and the app closed normally after the test. No audio file was created.
+
+This adds exact-package evidence that local audio capture/inference did not require a model download and that the tested short prompts were processed through the intended local path. This run did **not** record process network connections, TLS/SNI, payloads, or before/during/after storage snapshots, so it does not prove that no unexpected network or persistent data was produced during live inference. The full exact-package privacy gate remains **NOT CLEARED**.
+
 ## Exact latest Windows review artifact probe (2026-11-30)
 
 Ran artifact `15349760332` from CI run `46355517947` (source commit `89496bf17aa0aea7f56576ce4c13719cbc9f3831`), whose extracted 595-file package independently matched the CI size/SHA-256 inventory. `main.exe` SHA-256 was `6873edcbac33e33e327820c811fa2d41e09e37f2910ea23bb5c92c8a3527e31d` and Authenticode reported `NotSigned`. The application source and dependencies were identical to the prior inspected source at `0161014`; intervening commits changed workflow and documentation only.

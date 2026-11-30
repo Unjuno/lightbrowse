@@ -6,6 +6,15 @@
 
 Latest source commit `ca60c5f8da68c579eee9ebf0c3ac960d4e4f1faf` also passed all 472 tests and produced a new unsigned Windows review artifact in [CI run 46396123159](https://github.com/Unjuno/lightbrowse/actions/runs/46396123159). The package inventory contains 598 files / 714,324,696 bytes; the exact executable is `NotSigned`. It passed the hosted build, pinned Qt WebEngine staging, package inventory, clean-folder smoke, and artifact upload. This is still a review candidate and does not close the blockers above; exact package evidence is recorded in `docs/packaging/license-review.md`.
 
+## 2026-11-30 exact review-package TTS microphone smoke
+
+- Reopened the exact unsigned Windows artifact from CI run `46396123159`, SHA-256 `563e6f173e51a3af597f146e2018e6ea09f51cf6b2318001aeb8fc704f0e7096`. The window started on Python.org with the microphone listening at 44.1 kHz and the local D1 endpoint ready. The selected input was the USB condenser microphone and SAPI output was routed explicitly to `Speakers (High Definition Audio Device)` after detecting that the system default output was FxSound.
+- A Japanese short phrase, 「検索してください」, was recognized as spoken. D1 did not guess a query; after no-progress attempts it asked for clarification and the page stayed unchanged.
+- Japanese goal prompt 「Python公式サイトのダウンロードページを開いてください」 was heard but ASR transcribed the proper noun as 「パインツ公式サイト…」. D1 asked the user to clarify; no navigation or false completion occurred.
+- English prompt “Open the downloads page on the official Python website” was recognized and D1 navigated to `https://www.python.org/downloads/`. The page title was `Download Python | Python.org` and the UI reported that the goal was independently verified.
+- The microphone was paused and the window closed normally after the test. No audio file was created. These three TTS prompts are development regression checks only; they are not human utterances, held-out items, or a bilingual semantic accuracy score. The result is one English goal success, one Japanese conservative clarification, and one Japanese misrecognition safely withheld—not release-gate evidence.
+- The smoke did not capture network traffic or scan user-data locations before/after the live ASR/D1 run. The full exact-package privacy gate remains open.
+
 ## 2026-11-30 speech-data lead check
 
 - Mozilla Data Collective lists Common Voice Scripted Speech 27.0 Japanese under CC0-1.0, with 585,330 read clips from 7,852 speakers. Its datasheet forbids speaker identification and redistribution. It is a candidate for a held-out Japanese non-command / false-activation probe, subject to using the approved download route and preserving those restrictions; it does not supply natural browser-command prompts and cannot satisfy the semantic-command accuracy gate. English Common Voice likewise remains read speech rather than task instructions.
