@@ -165,3 +165,17 @@ Primary sources checked:
 - [llama.cpp MIT license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE)
 - [D1 Omni 2B model card](https://huggingface.co/LiquidAI/d1-Omni-2B)
 - [Pinned D1 Omni 2B GGUF license](https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE)
+
+## 2026-11-30 Qt WebEngine distribution gate, clarified against Qt's current guidance
+
+The staged Windows package contains Qt/Chromium license texts, SPDX/SBOM files, and `CORRESPONDING-SOURCE.txt` pointing to the hash-pinned Qt WebEngine 6.140.0 source archive. These are useful evidence and notices, but they are not the source archive, an explicit written source offer with retrieval instructions, or proof that a recipient can replace and relink the exact LGPL libraries in the delivered application. The package build currently stages the Qt SDK runtime; the release workflow does not stage a corresponding-source bundle or a relinking kit/installation information, and the final UI has not been checked for a prominent LGPL notice and license text access.
+
+Qt's official LGPL guidance says the complete corresponding source of the library used with the application must be delivered or covered by a written offer, even if the library was not modified; recipients must be allowed to change and relink the library, with sufficient installation information where LGPLv3 applies; and the LGPL text plus a prominent notice must be provided. Qt WebEngine specifically combines Qt-project code with Chromium code and says both license sets apply. Therefore the following are release blockers to close against the exact candidate, not assumptions that can be cleared by the current SBOM:
+
+1. Identify each shipped Qt WebEngine/Qt shared library and the exact source/build used to create it, including any Qt vendor patches and the applicable Qt and Chromium license choices.
+2. Deliver the full corresponding source, or prepare and validate a written offer with stable retrieval instructions and retention period; the current source URL/hash note alone does not do this.
+3. Provide a usable replacement/relink path for recipients, including all required object/build or installation information for the way this package is built, then verify the resulting modified-library application can run.
+4. Verify the shipped package presents the required LGPL rights notice prominently and includes the full relevant license texts, without terms that restrict those rights.
+5. Complete the binary-to-source/license crosswalk for every Qt/Chromium and other native component in the exact final package.
+
+Primary guidance: [Qt WebEngine Licensing](https://doc.qt.io/qt-6.8/qtwebengine-licensing.html) explains that Chromium is incorporated into `QtWebEngineCore` and the Qt and Chromium terms both apply; [Qt's LGPL obligations](https://www.qt.io/development/open-source-lgpl-obligations) describes complete corresponding source, relinking, installation information, and notices. This is an engineering release-gate assessment, not legal advice. The source archive is presently identified and its hash pinned, but distribution remains **NOT CLEARED** until the above evidence is implemented and verified for the exact release artifact.
