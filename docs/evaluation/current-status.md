@@ -1927,6 +1927,10 @@ The [FutureBee Japanese command dataset page](https://www.futurebeeai.com/datase
 
 Sources: [Mozilla Common Voice dataset catalog and licenses](https://commonvoice.mozilla.org/en/datasets/), [Fluent Speech Commands publisher and research-only license](https://fluent.ai/fluent-speech-commands-a-dataset-for-spoken-language-understanding-research/), [PRESTO paper](https://openreview.net/pdf?id=LRRThBBiov) and [official dataset repository](https://github.com/google-research-datasets/presto), and [ELRA Japanese command-control corpus listing](https://catalog.elra.info/en-us/repository/browse/ELRA-S0451/).
 
+### Additional open command-audio screening (2026-11-30)
+
+The publisher's [Google Speech Commands data card](https://huggingface.co/datasets/google/speech_commands) declares CC BY 4.0 and describes English one-second single-word commands plus background-noise clips. It is a suitable possible auxiliary robustness/false-trigger slice, but it cannot measure multi-step browser-task meaning or Japanese performance and does not meet the 100-item semantic gate. The [SLURP upstream repository](https://github.com/pswietojanski/slurp) describes English natural-language intent audio, but licenses its Zenodo audio under CC BY-NC 4.0; use for product-development evaluation would require a separately confirmed grant. Neither corpus resolves the bilingual held-out command benchmark. No audio was downloaded or license accepted during this screening.
+
 ## 2026-11-30 current release-gate update (source `6139dc1`)
 
 ### Browser and recovery acceptance
