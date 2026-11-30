@@ -93,7 +93,7 @@ if ($LASTEXITCODE -ge 8) {
 }
 
 $resources = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'resources') -File |
-    Where-Object Name -NotLike '*.debug.bin')
+    Where-Object { $_.Name -NotLike '*.debug.bin' -and $_.Name -NotLike '*.debug.pak' })
 $rootFiles = @(Get-Item -LiteralPath ($binaries | ForEach-Object { Join-Path $sdkFiles $_ })) + $resources
 $localePath = 'translations/qtwebengine_locales'
 $locales = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles $localePath) -File -Filter '*.pak')

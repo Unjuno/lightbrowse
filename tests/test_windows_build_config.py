@@ -34,6 +34,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertNotIn("tar.exe -xf $archivePath", script)
         self.assertIn("SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3", script)
         self.assertIn("CORRESPONDING-SOURCE.txt", script)
+        self.assertIn("$_.Name -NotLike '*.debug.pak'", script)
         self.assertIn("-SourceLicenseMaterials $sourceLicenseMaterials", (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8"))
 
     def test_qt_source_license_materials_match_frozen_sha256_manifest(self):
