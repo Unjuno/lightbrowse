@@ -1081,6 +1081,33 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         trace = json.loads(action.raw_response)
         self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
 
+    def test_microphone_explicit_url_cannot_be_truncated_from_parsed_request(self):
+        observation = Observation("voice-url-truncated", "https://example.test/", screenshot=b"fixture")
+        offered = {
+            "navigate-url": (
+                "Open https://example.com/docs",
+                Action("navigate", "voice-url-truncated", parameters={
+                    "mode": "url", "destination": "https://example.com/",
+                }),
+            ),
+            "ask-user": (
+                "Review the recognized request",
+                Action("ask_user", "voice-url-truncated"),
+            ),
+        }
+        client = FakeVoiceDecisionClient(0.99, "navigate-url")
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            strategy="flat",
+        ).decide("Open https://example.com/docs", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        trace = json.loads(action.raw_response)
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
+
     def test_microphone_intent_gate_abstains_on_uncertain_model_score(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.581, "click:downloads")
