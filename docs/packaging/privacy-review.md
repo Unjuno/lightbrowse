@@ -2,6 +2,14 @@
 
 Status: preliminary source review only; **not a release clearance**.
 
+## 2026-12-01 exact-package limited startup probe
+
+Windows CI run [46480308403](https://github.com/Unjuno/lightbrowse/actions/runs/46480308403) built source commit `a1671f6c138801e334658c5853445269df0a994c`. Its 597-file review package has `main.exe` SHA-256 `1a5408e83683ac2c1e1df3d5d0b9ee79d0d55b3240bf1167d6a7acfbde5c1559` and Authenticode `NotSigned`. In a fresh isolated profile, the exact executable ran for 20 seconds with `--no-microphone`, requested a normal close, and exited with code 0. The before/during/after file snapshots were empty for isolated roaming AppData, LocalAppData, model-store, and temporary roots.
+
+The process-owned established-TCP sample observed four remote HTTPS addresses. The runner DNS cache associated them with `console.python.org`, `2p66nmmycsj3.statuspage.io`, `ajax.googleapis.com`, and one shared address with both `analytics.python.org` and `pypi.org`. This probe cannot attribute the shared address to one hostname or distinguish page resources from app behavior using TLS contents; it also misses short-lived sockets, UDP/QUIC, and other processes. No microphone, local inference, model download, or user-provided page text was involved. The report is artifact `15408898915` (`lightbrowse-windows-audit-46480308403`); the package artifact is `15409712192`.
+
+This is bounded exact-binary startup evidence only. It does not clear the full privacy gate for hands-free listening, ASR/D1 inference, arbitrary browsing, downloads, TLS/SNI attribution, OS telemetry, or every storage path. Release remains **NOT CLEARED**.
+
 Reviewed the application source and model setup scripts at commit `878ad61` on 2026-11-28. The review identifies the expected network and local-data paths. It does not cover the final standalone binary, Qt/Chromium internals, operating-system telemetry, or third-party webpage behavior.
 
 ## 2026-11-30 current-source recheck

@@ -43,7 +43,7 @@ function Get-DirectorySnapshot([string[]]$Roots) {
         if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
         foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue) {
             $items.Add([pscustomobject]@{
-                path = [System.IO.Path]::GetRelativePath($auditRoot, $file.FullName)
+                path = [System.IO.Path]::GetRelativePath($auditRoot, $file.FullName).Replace('\', '/')
                 bytes = $file.Length
                 sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
             })
