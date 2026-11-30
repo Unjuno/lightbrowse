@@ -14,6 +14,10 @@ The current candidate remains an unsigned review artifact, not a release. Full e
 
 The human-audio corpus selection review is in [voice-dataset-assessment](voice-dataset-assessment.md): currently available public corpora do not provide a clearly reusable Japanese-and-English natural browser-command set. No data was downloaded for that review.
 
+## Windows runtime dependency advisory scan (2026-12-01)
+
+Ran `uvx --from pip-audit pip-audit -r requirements-lock-win.txt --format json` with pip-audit 2.10.1 against the 35 pinned Windows Python runtime distributions. The current advisory query reported zero known vulnerabilities. The machine-readable report is [preserved here](dependency-audit-2026-12-01.json). This check does not cover the Qt WebEngine SDK, bundled native binaries independently of their Python distributions, the separately downloaded D1/ASR model and inference runtime, Windows, or future advisory updates; it is supplemental evidence and does not change the NOT READY decision.
+
 ## 2026-12-01 live D1 browser-operation smoke checks
 
 - Ran `scripts/d1_url_playback_smoke.py --fail-first-play` against the public YouTube test video. D1 chose the requested URL and play action. The harness deliberately failed the first play attempt; after a fresh page observation, D1 retried and the independent playback verifier passed. Result: `completed`, `verified=true`, `fault_injected=true`, `recovered_after_new_observation=true` in four decisions.
