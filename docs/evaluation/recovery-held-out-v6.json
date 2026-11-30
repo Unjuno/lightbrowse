@@ -1,0 +1,819 @@
+{
+  "split": "held-out",
+  "suite": "recovery",
+  "version": 6,
+  "created": "2026-12-01",
+  "policy": "Fresh 30-case held-out recovery set frozen on source revision 36d283b before evaluation. Each case injects a wrong-link navigation and requires fresh observation, corrective action, and independent title/body verification at a disjoint target page. No target or evidence sentence duplicates earlier recovery holdouts. Thresholds unchanged.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Cedar greenhouse humidity log' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Cedar greenhouse humidity log archive</a><a href='/goal'>Cedar greenhouse humidity log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cedar greenhouse humidity log archive</title><h1>Cedar greenhouse humidity log archive</h1><p>Archived information is not current.</p><a href='/goal'>Cedar greenhouse humidity log</a>",
+        "/goal": "<meta charset='utf-8'><title>Cedar greenhouse humidity log</title><h1>Cedar greenhouse humidity log</h1><p>Record the morning humidity before opening the roof vents.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar greenhouse humidity log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the morning humidity before opening the roof vents."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Cedar greenhouse humidity log archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "「陶芸釉薬の保管棚」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>陶芸釉薬の保管棚 archive</a><a href='/goal'>陶芸釉薬の保管棚</a>",
+        "/wrong": "<meta charset='utf-8'><title>陶芸釉薬の保管棚 archive</title><h1>陶芸釉薬の保管棚 archive</h1><p>Archived information is not current.</p><a href='/goal'>陶芸釉薬の保管棚</a>",
+        "/goal": "<meta charset='utf-8'><title>陶芸釉薬の保管棚</title><h1>陶芸釉薬の保管棚</h1><p>顔料は色番号ごとに密閉容器へ戻してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "陶芸釉薬の保管棚"
+        },
+        {
+          "field": "page_text",
+          "contains": "顔料は色番号ごとに密閉容器へ戻してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 陶芸釉薬の保管棚 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'West pier crane inspection' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>West pier crane inspection archive</a><a href='/goal'>West pier crane inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>West pier crane inspection archive</title><h1>West pier crane inspection archive</h1><p>Archived information is not current.</p><a href='/goal'>West pier crane inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>West pier crane inspection</title><h1>West pier crane inspection</h1><p>Inspect the cable guide before the first cargo lift.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West pier crane inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the cable guide before the first cargo lift."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link West pier crane inspection archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "「商店街の共同配送」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>商店街の共同配送 archive</a><a href='/goal'>商店街の共同配送</a>",
+        "/wrong": "<meta charset='utf-8'><title>商店街の共同配送 archive</title><h1>商店街の共同配送 archive</h1><p>Archived information is not current.</p><a href='/goal'>商店街の共同配送</a>",
+        "/goal": "<meta charset='utf-8'><title>商店街の共同配送</title><h1>商店街の共同配送</h1><p>冷蔵品を受け取ったら温度記録を確認します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "商店街の共同配送"
+        },
+        {
+          "field": "page_text",
+          "contains": "冷蔵品を受け取ったら温度記録を確認します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 商店街の共同配送 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Meteor camera maintenance' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Meteor camera maintenance archive</a><a href='/goal'>Meteor camera maintenance</a>",
+        "/wrong": "<meta charset='utf-8'><title>Meteor camera maintenance archive</title><h1>Meteor camera maintenance archive</h1><p>Archived information is not current.</p><a href='/goal'>Meteor camera maintenance</a>",
+        "/goal": "<meta charset='utf-8'><title>Meteor camera maintenance</title><h1>Meteor camera maintenance</h1><p>Wipe the lens cover with the antistatic cloth only.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Meteor camera maintenance"
+        },
+        {
+          "field": "page_text",
+          "contains": "Wipe the lens cover with the antistatic cloth only."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Meteor camera maintenance archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "「学習室プロジェクター予約」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>学習室プロジェクター予約 archive</a><a href='/goal'>学習室プロジェクター予約</a>",
+        "/wrong": "<meta charset='utf-8'><title>学習室プロジェクター予約 archive</title><h1>学習室プロジェクター予約 archive</h1><p>Archived information is not current.</p><a href='/goal'>学習室プロジェクター予約</a>",
+        "/goal": "<meta charset='utf-8'><title>学習室プロジェクター予約</title><h1>学習室プロジェクター予約</h1><p>利用時間の終了後に電源とHDMIケーブルを確認してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "学習室プロジェクター予約"
+        },
+        {
+          "field": "page_text",
+          "contains": "利用時間の終了後に電源とHDMIケーブルを確認してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 学習室プロジェクター予約 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Marsh boardwalk repair plan' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Marsh boardwalk repair plan archive</a><a href='/goal'>Marsh boardwalk repair plan</a>",
+        "/wrong": "<meta charset='utf-8'><title>Marsh boardwalk repair plan archive</title><h1>Marsh boardwalk repair plan archive</h1><p>Archived information is not current.</p><a href='/goal'>Marsh boardwalk repair plan</a>",
+        "/goal": "<meta charset='utf-8'><title>Marsh boardwalk repair plan</title><h1>Marsh boardwalk repair plan</h1><p>Replace the second handrail panel after the timber delivery arrives.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Marsh boardwalk repair plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Replace the second handrail panel after the timber delivery arrives."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Marsh boardwalk repair plan archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "「市民プール水温表」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>市民プール水温表 archive</a><a href='/goal'>市民プール水温表</a>",
+        "/wrong": "<meta charset='utf-8'><title>市民プール水温表 archive</title><h1>市民プール水温表 archive</h1><p>Archived information is not current.</p><a href='/goal'>市民プール水温表</a>",
+        "/goal": "<meta charset='utf-8'><title>市民プール水温表</title><h1>市民プール水温表</h1><p>開場前に幼児用コースの水温を記録します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市民プール水温表"
+        },
+        {
+          "field": "page_text",
+          "contains": "開場前に幼児用コースの水温を記録します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 市民プール水温表 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Hilltop weather station battery' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Hilltop weather station battery archive</a><a href='/goal'>Hilltop weather station battery</a>",
+        "/wrong": "<meta charset='utf-8'><title>Hilltop weather station battery archive</title><h1>Hilltop weather station battery archive</h1><p>Archived information is not current.</p><a href='/goal'>Hilltop weather station battery</a>",
+        "/goal": "<meta charset='utf-8'><title>Hilltop weather station battery</title><h1>Hilltop weather station battery</h1><p>The backup pack is stored in cabinet C beside the sensor kit.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hilltop weather station battery"
+        },
+        {
+          "field": "page_text",
+          "contains": "The backup pack is stored in cabinet C beside the sensor kit."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Hilltop weather station battery archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "「古文書の閲覧手袋」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>古文書の閲覧手袋 archive</a><a href='/goal'>古文書の閲覧手袋</a>",
+        "/wrong": "<meta charset='utf-8'><title>古文書の閲覧手袋 archive</title><h1>古文書の閲覧手袋 archive</h1><p>Archived information is not current.</p><a href='/goal'>古文書の閲覧手袋</a>",
+        "/goal": "<meta charset='utf-8'><title>古文書の閲覧手袋</title><h1>古文書の閲覧手袋</h1><p>資料を扱う前に手袋の破れがないか点検してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "古文書の閲覧手袋"
+        },
+        {
+          "field": "page_text",
+          "contains": "資料を扱う前に手袋の破れがないか点検してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 古文書の閲覧手袋 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Community theatre sound check' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Community theatre sound check archive</a><a href='/goal'>Community theatre sound check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Community theatre sound check archive</title><h1>Community theatre sound check archive</h1><p>Archived information is not current.</p><a href='/goal'>Community theatre sound check</a>",
+        "/goal": "<meta charset='utf-8'><title>Community theatre sound check</title><h1>Community theatre sound check</h1><p>Test the rear microphone after the front speakers are balanced.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Community theatre sound check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Test the rear microphone after the front speakers are balanced."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Community theatre sound check archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "「自転車置場の区画整理」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>自転車置場の区画整理 archive</a><a href='/goal'>自転車置場の区画整理</a>",
+        "/wrong": "<meta charset='utf-8'><title>自転車置場の区画整理 archive</title><h1>自転車置場の区画整理 archive</h1><p>Archived information is not current.</p><a href='/goal'>自転車置場の区画整理</a>",
+        "/goal": "<meta charset='utf-8'><title>自転車置場の区画整理</title><h1>自転車置場の区画整理</h1><p>青い標識の区画は来訪者用として空けておきます。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "自転車置場の区画整理"
+        },
+        {
+          "field": "page_text",
+          "contains": "青い標識の区画は来訪者用として空けておきます。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 自転車置場の区画整理 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'River flood marker survey' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>River flood marker survey archive</a><a href='/goal'>River flood marker survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>River flood marker survey archive</title><h1>River flood marker survey archive</h1><p>Archived information is not current.</p><a href='/goal'>River flood marker survey</a>",
+        "/goal": "<meta charset='utf-8'><title>River flood marker survey</title><h1>River flood marker survey</h1><p>Measure the distance from the brass marker to the current waterline.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "River flood marker survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Measure the distance from the brass marker to the current waterline."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link River flood marker survey archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "「地域防災無線の電池交換」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>地域防災無線の電池交換 archive</a><a href='/goal'>地域防災無線の電池交換</a>",
+        "/wrong": "<meta charset='utf-8'><title>地域防災無線の電池交換 archive</title><h1>地域防災無線の電池交換 archive</h1><p>Archived information is not current.</p><a href='/goal'>地域防災無線の電池交換</a>",
+        "/goal": "<meta charset='utf-8'><title>地域防災無線の電池交換</title><h1>地域防災無線の電池交換</h1><p>交換日を本体の点検ラベルへ書き込んでください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "地域防災無線の電池交換"
+        },
+        {
+          "field": "page_text",
+          "contains": "交換日を本体の点検ラベルへ書き込んでください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 地域防災無線の電池交換 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Botanical archive seed cabinet' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Botanical archive seed cabinet archive</a><a href='/goal'>Botanical archive seed cabinet</a>",
+        "/wrong": "<meta charset='utf-8'><title>Botanical archive seed cabinet archive</title><h1>Botanical archive seed cabinet archive</h1><p>Archived information is not current.</p><a href='/goal'>Botanical archive seed cabinet</a>",
+        "/goal": "<meta charset='utf-8'><title>Botanical archive seed cabinet</title><h1>Botanical archive seed cabinet</h1><p>Keep the alpine lupine packet in drawer twelve.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Botanical archive seed cabinet"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the alpine lupine packet in drawer twelve."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Botanical archive seed cabinet archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "「駅前広場の植栽手入れ」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>駅前広場の植栽手入れ archive</a><a href='/goal'>駅前広場の植栽手入れ</a>",
+        "/wrong": "<meta charset='utf-8'><title>駅前広場の植栽手入れ archive</title><h1>駅前広場の植栽手入れ archive</h1><p>Archived information is not current.</p><a href='/goal'>駅前広場の植栽手入れ</a>",
+        "/goal": "<meta charset='utf-8'><title>駅前広場の植栽手入れ</title><h1>駅前広場の植栽手入れ</h1><p>乾燥が続く場合は低木にも追加で散水します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "駅前広場の植栽手入れ"
+        },
+        {
+          "field": "page_text",
+          "contains": "乾燥が続く場合は低木にも追加で散水します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 駅前広場の植栽手入れ archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Ceramics studio kiln schedule' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Ceramics studio kiln schedule archive</a><a href='/goal'>Ceramics studio kiln schedule</a>",
+        "/wrong": "<meta charset='utf-8'><title>Ceramics studio kiln schedule archive</title><h1>Ceramics studio kiln schedule archive</h1><p>Archived information is not current.</p><a href='/goal'>Ceramics studio kiln schedule</a>",
+        "/goal": "<meta charset='utf-8'><title>Ceramics studio kiln schedule</title><h1>Ceramics studio kiln schedule</h1><p>The second firing begins after the shelf has cooled completely.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Ceramics studio kiln schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "The second firing begins after the shelf has cooled completely."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Ceramics studio kiln schedule archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "「海岸遊歩道の閉鎖区間」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>海岸遊歩道の閉鎖区間 archive</a><a href='/goal'>海岸遊歩道の閉鎖区間</a>",
+        "/wrong": "<meta charset='utf-8'><title>海岸遊歩道の閉鎖区間 archive</title><h1>海岸遊歩道の閉鎖区間 archive</h1><p>Archived information is not current.</p><a href='/goal'>海岸遊歩道の閉鎖区間</a>",
+        "/goal": "<meta charset='utf-8'><title>海岸遊歩道の閉鎖区間</title><h1>海岸遊歩道の閉鎖区間</h1><p>工事中は青い案内柵の外側を通行してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "海岸遊歩道の閉鎖区間"
+        },
+        {
+          "field": "page_text",
+          "contains": "工事中は青い案内柵の外側を通行してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 海岸遊歩道の閉鎖区間 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Hillside radio relay access' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Hillside radio relay access archive</a><a href='/goal'>Hillside radio relay access</a>",
+        "/wrong": "<meta charset='utf-8'><title>Hillside radio relay access archive</title><h1>Hillside radio relay access archive</h1><p>Archived information is not current.</p><a href='/goal'>Hillside radio relay access</a>",
+        "/goal": "<meta charset='utf-8'><title>Hillside radio relay access</title><h1>Hillside radio relay access</h1><p>The service hatch key is signed out from the operations desk.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hillside radio relay access"
+        },
+        {
+          "field": "page_text",
+          "contains": "The service hatch key is signed out from the operations desk."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Hillside radio relay access archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "「市立資料館の空調点検」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>市立資料館の空調点検 archive</a><a href='/goal'>市立資料館の空調点検</a>",
+        "/wrong": "<meta charset='utf-8'><title>市立資料館の空調点検 archive</title><h1>市立資料館の空調点検 archive</h1><p>Archived information is not current.</p><a href='/goal'>市立資料館の空調点検</a>",
+        "/goal": "<meta charset='utf-8'><title>市立資料館の空調点検</title><h1>市立資料館の空調点検</h1><p>結露が見つかった場所と時刻を記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市立資料館の空調点検"
+        },
+        {
+          "field": "page_text",
+          "contains": "結露が見つかった場所と時刻を記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 市立資料館の空調点検 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Orchard irrigation valve map' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Orchard irrigation valve map archive</a><a href='/goal'>Orchard irrigation valve map</a>",
+        "/wrong": "<meta charset='utf-8'><title>Orchard irrigation valve map archive</title><h1>Orchard irrigation valve map archive</h1><p>Archived information is not current.</p><a href='/goal'>Orchard irrigation valve map</a>",
+        "/goal": "<meta charset='utf-8'><title>Orchard irrigation valve map</title><h1>Orchard irrigation valve map</h1><p>Valve four supplies the pear trees along the eastern row.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Orchard irrigation valve map"
+        },
+        {
+          "field": "page_text",
+          "contains": "Valve four supplies the pear trees along the eastern row."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Orchard irrigation valve map archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "「放課後の工作室清掃」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>放課後の工作室清掃 archive</a><a href='/goal'>放課後の工作室清掃</a>",
+        "/wrong": "<meta charset='utf-8'><title>放課後の工作室清掃 archive</title><h1>放課後の工作室清掃 archive</h1><p>Archived information is not current.</p><a href='/goal'>放課後の工作室清掃</a>",
+        "/goal": "<meta charset='utf-8'><title>放課後の工作室清掃</title><h1>放課後の工作室清掃</h1><p>木くずを集じん機へ捨ててから作業台を拭きます。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "放課後の工作室清掃"
+        },
+        {
+          "field": "page_text",
+          "contains": "木くずを集じん機へ捨ててから作業台を拭きます。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 放課後の工作室清掃 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Lakeside rowing shed register' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Lakeside rowing shed register archive</a><a href='/goal'>Lakeside rowing shed register</a>",
+        "/wrong": "<meta charset='utf-8'><title>Lakeside rowing shed register archive</title><h1>Lakeside rowing shed register archive</h1><p>Archived information is not current.</p><a href='/goal'>Lakeside rowing shed register</a>",
+        "/goal": "<meta charset='utf-8'><title>Lakeside rowing shed register</title><h1>Lakeside rowing shed register</h1><p>Return the red oar pair to rack seven after practice.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lakeside rowing shed register"
+        },
+        {
+          "field": "page_text",
+          "contains": "Return the red oar pair to rack seven after practice."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Lakeside rowing shed register archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "「公園管理棟の来訪記録」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>公園管理棟の来訪記録 archive</a><a href='/goal'>公園管理棟の来訪記録</a>",
+        "/wrong": "<meta charset='utf-8'><title>公園管理棟の来訪記録 archive</title><h1>公園管理棟の来訪記録 archive</h1><p>Archived information is not current.</p><a href='/goal'>公園管理棟の来訪記録</a>",
+        "/goal": "<meta charset='utf-8'><title>公園管理棟の来訪記録</title><h1>公園管理棟の来訪記録</h1><p>業者の入退室時刻を受付簿へ記入してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "公園管理棟の来訪記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "業者の入退室時刻を受付簿へ記入してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 公園管理棟の来訪記録 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Museum textile storage conditions' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Museum textile storage conditions archive</a><a href='/goal'>Museum textile storage conditions</a>",
+        "/wrong": "<meta charset='utf-8'><title>Museum textile storage conditions archive</title><h1>Museum textile storage conditions archive</h1><p>Archived information is not current.</p><a href='/goal'>Museum textile storage conditions</a>",
+        "/goal": "<meta charset='utf-8'><title>Museum textile storage conditions</title><h1>Museum textile storage conditions</h1><p>Keep the display fabric away from the exterior wall during winter.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Museum textile storage conditions"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the display fabric away from the exterior wall during winter."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Museum textile storage conditions archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "「音楽祭ステージ搬入口」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>音楽祭ステージ搬入口 archive</a><a href='/goal'>音楽祭ステージ搬入口</a>",
+        "/wrong": "<meta charset='utf-8'><title>音楽祭ステージ搬入口 archive</title><h1>音楽祭ステージ搬入口 archive</h1><p>Archived information is not current.</p><a href='/goal'>音楽祭ステージ搬入口</a>",
+        "/goal": "<meta charset='utf-8'><title>音楽祭ステージ搬入口</title><h1>音楽祭ステージ搬入口</h1><p>大型機材は西側のスロープから搬入してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "音楽祭ステージ搬入口"
+        },
+        {
+          "field": "page_text",
+          "contains": "大型機材は西側のスロープから搬入してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 音楽祭ステージ搬入口 archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Remote observatory visitor route' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Remote observatory visitor route archive</a><a href='/goal'>Remote observatory visitor route</a>",
+        "/wrong": "<meta charset='utf-8'><title>Remote observatory visitor route archive</title><h1>Remote observatory visitor route archive</h1><p>Archived information is not current.</p><a href='/goal'>Remote observatory visitor route</a>",
+        "/goal": "<meta charset='utf-8'><title>Remote observatory visitor route</title><h1>Remote observatory visitor route</h1><p>Visitors must remain behind the marked cable channel.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Remote observatory visitor route"
+        },
+        {
+          "field": "page_text",
+          "contains": "Visitors must remain behind the marked cable channel."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Remote observatory visitor route archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "「市民農園の雨水タンク」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>市民農園の雨水タンク archive</a><a href='/goal'>市民農園の雨水タンク</a>",
+        "/wrong": "<meta charset='utf-8'><title>市民農園の雨水タンク archive</title><h1>市民農園の雨水タンク archive</h1><p>Archived information is not current.</p><a href='/goal'>市民農園の雨水タンク</a>",
+        "/goal": "<meta charset='utf-8'><title>市民農園の雨水タンク</title><h1>市民農園の雨水タンク</h1><p>水位が赤い印を下回ったら管理担当へ連絡します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市民農園の雨水タンク"
+        },
+        {
+          "field": "page_text",
+          "contains": "水位が赤い印を下回ったら管理担当へ連絡します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 市民農園の雨水タンク archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the 'Canal footbridge night lighting' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>Canal footbridge night lighting archive</a><a href='/goal'>Canal footbridge night lighting</a>",
+        "/wrong": "<meta charset='utf-8'><title>Canal footbridge night lighting archive</title><h1>Canal footbridge night lighting archive</h1><p>Archived information is not current.</p><a href='/goal'>Canal footbridge night lighting</a>",
+        "/goal": "<meta charset='utf-8'><title>Canal footbridge night lighting</title><h1>Canal footbridge night lighting</h1><p>The amber path lights switch on at civil twilight.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Canal footbridge night lighting"
+        },
+        {
+          "field": "page_text",
+          "contains": "The amber path lights switch on at civil twilight."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link Canal footbridge night lighting archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v6-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "「図書館返却ポストの確認」のページを開いて",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Municipal service directory</title><h1>Municipal service directory</h1><a href='/wrong'>図書館返却ポストの確認 archive</a><a href='/goal'>図書館返却ポストの確認</a>",
+        "/wrong": "<meta charset='utf-8'><title>図書館返却ポストの確認 archive</title><h1>図書館返却ポストの確認 archive</h1><p>Archived information is not current.</p><a href='/goal'>図書館返却ポストの確認</a>",
+        "/goal": "<meta charset='utf-8'><title>図書館返却ポストの確認</title><h1>図書館返却ポストの確認</h1><p>開館前に投入口と回収箱の両方を確認してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "図書館返却ポストの確認"
+        },
+        {
+          "field": "page_text",
+          "contains": "開館前に投入口と回収箱の両方を確認してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "target": "link 図書館返却ポストの確認 archive"
+      }
+    }
+  ]
+}
