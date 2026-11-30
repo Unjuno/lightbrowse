@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/windows-review.yml"
+      - ".gitattributes"
       - "lightbrowse/**"
+      - "licenses/**"
       - "tests/**"
       - "scripts/**"
       - "*.py"
@@ -17,7 +19,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/windows-review.yml"
+      - ".gitattributes"
       - "lightbrowse/**"
+      - "licenses/**"
       - "tests/**"
       - "scripts/**"
       - "*.py"
