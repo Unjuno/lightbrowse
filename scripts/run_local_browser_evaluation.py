@@ -5,6 +5,7 @@ from dataclasses import replace
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import time
 from threading import Thread
@@ -18,7 +19,7 @@ try:
     from .d1_form_action_smoke import load_fixture
 except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
     from d1_form_action_smoke import load_fixture
-from lightbrowse.agent_loop import ActionResult, AgentLoop, GoalCheck, LoopStatus
+from lightbrowse.agent_loop import Action, ActionResult, AgentLoop, GoalCheck, LoopStatus
 from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
 from lightbrowse.evaluation_diagnostics import safe_error_summary
@@ -38,12 +39,21 @@ try:
         local_model_provenance,
         source_provenance,
     )
+    from .model_decision_attestation import EvaluationAttestor, canonical_json
 except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
     from evaluation_provenance import (
         environment_provenance,
         local_model_provenance,
         source_provenance,
     )
+    from model_decision_attestation import EvaluationAttestor, canonical_json
+
+from lightbrowse.model_assets import resolve_d1_model_assets, verify_model_artifact
+
+D1_2B_ARTIFACTS = {
+    "d1-Omni-2B-Q8_0.gguf": (1_846_241_184, "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861"),
+    "mmproj-d1-Omni-2B-Q8_0.gguf": (326_104_096, "31778160ac0ec70f9b59f296aa1c8e70cbd1eb7e3a3ff873d695aaa4c7b8d674"),
+}
 
 
 def matches_predeclared_final_url(actual_url, allowed_final_urls):
@@ -113,6 +123,19 @@ def wrong_link_fault_action(action, observation, target_description):
     if action.target_id == target_id:
         return action
     return replace(action, target_id=target_id)
+
+
+def wrong_link_fault_by_path(action, observation, target_path):
+    """Select a uniquely declared wrong destination using same-origin link paths."""
+    if action.action_type != "click" or not action.target_id:
+        raise ValueError("Wrong-link fault requires a click action with a current DOM target")
+    if action.observation_id != observation.observation_id:
+        raise ValueError("Wrong-link fault requires an action from the current observation")
+    targets = [candidate_id for candidate_id, path in observation.candidate_link_paths.items()
+               if path == target_path and observation.candidate_roles.get(candidate_id) == "link"]
+    if len(targets) != 1:
+        raise ValueError("Injected wrong destination must be a unique visible link")
+    return replace(action, target_id=targets[0])
 
 
 def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None, goal=None):
@@ -274,7 +297,18 @@ def serve_history(previous_html, current_html):
     return serve_routes({"/previous": previous_html, "/current": current_html})
 
 
-def run_case(case, client, strategy="hierarchical", require_intent_approval=True):
+def action_digest(action):
+    return hashlib.sha256(canonical_json([
+        action.action_type,
+        action.target_id,
+        {key: value for key, value in action.parameters.items() if key != "decision_confidence"},
+    ])).hexdigest()
+
+
+def run_case(
+    case, client, strategy="hierarchical", require_intent_approval=True,
+    *, attestor=None, attestation_context=None,
+):
     goal = case["goal"]
     checks = tuple(GoalCondition(**item) for item in case.get("checks", []))
     oracle = ContractGoalVerifier(GoalContract(checks)) if checks else None
@@ -290,11 +324,17 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
     history_server = None
-    injected_action = None
+    pending_recovery_context = None
+    fault_injection = None
 
     def observe():
-        return browser.observe(include_form_values=needs_form_values(goal), mark_visual_grid=True,
-                               sample_playback=needs_playback_sample(goal))
+        nonlocal pending_recovery_context
+        observation = browser.observe(include_form_values=needs_form_values(goal), mark_visual_grid=True,
+                                      sample_playback=needs_playback_sample(goal))
+        if pending_recovery_context:
+            observation = replace(observation, recovery_context=pending_recovery_context)
+            pending_recovery_context = None
+        return observation
 
     def verify_fixture(observation):
         if is_public and (observation.is_loading or observation.page_load_failed):
@@ -331,7 +371,6 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                          f"{contract_check.evidence} Direct field selection check: {selected}".strip())
 
     def execute(action, observation):
-        nonlocal injected_action
         if is_public:
             link_url = None
             if action.action_type == "click" and action.target_id:
@@ -348,11 +387,14 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")
         if action.action_type == "navigate":
             return ActionResult(False, False, "Network navigation disabled for local fixture")
-        if fault and injected_action is None and action.action_type == fault["action"]:
-            injected_action = action
+        if fault and fault.get("kind") != "wrong-link":
             if fault["kind"] == "failed-action":
+                if action.action_type != fault["action"]:
+                    return browser.execute(action, observation)
                 return ActionResult(False, False, "Fixture injected a transient action failure")
             if fault["kind"] == "stale-target":
+                if action.action_type != fault["action"]:
+                    return browser.execute(action, observation)
                 if not action.target_id:
                     raise ValueError("Stale-target fault requires a DOM target")
                 encoded = json.dumps(action.target_id)
@@ -364,10 +406,6 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                 )
                 if invalidated is not True:
                     raise RuntimeError("Fixture could not invalidate the selected target")
-            if fault["kind"] == "wrong-link":
-                injected_wrong_link = wrong_link_fault_action(action, observation, fault["target"])
-                result = browser.execute(injected_wrong_link, observation)
-                return ActionResult(result.success, result.state_changed, "Fixture substituted the selected link")
         return browser.execute(action, observation)
 
     try:
@@ -388,10 +426,44 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
         else:
             load_fixture(view, case["html"])
         initial = observe()
+        if fault and fault.get("mode") == "first-link":
+            links = [candidate_id for candidate_id in initial.candidates
+                     if initial.candidate_roles.get(candidate_id) == "link"]
+            if len(links) < 2:
+                raise ValueError("First-link recovery fault requires at least two visible links")
+            if sum(1 for path in initial.candidate_link_paths.values()
+                   if path == fault.get("target_path")) != 1:
+                raise ValueError("Injected wrong destination must be a unique visible link")
         if case.get("previous_html") is not None and not initial.can_go_back:
             raise RuntimeError("Fixture did not create a previous history entry")
         if verify_fixture(initial).achieved:
             raise ValueError("Fixture already meets its goal before model execution")
+        if fault and fault.get("mode") == "first-link":
+            target_id = next((candidate_id for candidate_id, path in initial.candidate_link_paths.items()
+                              if path == fault["target_path"]), None)
+            injection = Action("click", initial.observation_id, target_id=target_id)
+            injection = wrong_link_fault_by_path(injection, initial, fault["target_path"])
+            injection_result = browser.execute(injection, initial)
+            after_fault = browser.observe(include_form_values=needs_form_values(goal), mark_visual_grid=True,
+                                          sample_playback=needs_playback_sample(goal))
+            if (not injection_result.success or urlsplit(after_fault.url).path != fault["target_path"]
+                    or verify_fixture(after_fault).achieved):
+                raise RuntimeError("Harness could not establish the declared wrong-page recovery state")
+            fault_injection = {
+                "kind": "wrong-link",
+                "source_observation_id": initial.observation_id,
+                "source_url": initial.url,
+                "target_path": fault["target_path"],
+                "injected_action_sha256": action_digest(injection),
+                "succeeded": True,
+                "observation_after_id": after_fault.observation_id,
+                "observation_after_url": after_fault.url,
+                "observation_after_title": after_fault.title,
+            }
+            pending_recovery_context = (
+                "The evaluator intentionally opened an unintended page. Preserve the original goal, "
+                "inspect this fresh page, and choose a concrete recovery action from the visible links or browser history."
+            )
         planner = D1Planner(
             client,
             lambda observation: offer_browser_actions(observation, goal),
@@ -405,13 +477,50 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
             max_actions=6,
         ).run(goal)
         final_check = verify_fixture(outcome.final_observation)
-        fault_step = next((i for i, step in enumerate(outcome.steps)
-                           if step.action is injected_action and step.result is not None), None)
-        recovered = fault_step is not None and any(
-            step.observation_before.observation_id != outcome.steps[fault_step].observation_before.observation_id
-            and step.result and step.result.success
-            for step in outcome.steps[fault_step + 1:]
-        ) and outcome.status == LoopStatus.COMPLETED and final_check.achieved
+        fault_injection_sha256 = (hashlib.sha256(canonical_json(fault_injection)).hexdigest()
+                                  if fault_injection else None)
+        recovered = bool(fault_injection and any(
+            step.result and step.result.success for step in outcome.steps
+        ) and outcome.status == LoopStatus.COMPLETED and final_check.achieved)
+        model_calls = []
+        for index, step in enumerate(outcome.steps):
+            if not step.action.raw_response:
+                continue
+            action_trace = json.loads(step.action.raw_response)
+            actual_calls = action_trace.get("calls", [])
+            action_response = action_trace.get("action")
+            if not actual_calls and isinstance(action_trace.get("intent_approval"), dict):
+                intent_call = action_trace["intent_approval"]
+                actual_calls = [intent_call]
+                action_response = intent_call.get("response")
+            call_record = {
+                "step": index,
+                "observation_id": step.observation_before.observation_id,
+                "response": action_response,
+                "calls": actual_calls,
+                "action_sha256": action_digest(step.action),
+                "fault_injected": False,
+                "executed_action_sha256": action_digest(step.action),
+            }
+            if attestor is not None and attestation_context is not None:
+                signed_payload = {
+                    "schema": "lightbrowse.model-decision-envelope.v1",
+                    **attestation_context,
+                    "step": index,
+                    "observation_id": step.observation_before.observation_id,
+                    "action_sha256": call_record["action_sha256"],
+                    "fault_injected": call_record["fault_injected"],
+                    "executed_action_sha256": call_record["executed_action_sha256"],
+                    "fault_injection_sha256": fault_injection_sha256,
+                    "response_sha256": hashlib.sha256(canonical_json(action_response)).hexdigest(),
+                    "calls_sha256": hashlib.sha256(canonical_json(actual_calls)).hexdigest(),
+                }
+                call_record["attestation"] = {
+                    "payload": signed_payload,
+                    "signature": attestor.sign(signed_payload),
+                }
+            model_calls.append(call_record)
+
         return {
             "id": case["id"],
             "status": outcome.status.value,
@@ -420,7 +529,8 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
             "independent_evidence": final_check.evidence,
             "final_url": outcome.final_observation.url,
             "final_title": outcome.final_observation.title,
-            "fault_step": fault_step,
+            "fault_step": 0 if fault_injection and outcome.steps else None,
+            "fault_injection": fault_injection,
             "recovered": recovered,
             "final_page_loading": outcome.final_observation.is_loading,
             "final_page_load_failed": outcome.final_observation.page_load_failed,
@@ -430,6 +540,7 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
             "actions": [step.action.action_type for step in outcome.steps],
             "steps": [
                 {"observation_id": step.observation_before.observation_id,
+                 "observation_before_url": step.observation_before.url,
                  "action_type": step.action.action_type,
                  "target_id": step.action.target_id,
                  "target_description": (
@@ -473,17 +584,15 @@ def run_case(case, client, strategy="hierarchical", require_intent_approval=True
                  "goal_check_after": ({"achieved": step.goal_check_after.achieved,
                                        "evidence": step.goal_check_after.evidence}
                                       if step.goal_check_after else None),
-                 "action_sha256": hashlib.sha256(json.dumps([
-                     step.action.action_type, step.action.target_id,
-                     {key: value for key, value in step.action.parameters.items() if key != "decision_confidence"},
-                 ], sort_keys=True).encode()).hexdigest()}
-                for step in outcome.steps
+                 "action_sha256": action_digest(step.action),
+                 "fault_injected": False,
+                 "fault_kind": None,
+                 "injected_wrong_target": None,
+                 "model_selected_wrong_link": False,
+                 "executed_action_sha256": action_digest(step.action)}
+                for index, step in enumerate(outcome.steps)
             ],
-            "model_calls": [
-                {"step": index, "observation_id": step.observation_before.observation_id,
-                 "response": json.loads(step.action.raw_response)}
-                for index, step in enumerate(outcome.steps) if step.action.raw_response
-            ],
+            "model_calls": model_calls,
         }
     finally:
         view.close()
@@ -519,12 +628,40 @@ def main():
     app = QApplication([])
     app.setQuitOnLastWindowClosed(False)
     client = D1SystemOneClient(args.endpoint)
+    model = local_model_provenance(client.endpoint)
+    if not model or model.get("model_name") != "d1-Omni-2B-Q8_0.gguf":
+        parser.error("Held-out release evaluation requires the D1 Omni 2B Q8_0 model reported by the local endpoint")
+    repository_root = Path(__file__).resolve().parents[1]
+    model_root = Path(os.environ.get("LIGHTBROWSE_MODELS_DIR", repository_root / ".models"))
+    assets = resolve_d1_model_assets(model_root, "2b")
+    for path in (assets.model, assets.projector):
+        expected_size, expected_sha256 = D1_2B_ARTIFACTS[path.name]
+        if not verify_model_artifact(path, expected_size=expected_size, expected_sha256=expected_sha256):
+            parser.error(f"Pinned D1 Omni 2B artifact is missing or failed SHA-256 verification: {path.name}")
+    attestor = EvaluationAttestor()
+    manifest_sha256 = hashlib.sha256(frozen).hexdigest()
+    source = source_provenance(repository_root)
+    attestation_context = {
+        "manifest_sha256": manifest_sha256,
+        "source_revision": source.get("source_revision"),
+        "model_name": model["model_name"],
+        "model_sha256": D1_2B_ARTIFACTS[assets.model.name][1],
+        "endpoint": client.endpoint,
+    }
     result = {
-        "manifest_sha256": hashlib.sha256(frozen).hexdigest(),
+        "manifest_sha256": manifest_sha256,
         "model_endpoint": client.endpoint,
-        "model": local_model_provenance(client.endpoint),
+        "model": model,
+        "model_artifacts": {
+            path.name: {"size": size, "sha256": digest}
+            for path, (size, digest) in (
+                (assets.model, D1_2B_ARTIFACTS[assets.model.name]),
+                (assets.projector, D1_2B_ARTIFACTS[assets.projector.name]),
+            )
+        },
+        "attestation_public_key": attestor.public_key,
         **environment_provenance(),
-        **source_provenance(Path(__file__).resolve().parents[1]),
+        **source,
         "decision_strategy": args.strategy,
         "intent_gate": not args.skip_intent_gate,
         "results": [],
@@ -538,6 +675,8 @@ def main():
                 row = run_case(
                     case, client, strategy=args.strategy,
                     require_intent_approval=not args.skip_intent_gate,
+                    attestor=attestor,
+                    attestation_context=attestation_context,
                 )
             except Exception as exc:
                 row = {

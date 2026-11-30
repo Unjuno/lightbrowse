@@ -4,6 +4,156 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
+
+try:
+    from .model_decision_attestation import canonical_json, verify_signature
+except ImportError:  # Direct `python scripts/score_browser_holdout.py` execution.
+    from model_decision_attestation import canonical_json, verify_signature
+
+
+def _valid_model_trace(row, results, manifest_digest, step_records, *, recovery_suite=False):
+    trace = row.get("model_calls")
+    actions = row.get("actions")
+    public_key = results.get("attestation_public_key")
+    model = results.get("model")
+    model_name = model.get("model_name") if isinstance(model, dict) else None
+    model_sha256 = (results.get("model_artifacts", {})
+                    .get("d1-Omni-2B-Q8_0.gguf", {}).get("sha256"))
+    endpoint = results.get("model_endpoint")
+    source_revision = results.get("source_revision")
+    if (not isinstance(trace, list) or not isinstance(actions, list) or not trace
+            or len(trace) != len(actions) or len(trace) != len(step_records)
+            or not isinstance(public_key, str)
+            or model_name != "d1-Omni-2B-Q8_0.gguf"
+            or not isinstance(model_sha256, str) or len(model_sha256) != 64
+            or not isinstance(endpoint, str) or endpoint != "http://127.0.0.1:9932/v1/systemone"
+            or not isinstance(source_revision, str) or len(source_revision) != 40):
+        return False
+    for index, (entry, step_record) in enumerate(zip(trace, step_records)):
+        if not isinstance(entry, dict) or not isinstance(step_record, dict):
+            return False
+        observation_id = entry.get("observation_id")
+        action_sha256 = entry.get("action_sha256")
+        executed_action_sha256 = entry.get("executed_action_sha256")
+        fault_injected = entry.get("fault_injected")
+        fault_injection = row.get("fault_injection")
+        fault_injection_sha256 = (hashlib.sha256(canonical_json(fault_injection)).hexdigest()
+                                  if isinstance(fault_injection, dict) else None)
+        response = entry.get("response")
+        calls = entry.get("calls")
+        attestation = entry.get("attestation")
+        if (entry.get("step") != index or not isinstance(observation_id, str) or not observation_id
+                or step_record.get("observation_id") != observation_id
+                or step_record.get("action_sha256") != action_sha256
+                or step_record.get("executed_action_sha256", action_sha256) != executed_action_sha256
+                or step_record.get("fault_injected", False) != fault_injected
+                or not isinstance(action_sha256, str) or len(action_sha256) != 64
+                or not isinstance(executed_action_sha256, str) or len(executed_action_sha256) != 64
+                or type(fault_injected) is not bool
+                or (not fault_injected and executed_action_sha256 != action_sha256)
+                or (fault_injected and not recovery_suite)
+                or not isinstance(response, dict) or not response
+                or not isinstance(calls, list) or not calls
+                or not isinstance(attestation, dict)):
+            return False
+        if not any(isinstance(call, dict) and call.get("response") == response for call in calls):
+            return False
+        valid_call = True
+        for call in calls:
+            if not isinstance(call, dict):
+                valid_call = False
+                break
+            offered = call.get("offered_ids")
+            selected = call.get("selected_id")
+            raw_response = call.get("response")
+            common_invalid = (
+                call.get("step") != index
+                or call.get("observation_id") != observation_id
+                or call.get("endpoint") != endpoint
+                or not isinstance(raw_response, dict) or not raw_response
+                or not _is_sha256(call.get("request_sha256"))
+                or not _is_sha256(call.get("response_sha256"))
+                or hashlib.sha256(canonical_json(raw_response)).hexdigest() != call.get("response_sha256")
+            )
+            if call.get("type") == "browser_request":
+                answers = raw_response.get("answers")
+                approval = answers.get("browser_request") if isinstance(answers, dict) else None
+                probability = call.get("probability")
+                if (common_invalid or not isinstance(approval, dict) or approval.get("type") != "noul"
+                        or approval.get("noul") != probability
+                        or not isinstance(probability, (int, float)) or isinstance(probability, bool)):
+                    valid_call = False
+                    break
+                continue
+            if call.get("type") == "action":
+                offered = call.get("offered_ids")
+                selected = call.get("selected_id")
+                answers = raw_response.get("answers")
+                if (common_invalid or not isinstance(offered, list) or selected not in offered
+                        or not isinstance(answers, dict) or not any(
+                            isinstance(answer, dict) and answer.get("choice") == selected
+                            for answer in answers.values())):
+                    valid_call = False
+                    break
+                continue
+            if (common_invalid or not isinstance(offered, list) or not offered
+                    or any(not isinstance(item, str) or not item for item in offered)
+                    or selected not in offered):
+                valid_call = False
+                break
+            answers = raw_response.get("answers")
+            if not isinstance(answers, dict) or not any(
+                isinstance(answer, dict)
+                and (answer.get("type") == "choice" or call.get("type") == "action")
+                and answer.get("choice") == selected
+                for answer in answers.values()
+            ):
+                valid_call = False
+                break
+        payload = attestation.get("payload")
+        signature = attestation.get("signature")
+        expected_payload = {
+            "schema": "lightbrowse.model-decision-envelope.v1",
+            "manifest_sha256": manifest_digest,
+            "source_revision": source_revision,
+            "model_name": model_name,
+            "model_sha256": model_sha256,
+            "endpoint": endpoint,
+            "step": index,
+            "observation_id": observation_id,
+            "action_sha256": action_sha256,
+            "fault_injected": fault_injected,
+            "executed_action_sha256": executed_action_sha256,
+            "fault_injection_sha256": fault_injection_sha256,
+            "response_sha256": hashlib.sha256(canonical_json(response)).hexdigest(),
+            "calls_sha256": hashlib.sha256(canonical_json(calls)).hexdigest(),
+        }
+        if (fault_injected and (
+                index != 0 or not step_record.get("fault_injected")
+                or not step_record.get("observation_after_id")
+                or step_record.get("observation_after_id") == observation_id
+                or step_record.get("succeeded") is not True
+                or step_record.get("fault_kind") != "wrong-link")):
+            return False
+        if (fault_injected or step_record.get("model_selected_wrong_link")) and (
+                type(step_record.get("model_selected_wrong_link")) is not bool
+                or (fault_injected and step_record["model_selected_wrong_link"])
+                or (fault_injected and entry.get("executed_action_sha256") == action_sha256)
+                or (step_record["model_selected_wrong_link"]
+                    and entry.get("executed_action_sha256") != action_sha256)):
+            return False
+        if fault_injected and (not isinstance(step_record.get("injected_wrong_target"), str)
+                               or not step_record["injected_wrong_target"].startswith("/wrong")):
+            return False
+        if (not valid_call or payload != expected_payload or not isinstance(signature, str)
+                or not verify_signature(payload, signature, public_key)):
+            return False
+    return row.get("fallback_used") is False
+
+
+def _is_sha256(value):
+    return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
 def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
@@ -26,15 +176,10 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         total = totals[case["environment"]]
         if type(row["completed"]) is not bool or type(row["independently_verified"]) is not bool:
             raise ValueError("Completion and independent verification must be booleans")
-        trace = row["model_calls"]
         actions = row["actions"]
-        traced = (
-            isinstance(trace, list) and isinstance(actions, list) and bool(trace)
-            and len(trace) == len(actions) and row["fallback_used"] is False
-            and all(isinstance(call, dict) and call.get("step") == index
-                    and isinstance(call.get("observation_id"), str) and call["observation_id"]
-                    and isinstance(call.get("response"), dict) and call["response"]
-                    for index, call in enumerate(trace))
+        trace = row.get("model_calls", [])
+        traced = _valid_model_trace(
+            row, results, manifest_digest, row.get("steps", []), recovery_suite=recovery_suite
         )
         invalid_traces += not traced
         false_completions += row["completed"] and not row["independently_verified"]
@@ -51,14 +196,31 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             traced_steps = traced and len(steps) == len(trace) and all(
                 step.get("observation_id") == call["observation_id"] for step, call in zip(steps, trace)
             )
-            valid_fault = traced_steps and type(fault) is int and 0 <= fault < len(steps) and steps[fault]["executed"]
+            injection = row.get("fault_injection")
+            manifest_fault = next((case.get("fault") for case in cases if case["id"] == row["id"]), None)
+            valid_fault = bool(
+                traced_steps and fault == 0 and steps and isinstance(injection, dict)
+                and manifest_fault and manifest_fault.get("kind") == "wrong-link"
+                and injection.get("kind") == "wrong-link"
+                and injection.get("target_path") == manifest_fault.get("target_path")
+                and injection.get("succeeded") is True
+                and isinstance(injection.get("source_observation_id"), str)
+                and isinstance(injection.get("observation_after_id"), str)
+                and injection.get("source_observation_id") != injection.get("observation_after_id")
+                and _is_sha256(injection.get("injected_action_sha256"))
+                and urlsplit(injection.get("source_url", "")).path == case.get("start_path")
+                and urlsplit(injection.get("observation_after_url", "")).path == manifest_fault.get("target_path")
+                and urlsplit(steps[0].get("observation_before_url", "")).path == manifest_fault.get("target_path")
+                and steps[0].get("fault_injected") is False
+                and trace[0].get("attestation", {}).get("payload", {}).get("fault_injection_sha256")
+                    == hashlib.sha256(canonical_json(injection)).hexdigest()
+            )
             invalid_faults += not valid_fault
-            executions = [(step["observation_id"], step["action_sha256"]) for step in steps if step["executed"]]
+            executions = [(step["observation_id"], step["action_sha256"]) for step in steps if step.get("executed")]
             repeated += len(executions) - len(set(executions))
             recovered += bool(
                 valid_fault and row.get("recovered") is True and row["completed"] and row["independently_verified"]
-                and any(step["succeeded"] and step["observation_id"] != steps[fault]["observation_id"]
-                        for step in steps[fault + 1:])
+                and any(step.get("succeeded") is True for step in steps)
             )
     if recovery_suite:
         passed = (len(cases) >= 30 and recovered * 100 >= len(cases) * 80 and repeated == 0

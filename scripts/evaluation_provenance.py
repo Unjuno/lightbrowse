@@ -22,10 +22,14 @@ def source_provenance(repository_root: Path) -> dict[str, str | bool | None]:
             ["git", "status", "--porcelain", "--untracked-files=normal"],
             cwd=repository_root, capture_output=True, text=True, timeout=3, check=True,
         ).stdout
+        source_changes = [
+            line for line in status.splitlines()
+            if not (line.startswith("?? ") and line[3:].replace("\\", "/").startswith("artifacts/"))
+        ]
     except (OSError, subprocess.SubprocessError):
         revision = None
         status = None
-    return {"source_revision": revision, "source_dirty": bool(status) if status is not None else None}
+    return {"source_revision": revision, "source_dirty": bool(source_changes) if status is not None else None}
 
 
 def local_model_provenance(endpoint: str, opener=None) -> dict[str, object] | None:

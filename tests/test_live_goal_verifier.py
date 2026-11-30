@@ -3,7 +3,7 @@ import unittest
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
     LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
-    needs_playback_sample, text_entry_postcondition,
+    needs_playback_sample, text_entry_postcondition, _history_step,
 )
 
 
@@ -170,6 +170,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
     def test_select_all_recognizes_named_focused_field(self):
         self.assertTrue(is_select_all_request("Highlight all text in the focused note field."))
         self.assertTrue(is_select_all_request("Highlight the complete value in the focused field."))
+
+    def test_distinct_natural_history_phrasings_map_to_back_navigation(self):
+        for goal in (
+            "Go back to the previously visited page.",
+            "ブラウザで前のページに戻ってください。",
+            "Please return to the page I viewed immediately before this one.",
+            "直前に見ていたページへ戻ってください。",
+            "Go to the page preceding this one.",
+            "その前に表示したページに戻してください。",
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(_history_step(goal), -1)
 
     def test_playback_sampling_covers_search_then_play_goals(self):
         self.assertTrue(needs_playback_sample("On YouTube, find 'Me at the zoo' and play the video."))

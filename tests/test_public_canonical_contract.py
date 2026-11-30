@@ -11,6 +11,7 @@ from scripts.run_local_browser_evaluation import (
     matches_predeclared_final_url,
     run_case,
     wrong_link_fault_action,
+    wrong_link_fault_by_path,
 )
 
 
@@ -281,6 +282,17 @@ class PublicCanonicalContractTests(unittest.TestCase):
             wrong_link_fault_action(already_wrong, observation, "link Similar but wrong destination"),
             already_wrong,
         )
+
+    def test_first_link_fault_selects_unique_declared_path(self):
+        observation = Observation(
+            "obs-path-fault", "http://127.0.0.1/start",
+            candidates=("obs-path-fault:e0", "obs-path-fault:e1"),
+            candidate_roles={"obs-path-fault:e0": "link", "obs-path-fault:e1": "link"},
+            candidate_link_paths={"obs-path-fault:e0": "/wrong", "obs-path-fault:e1": "/goal"},
+        )
+        action = Action("click", observation.observation_id, "obs-path-fault:e1")
+        self.assertEqual(wrong_link_fault_by_path(action, observation, "/wrong").target_id,
+                         "obs-path-fault:e0")
 
 
 if __name__ == "__main__":

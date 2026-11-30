@@ -361,6 +361,7 @@ class AgentLoop:
         no_progress = 0
         unchanged_finish_count = 0
         repeated_action_key: tuple[str, str | None, str] | None = None
+        pending_recovery_context: str | None = None
         # Invalid/stale decisions and unverified `finish` responses also consume this
         # limit, preventing a broken model from creating an unbounded retry loop.
         max_decisions = max(1, self._max_actions * 3)
@@ -469,6 +470,11 @@ class AgentLoop:
             result = self._execute(action, observation)
             action_count += 1
             after = self._observe()
+            if fault_injection := getattr(self._execute, "recovery_context_for_result", None):
+                injected_context = fault_injection(result, observation, after)
+                if injected_context:
+                    after = replace(after, recovery_context=injected_context)
+                    pending_recovery_context = injected_context
             checked = self._verify(goal, after)
             state_signature = _loop_state_signature(after)
             state_record = visited_states.get(state_signature)
@@ -478,16 +484,20 @@ class AgentLoop:
             else:
                 state_record["visits"] += 1
                 state_revisit_count = state_record["visits"] - 1
-                after = replace(
-                    after,
-                    recovery_context=(
+                revisit_context = (
                         "This visible page state was already observed earlier in the current task, "
                         f"before action {state_record['first_step'] + 1}; the latest action returned to the same state "
                         f"({state_revisit_count} revisit(s)). "
                         "Review the recent actions and choose a genuinely different useful route or target, "
                         "or ask the user. Do not repeat a navigation/click cycle."
-                    ),
-                )
+                    )
+                if pending_recovery_context:
+                    revisit_context = pending_recovery_context + " " + revisit_context
+                after = replace(after, recovery_context=revisit_context)
+            if state_record is None and pending_recovery_context:
+                after = replace(after, recovery_context=pending_recovery_context)
+            if pending_recovery_context and after.recovery_context:
+                pending_recovery_context = None
             previous_observation = observation
             steps.append(
                 AgentStep(

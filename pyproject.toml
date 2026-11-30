@@ -28,3 +28,8 @@ lightbrowse = "lightbrowse.app:main"
 
 [tool.setuptools.packages.find]
 include = ["lightbrowse*"]
+
+[dependency-groups]
+dev = [
+    "cryptography>=44,<47",
+]

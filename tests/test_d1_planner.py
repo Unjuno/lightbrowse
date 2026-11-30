@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 from dataclasses import replace
@@ -16,6 +17,17 @@ class FakeChoiceClient:
         self.requests.append((request, offered_options))
         choice_id = self.choices.pop(0)
         return D1Choice(choice_id, 0.9, 0, {"answers": {"choice": choice_id}})
+
+
+class FakePathChoiceClient(FakeChoiceClient):
+    def decide(self, request, offered_options):
+        choice = super().decide(request, offered_options)
+        return D1Choice(
+            choice.choice_id,
+            choice.confidence,
+            choice.output_tokens,
+            {"model": r"C:\\Users\\tester\\.models\\d1-omni\\model.gguf", **choice.raw_response},
+        )
 
 
 class FakeLowConfirmationClient(FakeChoiceClient):
@@ -1518,9 +1530,33 @@ class D1PlannerTests(unittest.TestCase):
         calls = json.loads(result.raw_response)["calls"]
         self.assertEqual(calls[0]["offered_ids"], list(client.requests[0][1]))
         self.assertEqual(calls[0]["selected_id"], "scroll-bottom")
+        self.assertEqual(calls[0]["step"], 0)
+        self.assertEqual(calls[0]["observation_id"], observation.observation_id)
+        self.assertEqual(calls[0]["response"], {"answers": {"choice": "scroll-bottom"}})
+        self.assertEqual(len(calls[0]["request_sha256"]), 64)
+        self.assertEqual(len(calls[0]["response_sha256"]), 64)
         self.assertEqual(calls[0]["confidence"], 0.9)
         self.assertEqual(calls[0]["output_tokens"], 0)
         self.assertGreaterEqual(calls[0]["seconds"], 0)
+
+    def test_model_response_path_is_redacted_from_persisted_trace(self):
+        observation = Observation("obs-path-redaction", "https://example.test")
+        client = FakePathChoiceClient("link")
+        offered = {
+            "link": ("Click Docs", Action("click", "obs-path-redaction", "docs")),
+            "ask-user": ("Ask the user", Action("ask_user", "obs-path-redaction")),
+            "finish": ("Propose completion", Action("finish", "obs-path-redaction")),
+        }
+        result = D1Planner(client, lambda _: offered).decide("Open docs", observation, ())
+        calls = json.loads(result.raw_response)["calls"]
+        self.assertEqual(calls[0]["response"]["model"], "model.gguf")
+        self.assertNotIn("tester", result.raw_response)
+        self.assertEqual(
+            calls[0]["response_sha256"],
+            hashlib.sha256(json.dumps(
+                calls[0]["response"], ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")).hexdigest(),
+        )
 
 
     def test_visual_request_keeps_scroll_available_as_a_group(self):

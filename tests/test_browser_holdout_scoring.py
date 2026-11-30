@@ -1,6 +1,13 @@
 import unittest
+import base64
+import hashlib
+import json
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
 from scripts.score_browser_holdout import score
+from scripts.model_decision_attestation import canonical_json
 
 
 class BrowserHoldoutScoringTests(unittest.TestCase):
@@ -14,8 +21,13 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
                 {"id": "c", "environment": "public", "category": "form"},
             ],
         }
-        results = {"manifest_sha256": "frozen", "results": [
-            self._row("a", True), self._row("b", False), self._row("c", True),
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [
+            self._row("a", True, private_key), self._row("b", False, private_key),
+            self._row("c", True, private_key),
         ]}
 
         report = score(manifest, results, "frozen")
@@ -29,15 +41,110 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
             "public": {"cases": 1, "passed": 1, "success_rate": 1.0},
         })
 
+    def test_rejects_unsigned_or_modified_d1_trace(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        row = self._row("a", True, private_key)
+        row["model_calls"][0]["attestation"]["payload"]["calls_sha256"] = "f" * 64
+        manifest = {"split": "held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "search"},
+        ]}
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_model_traces"], 1)
+        self.assertFalse(report["passed"])
+
+    def test_rejects_wrong_public_key_for_valid_signature(self):
+        private_key = Ed25519PrivateKey.generate()
+        attacker_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            attacker_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        row = self._row("a", True, private_key)
+        manifest = {"split": "held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "search"},
+        ]}
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_model_traces"], 1)
+
+
     @staticmethod
-    def _row(case_id, verified):
+    def _result_header(public_key):
+        return {
+            "attestation_public_key": public_key,
+            "source_revision": "1" * 40,
+            "model_endpoint": "http://127.0.0.1:9932/v1/systemone",
+            "model": {"model_name": "d1-Omni-2B-Q8_0.gguf"},
+            "model_artifacts": {"d1-Omni-2B-Q8_0.gguf": {"sha256": "2" * 64}},
+        }
+
+    @staticmethod
+    def _row(case_id, verified, private_key):
+        response = {"answers": {"next_action": {"type": "choice", "choice": "a1"}}}
+        actual_call = {
+            "step": 0,
+            "observation_id": "obs-1",
+            "endpoint": "http://127.0.0.1:9932/v1/systemone",
+            "phase": "exact-action",
+            "offered_ids": ["a1", "a2"],
+            "selected_id": "a1",
+            "response": response,
+            "request_sha256": "0" * 64,
+            "response_sha256": hashlib.sha256(canonical_json(response)).hexdigest(),
+        }
+        actual_call["type"] = "action"
+        actual_call["response"] = {"answers": {"next_action": {"choice": "a1"}}}
+        actual_call["response_sha256"] = hashlib.sha256(canonical_json(actual_call["response"])).hexdigest()
+        action_sha256 = "3" * 64
+        calls_sha256 = hashlib.sha256(canonical_json([actual_call])).hexdigest()
+        response = actual_call["response"]
+        payload = {
+            "schema": "lightbrowse.model-decision-envelope.v1",
+            "manifest_sha256": "frozen",
+            "source_revision": "1" * 40,
+            "model_name": "d1-Omni-2B-Q8_0.gguf",
+            "model_sha256": "2" * 64,
+            "endpoint": "http://127.0.0.1:9932/v1/systemone",
+            "step": 0,
+            "observation_id": "obs-1",
+            "action_sha256": action_sha256,
+            "fault_injected": False,
+            "executed_action_sha256": action_sha256,
+            "fault_injection_sha256": None,
+            "response_sha256": hashlib.sha256(canonical_json(response)).hexdigest(),
+            "calls_sha256": calls_sha256,
+        }
+        signature = base64.b64encode(private_key.sign(canonical_json(payload))).decode("ascii")
         return {
             "id": case_id,
             "completed": verified,
             "independently_verified": verified,
             "fallback_used": False,
-            "model_calls": [{"step": 0, "observation_id": "obs-1", "response": {"action": "done"}}],
-            "actions": [{"action": "done"}],
+            "model_calls": [{
+                "step": 0,
+                "observation_id": "obs-1",
+                "response": response,
+                "calls": [actual_call],
+                "action_sha256": action_sha256,
+                "fault_injected": False,
+                "executed_action_sha256": action_sha256,
+                "fault_injection_sha256": None,
+                "attestation": {"payload": payload, "signature": signature},
+            }],
+            "actions": ["click"],
+            "steps": [{"observation_id": "obs-1", "action_sha256": action_sha256,
+                       "observation_before_url": "https://example.com/",
+                       "fault_injected": False, "fault_kind": None,
+                       "injected_wrong_target": None,
+                       "model_selected_wrong_link": False,
+                       "executed_action_sha256": action_sha256}],
         }
 
 

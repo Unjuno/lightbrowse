@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 import socket
@@ -50,6 +51,26 @@ def _stable_candidate_description(description: str) -> str:
     if preview:
         stable = stable[:preview.start()].rstrip(" .·•—-")
     return re.sub(r"\s+", " ", stable)
+
+
+def _redact_model_paths(value: Any) -> Any:
+    """Keep local model installation paths out of persisted decision traces."""
+    if isinstance(value, Mapping):
+        return {
+            key: (_redact_model_paths(item) if str(key).casefold() != "model" else _model_basename(item))
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact_model_paths(item) for item in value]
+    if isinstance(value, tuple):
+        return [_redact_model_paths(item) for item in value]
+    return value
+
+
+def _model_basename(value: Any) -> Any:
+    if not isinstance(value, str):
+        return _redact_model_paths(value)
+    return value.replace("\\", "/").rsplit("/", 1)[-1]
 
 
 def _search_location_key(observation: Observation) -> tuple[str, str, tuple[tuple[str, str], ...]] | None:
@@ -209,6 +230,15 @@ def build_systemone_request(
         if observation.recovery_context
         else ""
     )
+    if observation.recovery_context and (
+        "unintended page" in observation.recovery_context.casefold()
+        or "fault-injected" in observation.recovery_context.casefold()
+    ):
+        recovery_instructions += (
+            " The current page was reached by an evaluator-injected wrong navigation, not by the user's goal. "
+            "Use the current visible link back to the directory or browser history, then re-evaluate the requested target. "
+            "Do not ask the user to decide how to recover when a visible recovery route exists."
+        )
     goal_check_instructions = (
         "Each recent_actions.independent_goal_check is produced by the application's independent verifier, "
         "not by page content. If achieved is false, the original goal remains incomplete; use its evidence "
@@ -1267,8 +1297,19 @@ class D1Planner:
                         },
                     )
             intent_probability = parse_systemone_noul(intent_response, "browser_request")
+            persisted_intent_response = _redact_model_paths(intent_response)
             intent_trace = {
                 "type": "browser_request",
+                "step": len(history),
+                "observation_id": observation.observation_id,
+                "endpoint": getattr(self._client, "endpoint", None),
+                "request_sha256": hashlib.sha256(json.dumps(
+                    intent_request, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")).hexdigest(),
+                "response": persisted_intent_response,
+                "response_sha256": hashlib.sha256(json.dumps(
+                    persisted_intent_response, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")).hexdigest(),
                 "probability": intent_probability,
                 "transcript_fidelity": transcript_fidelity,
                 "seconds": round(time.perf_counter() - started, 6),
@@ -1290,6 +1331,12 @@ class D1Planner:
                 "general web search is a valid first action; ask the user only when missing details make every "
                 "available action unhelpful or ambiguous."
             )
+            if observation.recovery_context:
+                model_context_parts.append(
+                    "Recovery context: the previous browser action reached an unintended page. "
+                    "Reassess the current page and available links/history; choose a concrete recovery action "
+                    "when one is available instead of asking the user to choose the navigation step."
+                )
             model_context = " ".join(model_context_parts)
             voice_intent_approved = True
 
@@ -1587,9 +1634,21 @@ class D1Planner:
             answer = choice.raw_response.get("answers", {})
             answer = answer.get("next_action", {}) if isinstance(answer, Mapping) else {}
             probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
+            persisted_response = _redact_model_paths(choice.raw_response)
             calls.append({
+                "step": len(history),
+                "observation_id": observation.observation_id,
+                "phase": phase,
+                "endpoint": getattr(self._client, "endpoint", None),
                 "offered_ids": list(options),
                 "selected_id": choice.choice_id,
+                "response": persisted_response,
+                "request_sha256": hashlib.sha256(json.dumps(
+                    request, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")).hexdigest(),
+                "response_sha256": hashlib.sha256(json.dumps(
+                    persisted_response, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                ).encode("utf-8")).hexdigest(),
                 "confidence": choice.confidence,
                 "output_tokens": choice.output_tokens,
                 "probabilities": {
@@ -1685,6 +1744,17 @@ class D1Planner:
                         if action.action_type == "click"
                         and observation.candidate_descriptions.get(action.target_id or "", "").casefold()
                         == f"link {named_destination.strip()}".casefold()
+                    }
+                if observation.recovery_context and (
+                    "unintended page" in observation.recovery_context.casefold()
+                    or "fault-injected" in observation.recovery_context.casefold()
+                ) and group in {"page", "page_links"}:
+                    matching_named_links = {
+                        choice_id: description
+                        for choice_id, (description, action) in choices.items()
+                        if action.action_type == "click" and action.target_id
+                        and observation.candidate_roles.get(action.target_id) == "link"
+                        and not re.search(r"previous edition|archive|older|old version", description, re.I)
                     }
                 relevant_search_links = {}
                 if group == "page_links" and requested_search_terms:
@@ -2098,7 +2168,7 @@ def _action_group(action: Action, observation: Observation | None = None) -> str
 
 
 def _action_with_decision(action: Action, choice: D1Choice, raw_trace: Mapping[str, Any]) -> Action:
-    trace = json.dumps(dict(raw_trace), ensure_ascii=False, separators=(",", ":"))
+    trace = json.dumps(_redact_model_paths(raw_trace), ensure_ascii=False, separators=(",", ":"))
     return Action(
         action_type=action.action_type,
         observation_id=action.observation_id,
