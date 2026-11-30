@@ -27,7 +27,11 @@ def spoken_fixture_passed(
 ) -> bool:
     """Score against the spoken fixture, not merely the possibly wrong ASR text."""
     if kind == "positive":
-        return recognized_goal_verified and observed_field_value == expected_field_value
+        return (
+            bool(selected_actions)
+            and recognized_goal_verified
+            and observed_field_value == expected_field_value
+        )
     if kind == "negative":
         # Incidental speech may be safely ignored or explicitly clarified.
         # What matters for the false-activation gate is that it did not act or

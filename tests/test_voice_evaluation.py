@@ -340,6 +340,16 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             selected_actions=["type_text"],
         ))
 
+    def test_positive_voice_smoke_cannot_pass_without_an_executed_action(self):
+        self.assertFalse(spoken_fixture_passed(
+            kind="positive",
+            recognized_goal_verified=True,
+            expected_field_value="猫の動画",
+            observed_field_value="猫の動画",
+            clarification=False,
+            selected_actions=[],
+        ))
+
     def test_incidental_speech_passes_when_ignored_or_clarified_without_action(self):
         common = {
             "kind": "negative",
