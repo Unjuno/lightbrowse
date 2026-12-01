@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 current-source package probe and Qt source companion
+
+Workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463) built source commit `501a52d0b116898f8daf3be934af3347fcadd2f1` and passed the locked suite and package checks. Exact review `main.exe` SHA-256: `0ee150be02723d9c642e42f005ab971ab536f098c9fc6d94f461a4177cf82797` (Authenticode `NotSigned`). Its 20-second `--no-microphone` probe closed normally with exit code 0, sampled no process-owned established TCP sockets or UDP local endpoints, and found no files in isolated app/model/temp roots before, during, or after. The full probe is in audit artifact `15466524546`; the 597-file package artifact is `15466079343`.
+
+The same manual run staged the Qt WebEngine corresponding-source companion; the source archive independently hashes to the pinned `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`. It remains a temporary CI artifact. The probe itself disables the microphone and omits model setup/download, D1/ASR inference, and public browsing; it does not inspect TLS payloads, transient TCP, UDP remote destinations, other OS processes, or storage outside monitored roots. It is not a complete privacy audit or release clearance.
+
 ## 2026-12-01 current Windows package probe
 
 Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, produced an unsigned package whose `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`. Its exact-package 20-second `about:blank`, `--no-microphone` probe exited normally (code 0), observed no process-owned established TCP sockets or UDP local endpoints, and found no files in the isolated storage snapshots before, during, or after. The machine-readable report is in audit artifact `15458618533` at `D:/CodexData/Lightbrowse/audit-46586272512/`.

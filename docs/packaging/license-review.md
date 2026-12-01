@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-01 latest Windows review package and source companion
+
+Workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463), source commit `501a52d0b116898f8daf3be934af3347fcadd2f1`, completed successfully. The unsigned review package contains 597 files / 638,939,644 bytes; `main.exe` SHA-256 is `0ee150be02723d9c642e42f005ab971ab536f098c9fc6d94f461a4177cf82797` and Authenticode is `NotSigned`. It staged 89 license/source-material files. The PE inventory has 117 native binaries: 92 with valid upstream Authenticode signatures and 25 unsigned, including `main.exe`.
+
+The manual workflow also uploaded corresponding-source artifact `15465899549`. I downloaded the 582,133,608-byte `qtwebengine-everywhere-src-6.140.0.tar.xz` and independently verified SHA-256 `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3` against the pinned source value. The GitHub artifact ZIP digest is `f0a2a8ae71077b259879a781c19afe7aa1ad8805ef7a2942f27bdc8d77710c8a`. This confirms a retrievable Qt WebEngine source asset for the reviewed candidate; the Actions artifact expires and is not a durable public source offer.
+
+This does not complete the exact Qt/PySide6 and native dependency source/notice crosswalk, recipient replacement/relink and installation information, applicable LGPL delivery duties, exact D1/runtime/model terms, or trusted signing. Public redistribution remains **NOT CLEARED**.
+
 ## 2026-12-01 current Windows review artifact
 
 Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, passed 507 tests and produced 597 files / 638,921,212 bytes. `main.exe` SHA-256: `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`; Authenticode: `NotSigned`. The compact audit artifact `15458618533` is retained at `D:/CodexData/Lightbrowse/audit-46586272512/`; the complete unsigned package artifact is `15459266048`. Qt WebEngine 6.140.0 runtime staging was hash-verified, and Python license materials were staged for all 37 runtime distributions. The push-triggered job skipped the separate 582 MB corresponding-source companion. This package adds reproducible review evidence only; it is not cleared for redistribution. The complete native component/source/notice crosswalk, Qt/PySide6/Chromium corresponding-source delivery and recipient relinking/installation information, full model/runtime terms review, and trusted signing remain open.
