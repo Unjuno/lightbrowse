@@ -1,5 +1,11 @@
 # Current Evaluation Status
 
+## 2026-12-02 Windows package-stage failure and integrity check
+
+Windows run [46680086731](https://github.com/Unjuno/lightbrowse/actions/runs/46680086731) passed the locked source suite and produced a standalone executable, but its post-stage smoke stopped when `PySide6` could not load `shiboken6/Shiboken.pyd` (`The specified module could not be found`). Qt SDK hash verification and copying completed; later package audits and uploads were correctly skipped. The run's log is in temporary diagnostic artifact `15508615843`. This is a packaging regression/blocker, not a successful review build.
+
+Added a hash-and-path comparison of the complete base distribution immediately after `robocopy` and before overlaying Qt SDK files, so missing or changed application files fail with a specific path instead of surfacing as an opaque DLL-load error. The focused Windows package configuration suite passes 6 tests, `git diff --check` passes, and this copy-integrity check passed against a previously built package. A fresh hosted Windows review is running as [46686946138](https://github.com/Unjuno/lightbrowse/actions/runs/46686946138); the exact current candidate remains unverified pending its stage smoke and full install checks.
+
 ## 2026-12-02 bilingual human-command corpus follow-up
 
 Checked current Mozilla Common Voice and NINJAL Corpus of Spontaneous Japanese listings for an existing, permissively usable Japanese/English human browser-command test set. Common Voice provides Japanese scripted/read speech and open-ended spontaneous speech, while CSJ provides transcribed Japanese research speech; neither labels browser-goal commands, and CSJ commercial use requires case-by-case permission. No qualifying positive-command corpus was identified. This does not change the evaluation gate: the 200 Japanese/English read-speech negatives already recorded do not measure command accuracy. The held-out human positive-command semantic gate remains **NOT PASSED** pending a consented human collection or a separately cleared dataset. Detailed source links and scope are in [voice dataset assessment](voice-dataset-assessment.md).
