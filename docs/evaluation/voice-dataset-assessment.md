@@ -25,6 +25,12 @@ The final gate requires Japanese and English human speech, positive browser inst
 
 These two newly surfaced Japanese conversation datasets do not resolve the gate: HTH's preview has an `other` license without a clear preview-specific grant, while MagicData's card conflicts between Apache-2.0 repository metadata and its non-commercial-only usage text. SpeechData.ai is the clearest commercial route for Japanese conversational negatives: its card states that speakers gave commercial-use consent, but samples require a company-email request and the listed price is USD 95 per hour. No vendor was contacted, no terms were accepted, and no purchase or download was made. These options only cover Japanese conversation negatives; none provides labeled browser-command positives or the complete bilingual set.
 
+## 2026-12-01 multilingual spoken-intent candidate check
+
+Checked two research datasets whose task type initially looked closer to the goal. Speech-MASSIVE contains crowdsourced, human-recorded spoken intents and is released under CC-BY-SA, but its 12 languages are Arabic, German, Spanish, French, Hungarian, Korean, Dutch, Polish, European Portuguese, Russian, Turkish, and Vietnamese; it contains neither Japanese nor English. MInDS-14 has crowdsourced human speech in three English varieties, but no Japanese; its intents are banking-domain instructions, and the paper describes access as open to the research community without specifying a reuse license in the paper. Neither is a valid replacement for the bilingual browser-command set. No files were downloaded.
+
+Sources: [Speech-MASSIVE paper and language list](https://www.isca-archive.org/interspeech_2024/lee24i_interspeech.pdf), [MInDS-14 paper and collection terms](https://aclanthology.org/2021.emnlp-main.591.pdf).
+
 ## Decision
 
 No single candidate found here supports a held-out bilingual test of natural browser instructions under clearly reusable terms. Common Voice spontaneous English can contribute only to the English non-command subset; it does not cover Japanese or positive browser goals. Do not combine these datasets and report that as the requested speech gate: the task domains, languages, license conditions, and utterance styles differ.
