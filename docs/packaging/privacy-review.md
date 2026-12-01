@@ -8,6 +8,17 @@ Workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/466055
 
 The same manual run staged the Qt WebEngine corresponding-source companion; the source archive independently hashes to the pinned `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`. It remains a temporary CI artifact. The probe itself disables the microphone and omits model setup/download, D1/ASR inference, and public browsing; it does not inspect TLS payloads, transient TCP, UDP remote destinations, other OS processes, or storage outside monitored roots. It is not a complete privacy audit or release clearance.
 
+## 2026-12-01 application data-flow source trace
+
+Reviewed the exact source paths used by the app, in addition to the limited package probe:
+
+- The microphone starts at launch by default, with visible listening status and input level plus pause/resume and device selection controls. The listener uses a bounded in-memory queue (up to 30 seconds of audio frames); each VAD segment is normalized and sent to local ASR. No audio-file write is present in this capture/recognition path. The user explicitly requested always-on listening; the control remains visible.
+- D1 receives the request text, current page state/screenshot when applicable, and the original segment as WAV in the HTTP request. `D1SystemOneClient` only accepts `http://127.0.0.1`/`localhost`, rewrites to loopback, and uses an opener that disables system proxies and refuses redirects. This constrains model inference traffic to the local server, but the body is plaintext on loopback and is accessible to other local processes with access to that port.
+- The app loads ASR models with `local_files_only=True`; the Japanese-to-English bridge, D1, and ASR execution are local after setup. Model setup is initiated by the user and shows an explicit license acceptance dialog for D1. Setup downloads pinned assets from Hugging Face and llama.cpp release assets from GitHub. No remote inference or telemetry client was found in these source paths.
+- The browser profile sets `NoCache` and `NoPersistentCookies`; ordinary web navigation still sends normal browser requests to the sites the user visits. This policy intentionally does not preserve cookies or login state.
+
+These are static source findings, not full runtime measurement. They do not show every file or network effect of model provisioning, WebEngine, Windows, network drivers, or arbitrary websites. In particular, the shipped-package probe still has not run with the microphone enabled, local models installed, D1/ASR inference, external navigation, or an untrusted HTTPS page. The final privacy gate remains **OPEN** until an exact signed candidate is monitored through those flows, including full storage snapshots and network destinations/traffic sufficient to verify the declared data flow.
+
 ## 2026-12-01 current Windows package probe
 
 Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, produced an unsigned package whose `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`. Its exact-package 20-second `about:blank`, `--no-microphone` probe exited normally (code 0), observed no process-owned established TCP sockets or UDP local endpoints, and found no files in the isolated storage snapshots before, during, or after. The machine-readable report is in audit artifact `15458618533` at `D:/CodexData/Lightbrowse/audit-46586272512/`.
