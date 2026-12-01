@@ -10,6 +10,12 @@ Compared its CI package inventory with the independently extracted, per-file has
 
 These checks do not close the full native component-to-binary/source applicability crosswalk, exact Qt/Chromium corresponding-source delivery and recipient relink/installation information, all model/runtime distribution terms, or trusted signing. This remains a review candidate; public redistribution is **NOT CLEARED**.
 
+## Qt WebEngine corresponding-source companion workflow
+
+Added `scripts/prepare_qtwebengine_source_asset.ps1` and wired the Windows review workflow to verify and upload a separate, uncompressed companion artifact named `lightbrowse-qtwebengine-corresponding-source-<run-id>`. It contains the upstream Qt WebEngine 6.140.0 source archive and metadata with its URL and SHA-256; the artifact is retained for 30 days for review. Local validation copied the retained archive at `D:/CodexData/Lightbrowse/qt-official-sdk-review/qtwebengine-everywhere-src-6.140.0.tar.xz` and independently recomputed the pinned SHA-256 `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3` successfully.
+
+This improves the reproducible staging path; it does **not** yet constitute a public source offer or durable source delivery. A release must attach the matching companion archive to the same public release as the exact application binary and preserve it for the applicable period. This archive covers Qt WebEngine only. Exact source for the separately shipped Qt/PySide6 libraries and other components, recipient relinking and installation information, prominent notices, and the complete license crosswalk remain open. Public redistribution is still **NOT CLEARED**.
+
 Reviewed: 2026-11-30
 
 ## 2026-12-01 newest Windows package and component metadata
