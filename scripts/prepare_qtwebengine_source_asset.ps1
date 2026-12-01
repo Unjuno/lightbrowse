@@ -69,8 +69,7 @@ SHA-256: $pysideActualSha256
 Retrieved UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
 
 These hash-pinned upstream source archives are evidence for the named
-components. Keep them beside the exact application package when preparing a
-public release. They do not include every Qt library used by the package, the
+components only. They do not cover every Qt library used by the package, the
 complete native dependency crosswalk, recipient relinking instructions,
 installation information, or legal clearance.
 "@

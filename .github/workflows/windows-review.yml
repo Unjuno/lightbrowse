@@ -277,6 +277,12 @@ jobs:
           $inventory | Export-Csv -LiteralPath $inventoryPath -NoTypeInformation -Encoding utf8
           $application = Join-Path $package 'main.exe'
           $signature = Get-AuthenticodeSignature -LiteralPath $application
+          $virtualKeyboardPayload = Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
+            $_.Name -ieq 'qt6virtualkeyboard.dll' -or $_.Name -ieq 'qtvirtualkeyboardplugin.dll'
+          }
+          if ($virtualKeyboardPayload) {
+            throw "The desktop package must not bundle GPL-only Qt Virtual Keyboard components: $($virtualKeyboardPayload.FullName -join ', ')"
+          }
           $sourceCompanion = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
           $sourceArchive = Join-Path $sourceCompanion 'qtwebengine-everywhere-src-6.140.0.tar.xz'
           $pysideSourceArchive = Join-Path $sourceCompanion 'pyside-setup-everywhere-src-6.12.0.tar.xz'

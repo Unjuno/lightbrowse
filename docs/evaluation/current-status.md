@@ -22,7 +22,9 @@ The source companion covers Qt WebEngine only; it is a temporary Actions artifac
 
 Microsoft's current Visual Studio Community information indicates that an individual may create their own free or paid apps, and organizations may contribute to OSI-defined open-source projects without the ordinary five-user cap. Visual Studio Community is installed on the build workstation. This is not enough to clear redistribution: the actual license holder/work context and the applicable Visual C++ runtime terms still have not been verified. The license review records this possible route and its limits.
 
-The source-companion preparation now also pins and stages the official PySide6 6.12.0 source archive alongside the already verified Qt WebEngine 6.140.0 archive. A local staging check verified both SHA-256 values. This improves traceability for two Qt components only; full Qt-library corresponding source, durable delivery, LGPL relinking/install instructions, and legal clearance remain open.
+The official Qt 6.12.0 `qt-everywhere` archive was inspected and is a superproject containing submodule pointers, not the individual Qt module source trees. It is therefore not counted as corresponding source. The source companion currently covers only Qt WebEngine 6.140.0 and PySide6 6.12.0; the other shipped Qt modules still need their exact source repositories, and relinking/install instructions and legal clearance remain open.
+
+The local source suite now passes **520 tests**. The latest hosted package audit (`46626900021`, source `5c144f4`) found Qt Virtual Keyboard's DLL and input-context plugin in the unsigned package. Qt lists that module under GPL v3 (or commercial terms), so `pysidedeploy.spec` now omits the unused desktop input-context plugin category, and the Windows workflow rejects either Qt Virtual Keyboard binary if it remains. This package change is pending a new Windows build/install smoke and has not yet been verified in the resulting package.
 
 
 ## 2026-12-01 public form and scroll follow-up

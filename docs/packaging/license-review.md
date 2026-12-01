@@ -2,11 +2,15 @@
 
 Status: **OPEN — not cleared for distribution**
 
+### Excluding the Qt Virtual Keyboard GPL-only module
+
+The exact package inventory from review run `46626900021` contained both `qt6virtualkeyboard.dll` and `PySide6/qt-plugins/platforminputcontexts/qtvirtualkeyboardplugin.dll`. Qt's licensing table lists Qt Virtual Keyboard among the modules available under GPL v3 (or a commercial license), not the ordinary LGPL route. The desktop app does not use Qt Virtual Keyboard; it accepts normal desktop keyboard input and local microphone input. Removed the unused `platforminputcontexts` plugin category from `pysidedeploy.spec` and added a Windows package gate that fails if either named payload is present. The next Windows review build must confirm that the plugin and module are both absent and that browser/text entry smoke still passes. This is a packaging reduction, not a license clearance for remaining Qt, PySide6, Chromium, or other components. Primary source: [Qt Licensing](https://doc.qt.io/qt-6/licensing.html).
+
 ## 2026-12-01 exact native inventory follow-up (run 46605514463)
 
 ### Qt source companion progress
 
-The source-companion preparation script now stages two exact-version upstream archives: Qt WebEngine 6.140.0 (582,133,608 bytes, SHA-256 `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`) and Qt for Python/PySide6 6.12.0 (18,211,772 bytes, SHA-256 `099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751`). Both archives were downloaded from the official Qt host; a local staging run from the downloaded copies verified both hashes and emitted source metadata. The Windows review workflow now records both hashes and uploads both assets in its manual companion artifact. This is only partial corresponding-source coverage: the separately shipped Qt module libraries and their sources, a durable public source offer, prominent LGPL notices, recipient replacement/relink and installation instructions, and a modified-library run remain open. The companion is not a release clearance.
+The source-companion preparation stages two exact-version upstream archives: Qt for Python/PySide6 6.12.0 (18,211,772 bytes, SHA-256 `099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751`) and Qt WebEngine 6.140.0 (582,133,608 bytes, SHA-256 `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`). A local staging run verified both hashes and emitted metadata. The Windows review workflow records both hashes and uploads both archives in its manual companion artifact. The Qt 6.12.0 `qt-everywhere` archive was inspected but is only a superproject with submodule pointers; it is not counted as corresponding source. Other shipped Qt modules, exact binary-to-source mapping, any extra third-party build inputs/notices, durable public source offer, prominent LGPL notices, recipient replacement/relink and installation instructions, and a modified-library run remain open. The companion is not a release clearance.
 
 ### Microsoft Visual C++ runtime redistribution check
 
