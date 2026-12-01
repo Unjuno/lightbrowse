@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 current package audit
+
+Windows CI run [46551443547](https://github.com/Unjuno/lightbrowse/actions/runs/46551443547) built source commit `0a2ee5b3bfca0f278a73235f028cddd789eae8a4`. Its 597-file package is 638,917,775 bytes; `main.exe` SHA-256 is `148cee4fa30c4fa231aa57d7a8f580316ac9e0ec40d88d3c575b4b89f815727b`, Authenticode `NotSigned`. The 20-second `about:blank` probe used `--no-microphone`, exited normally (code 0), recorded no process-owned established TCP endpoints and no files in isolated app-data, model-store, or temp snapshots. The compact audit artifact is `15442966889` and includes the machine-readable probe, 597-file inventory, license materials, and native PE inventory.
+
+The same run passed 493 source tests, hash-verified Qt WebEngine staging, packaged WebEngine/JavaScript/render smoke, clean-folder launch, per-user install/launch/uninstall, and uninstaller safety checks. Probe limits: no microphone, model setup/download, D1 inference, user-entered text, arbitrary browsing/downloads, UDP/QUIC, TLS payload inspection, non-process network traffic, or storage outside the isolated roots. This is a bounded idle-start check, not full privacy clearance.
+
 ## 2026-12-01 latest-source exact-package startup probe
 
 Windows CI run [46544747406](https://github.com/Unjuno/lightbrowse/actions/runs/46544747406) built source commit `01e7af240a0efad9d300a9cf7159995cc1de511a`. The 597-file package is 638,917,775 bytes; `main.exe` SHA-256 is `cd0f6a17e5ec46bb8313f4fbe575b47c75282b70b3c0d464b007c80d8e2bfd46`, Authenticode `NotSigned`. The exact packaged executable ran for 20 seconds on `about:blank` with `--no-microphone`, requested normal close, and exited with code 0. The probe recorded explicit empty arrays for process-owned established TCP endpoints and for before/during/after isolated roaming AppData, LocalAppData, model-store, and temp snapshots. The model store had zero files. Audit artifact `15438739309` includes the package inventory and machine-readable probe report.

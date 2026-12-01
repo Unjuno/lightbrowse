@@ -4,6 +4,14 @@ Status: **OPEN — not cleared for distribution**
 
 Reviewed: 2026-11-30
 
+## 2026-12-01 compact audit of current Windows package
+
+Windows CI run [46551443547](https://github.com/Unjuno/lightbrowse/actions/runs/46551443547), source commit `0a2ee5b3bfca0f278a73235f028cddd789eae8a4`, passed the 493-test locked suite and built a 597-file / 638,917,775-byte unsigned package. `main.exe` SHA-256 is `148cee4fa30c4fa231aa57d7a8f580316ac9e0ec40d88d3c575b4b89f815727b`; Authenticode is `NotSigned`. The hosted run passed WebEngine/render smoke, clean-folder launch, per-user install/launch/uninstall, uninstaller safety, and the pinned Qt WebEngine SDK staging check.
+
+The new compact audit artifact is `15442966889` (`lightbrowse-windows-audit-46551443547`), retained at `D:/CodexData/Lightbrowse/audit-46551443547/`. It contains an inventory of 117 native PE files: 92 report a valid Authenticode signature and 25 are unsigned (including Lightbrowse's `main.exe`). The Python component manifest lists 37 distributions and has a license file for each, but `colorama 0.4.6` and `tokenizers 0.23.3` have neither SPDX nor legacy license metadata despite bundled license texts. The package also carries 89 license/source/SBOM files in total. These machine-generated inventories aid review; they do not establish license applicability or a full binary-to-source/notice crosswalk.
+
+The Qt WebEngine materials identify the corresponding source archive and include license texts/SPDX records, but this candidate still does not provide a verified full corresponding-source bundle or validated recipient replacement/relink kit and installation information. The D1 model and runtime are installed separately and need an exact-version license/notice path in the final delivery. Public redistribution remains **NOT CLEARED**. The no-microphone startup probe and its limits are recorded in [privacy review](privacy-review.md#2026-12-01-current-package-audit).
+
 ## 2026-12-01 latest-source review package
 
 Windows CI run [46544747406](https://github.com/Unjuno/lightbrowse/actions/runs/46544747406) passed 493 tests and built the current-source unsigned package (597 files / 638,917,775 bytes). The staged Qt WebEngine SDK archive passed its pinned hash check and the package/install smoke sequence passed. `main.exe` SHA-256 is `cd0f6a17e5ec46bb8313f4fbe575b47c75282b70b3c0d464b007c80d8e2bfd46`; Authenticode is `NotSigned`. This is still a review artifact. It does not close the component-to-source/license/notice crosswalk, complete Qt/Chromium corresponding-source and replacement/relink delivery, D1/runtime terms review, or trusted signing requirements.
