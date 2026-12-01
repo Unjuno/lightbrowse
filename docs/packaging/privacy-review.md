@@ -14,6 +14,8 @@ Run [46563855525](https://github.com/Unjuno/lightbrowse/actions/runs/46563855525
 
 Downloaded full package artifact `15449336057` and independently extracted it. All **597/597** files matched the CI inventory's recorded size and SHA-256, with zero unlisted files. The packaged executable hash also matched the CI report and remains `NotSigned`. This checks artifact integrity only; it does not extend the no-microphone probe to normal microphone, inference, model provisioning, or browsing behavior.
 
+An 8-second local probe against that exact executable also exercised the updated UDP-aware collector on `about:blank` with the microphone disabled. It exited normally (code 0), observed zero established TCP sockets, zero process-tree UDP local endpoints, and empty isolated storage snapshots before, during, and after. The report is `D:/CodexData/Lightbrowse/audit-46563855525-local-udp/privacy-report.json`. The probe still does not visit external sites, trace UDP remote destinations or packet contents, start inference/listening, provision models, or inspect storage outside the monitored roots. Windows CI validation of the collector change is pending.
+
 This repeats only the bounded no-microphone startup probe. Listening, ASR/D1 inference, model provisioning/download, ordinary external browsing, form submission, file downloads, UDP/QUIC, TLS content, other process/OS traffic, and full storage retention remain untested; full privacy clearance remains open.
 
 ## 2026-12-01 current package audit

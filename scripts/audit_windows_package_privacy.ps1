@@ -72,6 +72,7 @@ function Get-ProcessTree([int]$RootProcessId) {
 }
 
 $connections = @{}
+$udpEndpoints = @{}
 $process = $null
 $normalCloseRequested = $false
 $exitedNormally = $false
@@ -113,6 +114,21 @@ try {
                 }
             }
             $connections[$key].samples++
+        }
+        foreach ($endpoint in @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
+                Where-Object { $ids.Contains([int]$_.OwningProcess) })) {
+            $key = '{0}|{1}|{2}' -f $endpoint.OwningProcess, $endpoint.LocalAddress, $endpoint.LocalPort
+            if (-not $udpEndpoints.ContainsKey($key)) {
+                $udpEndpoints[$key] = [ordered]@{
+                    process_id = [int]$endpoint.OwningProcess
+                    process_name = $processNames[[int]$endpoint.OwningProcess]
+                    local_address = [string]$endpoint.LocalAddress
+                    local_port = [int]$endpoint.LocalPort
+                    protocol = 'UDP'
+                    samples = 0
+                }
+            }
+            $udpEndpoints[$key].samples++
         }
         if (-not $duringCaptured -and
             [DateTime]::UtcNow -gt $deadline.AddSeconds(-[Math]::Max(1, [int]($ObserveSeconds / 2)))) {
@@ -163,12 +179,13 @@ try {
         forced_termination = $forcedTermination
         process_exit_code = if ($process.HasExited) { $process.ExitCode } else { $null }
         endpoints = @($endpointRows)
+        udp_local_endpoints = @($udpEndpoints.Values | Sort-Object process_name, local_address, local_port)
         files_before = $before
         files_during = $during
         files_after = $after
         model_store_file_count_after = @($after | Where-Object { $_.path -like 'local/Lightbrowse/models/*' }).Count
         limits = @(
-            'Process-owned established TCP sockets sampled every 250 ms; brief sockets, UDP/QUIC, TLS contents, and other OS processes are not captured.',
+            'Process-owned established TCP sockets and UDP local endpoints are sampled every 250 ms. UDP remote destinations, brief TCP sockets, TLS contents, and other OS processes are not captured.',
             'No microphone input, model installation/download, D1 inference, or user-supplied page text is included.',
             'This is an isolated no-microphone startup and default-page probe, not a complete privacy audit.'
         )
