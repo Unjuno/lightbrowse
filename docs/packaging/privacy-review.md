@@ -37,6 +37,12 @@ Windows review workflow [46642797862](https://github.com/Unjuno/lightbrowse/acti
 
 This improves only the bounded, no-microphone startup case. It excludes listening, ASR/D1, model setup/download, external browsing, form submission, downloads, UDP destinations, TLS contents, transient TCP connections, other Windows processes, and storage outside the isolated roots. The full privacy gate remains **NOT CLEARED**; the package remains unsigned.
 
+## Exact package from source-companion workflow (2026-12-01, run 46647774020)
+
+Manual workflow [46647774020](https://github.com/Unjuno/lightbrowse/actions/runs/46647774020) built exact `main.exe` SHA-256 `a658ae4e74c4aaa91cb175204869f094807592306c259d3a139186fdbd89dbf9` (Authenticode `NotSigned`). Its 20-second `--no-microphone` startup probe exited normally (code 0), sampled zero process-owned established TCP endpoints and zero UDP local endpoints, and found no files in the isolated app/model/temp roots before, during, or after. The report is in temporary audit artifact `15491116232`, downloaded outside Git to `D:/CodexData/Lightbrowse/audit-46647774020/`.
+
+This repeats the narrow idle-start case and does not cover microphone capture, ASR/D1, model provisioning, normal browsing, downloads, TLS/payloads, transient connections, OS-level telemetry, or all storage paths. Full privacy clearance remains **NOT CLEARED**.
+
 Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, produced an unsigned package whose `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`. Its exact-package 20-second `about:blank`, `--no-microphone` probe exited normally (code 0), observed no process-owned established TCP sockets or UDP local endpoints, and found no files in the isolated storage snapshots before, during, or after. The machine-readable report is in audit artifact `15458618533` at `D:/CodexData/Lightbrowse/audit-46586272512/`.
 
 This sample disables the microphone, omits model provisioning/inference and user text, and does not capture UDP remote destinations, brief connections, TLS payloads, or other processes. It is not evidence about real use of listening, speech, model download, or arbitrary websites, and does not close the full privacy gate.
