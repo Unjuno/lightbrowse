@@ -279,11 +279,19 @@ jobs:
           $signature = Get-AuthenticodeSignature -LiteralPath $application
           $sourceCompanion = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
           $sourceArchive = Join-Path $sourceCompanion 'qtwebengine-everywhere-src-6.140.0.tar.xz'
+          $pysideSourceArchive = Join-Path $sourceCompanion 'pyside-setup-everywhere-src-6.12.0.tar.xz'
           $sourceSha256 = 'not-staged-on-push-run'
+          $pysideSourceSha256 = 'not-staged-on-push-run'
           if (Test-Path -LiteralPath $sourceArchive -PathType Leaf) {
             $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
               throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
+            }
+          }
+          if (Test-Path -LiteralPath $pysideSourceArchive -PathType Leaf) {
+            $pysideSourceSha256 = (Get-FileHash -LiteralPath $pysideSourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($pysideSourceSha256 -ne '099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751') {
+              throw "Qt for Python corresponding-source companion hash mismatch: $pysideSourceSha256"
             }
           }
           $summaryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-summary.txt'
@@ -297,6 +305,8 @@ jobs:
             'qtwebengine_status=hash-verified Qt 6.140.0 WebEngine SDK staged; copyright/source materials included'
             "qtwebengine_corresponding_source_status=$sourceSha256"
             "qtwebengine_corresponding_source_sha256=$sourceSha256"
+            "pyside6_corresponding_source_status=$pysideSourceSha256"
+            "pyside6_corresponding_source_sha256=$pysideSourceSha256"
             'distribution_status=unsigned review artifact; not approved for public distribution'
           ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
           Write-Output "Package inventory written: $inventoryPath"

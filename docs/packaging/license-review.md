@@ -4,6 +4,10 @@ Status: **OPEN — not cleared for distribution**
 
 ## 2026-12-01 exact native inventory follow-up (run 46605514463)
 
+### Qt source companion progress
+
+The source-companion preparation script now stages two exact-version upstream archives: Qt WebEngine 6.140.0 (582,133,608 bytes, SHA-256 `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`) and Qt for Python/PySide6 6.12.0 (18,211,772 bytes, SHA-256 `099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751`). Both archives were downloaded from the official Qt host; a local staging run from the downloaded copies verified both hashes and emitted source metadata. The Windows review workflow now records both hashes and uploads both assets in its manual companion artifact. This is only partial corresponding-source coverage: the separately shipped Qt module libraries and their sources, a durable public source offer, prominent LGPL notices, recipient replacement/relink and installation instructions, and a modified-library run remain open. The companion is not a release clearance.
+
 ### Microsoft Visual C++ runtime redistribution check
 
 The build workstation contains Visual Studio Community 2022 (`17.13.35825.156`) at `C:\Program Files\Microsoft Visual Studio\2022\Community`. Microsoft's current Community page says an individual developer may use Community to create their own free or paid apps; organizations may use it without a five-user cap for contributing to open-source projects as defined by OSI, while other non-enterprise use is limited to five users and enterprise use is disallowed outside the listed scenarios. This supports a possible compliant route, but the local installation alone does not establish who holds the applicable license, whether this work is individual or organizational/contract work, or the exact license terms accepted on this machine. Do not mark the runtime cleared until those facts and the runtime's own REDIST terms are matched to the exact files and delivery method.

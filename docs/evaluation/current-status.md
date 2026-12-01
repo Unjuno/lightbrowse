@@ -22,6 +22,8 @@ The source companion covers Qt WebEngine only; it is a temporary Actions artifac
 
 Microsoft's current Visual Studio Community information indicates that an individual may create their own free or paid apps, and organizations may contribute to OSI-defined open-source projects without the ordinary five-user cap. Visual Studio Community is installed on the build workstation. This is not enough to clear redistribution: the actual license holder/work context and the applicable Visual C++ runtime terms still have not been verified. The license review records this possible route and its limits.
 
+The source-companion preparation now also pins and stages the official PySide6 6.12.0 source archive alongside the already verified Qt WebEngine 6.140.0 archive. A local staging check verified both SHA-256 values. This improves traceability for two Qt components only; full Qt-library corresponding source, durable delivery, LGPL relinking/install instructions, and legal clearance remain open.
+
 
 ## 2026-12-01 public form and scroll follow-up
 
