@@ -284,6 +284,31 @@ jobs:
           Write-Output "Package inventory written: $inventoryPath"
           Write-Output "Package summary written: $summaryPath"
 
+          $nativeInventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-native-pe-inventory.csv'
+          .\scripts\audit_native_package.ps1 -PackageRoot $package -OutputCsv $nativeInventoryPath
+          $licenseAuditRoot = Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials'
+          New-Item -ItemType Directory -Path $licenseAuditRoot | Out-Null
+          $packageLicenses = Join-Path $package 'licenses'
+          if (-not (Test-Path -LiteralPath (Join-Path $packageLicenses 'Python\components.json') -PathType Leaf)) {
+            throw 'Package is missing its Python runtime license component manifest.'
+          }
+          if (-not (Test-Path -LiteralPath (Join-Path $packageLicenses 'QtWebEngine\CORRESPONDING-SOURCE.txt') -PathType Leaf)) {
+            throw 'Package is missing the Qt WebEngine corresponding-source reference.'
+          }
+          Copy-Item -LiteralPath $packageLicenses -Destination $licenseAuditRoot -Recurse
+          $licenseInventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials-index.csv'
+          $licenseFiles = Get-ChildItem -LiteralPath (Join-Path $licenseAuditRoot 'licenses') -Recurse -File | Sort-Object FullName
+          $licenseInventory = foreach ($file in $licenseFiles) {
+            [pscustomobject]@{
+              path = [System.IO.Path]::GetRelativePath((Join-Path $licenseAuditRoot 'licenses'), $file.FullName)
+              bytes = $file.Length
+              sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            }
+          }
+          $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
+          Write-Output "Native PE inventory written: $nativeInventoryPath"
+          Write-Output "License materials copied for review: $($licenseFiles.Count) files"
+
       - name: Upload compact package audit report
         if: success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -293,6 +318,9 @@ jobs:
             ${{ runner.temp }}/lightbrowse-review-package-inventory.csv
             ${{ runner.temp }}/lightbrowse-review-package-summary.txt
             ${{ runner.temp }}/lightbrowse-package-privacy-probe.json
+            ${{ runner.temp }}/lightbrowse-native-pe-inventory.csv
+            ${{ runner.temp }}/lightbrowse-license-materials-index.csv
+            ${{ runner.temp }}/lightbrowse-license-materials/
           if-no-files-found: error
           compression-level: 6
           retention-days: 30

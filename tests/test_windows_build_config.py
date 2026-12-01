@@ -65,6 +65,14 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
             self.assertEqual(len(payload), item["bytes"], item["path"])
             self.assertEqual(hashlib.sha256(payload).hexdigest(), item["sha256"], item["path"])
 
+    def test_windows_review_uploads_component_and_native_license_audit_materials(self):
+        workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
+
+        self.assertIn("audit_native_package.ps1", workflow)
+        self.assertIn("Python\\components.json", workflow)
+        self.assertIn("lightbrowse-native-pe-inventory.csv", workflow)
+        self.assertIn("lightbrowse-license-materials", workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
