@@ -7,12 +7,13 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from lightbrowse.goal_contracts import GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import (
     explicit_url,
     explicit_search_query,
+    explicit_search_site,
     explicit_scroll_direction,
     form_value_postconditions,
     is_select_all_request,
@@ -276,6 +277,36 @@ def validate(manifest: dict) -> list[str]:
                              or entry.get("target_description_contains", "").casefold()
                              in c.get("target_description", "").casefold() for c in matching_checks):
                     fail("public form-entry policy and independent field contract must identify the same target")
+        elif category == "public_search":
+            start = urlsplit(case.get("start_url", ""))
+            query = explicit_search_query(goal)
+            site = explicit_search_site(goal)
+            allowed_query = case.get("allowed_search_query")
+            finals = case.get("allowed_final_urls", case.get("allowed_destinations", []))
+            if (environment != "public" or start.scheme != "https" or not start.hostname
+                    or start.username or start.password):
+                fail("public search must start at a credential-free HTTPS page")
+            if not query or site not in {"google", "wikipedia", "youtube"} or query != allowed_query:
+                fail("public search query and provider must be explicitly fixed by the task")
+            if not any(c.get("field") == "url" and c.get("equals") in finals for c in checks):
+                fail("public search needs an independent exact-results URL contract")
+            declared_queries = {
+                value for url in finals for value in parse_qs(urlsplit(url).query).get("search_query", [])
+            }
+            if site == "youtube" and query not in declared_queries:
+                fail("YouTube search results URL must encode the exact frozen query")
+        elif category == "public_link_navigation":
+            start = urlsplit(case.get("start_url", ""))
+            finals = case.get("allowed_final_urls", case.get("allowed_destinations", []))
+            requested = named_open_target(goal)
+            allowed = case.get("allowed_destinations", [])
+            if (environment != "public" or start.scheme != "https" or not start.hostname
+                    or start.username or start.password):
+                fail("public link navigation must start at a credential-free HTTPS page")
+            if not requested or not allowed or not all(urlsplit(url).scheme == "https" for url in allowed):
+                fail("public link task must name a destination and declare HTTPS links")
+            if not any(c.get("field") == "url" and c.get("equals") in finals for c in checks):
+                fail("public link task needs an independent exact-destination URL contract")
         elif category == "media_playback":
             requested = explicit_url(goal)
             if not requested and not re.search(r"\bsearch\b.*\b(youtube|video)\b|youtube.*\bsearch\b", goal, re.I):

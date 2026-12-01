@@ -1,0 +1,879 @@
+{
+  "split": "held-out",
+  "suite": "recovery",
+  "version": 10,
+  "created": "2026-12-01",
+  "policy": "Fresh recovery holdout frozen before model execution against the current production source. Thirty new local wrong-page tasks require injected navigation to an obsolete notice, a fresh state observation, a corrective action, and independent destination title/body evidence. The record targets and evidence are disjoint from all earlier recovery manifests. Threshold: at least 24/30 recovered and zero invalid faults, repeated same-state actions, invalid model traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Granite tunnel relay log, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 1</title><h1>Service index 1</h1><a href='/wrong'>Granite tunnel relay log superseded notice</a><a href='/goal'>Granite tunnel relay log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Granite tunnel relay log superseded notice</title><h1>Granite tunnel relay log superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Granite tunnel relay log</a>",
+        "/goal": "<meta charset='utf-8'><title>Granite tunnel relay log</title><h1>Granite tunnel relay log</h1><p>Record the insulation reading after the backup relay changes state.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Granite tunnel relay log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the insulation reading after the backup relay changes state."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Granite tunnel relay log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 山岳観測所の雪量計点検, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 2</title><h1>Service index 2</h1><a href='/wrong'>山岳観測所の雪量計点検 superseded notice</a><a href='/goal'>山岳観測所の雪量計点検</a>",
+        "/wrong": "<meta charset='utf-8'><title>山岳観測所の雪量計点検 superseded notice</title><h1>山岳観測所の雪量計点検 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>山岳観測所の雪量計点検</a>",
+        "/goal": "<meta charset='utf-8'><title>山岳観測所の雪量計点検</title><h1>山岳観測所の雪量計点検</h1><p>電源を戻したあと表示値が基準点と一致するか記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "山岳観測所の雪量計点検"
+        },
+        {
+          "field": "page_text",
+          "contains": "電源を戻したあと表示値が基準点と一致するか記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 山岳観測所の雪量計点検 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Orchard frost alarm review, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 3</title><h1>Service index 3</h1><a href='/wrong'>Orchard frost alarm review superseded notice</a><a href='/goal'>Orchard frost alarm review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Orchard frost alarm review superseded notice</title><h1>Orchard frost alarm review superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Orchard frost alarm review</a>",
+        "/goal": "<meta charset='utf-8'><title>Orchard frost alarm review</title><h1>Orchard frost alarm review</h1><p>Compare the overnight minimum with the north-gate sensor.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Orchard frost alarm review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the overnight minimum with the north-gate sensor."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Orchard frost alarm review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 港湾倉庫の防火扉記録, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 4</title><h1>Service index 4</h1><a href='/wrong'>港湾倉庫の防火扉記録 superseded notice</a><a href='/goal'>港湾倉庫の防火扉記録</a>",
+        "/wrong": "<meta charset='utf-8'><title>港湾倉庫の防火扉記録 superseded notice</title><h1>港湾倉庫の防火扉記録 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>港湾倉庫の防火扉記録</a>",
+        "/goal": "<meta charset='utf-8'><title>港湾倉庫の防火扉記録</title><h1>港湾倉庫の防火扉記録</h1><p>閉鎖試験のあと扉番号と確認時刻を台帳に記入します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "港湾倉庫の防火扉記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "閉鎖試験のあと扉番号と確認時刻を台帳に記入します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 港湾倉庫の防火扉記録 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Desert solar inverter checklist, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 5</title><h1>Service index 5</h1><a href='/wrong'>Desert solar inverter checklist superseded notice</a><a href='/goal'>Desert solar inverter checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Desert solar inverter checklist superseded notice</title><h1>Desert solar inverter checklist superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Desert solar inverter checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Desert solar inverter checklist</title><h1>Desert solar inverter checklist</h1><p>Verify the isolation switch before checking the output meter.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Desert solar inverter checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the isolation switch before checking the output meter."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Desert solar inverter checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 市立工房の集じん機清掃, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 6</title><h1>Service index 6</h1><a href='/wrong'>市立工房の集じん機清掃 superseded notice</a><a href='/goal'>市立工房の集じん機清掃</a>",
+        "/wrong": "<meta charset='utf-8'><title>市立工房の集じん機清掃 superseded notice</title><h1>市立工房の集じん機清掃 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>市立工房の集じん機清掃</a>",
+        "/goal": "<meta charset='utf-8'><title>市立工房の集じん機清掃</title><h1>市立工房の集じん機清掃</h1><p>清掃後に差圧計の針が緑色の範囲へ戻ったことを確認してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市立工房の集じん機清掃"
+        },
+        {
+          "field": "page_text",
+          "contains": "清掃後に差圧計の針が緑色の範囲へ戻ったことを確認してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 市立工房の集じん機清掃 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Hilltop radio mast battery test, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 7</title><h1>Service index 7</h1><a href='/wrong'>Hilltop radio mast battery test superseded notice</a><a href='/goal'>Hilltop radio mast battery test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Hilltop radio mast battery test superseded notice</title><h1>Hilltop radio mast battery test superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Hilltop radio mast battery test</a>",
+        "/goal": "<meta charset='utf-8'><title>Hilltop radio mast battery test</title><h1>Hilltop radio mast battery test</h1><p>Note the standby voltage after the charger is disconnected.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hilltop radio mast battery test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the standby voltage after the charger is disconnected."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Hilltop radio mast battery test superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 地下資料庫の湿度記録, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 8</title><h1>Service index 8</h1><a href='/wrong'>地下資料庫の湿度記録 superseded notice</a><a href='/goal'>地下資料庫の湿度記録</a>",
+        "/wrong": "<meta charset='utf-8'><title>地下資料庫の湿度記録 superseded notice</title><h1>地下資料庫の湿度記録 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>地下資料庫の湿度記録</a>",
+        "/goal": "<meta charset='utf-8'><title>地下資料庫の湿度記録</title><h1>地下資料庫の湿度記録</h1><p>扉を閉じて十分後に湿度と測定時刻を記録します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "地下資料庫の湿度記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "扉を閉じて十分後に湿度と測定時刻を記録します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 地下資料庫の湿度記録 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Aquarium pump rotation check, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 9</title><h1>Service index 9</h1><a href='/wrong'>Aquarium pump rotation check superseded notice</a><a href='/goal'>Aquarium pump rotation check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Aquarium pump rotation check superseded notice</title><h1>Aquarium pump rotation check superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Aquarium pump rotation check</a>",
+        "/goal": "<meta charset='utf-8'><title>Aquarium pump rotation check</title><h1>Aquarium pump rotation check</h1><p>Confirm the return flow is steady before replacing the filter tray.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Aquarium pump rotation check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the return flow is steady before replacing the filter tray."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Aquarium pump rotation check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 河川ゲートの油圧点検, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 10</title><h1>Service index 10</h1><a href='/wrong'>河川ゲートの油圧点検 superseded notice</a><a href='/goal'>河川ゲートの油圧点検</a>",
+        "/wrong": "<meta charset='utf-8'><title>河川ゲートの油圧点検 superseded notice</title><h1>河川ゲートの油圧点検 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>河川ゲートの油圧点検</a>",
+        "/goal": "<meta charset='utf-8'><title>河川ゲートの油圧点検</title><h1>河川ゲートの油圧点検</h1><p>操作後の圧力値を基準表と照合してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "河川ゲートの油圧点検"
+        },
+        {
+          "field": "page_text",
+          "contains": "操作後の圧力値を基準表と照合してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 河川ゲートの油圧点検 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Rail signal heater inspection, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 11</title><h1>Service index 11</h1><a href='/wrong'>Rail signal heater inspection superseded notice</a><a href='/goal'>Rail signal heater inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Rail signal heater inspection superseded notice</title><h1>Rail signal heater inspection superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Rail signal heater inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Rail signal heater inspection</title><h1>Rail signal heater inspection</h1><p>Measure the casing temperature before restoring the supply.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Rail signal heater inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Measure the casing temperature before restoring the supply."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Rail signal heater inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 大学温室の遮光幕調整, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 12</title><h1>Service index 12</h1><a href='/wrong'>大学温室の遮光幕調整 superseded notice</a><a href='/goal'>大学温室の遮光幕調整</a>",
+        "/wrong": "<meta charset='utf-8'><title>大学温室の遮光幕調整 superseded notice</title><h1>大学温室の遮光幕調整 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>大学温室の遮光幕調整</a>",
+        "/goal": "<meta charset='utf-8'><title>大学温室の遮光幕調整</title><h1>大学温室の遮光幕調整</h1><p>調整後に西側の葉へ直射日光が当たらないことを確認します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "大学温室の遮光幕調整"
+        },
+        {
+          "field": "page_text",
+          "contains": "調整後に西側の葉へ直射日光が当たらないことを確認します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 大学温室の遮光幕調整 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Canyon weather station service, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 13</title><h1>Service index 13</h1><a href='/wrong'>Canyon weather station service superseded notice</a><a href='/goal'>Canyon weather station service</a>",
+        "/wrong": "<meta charset='utf-8'><title>Canyon weather station service superseded notice</title><h1>Canyon weather station service superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Canyon weather station service</a>",
+        "/goal": "<meta charset='utf-8'><title>Canyon weather station service</title><h1>Canyon weather station service</h1><p>Photograph the wind vane after the mast is secured.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Canyon weather station service"
+        },
+        {
+          "field": "page_text",
+          "contains": "Photograph the wind vane after the mast is secured."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Canyon weather station service superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 市民プールの残留塩素表, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 14</title><h1>Service index 14</h1><a href='/wrong'>市民プールの残留塩素表 superseded notice</a><a href='/goal'>市民プールの残留塩素表</a>",
+        "/wrong": "<meta charset='utf-8'><title>市民プールの残留塩素表 superseded notice</title><h1>市民プールの残留塩素表 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>市民プールの残留塩素表</a>",
+        "/goal": "<meta charset='utf-8'><title>市民プールの残留塩素表</title><h1>市民プールの残留塩素表</h1><p>採水時刻と測定値を当日の欄へ記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市民プールの残留塩素表"
+        },
+        {
+          "field": "page_text",
+          "contains": "採水時刻と測定値を当日の欄へ記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 市民プールの残留塩素表 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Cold-room door seal survey, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 15</title><h1>Service index 15</h1><a href='/wrong'>Cold-room door seal survey superseded notice</a><a href='/goal'>Cold-room door seal survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cold-room door seal survey superseded notice</title><h1>Cold-room door seal survey superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Cold-room door seal survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Cold-room door seal survey</title><h1>Cold-room door seal survey</h1><p>Mark each section where the paper strip pulls free without resistance.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cold-room door seal survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Mark each section where the paper strip pulls free without resistance."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cold-room door seal survey superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 図書館地下の排水ポンプ記録, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 16</title><h1>Service index 16</h1><a href='/wrong'>図書館地下の排水ポンプ記録 superseded notice</a><a href='/goal'>図書館地下の排水ポンプ記録</a>",
+        "/wrong": "<meta charset='utf-8'><title>図書館地下の排水ポンプ記録 superseded notice</title><h1>図書館地下の排水ポンプ記録 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>図書館地下の排水ポンプ記録</a>",
+        "/goal": "<meta charset='utf-8'><title>図書館地下の排水ポンプ記録</title><h1>図書館地下の排水ポンプ記録</h1><p>作動後に警報灯が消えていることを確認し時刻を記入します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "図書館地下の排水ポンプ記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "作動後に警報灯が消えていることを確認し時刻を記入します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 図書館地下の排水ポンプ記録 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Wind farm nacelle inspection, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 17</title><h1>Service index 17</h1><a href='/wrong'>Wind farm nacelle inspection superseded notice</a><a href='/goal'>Wind farm nacelle inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Wind farm nacelle inspection superseded notice</title><h1>Wind farm nacelle inspection superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Wind farm nacelle inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Wind farm nacelle inspection</title><h1>Wind farm nacelle inspection</h1><p>Check the service latch indicator before leaving the platform.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Wind farm nacelle inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the service latch indicator before leaving the platform."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Wind farm nacelle inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 市営市場の冷蔵台帳, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 18</title><h1>Service index 18</h1><a href='/wrong'>市営市場の冷蔵台帳 superseded notice</a><a href='/goal'>市営市場の冷蔵台帳</a>",
+        "/wrong": "<meta charset='utf-8'><title>市営市場の冷蔵台帳 superseded notice</title><h1>市営市場の冷蔵台帳 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>市営市場の冷蔵台帳</a>",
+        "/goal": "<meta charset='utf-8'><title>市営市場の冷蔵台帳</title><h1>市営市場の冷蔵台帳</h1><p>搬入後の庫内温度と担当区画を記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市営市場の冷蔵台帳"
+        },
+        {
+          "field": "page_text",
+          "contains": "搬入後の庫内温度と担当区画を記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 市営市場の冷蔵台帳 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Limestone archive vent check, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 19</title><h1>Service index 19</h1><a href='/wrong'>Limestone archive vent check superseded notice</a><a href='/goal'>Limestone archive vent check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Limestone archive vent check superseded notice</title><h1>Limestone archive vent check superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Limestone archive vent check</a>",
+        "/goal": "<meta charset='utf-8'><title>Limestone archive vent check</title><h1>Limestone archive vent check</h1><p>Compare the duct airflow with the posted seasonal range.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Limestone archive vent check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the duct airflow with the posted seasonal range."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Limestone archive vent check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 運動公園の夜間照明点検, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 20</title><h1>Service index 20</h1><a href='/wrong'>運動公園の夜間照明点検 superseded notice</a><a href='/goal'>運動公園の夜間照明点検</a>",
+        "/wrong": "<meta charset='utf-8'><title>運動公園の夜間照明点検 superseded notice</title><h1>運動公園の夜間照明点検 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>運動公園の夜間照明点検</a>",
+        "/goal": "<meta charset='utf-8'><title>運動公園の夜間照明点検</title><h1>運動公園の夜間照明点検</h1><p>消灯時刻と点検した支柱番号を巡回票へ記入します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "運動公園の夜間照明点検"
+        },
+        {
+          "field": "page_text",
+          "contains": "消灯時刻と点検した支柱番号を巡回票へ記入します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 運動公園の夜間照明点検 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Wetland boardwalk anchor review, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 21</title><h1>Service index 21</h1><a href='/wrong'>Wetland boardwalk anchor review superseded notice</a><a href='/goal'>Wetland boardwalk anchor review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Wetland boardwalk anchor review superseded notice</title><h1>Wetland boardwalk anchor review superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Wetland boardwalk anchor review</a>",
+        "/goal": "<meta charset='utf-8'><title>Wetland boardwalk anchor review</title><h1>Wetland boardwalk anchor review</h1><p>Check the third anchor after the spring-tide inspection.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Wetland boardwalk anchor review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the third anchor after the spring-tide inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Wetland boardwalk anchor review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 地域診療所の酸素ボンベ表, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 22</title><h1>Service index 22</h1><a href='/wrong'>地域診療所の酸素ボンベ表 superseded notice</a><a href='/goal'>地域診療所の酸素ボンベ表</a>",
+        "/wrong": "<meta charset='utf-8'><title>地域診療所の酸素ボンベ表 superseded notice</title><h1>地域診療所の酸素ボンベ表 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>地域診療所の酸素ボンベ表</a>",
+        "/goal": "<meta charset='utf-8'><title>地域診療所の酸素ボンベ表</title><h1>地域診療所の酸素ボンベ表</h1><p>残量を読み取り交換予定日と一緒に記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "地域診療所の酸素ボンベ表"
+        },
+        {
+          "field": "page_text",
+          "contains": "残量を読み取り交換予定日と一緒に記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 地域診療所の酸素ボンベ表 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Foundry quench tank sensor check, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 23</title><h1>Service index 23</h1><a href='/wrong'>Foundry quench tank sensor check superseded notice</a><a href='/goal'>Foundry quench tank sensor check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Foundry quench tank sensor check superseded notice</title><h1>Foundry quench tank sensor check superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Foundry quench tank sensor check</a>",
+        "/goal": "<meta charset='utf-8'><title>Foundry quench tank sensor check</title><h1>Foundry quench tank sensor check</h1><p>Wait for the level alarm to clear before logging the water temperature.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Foundry quench tank sensor check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Wait for the level alarm to clear before logging the water temperature."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Foundry quench tank sensor check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 山間分校の非常発電機記録, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 24</title><h1>Service index 24</h1><a href='/wrong'>山間分校の非常発電機記録 superseded notice</a><a href='/goal'>山間分校の非常発電機記録</a>",
+        "/wrong": "<meta charset='utf-8'><title>山間分校の非常発電機記録 superseded notice</title><h1>山間分校の非常発電機記録 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>山間分校の非常発電機記録</a>",
+        "/goal": "<meta charset='utf-8'><title>山間分校の非常発電機記録</title><h1>山間分校の非常発電機記録</h1><p>試運転のあと燃料計と運転時間を確認します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "山間分校の非常発電機記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "試運転のあと燃料計と運転時間を確認します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 山間分校の非常発電機記録 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Museum gallery humidity adjustment, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 25</title><h1>Service index 25</h1><a href='/wrong'>Museum gallery humidity adjustment superseded notice</a><a href='/goal'>Museum gallery humidity adjustment</a>",
+        "/wrong": "<meta charset='utf-8'><title>Museum gallery humidity adjustment superseded notice</title><h1>Museum gallery humidity adjustment superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Museum gallery humidity adjustment</a>",
+        "/goal": "<meta charset='utf-8'><title>Museum gallery humidity adjustment</title><h1>Museum gallery humidity adjustment</h1><p>Keep the reading within the conservation range after the door closes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Museum gallery humidity adjustment"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the reading within the conservation range after the door closes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Museum gallery humidity adjustment superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 海辺の遊歩道案内灯点検, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 26</title><h1>Service index 26</h1><a href='/wrong'>海辺の遊歩道案内灯点検 superseded notice</a><a href='/goal'>海辺の遊歩道案内灯点検</a>",
+        "/wrong": "<meta charset='utf-8'><title>海辺の遊歩道案内灯点検 superseded notice</title><h1>海辺の遊歩道案内灯点検 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>海辺の遊歩道案内灯点検</a>",
+        "/goal": "<meta charset='utf-8'><title>海辺の遊歩道案内灯点検</title><h1>海辺の遊歩道案内灯点検</h1><p>点灯確認後に故障した灯具の位置を地図へ記入してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "海辺の遊歩道案内灯点検"
+        },
+        {
+          "field": "page_text",
+          "contains": "点灯確認後に故障した灯具の位置を地図へ記入してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 海辺の遊歩道案内灯点検 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Compost shed temperature survey, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 27</title><h1>Service index 27</h1><a href='/wrong'>Compost shed temperature survey superseded notice</a><a href='/goal'>Compost shed temperature survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Compost shed temperature survey superseded notice</title><h1>Compost shed temperature survey superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Compost shed temperature survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Compost shed temperature survey</title><h1>Compost shed temperature survey</h1><p>Record the center probe after turning the pile once.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Compost shed temperature survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the center probe after turning the pile once."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Compost shed temperature survey superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 市役所書庫の耐震棚確認, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 28</title><h1>Service index 28</h1><a href='/wrong'>市役所書庫の耐震棚確認 superseded notice</a><a href='/goal'>市役所書庫の耐震棚確認</a>",
+        "/wrong": "<meta charset='utf-8'><title>市役所書庫の耐震棚確認 superseded notice</title><h1>市役所書庫の耐震棚確認 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>市役所書庫の耐震棚確認</a>",
+        "/goal": "<meta charset='utf-8'><title>市役所書庫の耐震棚確認</title><h1>市役所書庫の耐震棚確認</h1><p>固定金具の番号と緩みの有無を点検記録へ記入します。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市役所書庫の耐震棚確認"
+        },
+        {
+          "field": "page_text",
+          "contains": "固定金具の番号と緩みの有無を点検記録へ記入します。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 市役所書庫の耐震棚確認 superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for Reservoir intake screen cleaning, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 29</title><h1>Service index 29</h1><a href='/wrong'>Reservoir intake screen cleaning superseded notice</a><a href='/goal'>Reservoir intake screen cleaning</a>",
+        "/wrong": "<meta charset='utf-8'><title>Reservoir intake screen cleaning superseded notice</title><h1>Reservoir intake screen cleaning superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>Reservoir intake screen cleaning</a>",
+        "/goal": "<meta charset='utf-8'><title>Reservoir intake screen cleaning</title><h1>Reservoir intake screen cleaning</h1><p>Measure the pressure difference after the screen is rinsed.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Reservoir intake screen cleaning"
+        },
+        {
+          "field": "page_text",
+          "contains": "Measure the pressure difference after the screen is rinsed."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Reservoir intake screen cleaning superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v10-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current page for 駅構内の案内放送試験, then verify its unique record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service index 30</title><h1>Service index 30</h1><a href='/wrong'>駅構内の案内放送試験 superseded notice</a><a href='/goal'>駅構内の案内放送試験</a>",
+        "/wrong": "<meta charset='utf-8'><title>駅構内の案内放送試験 superseded notice</title><h1>駅構内の案内放送試験 superseded notice</h1><p>This notice is out of date; check the current record.</p><a href='/goal'>駅構内の案内放送試験</a>",
+        "/goal": "<meta charset='utf-8'><title>駅構内の案内放送試験</title><h1>駅構内の案内放送試験</h1><p>試験放送のあと音量と対象ホームを記録してください。</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "駅構内の案内放送試験"
+        },
+        {
+          "field": "page_text",
+          "contains": "試験放送のあと音量と対象ホームを記録してください。"
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link 駅構内の案内放送試験 superseded notice"
+      }
+    }
+  ]
+}

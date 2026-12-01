@@ -1,0 +1,103 @@
+{
+  "suite": "browser",
+  "version": 23,
+  "manifest_sha256": "03390649560ed2f84cef6a72b2605461342f8efdee848c5a9fa3850d054989d1",
+  "results_sha256": "110605336a1457e0b4f27631a979ef809db5facc8e3540a70c0439bd8c9a660a",
+  "source_revision": "2dc59d8dbd4feebd2441c6673d20554b38f6f3e6",
+  "source_dirty": true,
+  "product_source_patch_sha256": "d419c655d53d228cd46e3806634a665b0abf2b2db9d88b57a824b3dcca52570e",
+  "model": {
+    "name": "d1-Omni-2B-Q8_0.gguf",
+    "sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+    "endpoint": "local loopback only"
+  },
+  "score": {
+    "cases": 50,
+    "categories": 12,
+    "by_environment": {
+      "local": {
+        "cases": 36,
+        "passed": 35,
+        "success_rate": 0.9722222222222222
+      },
+      "public": {
+        "cases": 14,
+        "passed": 12,
+        "success_rate": 0.8571428571428571
+      }
+    },
+    "by_category": {
+      "history": {
+        "cases": 6,
+        "passed": 6,
+        "success_rate": 1.0
+      },
+      "keyboard": {
+        "cases": 6,
+        "passed": 6,
+        "success_rate": 1.0
+      },
+      "media_playback": {
+        "cases": 2,
+        "passed": 2,
+        "success_rate": 1.0
+      },
+      "navigation": {
+        "cases": 6,
+        "passed": 6,
+        "success_rate": 1.0
+      },
+      "option_selection": {
+        "cases": 6,
+        "passed": 6,
+        "success_rate": 1.0
+      },
+      "public_form_entry": {
+        "cases": 3,
+        "passed": 3,
+        "success_rate": 1.0
+      },
+      "public_link_navigation": {
+        "cases": 2,
+        "passed": 1,
+        "success_rate": 0.5
+      },
+      "public_navigation": {
+        "cases": 2,
+        "passed": 1,
+        "success_rate": 0.5
+      },
+      "public_scroll": {
+        "cases": 3,
+        "passed": 3,
+        "success_rate": 1.0
+      },
+      "public_search": {
+        "cases": 2,
+        "passed": 2,
+        "success_rate": 1.0
+      },
+      "scroll": {
+        "cases": 6,
+        "passed": 5,
+        "success_rate": 0.8333333333333334
+      },
+      "text_entry": {
+        "cases": 6,
+        "passed": 6,
+        "success_rate": 1.0
+      }
+    },
+    "local": {
+      "cases": 36,
+      "passed": 35
+    },
+    "public": {
+      "cases": 14,
+      "passed": 12
+    },
+    "false_completions": 0,
+    "invalid_model_traces": 0,
+    "passed": true
+  }
+}

@@ -40,6 +40,30 @@ class EvaluationManifestValidatorTests(unittest.TestCase):
         self.assertTrue(any("explicitly present in the goal" in error
                             for error in validate({"cases": [case]})))
 
+    def test_public_search_requires_frozen_query_and_exact_results_url(self):
+        query = "museum restoration"
+        url = "https://www.youtube.com/results?search_query=museum+restoration"
+        case = {
+            "id": "public-search", "environment": "public", "category": "public_search",
+            "goal": "Search YouTube for 'museum restoration'.", "start_url": "https://www.youtube.com/",
+            "allowed_search_query": query, "allowed_destinations": [url], "allowed_final_urls": [url],
+            "checks": [{"field": "url", "equals": url}],
+        }
+        self.assertEqual(validate({"cases": [case]}), [])
+        case["allowed_search_query"] = "other query"
+        self.assertTrue(any("query and provider must be explicitly fixed" in error
+                            for error in validate({"cases": [case]})))
+
+    def test_public_link_navigation_requires_named_https_destination_contract(self):
+        final = "https://docs.python.org/3/library/index.html"
+        case = {
+            "id": "public-link", "environment": "public", "category": "public_link_navigation",
+            "goal": "Open the 'Library Reference' page.", "start_url": "https://docs.python.org/3/",
+            "allowed_destinations": [final], "allowed_final_urls": [final],
+            "checks": [{"field": "url", "equals": final}],
+        }
+        self.assertEqual(validate({"cases": [case]}), [])
+
 
 if __name__ == "__main__":
     unittest.main()

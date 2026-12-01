@@ -1,0 +1,23 @@
+{
+  "suite": "recovery",
+  "version": 10,
+  "manifest_sha256": "e944442ea6bd50252b4f49f5e9db03956b062eac62ac4ec252e2e773a09c3e9e",
+  "results_sha256": "321a0e15d08b71e0c7edf2117f00fae20a117bb23fb500feee525d68c6b1f676",
+  "source_revision": "2dc59d8dbd4feebd2441c6673d20554b38f6f3e6",
+  "source_dirty": true,
+  "product_source_patch_sha256": "d419c655d53d228cd46e3806634a665b0abf2b2db9d88b57a824b3dcca52570e",
+  "model": {
+    "name": "d1-Omni-2B-Q8_0.gguf",
+    "sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+    "endpoint": "local loopback only"
+  },
+  "score": {
+    "cases": 30,
+    "recovered": 30,
+    "invalid_faults": 0,
+    "identical_repeats_on_same_observation": 0,
+    "invalid_model_traces": 0,
+    "false_completions": 0,
+    "passed": true
+  }
+}

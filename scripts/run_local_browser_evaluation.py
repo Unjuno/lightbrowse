@@ -140,7 +140,7 @@ def wrong_link_fault_by_path(action, observation, target_path):
 
 def is_allowed_public_action(
     action, observation, allowed_destinations, *, link_url=None, goal=None,
-    allowed_form_entry=None,
+    allowed_form_entry=None, allowed_search_query=None,
 ):
     """Allow bounded public navigation, read-only browsing, and frozen draft entry."""
     if action.action_type == "navigate":
@@ -148,6 +148,11 @@ def is_allowed_public_action(
         destination = action.parameters.get("destination")
         if mode == "search":
             search_site = action.parameters.get("search_site")
+            if allowed_search_query is not None:
+                requested = " ".join(str(allowed_search_query).split()).casefold()
+                selected = " ".join(str(destination).split()).casefold()
+                if not requested or selected != requested:
+                    return False
             return (isinstance(destination, str) and bool(destination.strip())
                     and (search_site is None or search_site in SEARCH_HOSTS))
         if mode == "url":
@@ -403,6 +408,7 @@ def run_case(
             if is_allowed_public_action(
                 action, observation, case["allowed_destinations"], link_url=link_url, goal=goal,
                 allowed_form_entry=case.get("allowed_form_entry"),
+                allowed_search_query=case.get("allowed_search_query"),
             ):
                 return browser.execute(action, observation)
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")

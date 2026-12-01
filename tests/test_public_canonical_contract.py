@@ -116,6 +116,21 @@ class PublicCanonicalContractTests(unittest.TestCase):
             observation, destinations,
         ))
 
+    def test_public_search_policy_rejects_model_selected_query_drift(self):
+        observation = Observation("yt-home", "https://www.youtube.com/")
+        destinations = ["https://www.youtube.com/results?search_query=museum+restoration"]
+        policy = "museum restoration"
+        self.assertTrue(is_allowed_public_action(
+            Action("navigate", "yt-home", parameters={
+                "mode": "search", "destination": "museum restoration", "search_site": "youtube",
+            }), observation, destinations, allowed_search_query=policy,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("navigate", "yt-home", parameters={
+                "mode": "search", "destination": "another topic", "search_site": "youtube",
+            }), observation, destinations, allowed_search_query=policy,
+        ))
+
     def test_public_scope_allows_only_fresh_https_link_clicks(self):
         observation = Observation(
             "obs-1", "https://search.example.test/",
