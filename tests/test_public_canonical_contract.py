@@ -158,6 +158,41 @@ class PublicCanonicalContractTests(unittest.TestCase):
             Action("scroll", "obs-1", parameters={"direction": "down"}), observation, [],
         ))
 
+    def test_public_evaluation_allows_only_predeclared_unsent_sandbox_text(self):
+        goal = "Put 'Draft line 73' in the Wikipedia source editor. Do not submit."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textarea"},
+            candidate_descriptions={"wiki-edit:e0": "textarea Wikipedia source editor"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "target_description_contains": "source editor", "text": "Draft line 73",
+        }
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
+            observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
+            allowed_form_entry=policy,
+        ))
+        for action, altered_observation, altered_policy in (
+            (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "unapproved", "replace": True}),
+             observation, policy),
+            (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
+             Observation("wiki-edit", "https://en.wikipedia.org/wiki/Main_Page", candidates=("wiki-edit:e0",),
+                         candidate_roles={"wiki-edit:e0": "textarea"},
+                         candidate_descriptions={"wiki-edit:e0": "textarea Wikipedia source editor"}), policy),
+            (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
+             observation, {**policy, "path": "/wiki/Main_Page"}),
+            (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
+             observation, {**policy, "role": "textbox"}),
+        ):
+            with self.subTest(action=action.parameters, policy=altered_policy):
+                self.assertFalse(is_allowed_public_action(
+                    action, altered_observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
+                    allowed_form_entry=altered_policy,
+                ))
+
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
         observation = Observation(

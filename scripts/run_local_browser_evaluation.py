@@ -138,8 +138,11 @@ def wrong_link_fault_by_path(action, observation, target_path):
     return replace(action, target_id=targets[0])
 
 
-def is_allowed_public_action(action, observation, allowed_destinations, *, link_url=None, goal=None):
-    """Allow bounded direct navigation and same-origin public redirect links."""
+def is_allowed_public_action(
+    action, observation, allowed_destinations, *, link_url=None, goal=None,
+    allowed_form_entry=None,
+):
+    """Allow bounded public navigation, read-only browsing, and frozen draft entry."""
     if action.action_type == "navigate":
         mode = action.parameters.get("mode", "url")
         destination = action.parameters.get("destination")
@@ -155,6 +158,23 @@ def is_allowed_public_action(action, observation, allowed_destinations, *, link_
         current = urlsplit(observation.url)
         text = action.parameters.get("text")
         description = observation.candidate_descriptions.get(action.target_id or "", "").casefold()
+        if isinstance(allowed_form_entry, dict):
+            expected_host = allowed_form_entry.get("host")
+            expected_path = allowed_form_entry.get("path")
+            expected_description = allowed_form_entry.get("target_description_contains", "").casefold()
+            expected_text = allowed_form_entry.get("text")
+            expected_role = allowed_form_entry.get("role")
+            return bool(
+                current.scheme == "https"
+                and current.hostname == expected_host
+                and current.path == expected_path
+                and action.target_id in observation.candidates
+                and observation.candidate_roles.get(action.target_id) == expected_role
+                and expected_description and expected_description in description
+                and isinstance(text, str) and text == expected_text
+                and isinstance(goal, str) and text in goal
+                and action.parameters.get("replace") is True
+            )
         return bool(
             current.scheme == "https"
             and current.hostname == "www.youtube.com"
@@ -382,6 +402,7 @@ def run_case(
                 )
             if is_allowed_public_action(
                 action, observation, case["allowed_destinations"], link_url=link_url, goal=goal,
+                allowed_form_entry=case.get("allowed_form_entry"),
             ):
                 return browser.execute(action, observation)
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")

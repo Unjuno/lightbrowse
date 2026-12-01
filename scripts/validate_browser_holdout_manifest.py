@@ -13,6 +13,7 @@ from lightbrowse.goal_contracts import GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import (
     explicit_url,
     explicit_search_query,
+    explicit_scroll_direction,
     form_value_postconditions,
     is_select_all_request,
     named_open_target,
@@ -239,6 +240,42 @@ def validate(manifest: dict) -> list[str]:
                 fail("public navigation must declare HTTPS final URLs")
             if not any(c.get("field") == "url" and c.get("equals") in finals for c in checks):
                 fail("public navigation needs an independent URL contract")
+        elif category == "public_scroll":
+            direction = explicit_scroll_direction(goal)
+            start_url = case.get("start_url", "")
+            start = urlsplit(start_url)
+            finals = case.get("allowed_final_urls", case.get("allowed_destinations", []))
+            if direction not in {"top", "bottom"}:
+                fail("public scroll request must name the top or bottom page boundary")
+            if (environment != "public" or not start_url or start_url not in finals
+                    or start.scheme != "https" or not start.hostname or start.username or start.password):
+                fail("public scroll must remain on its declared HTTPS starting page")
+            if not any(c.get("field") == "scroll_position" and c.get("equals") == direction for c in checks):
+                fail("public scroll needs an independent viewport-boundary contract")
+        elif category == "public_form_entry":
+            entry = case.get("allowed_form_entry")
+            start = urlsplit(case.get("start_url", ""))
+            if not isinstance(entry, dict):
+                fail("public form entry must explicitly whitelist one unsent text value")
+            else:
+                if (environment != "public" or start.scheme != "https" or not start.hostname
+                        or start.username or start.password or start.hostname != entry.get("host")
+                        or start.path != entry.get("path")):
+                    fail("public form entry host/path must exactly match the start URL")
+                if entry.get("role") not in {"textbox", "textarea", "contenteditable"}:
+                    fail("public form entry must target a text-only editable control")
+                if not isinstance(entry.get("target_description_contains"), str) or not entry["target_description_contains"].strip():
+                    fail("public form entry must identify the intended editable control")
+                if not isinstance(entry.get("text"), str) or not entry["text"].strip() or entry["text"] not in goal:
+                    fail("public form entry value must be nonempty and explicitly present in the goal")
+                matching_checks = [c for c in checks if c.get("field") == "form_value"
+                                   and c.get("equals") == entry.get("text")]
+                if not matching_checks:
+                    fail("public form entry needs an independent exact field-value contract")
+                elif not any(c.get("target_description") == entry.get("target_description_contains")
+                             or entry.get("target_description_contains", "").casefold()
+                             in c.get("target_description", "").casefold() for c in matching_checks):
+                    fail("public form-entry policy and independent field contract must identify the same target")
         elif category == "media_playback":
             requested = explicit_url(goal)
             if not requested and not re.search(r"\bsearch\b.*\b(youtube|video)\b|youtube.*\bsearch\b", goal, re.I):

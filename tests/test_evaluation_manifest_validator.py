@@ -1,11 +1,44 @@
 import unittest
 
-from scripts.validate_browser_holdout_manifest import _target_matches
+from scripts.validate_browser_holdout_manifest import _target_matches, validate
 
 
 class EvaluationManifestValidatorTests(unittest.TestCase):
     def test_textarea_role_does_not_break_matching_a_named_text_field(self):
         self.assertTrue(_target_matches("handling notes box", "textarea Handling notes"))
+
+    def test_public_scroll_requires_same_https_page_and_boundary_contract(self):
+        case = {
+            "id": "public-scroll", "environment": "public", "category": "public_scroll",
+            "goal": "Scroll to the bottom of this article.",
+            "start_url": "https://developer.mozilla.org/en-US/docs/Web/HTML",
+            "allowed_destinations": ["https://developer.mozilla.org/en-US/docs/Web/HTML"],
+            "allowed_final_urls": ["https://developer.mozilla.org/en-US/docs/Web/HTML"],
+            "checks": [{"field": "scroll_position", "equals": "bottom"}],
+        }
+        self.assertEqual(validate({"cases": [case]}), [])
+        case["allowed_final_urls"] = ["https://developer.mozilla.org/en-US/docs/Web/CSS"]
+        self.assertTrue(any("remain on its declared HTTPS starting page" in error
+                            for error in validate({"cases": [case]})))
+
+    def test_public_form_entry_requires_one_exact_unsent_field_value(self):
+        case = {
+            "id": "public-draft", "environment": "public", "category": "public_form_entry",
+            "goal": "Put 'Draft line 73' in the Wikipedia source editor. Do not submit.",
+            "start_url": "https://en.wikipedia.org/w/index.php",
+            "allowed_destinations": ["https://en.wikipedia.org/w/index.php"],
+            "allowed_final_urls": ["https://en.wikipedia.org/w/index.php"],
+            "allowed_form_entry": {
+                "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+                "target_description_contains": "source editor", "text": "Draft line 73",
+            },
+            "checks": [{"field": "form_value", "target_description": "textarea Wikipedia source editor",
+                        "equals": "Draft line 73"}],
+        }
+        self.assertEqual(validate({"cases": [case]}), [])
+        case["allowed_form_entry"]["text"] = "other value"
+        self.assertTrue(any("explicitly present in the goal" in error
+                            for error in validate({"cases": [case]})))
 
 
 if __name__ == "__main__":
