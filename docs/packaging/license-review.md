@@ -4,6 +4,12 @@ Status: **OPEN — not cleared for distribution**
 
 Reviewed: 2026-11-30
 
+## 2026-12-01 latest-source review package
+
+Windows CI run [46544747406](https://github.com/Unjuno/lightbrowse/actions/runs/46544747406) passed 493 tests and built the current-source unsigned package (597 files / 638,917,775 bytes). The staged Qt WebEngine SDK archive passed its pinned hash check and the package/install smoke sequence passed. `main.exe` SHA-256 is `cd0f6a17e5ec46bb8313f4fbe575b47c75282b70b3c0d464b007c80d8e2bfd46`; Authenticode is `NotSigned`. This is still a review artifact. It does not close the component-to-source/license/notice crosswalk, complete Qt/Chromium corresponding-source and replacement/relink delivery, D1/runtime terms review, or trusted signing requirements.
+
+Investigated a potential no-cost open-source signing route in the [SignPath Foundation eligibility policy](https://signpath.org/terms). The program requires an OSI-approved license for all components, public release in the form to be signed, documented functionality, and repository/MFA/reviewer/approver conditions; Foundation-issued certificates name SignPath Foundation as publisher. Because Lightbrowse currently provisions D1 Omni weights under the separate LFM Open License and has not yet cleared full component licensing or made a release, eligibility is uncertain. No application was submitted and no organization was contacted. Treat it as a lead to resolve after licensing/release prerequisites, not as signing clearance.
+
 ## Latest exact-source Windows review artifact (2026-12-01)
 
 Windows CI run [46512220965](https://github.com/Unjuno/lightbrowse/actions/runs/46512220965) built source commit `ee1bf81d28f0efd35ecc79d193d7c19435c69ce3`. It passed **489 source tests**, generated a 597-file package (638,912,655 bytes), hash-verified and staged the Qt 6.14.0 WebEngine SDK materials, then passed packaged smoke, isolated per-user install/launch/uninstall, and the uninstaller safety checks. `main.exe` SHA-256 is `bc1a39da6a6b37dd81c6526516247452aa7d6aba517db464cb0dea52f9d7d352`; Authenticode status is `NotSigned`. The exact package inventory and probe report are preserved outside the repository at `D:/CodexData/Lightbrowse/audit-46512220965/`.

@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 latest-source exact-package startup probe
+
+Windows CI run [46544747406](https://github.com/Unjuno/lightbrowse/actions/runs/46544747406) built source commit `01e7af240a0efad9d300a9cf7159995cc1de511a`. The 597-file package is 638,917,775 bytes; `main.exe` SHA-256 is `cd0f6a17e5ec46bb8313f4fbe575b47c75282b70b3c0d464b007c80d8e2bfd46`, Authenticode `NotSigned`. The exact packaged executable ran for 20 seconds on `about:blank` with `--no-microphone`, requested normal close, and exited with code 0. The probe recorded explicit empty arrays for process-owned established TCP endpoints and for before/during/after isolated roaming AppData, LocalAppData, model-store, and temp snapshots. The model store had zero files. Audit artifact `15438739309` includes the package inventory and machine-readable probe report.
+
+The Windows workflow also passed the 493-test locked source suite, staged the hash-verified Qt WebEngine runtime, rendered/JavaScript smoke, clean-folder launch, and isolated per-user installation, launch, uninstall, and safety checks. The privacy result remains narrow: microphone listening, ASR/D1 inference, model setup/download, arbitrary browsing and downloads, UDP/QUIC, TLS contents, non-process Windows traffic, and storage outside the isolated roots were not assessed. Do not treat this startup probe as full privacy clearance.
+
 ## 2026-12-01 current exact-package no-microphone startup probe
 
 Windows CI run [46512220965](https://github.com/Unjuno/lightbrowse/actions/runs/46512220965) built source commit `ee1bf81d28f0efd35ecc79d193d7c19435c69ce3`. Its 597-file package has `main.exe` SHA-256 `bc1a39da6a6b37dd81c6526516247452aa7d6aba517db464cb0dea52f9d7d352` and Authenticode `NotSigned`. The exact executable opened on `about:blank`, ran for 20 seconds with `--no-microphone`, closed normally (exit code 0), and the probe observed zero process-owned established TCP endpoints and zero files in the isolated app-data/model/temp roots. The full report is artifact `15425697114`, with local copy at `D:/CodexData/Lightbrowse/audit-46512220965/lightbrowse-package-privacy-probe.json`.
