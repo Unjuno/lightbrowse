@@ -8,6 +8,12 @@ Windows CI run [46559834898](https://github.com/Unjuno/lightbrowse/actions/runs/
 
 This does not evaluate live microphone capture, ASR/D1 inference, model installation/download, arbitrary browsing/forms, downloads, UDP/QUIC, TLS contents, non-process traffic, or storage outside the isolated roots. It is not full privacy clearance; full-featured flows and data-retention review remain open.
 
+## 2026-12-01 latest-source exact-package probe
+
+Run [46563855525](https://github.com/Unjuno/lightbrowse/actions/runs/46563855525) built source `f964092373bc35a59cf8bcfcab5fdac1468f4545` successfully after all **504 tests** passed. The exact packaged executable SHA-256 is `13f20095025a3c1fd59fea61816784a2fbc0fb1a207a18e0036f390a234c0b32`; it remains unsigned. The 20-second `about:blank` startup probe ran with `--no-microphone`, exited normally (code 0), sampled zero process-owned established TCP endpoints, and recorded empty arrays for isolated before/during/after storage snapshots. Machine-readable report and inventory are in compact artifact `15448332493`, retained at `D:/CodexData/Lightbrowse/audit-46563855525/`.
+
+This repeats only the bounded no-microphone startup probe. Listening, ASR/D1 inference, model provisioning/download, ordinary external browsing, form submission, file downloads, UDP/QUIC, TLS content, other process/OS traffic, and full storage retention remain untested; full privacy clearance remains open.
+
 ## 2026-12-01 current package audit
 
 Windows CI run [46551443547](https://github.com/Unjuno/lightbrowse/actions/runs/46551443547) built source commit `0a2ee5b3bfca0f278a73235f028cddd789eae8a4`. Its 597-file package is 638,917,775 bytes; `main.exe` SHA-256 is `148cee4fa30c4fa231aa57d7a8f580316ac9e0ec40d88d3c575b4b89f815727b`, Authenticode `NotSigned`. The 20-second `about:blank` probe used `--no-microphone`, exited normally (code 0), recorded no process-owned established TCP endpoints and no files in isolated app-data, model-store, or temp snapshots. The compact audit artifact is `15442966889` and includes the machine-readable probe, 597-file inventory, license materials, and native PE inventory.
