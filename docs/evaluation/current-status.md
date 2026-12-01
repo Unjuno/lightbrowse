@@ -13,6 +13,8 @@ Ran the source app with the production routed ASR and local D1 through the physi
 
 These four are generated SAPI speech, not human recordings or held-out items. They demonstrate the acoustic route and current prompt behavior only; they do not satisfy the 100+ human utterance, semantic accuracy, or false-activation gates. No threshold was changed. A separate replay of the existing Japanese WAV was intentionally counted as a failed positive: ASR rendered `検索欄` as `検索クラン`, D1's transcript-fidelity probability was 0.492, and it safely asked for clarification without acting.
 
+Compared two ASR paths on that same development WAV: Whisper repeated the `検索クラン` transcript; Japanese-only Reazon returned `欄に桜の写真と入れて` but D1 judged the audio/transcript mismatch and asked for clarification. Neither produced an action. This points to the low-quality or ambiguous replay/recognition evidence on that clip; no phrase-specific correction or confidence-threshold change was added.
+
 The English WAV replay also exposed a diagnostic-harness oracle mismatch: the filename `en-positive.wav` contained a request to search for `whales`, but the harness silently used its default expectation `cat video`. The ASR/D1/browser path correctly entered `whales`; the smoke then failed because of that mismatched expected value. `scripts/live_tts_microphone_smoke.py` now requires `--expected-value` whenever a custom WAV or prompt is supplied. Its focused voice evaluation suite passes **28 tests**, and replaying that exact WAV with expected value `whales` passes. This changes only the diagnostic contract, not the application or release threshold.
 
 ## 2026-12-01 latest Windows package gate
