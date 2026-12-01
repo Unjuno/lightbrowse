@@ -49,6 +49,17 @@ PROMPTS = {
 }
 
 
+def resolve_expected_value(language: str, explicit_value: str | None, *, custom_input: bool) -> str:
+    """Keep a custom prompt or replayed WAV bound to its own independent oracle."""
+    if explicit_value is not None:
+        if not explicit_value.strip():
+            raise ValueError("--expected-value must not be empty")
+        return explicit_value
+    if custom_input:
+        raise ValueError("--expected-value is required when using --audio-file or --prompt")
+    return "cat video" if language == "en" else "猫の動画"
+
+
 class _ReazonJapaneseDiagnostic:
     """Temporary Japanese-only ASR adapter for comparing live mic behavior."""
 
@@ -175,7 +186,7 @@ def main() -> int:
     parser.add_argument("--prompt", help="Override the synthetic phrase for a targeted wording check")
     parser.add_argument("--audio-file", type=Path,
                         help="Replay a generated PCM WAV through the app's in-memory microphone stream")
-    parser.add_argument("--expected-value", help="Override the exact fixture field value for a targeted phrase")
+    parser.add_argument("--expected-value", help="Exact fixture field value expected for this prompt or recording")
     parser.add_argument("--asr-backend", choices=("whisper", "reazon-ja", "routed"), default="routed",
                         help="Use Whisper only, Reazon Japanese only, or the production language router")
     parser.add_argument("--auto-dispatch", action="store_true",
@@ -194,7 +205,14 @@ def main() -> int:
     voice, prompt = PROMPTS[(args.language, args.kind)]
     voice = args.voice or voice
     prompt = args.prompt or prompt
-    expected_value = args.expected_value or ("cat video" if args.language == "en" else "猫の動画")
+    try:
+        expected_value = resolve_expected_value(
+            args.language,
+            args.expected_value,
+            custom_input=args.audio_file is not None or args.prompt is not None,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
 

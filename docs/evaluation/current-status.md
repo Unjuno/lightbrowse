@@ -1,10 +1,27 @@
 # Current Evaluation Status
 
+## 2026-12-01 bilingual acoustic-route and TTS regression follow-up
+
+Ran the source app with the production routed ASR and local D1 through the physical USB Condenser Microphone (input device 1), with Windows SAPI speech directed to the physical `Speakers (High Definition Audio Device)` output. With the default FxSound output instead, the mic peak was only 0.2% RMS and the Japanese request timed out before ASR; explicitly selecting the physical speaker fixed the acoustic route.
+
+| Diagnostic | Result |
+| --- | --- |
+| English positive: “Please enter cat video in the search box.” | Passed ASR, automatic D1 intent/fidelity checks, one `type_text` action, exact field value, and independent goal check in 8.5 s; mic peak 7.1% RMS. |
+| Japanese positive: 「検索ボックスに猫の動画と入力して」 | Passed the same path and exact independent field check in 8.4 s; mic peak 18.2% RMS. |
+| English conversational negative: “Hello, how are you?” | D1 requested clarification; zero browser actions in 5.9 s; mic peak 10.7% RMS. |
+| Japanese conversational negative: 「こんにちは。今日はいい天気ですね。」 | D1 requested clarification; zero browser actions in 5.1 s; mic peak 24.5% RMS. |
+
+These four are generated SAPI speech, not human recordings or held-out items. They demonstrate the acoustic route and current prompt behavior only; they do not satisfy the 100+ human utterance, semantic accuracy, or false-activation gates. No threshold was changed. A separate replay of the existing Japanese WAV was intentionally counted as a failed positive: ASR rendered `検索欄` as `検索クラン`, D1's transcript-fidelity probability was 0.492, and it safely asked for clarification without acting.
+
+The English WAV replay also exposed a diagnostic-harness oracle mismatch: the filename `en-positive.wav` contained a request to search for `whales`, but the harness silently used its default expectation `cat video`. The ASR/D1/browser path correctly entered `whales`; the smoke then failed because of that mismatched expected value. `scripts/live_tts_microphone_smoke.py` now requires `--expected-value` whenever a custom WAV or prompt is supplied. Its focused voice evaluation suite passes **28 tests**, and replaying that exact WAV with expected value `whales` passes. This changes only the diagnostic contract, not the application or release threshold.
+
 ## 2026-12-01 latest Windows package gate
 
 Windows workflow [46633440046](https://github.com/Unjuno/lightbrowse/actions/runs/46633440046) completed successfully on `ab8075f60ddc7fc08084bdd0e70df4791a74e01d`: all 520 tests passed; unsigned review package build, packaged WebEngine/JavaScript/render smoke, clean-folder smoke, fresh per-user install/launch/uninstall, and uninstaller-safety checks passed. The 595-file package is 638,478,732 bytes; `main.exe` SHA-256 is `4c69958b894ea45b2813f9bfe7816559ca1d186b8745a50efa8ffe1321448156`. Inventory contains **zero** `qt6virtualkeyboard.dll` or `qtvirtualkeyboardplugin.dll`, closing that specific accidental-GPL-component packaging issue for this candidate. Its 20-second `--no-microphone` default-page probe exited normally, sampled zero process-owned endpoints, and found no files under isolated app/model/temp roots. This is a bounded startup probe only. Authenticode is `NotSigned`; package artifact `lightbrowse-windows-review-46633440046` and audit artifact `lightbrowse-windows-audit-46633440046` are temporary Actions artifacts. The push run did not stage source archives. Full privacy, legal/source/relink, live held-out human speech, clean-machine model provisioning, and trusted signing remain open. Downloaded audit is preserved outside Git at `D:/CodexData/Lightbrowse/audit-46633440046/`.
 
 The source companion now includes eight locally hash-verified official archives (Qt WebEngine 6.140.0, PySide6 6.12.0, and six Qt modules); total staged payload is 695,837,280 bytes. The expanded Windows companion workflow has not yet run. See [license review](../packaging/license-review.md#2026-12-01-exact-native-inventory-follow-up-run-46605514463) for the component map and limitations.
+
+Windows workflow [46638168813](https://github.com/Unjuno/lightbrowse/actions/runs/46638168813), source commit `4476f27ab967fef04f4b6fc2dad47cca2227101c`, completed successfully with **520 tests** and a 595-file / 638,478,732-byte unsigned package. `main.exe` SHA-256 is `a52526551ffa3f017d88f0cdff086b4dd0818844dcad2fa0364c62e30e63b07d`; Authenticode is `NotSigned`. Packaged browser smoke, clean-folder launch, isolated per-user install/launch/uninstall, and uninstaller checks passed; both Qt Virtual Keyboard binaries are excluded. Its 20-second no-microphone probe exited normally with empty sampled TCP, UDP-local, and isolated app/model/temp snapshots. The report and inventory are in temporary audit artifact `lightbrowse-windows-audit-46638168813`, downloaded to `D:/CodexData/Lightbrowse/audit-46638168813/`. This is startup-only evidence: no microphone, inference, model provisioning, or external browsing. Because this was a push run, it skipped the expanded eight-archive source companion; dispatch that workflow on the next source revision before claiming that step verified. The package remains unsigned and not approved for distribution.
 
 ## 2026-12-01 fresh browser and recovery acceptance suites
 

@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 source-app acoustic path smoke
+
+The source app was exercised with generated SAPI prompts routed from a physical speaker to the USB Condenser Microphone, then through local ASR, loopback D1, a local fixture, and independent field-state verification. One English and one Japanese positive prompt completed; one conversational negative in each language was clarified with no browser action. The selected audio endpoints were local hardware/Windows audio devices; no audio recording or transcript file was written by the harness. With the default FxSound virtual output, the USB mic observed only 0.2% RMS and no ASR task started; explicit speaker selection produced 7.1–24.5% RMS input.
+
+This is generated speech against the source app, not held-out human speech or the packaged executable. It does not capture packet-level traffic, inspect Windows system telemetry, or enumerate all persistence paths. It is not a full privacy/network audit and does not close this gate.
+
 ## Exact current unsigned package probe (2026-12-01, CI run 46633440046)
 
 On exact `main.exe` SHA-256 `4c69958b894ea45b2813f9bfe7816559ca1d186b8745a50efa8ffe1321448156`, CI's 20-second `--no-microphone` startup probe exited normally. Process sampling found zero process-owned endpoints; isolated app, model, and temporary roots had zero files before, during, and after the probe. The report and exact package inventory are preserved outside Git at `D:/CodexData/Lightbrowse/audit-46633440046/`.

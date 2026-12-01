@@ -11,10 +11,27 @@ from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
 )
 from scripts.score_voice_holdout import score_voice_manifest
-from scripts.live_tts_microphone_smoke import _read_pcm16_mono_16khz
+from scripts.live_tts_microphone_smoke import (
+    _read_pcm16_mono_16khz, resolve_expected_value,
+)
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_custom_audio_requires_explicit_expected_value(self):
+        with self.assertRaisesRegex(ValueError, "expected-value is required"):
+            resolve_expected_value("en", None, custom_input=True)
+
+    def test_custom_prompt_requires_explicit_expected_value(self):
+        with self.assertRaisesRegex(ValueError, "expected-value is required"):
+            resolve_expected_value("ja", None, custom_input=True)
+
+    def test_default_prompt_uses_its_known_expected_value(self):
+        self.assertEqual(resolve_expected_value("en", None, custom_input=False), "cat video")
+        self.assertEqual(resolve_expected_value("ja", None, custom_input=False), "猫の動画")
+
+    def test_explicit_expected_value_overrides_default(self):
+        self.assertEqual(resolve_expected_value("en", "whales", custom_input=True), "whales")
+
     def test_local_search_smoke_allows_only_current_searchbox_click_and_edit(self):
         observation = Observation(
             observation_id="obs-1", url="http://127.0.0.1/",
