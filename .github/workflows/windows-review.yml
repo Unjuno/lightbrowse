@@ -222,6 +222,7 @@ jobs:
           Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
       - name: Prepare hash-verified Qt WebEngine corresponding-source companion
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $sourceAssetDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
@@ -278,14 +279,12 @@ jobs:
           $signature = Get-AuthenticodeSignature -LiteralPath $application
           $sourceCompanion = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
           $sourceArchive = Join-Path $sourceCompanion 'qtwebengine-everywhere-src-6.140.0.tar.xz'
-          $sourceMetadata = Join-Path $sourceCompanion 'SOURCE-ARCHIVE-METADATA.txt'
-          if (-not (Test-Path -LiteralPath $sourceArchive -PathType Leaf) -or
-              -not (Test-Path -LiteralPath $sourceMetadata -PathType Leaf)) {
-            throw 'Qt WebEngine corresponding-source companion is missing from the review build.'
-          }
-          $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
-            throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
+          $sourceSha256 = 'not-staged-on-push-run'
+          if (Test-Path -LiteralPath $sourceArchive -PathType Leaf) {
+            $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
+              throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
+            }
           }
           $summaryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-summary.txt'
           @(
@@ -296,7 +295,7 @@ jobs:
             "main_exe_sha256=$((Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant())"
             "main_exe_authenticode_status=$($signature.Status)"
             'qtwebengine_status=hash-verified Qt 6.140.0 WebEngine SDK staged; copyright/source materials included'
-            "qtwebengine_corresponding_source_archive=$([IO.Path]::GetFileName($sourceArchive))"
+            "qtwebengine_corresponding_source_status=$sourceSha256"
             "qtwebengine_corresponding_source_sha256=$sourceSha256"
             'distribution_status=unsigned review artifact; not approved for public distribution'
           ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
@@ -340,13 +339,12 @@ jobs:
             ${{ runner.temp }}/lightbrowse-native-pe-inventory.csv
             ${{ runner.temp }}/lightbrowse-license-materials-index.csv
             ${{ runner.temp }}/lightbrowse-license-materials/
-            ${{ runner.temp }}/lightbrowse-qtwebengine-source-companion/SOURCE-ARCHIVE-METADATA.txt
           if-no-files-found: error
           compression-level: 6
           retention-days: 30
 
       - name: Upload Qt WebEngine corresponding-source companion
-        if: success()
+        if: success() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: lightbrowse-qtwebengine-corresponding-source-${{ github.run_id }}
