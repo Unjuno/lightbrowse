@@ -102,13 +102,13 @@ def main() -> int:
     parser.add_argument("--fail-first-input", action="store_true", help="Inject one transient text-entry failure")
     parser.add_argument("--wikipedia-draft", action="store_true", help="Run the public scroll-and-draft diagnostic")
     parser.add_argument("--live-verifier", action="store_true", help="Run the app verifier and separately check the fixture contract")
-    parser.add_argument("--original-japanese-only", action="store_true",
-                        help="For the Wikipedia diagnostic, send the original Japanese goal without its translation")
+    parser.add_argument("--translated-reference", action="store_true",
+                        help="Diagnostic only: add the optional Japanese→English translation as auxiliary model context")
     args = parser.parse_args()
     if args.wikipedia_draft:
         if args.case or args.goal or args.expected_value or args.translation or args.fail_first_input:
             parser.error("--wikipedia-draft uses a fixed public test case")
-        return run_wikipedia_draft(args.endpoint, translate=not args.original_japanese_only)
+        return run_wikipedia_draft(args.endpoint, translate=args.translated_reference)
     if args.fail_first_input and args.case not in {"search_input", "content_editable", "multi_field_form"}:
         parser.error("--fail-first-input requires a text-entry --case")
     app = QApplication.instance() or QApplication([])
@@ -221,8 +221,9 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
     """Start at the top of the public sandbox edit page; exercise scrolling and typing."""
     app = QApplication.instance() or QApplication([])
     view = QWebEngineView()
-    # Keep the live editor below the initial viewport so this diagnostic
-    # really exercises a scroll decision rather than an already-visible field.
+    # Keep the editor below the initial viewport to exercise the real
+    # scroll-then-edit sequence. The planner must switch to text entry as soon
+    # as a fresh observation shows that the newly revealed editor is visible.
     view.resize(1200, 300)
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()

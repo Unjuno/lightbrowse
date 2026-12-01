@@ -39,6 +39,8 @@ def main():
     parser.add_argument("--edge", choices=("top", "bottom"), default="bottom")
     parser.add_argument("--max-image-edge", type=int, default=0, help="Diagnostic: limit image dimensions")
     parser.add_argument("--audio", type=Path, help="Offline Japanese speech fixture to send through ASR")
+    parser.add_argument("--translated-reference", action="store_true",
+                        help="Diagnostic only: provide an auxiliary Japanese→English translation to D1")
     parser.add_argument("--trace-output", type=Path, help="Write structured decision evidence for this public task")
     args = parser.parse_args()
     if args.max_image_edge < 0:
@@ -80,10 +82,16 @@ def main():
         goal = transcript.text
 
     verifier = LiveGoalVerifier()
-    translator = LocalJapaneseToEnglish(".models/opus-mt-ja-en-ct2")
-    translator.ensure_loaded()
+    translator = None
+    if args.translated_reference:
+        translator = LocalJapaneseToEnglish(".models/opus-mt-ja-en-ct2")
+        translator.ensure_loaded()
     client = TimedD1Client()
-    planner = D1Planner(client, lambda obs: offer_browser_actions(obs, goal), translate_goal=translator.translate)
+    planner = D1Planner(
+        client,
+        lambda obs: offer_browser_actions(obs, goal),
+        translate_goal=translator.translate if translator else None,
+    )
 
     def execute(action, observation):
         if action.action_type != "scroll":

@@ -1838,6 +1838,27 @@ class D1Planner:
                             for choice_id, description in playback_choices.items():
                                 route_options[choice_id] = description
                                 direct_route_actions[choice_id] = choice_id
+            if revealed_entry:
+                # Scrolling was only the means to reveal an editor. Once the
+                # current observation shows that newly revealed editor, route
+                # directly among its exact text-entry actions (or clarification)
+                # so another successful scroll cannot consume the task budget.
+                revealed_entries = {
+                    choice_id: description
+                    for choice_id, (description, action) in offered.items()
+                    if action.action_type == "type_text"
+                    and action.target_id in newly_visible_editors
+                }
+                if 1 <= len(revealed_entries) <= 3:
+                    route_options = {
+                        **revealed_entries,
+                        "ask_user": (
+                            "Ask only if the newly revealed editable area is not the intended target."
+                        ),
+                    }
+                    direct_route_actions = {
+                        choice_id: choice_id for choice_id in revealed_entries
+                    }
             route_options["ask_user"] = (
                 "Ask for a missing detail only when it is needed to choose a useful next action. "
                 "Broad content-discovery or media-finding goals can start with an exploratory search; "

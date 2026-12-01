@@ -1489,7 +1489,9 @@ class D1PlannerTests(unittest.TestCase):
         state = client.requests[0][0]["state"]
         self.assertEqual(state["recent_actions"][0]["scroll_change_px"], 680)
         self.assertIn("revealed an editable text area", state["decision_context"])
-        self.assertIn("scroll_page", client.requests[0][1])
+        self.assertIn("type:editor", client.requests[0][1])
+        self.assertNotIn("scroll_page", client.requests[0][1])
+        self.assertNotIn("use_current_page", client.requests[0][1])
         self.assertEqual(action.action_type, "type_text")
 
     def test_recovery_history_names_the_target_of_a_failed_action(self):
