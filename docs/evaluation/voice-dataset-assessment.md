@@ -34,6 +34,12 @@ Checked two research datasets whose task type initially looked closer to the goa
 
 Sources: [Speech-MASSIVE paper and language list](https://www.isca-archive.org/interspeech_2024/lee24i_interspeech.pdf), [MInDS-14 paper and collection terms](https://aclanthology.org/2021.emnlp-main.591.pdf).
 
+## 2026-12-01 additional bilingual task-data check
+
+Google's PRESTO is a useful text-only NLU diagnostic candidate: its public repository documents native-speaker task-oriented utterances in English and Japanese and labels the dataset CC BY 4.0. The published files contain text inputs, semantic parses, and conversation metadata; the repository does not provide audio. It also targets assistant domains such as lists, payments, and rides rather than browser operation. It may inform a separately reported text interpretation diagnostic after task mapping is reviewed, but cannot count toward the human-audio acceptance gate. [PRESTO dataset repository](https://github.com/google-research-datasets/presto), [Google research description](https://research.google/blog/presto-a-multilingual-dataset-for-parsing-realistic-task-oriented-dialogues/).
+
+The newly surfaced Hugging Face `ductai199x/dictation-speech` corpus is English-only and explicitly says all clips are synthetic (Kokoro-82M or Chatterbox). Its corrections and spoken editing commands could support TTS regression, but it is not human audio and cannot count toward the human speech gate. [Dataset card](https://huggingface.co/datasets/ductai199x/dictation-speech).
+
 ## Decision
 
 No single candidate found here supports a held-out bilingual test of natural browser instructions under clearly reusable terms. Common Voice spontaneous English can contribute only to the English non-command subset; it does not cover Japanese or positive browser goals. Do not combine these datasets and report that as the requested speech gate: the task domains, languages, license conditions, and utterance styles differ.
