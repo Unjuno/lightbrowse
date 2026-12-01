@@ -16,6 +16,8 @@ Windows workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/run
 
 The same exact audit reports 37 Python runtime distribution records with license text staged, and 117 native PE files (92 signed upstream, 25 unsigned). The list does not map the native files to components or prove complete license/source obligations; the Qt source artifact is temporary and covers Qt WebEngine only. The detailed inventory limits are recorded in [license review](../packaging/license-review.md#2026-12-01-exact-native-inventory-follow-up-run-46605514463).
 
+As an additional provenance check, downloaded ten exact Python 3.14 Windows x64 wheels from the lock and verified each wheel hash against `uv.lock`. Exact member hashes explain 28/117 PE files across cffi, CTranslate2, hf-xet, NumPy, ONNX Runtime, PyYAML, sherpa-onnx, sounddevice, tokenizers, and webrtcvad-wheels. The remaining 89 PE files still need mapping to CPython, Qt/PySide, the Qt WebEngine SDK, first-party code, and other applicable components. These source artifacts and results remain local review evidence; they do not close the distribution gate.
+
 The source companion covers Qt WebEngine only; it is a temporary Actions artifact, not a durable public source offer. Qt/PySide6 and other component source/relink obligations, full component-to-binary/license review, model/runtime terms, complete privacy review, and trusted code signing remain open. **Public release remains NOT READY.**
 
 
