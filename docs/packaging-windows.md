@@ -51,6 +51,8 @@ This is a per-user install helper, not a signed MSI/EXE installer. The current r
 
 The standalone build defaults the model store to `%LOCALAPPDATA%\Lightbrowse\models`, outside `Lightbrowse.dist`, and can be overridden with `LIGHTBROWSE_MODELS_DIR`. It contains `d1-omni-2b/` and ASR assets under `asr/`; the local llama.cpp runtime is installed separately. The app's **Install local AI models** control presents D1's license conditions before any download, then asks whether to install CPU or optional Vulkan GPU inference. CPU is the default. Vulkan installs the CPU fallback too. At runtime, auto selection prefers Vulkan when a device is detected and falls back to CPU if Vulkan fails to start. The Vulkan build is a pre-release and remains optional. Setup runs the hash/revision-pinned tools from the `setup/` directory bundled beside `main.exe`. The latest staged build was launched with an already provisioned model store; the first-run install control and clean-account setup have not been verified. From a source checkout, you can also provision manually:
 
+The llama.cpp installer also fetches the `LICENSE` text for the exact pinned upstream tag from `raw.githubusercontent.com`, verifies its SHA-256, and installs it beside `llama-server.exe` as `LICENSE-llama.cpp`. An existing runtime with a valid installer archive marker is repaired by adding a missing notice; a modified notice is rejected. This records the llama.cpp MIT notice but does not complete the full native dependency/license review or corresponding-source obligations; see [license review](packaging/license-review.md).
+
 ```powershell
 $env:LIGHTBROWSE_MODELS_DIR = 'D:\LightbrowseModels'
 .\.venv\Scripts\python.exe scripts\setup_windows_models.py --model-dir $env:LIGHTBROWSE_MODELS_DIR

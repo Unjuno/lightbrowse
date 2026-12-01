@@ -33,6 +33,20 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
             download_windows_runtime.RUNTIME_SHA256["vulkan"],
             download_windows_runtime.RUNTIME_SHA256["cpu"],
         )
+        self.assertEqual(
+            download_windows_runtime.RUNTIME_LICENSE_URLS,
+            {
+                "cpu": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b12651/LICENSE",
+                "vulkan": "https://raw.githubusercontent.com/ggml-org/llama.cpp/b12774/LICENSE",
+            },
+        )
+        self.assertEqual(
+            download_windows_runtime.RUNTIME_LICENSE_SHA256,
+            {
+                "cpu": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+                "vulkan": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+            },
+        )
 
     def test_cpu_runtime_is_installed_to_its_pinned_directory(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -44,6 +58,56 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
                 (target / download_windows_runtime.MARKER).read_text(encoding="ascii").strip(),
                 digest,
             )
+            license_path = target / download_windows_runtime.RUNTIME_LICENSE_FILENAME
+            self.assertTrue(license_path.is_file())
+            self.assertEqual(license_path.read_bytes(), b"pinned MIT license")
+
+    def test_existing_verified_runtime_is_backfilled_with_missing_license(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            digest = self._install_fake_archive(root, "cpu")
+            target = root / download_windows_runtime.RUNTIME_TARGETS["cpu"]
+            (target / download_windows_runtime.RUNTIME_LICENSE_FILENAME).unlink()
+
+            with patch.object(
+                download_windows_runtime.urllib.request,
+                "urlretrieve",
+                side_effect=lambda _url, dest: Path(dest).write_bytes(b"pinned MIT license"),
+            ), patch.dict(
+                download_windows_runtime.RUNTIME_LICENSE_SHA256,
+                {"cpu": hashlib.sha256(b"pinned MIT license").hexdigest()},
+            ), patch.dict(download_windows_runtime.RUNTIME_SHA256, {"cpu": digest}):
+                download_windows_runtime._download_and_install(root, "cpu")
+
+            license_path = target / download_windows_runtime.RUNTIME_LICENSE_FILENAME
+            self.assertEqual(license_path.read_bytes(), b"pinned MIT license")
+            self.assertEqual(
+                (target / download_windows_runtime.MARKER).read_text(encoding="ascii").strip(),
+                digest,
+            )
+
+    def test_existing_runtime_rejects_modified_license_without_overwriting_it(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._install_fake_archive(root, "cpu")
+            target = root / download_windows_runtime.RUNTIME_TARGETS["cpu"]
+            license_path = target / download_windows_runtime.RUNTIME_LICENSE_FILENAME
+            license_path.write_bytes(b"changed license")
+
+            with (
+                patch.object(download_windows_runtime.urllib.request, "urlretrieve") as download,
+                patch.dict(download_windows_runtime.RUNTIME_SHA256, {
+                    "cpu": (target / download_windows_runtime.MARKER).read_text(encoding="ascii").strip()
+                }),
+                patch.dict(download_windows_runtime.RUNTIME_LICENSE_SHA256, {
+                    "cpu": hashlib.sha256(b"pinned MIT license").hexdigest()
+                }),
+            ):
+                with self.assertRaisesRegex(ValueError, "license failed SHA-256"):
+                    download_windows_runtime._download_and_install(root, "cpu")
+
+            download.assert_not_called()
+            self.assertEqual(license_path.read_bytes(), b"changed license")
 
     def test_vulkan_choice_installs_cpu_fallback_and_vulkan_backend(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -76,13 +140,23 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
 
     def _install_fake_archive(self, root: Path, backend: str) -> None:
         payload = root / "fixture.zip"
+        license_payload = b"pinned MIT license"
         with zipfile.ZipFile(payload, "w") as archive:
             archive.writestr("package/bin/llama-server.exe", b"test executable")
         digest = hashlib.sha256(payload.read_bytes()).hexdigest()
+        license_digest = hashlib.sha256(license_payload).hexdigest()
+
+        def download(url, destination):
+            source = payload if url.endswith("runtime.zip") else None
+            content = source.read_bytes() if source is not None else license_payload
+            return Path(destination).write_bytes(content)
+
         with (
             patch.dict(download_windows_runtime.RUNTIME_URLS, {backend: "https://example.test/runtime.zip"}),
             patch.dict(download_windows_runtime.RUNTIME_SHA256, {backend: digest}),
-            patch.object(download_windows_runtime.urllib.request, "urlretrieve", side_effect=lambda _url, dest: Path(dest).write_bytes(payload.read_bytes())),
+            patch.dict(download_windows_runtime.RUNTIME_LICENSE_URLS, {backend: "https://example.test/LICENSE"}),
+            patch.dict(download_windows_runtime.RUNTIME_LICENSE_SHA256, {backend: license_digest}),
+            patch.object(download_windows_runtime.urllib.request, "urlretrieve", side_effect=download),
         ):
             download_windows_runtime._download_and_install(root, backend)
         return digest

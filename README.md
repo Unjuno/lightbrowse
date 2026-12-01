@@ -33,7 +33,7 @@ $env:LIGHTBROWSE_MODELS_DIR = 'D:\LightbrowseModels'
 .\.venv\Scripts\python.exe scripts\setup_windows_models.py --model-dir $env:LIGHTBROWSE_MODELS_DIR
 ```
 
-The runtime setup verifies the pinned Windows CPU archive before installing it. The ASR setup caches the pinned model for local loading at startup. Launch Lightbrowse from the same PowerShell session so it inherits the model-store path.
+The runtime setup verifies the pinned Windows CPU archive and the matching llama.cpp MIT license before installing them under the model store. An existing hash-verified runtime is backfilled with its license if it is missing; a modified license is rejected. The ASR setup caches the pinned model for local loading at startup. Launch Lightbrowse from the same PowerShell session so it inherits the model-store path.
 
 Before the combined setup script downloads anything, it displays the D1 Omni LFM Open License v1.0 conditions and asks you to type `ACCEPT`. Declining exits before downloading the runtime or any model. For a non-interactive setup, pass `--accept-d1-license` only after reviewing the full license linked above; the flag is an explicit acceptance. The D1 weights are about 2.17 GB, in addition to the local ASR and runtime assets.
 
