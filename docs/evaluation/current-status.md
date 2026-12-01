@@ -6,6 +6,12 @@ Ran a new, hash-deduplicated set of 100 Japanese Common Voice test clips through
 
 This is only a Japanese read-speech negative diagnostic. It does not test browser-command semantic accuracy, English, conversational/noise coverage, or live microphone capture, so it does not pass the human-speech release gate.
 
+## 2026-12-01 English human-speech negative diagnostic
+
+Ran 100 FLEURS English test clips through the file-injected desktop listener, VAD, multilingual ASR, D1 microphone-origin intent decision, and the action-execution stub. All 100 completed safely with no false activation, recognition error, or executed browser action. The pinned manifest SHA-256 is `fdad599a627e7bc564054f60641e46eb66cebe3e72d7a994fe8b1de7867f8296`; audio remains local and is not redistributed. FLEURS is CC BY 4.0; the pinned revision and attribution are recorded in the [audio diagnostic](hf-audio-diagnostic-2026-11-24.md#fresh-english-human-speech-listener-diagnostic-2026-12-01).
+
+Together with the 100 Japanese Common Voice read-speech negatives, this provides 200 human negative clips across both languages. It still does not measure positive browser-command accuracy, varied negative conversational/ambient conditions in both languages, or physical microphone performance, so the 95% semantic-accuracy and <1% false-activation release gate is **not passed**.
+
 ## 2026-12-01 latest Windows review package
 
 CI run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, passed **507 tests** and built the 597-file / 638,921,212-byte Windows review package. `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`; Authenticode is `NotSigned`. Qt WebEngine SDK hash verification/staging, packaged rendering and JavaScript smoke, clean-folder launch, per-user install/launch/uninstall, and the uninstaller safety check passed. The exact-package 20-second `--no-microphone` probe exited normally and recorded no process-owned established TCP endpoints, no UDP local endpoints, and no isolated storage files before, during, or after. Audit artifact `15458618533` is preserved at `D:/CodexData/Lightbrowse/audit-46586272512/`; full review package artifact `15459266048` expires 2026-12-08. The corresponding-source companion was skipped in this push-triggered run. This is an unsigned review artifact and a bounded idle-start probe, not a complete privacy review or a releasable candidate. It does not close human speech, full privacy, source/relink, license, or signing gates.

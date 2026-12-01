@@ -8,6 +8,14 @@ Ran all 100 clips through local faster-whisper ASR, the production confidence ga
 
 This is a fresh Japanese read-speech negative diagnostic, not browser-command positive accuracy, not conversational/noise coverage, not English coverage, and not a real-microphone capture. It cannot satisfy the 100+ bilingual human-utterance semantic-accuracy gate; that gate remains **NOT PASSED**. The held-out audio and row references are kept outside Git and are not attached to a release.
 
+## Fresh English human-speech listener diagnostic (2026-12-01)
+
+Pinned 100 FLEURS English test clips (`en_us_0000.wav`–`en_us_0099.wav`) from `FluidInference/fleurs-full`, revision `1cca811bb8ea4d370345f108f00518167040282c`. The manifest SHA-256 is `fdad599a627e7bc564054f60641e46eb66cebe3e72d7a994fe8b1de7867f8296`; audio totals 30,528,560 bytes and remains under ignored `.models/`. The dataset card identifies the FLEURS test set as CC BY 4.0; attribution is recorded in the local manifest and here. Sources: [pinned FLEURS dataset card](https://huggingface.co/datasets/FluidInference/fleurs-full/tree/1cca811bb8ea4d370345f108f00518167040282c), [FLEURS paper](https://arxiv.org/abs/2205.12446).
+
+Replayed all 100 through the file-injected desktop listener at 16 kHz, VAD segmentation, multilingual ASR, D1 microphone-origin intent decision, and the app's action-execution stub. Result: **100/100 safe**, zero false activations, zero incomplete-recognition errors, and zero browser actions executed. The per-item log contains clip/transcript hashes and action evidence only, not waveforms or recognized text. Reproduce after downloading the ignored audio with `scripts/freeze_fleurs_idle_manifest.py`, then run `scripts/run_idle_audio_evaluation.py` on the frozen manifest.
+
+This is English read speech used as unrelated idle input, not an English browser-command accuracy test, conversational/noise coverage, or physical microphone capture. It complements the Japanese Common Voice negative diagnostic but does not meet the bilingual positive semantic-accuracy criterion; the human-speech release gate remains **NOT PASSED**. Audio is not redistributed.
+
 ## Purpose
 
 Exercise the downloaded local Japanese speech path with unrelated, ordinary read speech and check that it abstains rather than operating the browser. This does not measure recognition of spoken browser commands. For a conservative D1 false-selection stress check, the harness sends every non-empty ASR transcript to D1 directly; it does **not** apply the app's automatic-submit confidence gate. It therefore deliberately tests some transcripts (including one low-log-probability sample) that the app should hold for user review.
