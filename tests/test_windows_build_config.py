@@ -30,9 +30,11 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
 
         spec = (ROOT / "pysidedeploy.spec").read_text(encoding="utf-8")
+        workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
         self.assertIn("--assume-yes-for-downloads", script + spec)
         self.assertIn("--show-progress", script + spec)
         self.assertIn("Package build process still running", script)
+        self.assertIn("LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: \"3600\"", workflow)
 
     def test_qt_webengine_sdk_stage_uses_7zip_for_the_sdk_archive(self):
         script = (ROOT / "scripts" / "stage_windows_webengine_sdk.ps1").read_text(encoding="utf-8")

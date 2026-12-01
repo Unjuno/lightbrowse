@@ -40,7 +40,7 @@ $originalEnvironment = @{}
 Get-ChildItem Env: | ForEach-Object { $originalEnvironment[$_.Name] = $_.Value }
 $originalPythonPath = $env:PYTHONPATH
 $outputDirectory = $repoRoot
-$buildTimeoutSeconds = 1800
+$buildTimeoutSeconds = 3600
 if ($env:LIGHTBROWSE_BUILD_TIMEOUT_SECONDS) {
     $parsedBuildTimeout = 0
     if (-not [int]::TryParse($env:LIGHTBROWSE_BUILD_TIMEOUT_SECONDS, [ref]$parsedBuildTimeout) -or $parsedBuildTimeout -lt 60) {
