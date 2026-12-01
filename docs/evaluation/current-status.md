@@ -1,5 +1,19 @@
 # Current Evaluation Status
 
+## 2026-12-01 human speech evaluation dataset review
+
+Reviewed public human-speech candidates for the requested held-out Japanese/English end-to-end speech gate. No candidate found so far satisfies both languages and browser-goal utterances:
+
+- Mozilla Common Voice 27 Japanese is CC0 and has a speaker-separated ASR test split, but it is read speech rather than user-created browser commands, is 14.36 GB, is distributed through Mozilla Data Collective, and must not be re-hosted or used to identify speakers. It can inform general Japanese ASR diagnostics, not the browser-command semantic score.
+- Common Voice Spontaneous Speech 5 English is CC0 and natural speech, but it is an ASR corpus of responses to prompts, not labeled browser goals; no matching Japanese spontaneous-speech release was identified in the reviewed catalog.
+- Google Speech Commands is English-only one-second isolated words/background noise (CC BY 4.0); it can be used as a limited false-trigger/noise diagnostic, not natural-language intent accuracy.
+- Fluent Speech Commands has English human commands and speaker-separated splits, but its small, templated smart-home action/object/location domain and dataset-specific license do not match browser goals or provide Japanese coverage.
+- The 100-sentence Japanese NLP-JapComC candidate is text-only and its page states CC BY-NC-ND 4.0; it provides neither human audio nor a suitable paired speech set.
+
+Therefore none of these candidates can honestly establish the ≥95% bilingual command-meaning score or <1% false-start score. Do not combine these mismatched datasets and call the result a pass. Existing Common Voice audio may be used as a separately labeled general-ASR or negative-speech diagnostic only after dataset terms are accepted and speaker-identification/re-hosting restrictions are respected. The human positive-command gate still needs an appropriate licensed, held-out bilingual command set or newly collected consenting speech. This is a data availability blocker, not a reason to lower the release threshold.
+
+Sources: [Mozilla Common Voice datasets and usage](https://common-voice.github.io/common-voice-docs/en/datasets/), [Common Voice 27 Japanese datasheet](https://mozilladatacollective.com/datasets/cmu5xbhnf00fmnq07z9p3aa70), [Common Voice Spontaneous Speech English listing](https://commonvoice.mozilla.org/oc/datasets), [Google Speech Commands dataset card](https://huggingface.co/datasets/google/speech_commands), [Fluent Speech Commands dataset and license](https://github.com/GrindstoneLZX/FluentSpeechCommandsDataset/blob/main/readme.md), and [NLP-JapComC description and license](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/).
+
 ## 2026-12-01 bilingual acoustic-route and TTS regression follow-up
 
 Ran the source app with the production routed ASR and local D1 through the physical USB Condenser Microphone (input device 1), with Windows SAPI speech directed to the physical `Speakers (High Definition Audio Device)` output. With the default FxSound output instead, the mic peak was only 0.2% RMS and the Japanese request timed out before ASR; explicitly selecting the physical speaker fixed the acoustic route.
