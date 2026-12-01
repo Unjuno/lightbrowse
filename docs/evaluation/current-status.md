@@ -20,6 +20,8 @@ As an additional provenance check, downloaded 17 exact Python 3.14 Windows x64 w
 
 The source companion covers Qt WebEngine only; it is a temporary Actions artifact, not a durable public source offer. Qt/PySide6 and other component source/relink obligations, full component-to-binary/license review, model/runtime terms, complete privacy review, and trusted code signing remain open. **Public release remains NOT READY.**
 
+Microsoft's current Visual Studio Community information indicates that an individual may create their own free or paid apps, and organizations may contribute to OSI-defined open-source projects without the ordinary five-user cap. Visual Studio Community is installed on the build workstation. This is not enough to clear redistribution: the actual license holder/work context and the applicable Visual C++ runtime terms still have not been verified. The license review records this possible route and its limits.
+
 
 ## 2026-12-01 public form and scroll follow-up
 

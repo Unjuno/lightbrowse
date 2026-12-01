@@ -4,6 +4,12 @@ Status: **OPEN — not cleared for distribution**
 
 ## 2026-12-01 exact native inventory follow-up (run 46605514463)
 
+### Microsoft Visual C++ runtime redistribution check
+
+The build workstation contains Visual Studio Community 2022 (`17.13.35825.156`) at `C:\Program Files\Microsoft Visual Studio\2022\Community`. Microsoft's current Community page says an individual developer may use Community to create their own free or paid apps; organizations may use it without a five-user cap for contributing to open-source projects as defined by OSI, while other non-enterprise use is limited to five users and enterprise use is disallowed outside the listed scenarios. This supports a possible compliant route, but the local installation alone does not establish who holds the applicable license, whether this work is individual or organizational/contract work, or the exact license terms accepted on this machine. Do not mark the runtime cleared until those facts and the runtime's own REDIST terms are matched to the exact files and delivery method.
+
+Official references: [Visual Studio Community usage](https://visualstudio.microsoft.com/vs/community/), [Visual Studio Community 2022 license terms](https://visualstudio.microsoft.com/license-terms/vs2022-ga-community/), and [Microsoft licensing whitepaper, April 2025](https://visualstudio.microsoft.com/wp-content/uploads/2025/04/Visual-Studio-Licensing-Whitepaper-April2025.pdf). The signed Visual C++ runtime installer and the three byte-identical staged DLLs are recorded below; no installer was run and no additional license terms were accepted.
+
 Inspected `components.json` and the native PE inventory from the exact unsigned package audit artifact `15466524546` for run [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463). The Python manifest contains 37 runtime distributions and a staged license file for each (`license_material_missing=false`); however, this is notice presence, not proof that all package files are attributable to those distributions. The manifest uses SPDX expressions for some components and legacy free-text `License` fields for others. Reviewed the exact staged license files listed and hashed by the manifest for all 18 components that lacked a normalized expression, then normalized the metadata where the text supported it:
 
 | Normalized upstream license expression | Components | Evidence / remaining limit |
