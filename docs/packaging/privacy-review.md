@@ -33,6 +33,10 @@ These are static source findings, not full runtime measurement. They do not show
 
 ## 2026-12-01 current Windows package probe
 
+Windows review workflow [46642797862](https://github.com/Unjuno/lightbrowse/actions/runs/46642797862) built exact `main.exe` SHA-256 `288f45613d7be799de475f4d910b0490b6a318f622d857733e7616760a3941f2` (Authenticode `NotSigned`). Its 20-second `--no-microphone` startup probe closed normally with exit code 0. The runner observed no process-owned established TCP sockets, no process-owned UDP local endpoints, and no files in isolated app/model/temp roots before, during, or after. The exact run report is audit artifact `15488166741`, also downloaded outside Git to `D:/CodexData/Lightbrowse/audit-46642797862/`.
+
+This improves only the bounded, no-microphone startup case. It excludes listening, ASR/D1, model setup/download, external browsing, form submission, downloads, UDP destinations, TLS contents, transient TCP connections, other Windows processes, and storage outside the isolated roots. The full privacy gate remains **NOT CLEARED**; the package remains unsigned.
+
 Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, produced an unsigned package whose `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`. Its exact-package 20-second `about:blank`, `--no-microphone` probe exited normally (code 0), observed no process-owned established TCP sockets or UDP local endpoints, and found no files in the isolated storage snapshots before, during, or after. The machine-readable report is in audit artifact `15458618533` at `D:/CodexData/Lightbrowse/audit-46586272512/`.
 
 This sample disables the microphone, omits model provisioning/inference and user text, and does not capture UDP remote destinations, brief connections, TLS payloads, or other processes. It is not evidence about real use of listening, speech, model download, or arbitrary websites, and does not close the full privacy gate.
