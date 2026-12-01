@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-02 exact-source Windows candidate 46686946138
+
+The hosted audit of exact `main.exe` SHA-256 `a787a0ee5a392ca98c3bc25a13f760a4621df18dc2fc61c90c93e029c6d01b8d` ran for 20 seconds with the microphone disabled and the default page. It exited normally (code 0), with no sampled process-owned established TCP endpoints, local UDP endpoints, or files in the isolated app/model/temp roots before, during, or after. The report is in audit artifact `15513040896` and records the exact limits below.
+
+This probe does not cover microphone capture, ASR or D1 inference, model setup/download, user-supplied text, public-site browsing, transient TCP, UDP remote destinations, TLS contents, other processes, or storage outside the monitored roots. It is only an idle-start smoke and does not meet the full runtime privacy/network/storage gate; repeat comprehensive tracing on the final signed candidate.
+
 ## 2026-12-01 source-app acoustic path smoke
 
 The source app was exercised with generated SAPI prompts routed from a physical speaker to the USB Condenser Microphone, then through local ASR, loopback D1, a local fixture, and independent field-state verification. One English and one Japanese positive prompt completed; one conversational negative in each language was clarified with no browser action. The selected audio endpoints were local hardware/Windows audio devices; no audio recording or transcript file was written by the harness. With the default FxSound virtual output, the USB mic observed only 0.2% RMS and no ASR task started; explicit speaker selection produced 7.1–24.5% RMS input.
