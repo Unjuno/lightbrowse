@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 current Windows package probe
+
+Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, produced an unsigned package whose `main.exe` SHA-256 is `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`. Its exact-package 20-second `about:blank`, `--no-microphone` probe exited normally (code 0), observed no process-owned established TCP sockets or UDP local endpoints, and found no files in the isolated storage snapshots before, during, or after. The machine-readable report is in audit artifact `15458618533` at `D:/CodexData/Lightbrowse/audit-46586272512/`.
+
+This sample disables the microphone, omits model provisioning/inference and user text, and does not capture UDP remote destinations, brief connections, TLS payloads, or other processes. It is not evidence about real use of listening, speech, model download, or arbitrary websites, and does not close the full privacy gate.
+
 ## 2026-12-01 latest Windows package probe
 
 CI run [46578668145](https://github.com/Unjuno/lightbrowse/actions/runs/46578668145) on source `006514f2da334c985dd1e6ed9d2847d0e48c08e5` built a 597-file / 638,921,212-byte unsigned package. `main.exe` SHA-256 is `cd843132dd5012016a9fa8b2daf5b5f9535168e98332e0a2056fdcc49b624d5b` (`NotSigned`). The isolated 20-second `about:blank` probe used `--no-microphone`, exited normally with code 0, and reported empty TCP established endpoints, UDP local endpoints, and isolated AppData/model/temp snapshots before/during/after. The compact report, inventory, license materials, and native PE list are in artifact `15455470834`, downloaded to `D:/CodexData/Lightbrowse/audit-46578668145/`.

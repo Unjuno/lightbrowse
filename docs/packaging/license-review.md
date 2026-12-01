@@ -2,6 +2,10 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-01 current Windows review artifact
+
+Run [46586272512](https://github.com/Unjuno/lightbrowse/actions/runs/46586272512), source `be4142bac49f595e699e553ffc5cd7a8a8b6a8bb`, passed 507 tests and produced 597 files / 638,921,212 bytes. `main.exe` SHA-256: `509269adf2538a6dd23e9b9b0498a8cf24925e019657d01b41adab215286c6b3`; Authenticode: `NotSigned`. The compact audit artifact `15458618533` is retained at `D:/CodexData/Lightbrowse/audit-46586272512/`; the complete unsigned package artifact is `15459266048`. Qt WebEngine 6.140.0 runtime staging was hash-verified, and Python license materials were staged for all 37 runtime distributions. The push-triggered job skipped the separate 582 MB corresponding-source companion. This package adds reproducible review evidence only; it is not cleared for redistribution. The complete native component/source/notice crosswalk, Qt/PySide6/Chromium corresponding-source delivery and recipient relinking/installation information, full model/runtime terms review, and trusted signing remain open.
+
 ## 2026-12-01 latest Windows review package
 
 CI run [46578668145](https://github.com/Unjuno/lightbrowse/actions/runs/46578668145), source `006514f2da334c985dd1e6ed9d2847d0e48c08e5`, passed the locked source suite and built a 597-file / 638,921,212-byte unsigned package with hash-verified Qt WebEngine license/SBOM staging. `main.exe` SHA-256 is `cd843132dd5012016a9fa8b2daf5b5f9535168e98332e0a2056fdcc49b624d5b`; Authenticode is `NotSigned`. The compact audit artifact `15455470834` includes the native PE inventory and license materials. The installed CPU llama.cpp runtime notice was also verified through a fresh local runtime download: `LICENSE-llama.cpp` matches pinned SHA-256 `94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d`.

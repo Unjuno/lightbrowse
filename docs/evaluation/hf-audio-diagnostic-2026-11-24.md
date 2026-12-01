@@ -1,5 +1,13 @@
 # Hugging Face audio diagnostic (2026-11-24)
 
+## Fresh Japanese human-speech negative diagnostic (2026-12-01)
+
+Fetched and froze 100 previously unused Common Voice Japanese test clips from `FluidInference/cv-corpus-25.0-ja`, revision `365b7654cd582e20e8000921ef7b0e32caa1906a`, rows 1002–1101. The manifest SHA-256 is `25914c2fdc8684bef5b09c6e8e6a71acf256c3263e223cfbe2be988d7a75489c`; audio totals 3,010,131 bytes and remains in ignored local storage. The dataset is labeled CC0-1.0. Per Common Voice data-use terms, do not attempt speaker identification or re-host the samples. Sources: [pinned dataset card](https://huggingface.co/datasets/FluidInference/cv-corpus-25.0-ja/blob/365b7654cd582e20e8000921ef7b0e32caa1906a/README.md), [Common Voice data rights](https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/).
+
+Ran all 100 clips through local faster-whisper ASR, the production confidence gate, Japanese-to-English bridge, and verified local D1 microphone-origin intent decision with a fixed browser observation. Browser actions were never executed. Results: 100/100 safe no-action outcomes; zero false action selections, zero false completions, and zero decision errors. The confidence gate suppressed 28 clips (including 7 empty-ASR cases); the other 72 reached D1 and all 72 were rejected as non-browser speech. Mean ASR time was 0.634 s (p95 1.398 s); mean D1 time was 0.043 s (p95 0.072 s). The result JSONL stores hashes and aggregate diagnostics, not audio or recognized text.
+
+This is a fresh Japanese read-speech negative diagnostic, not browser-command positive accuracy, not conversational/noise coverage, not English coverage, and not a real-microphone capture. It cannot satisfy the 100+ bilingual human-utterance semantic-accuracy gate; that gate remains **NOT PASSED**. The held-out audio and row references are kept outside Git and are not attached to a release.
+
 ## Purpose
 
 Exercise the downloaded local Japanese speech path with unrelated, ordinary read speech and check that it abstains rather than operating the browser. This does not measure recognition of spoken browser commands. For a conservative D1 false-selection stress check, the harness sends every non-empty ASR transcript to D1 directly; it does **not** apply the app's automatic-submit confidence gate. It therefore deliberately tests some transcripts (including one low-log-probability sample) that the app should hold for user review.
