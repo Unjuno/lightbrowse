@@ -40,6 +40,16 @@ Google's PRESTO is a useful text-only NLU diagnostic candidate: its public repos
 
 The newly surfaced Hugging Face `ductai199x/dictation-speech` corpus is English-only and explicitly says all clips are synthetic (Kokoro-82M or Chatterbox). Its corrections and spoken editing commands could support TTS regression, but it is not human audio and cannot count toward the human speech gate. [Dataset card](https://huggingface.co/datasets/ductai199x/dictation-speech).
 
+## 2026-12-01 multilingual short-command data check
+
+The MLCommons Multilingual Spoken Words Corpus is human, crowd-sourced, CC-BY 4.0 audio in 50 languages, including English and Japanese, with per-word clips. This is suitable for a separately labeled keyword-spotting or wake-word diagnostic and could help test whether isolated speech activates the listener. It is not a set of natural browser-goal utterances: the units are individual words rather than multiword tasks, so it cannot establish semantic accuracy for browser instructions. Its download mirrors also prohibit attempts to identify speakers; any diagnostic must preserve pseudonymity and follow that condition. [MLCommons dataset description and terms](https://mlcommons.org/datasets/multilingual-spoken-words/).
+
+Google Speech Commands is a complementary human English keyword dataset: the official Hugging Face card describes crowdsourced one-word recordings and the objective as detecting a fixed vocabulary against unrelated speech/noise, under CC-BY 4.0. It is useful only for an English keyword-spotting diagnostic, not Japanese or natural browser-goal evaluation. [Google Speech Commands dataset card](https://huggingface.co/datasets/google/speech_commands).
+
+An aggregated `multilingual-speech-commands-15lang` repository is CC-BY 4.0 and reports augmented clips derived from several public datasets, but its listed languages omit Japanese and the samples are augmented keyword commands. It therefore does not close the bilingual natural-command gate. [Dataset card and language list](https://huggingface.co/datasets/artur-muratov/multilingual-speech-commands-15lang).
+
+No files were downloaded. These are possible supplemental diagnostics, not substitutes for the frozen held-out natural browser instructions and negative utterances required by the acceptance criteria.
+
 ## Decision
 
 No single candidate found here supports a held-out bilingual test of natural browser instructions under clearly reusable terms. Common Voice spontaneous English can contribute only to the English non-command subset; it does not cover Japanese or positive browser goals. Do not combine these datasets and report that as the requested speech gate: the task domains, languages, license conditions, and utterance styles differ.

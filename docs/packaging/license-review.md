@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-01 exact native inventory follow-up (run 46605514463)
+
+Inspected `components.json` and the native PE inventory from the exact unsigned package audit artifact `15466524546` for run [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463). The Python manifest contains 37 runtime distributions and a staged license file for each (`license_material_missing=false`); however, this is notice presence, not proof that all package files are attributable to those distributions. The manifest uses SPDX expressions for some components and legacy free-text `License` fields for others. Eighteen components rely on legacy metadata rather than a normalized SPDX expression, so those expressions and their license texts still need human review before making a legal conclusion.
+
+The native scan contains 117 PE files: 92 report valid Authenticode signatures and 25 report `NotSigned`, including `main.exe`. The unsigned set comprises first-party `main.exe`, native extensions and libraries under `_cffi_backend`, `_sounddevice_data`, `_webrtcvad`, `ctranslate2`, `hf_xet`, `numpy`, `onnxruntime`, `sherpa_onnx`, `tokenizers`, and `yaml`. These paths and hashes are recorded in the audit CSV. The scan reports signature provenance only; it does not map each file to a source distribution, identify statically linked code, determine applicable licenses, or show required notices/source offers. Therefore the 37 Python license records and 117 PE paths are still not a binary-to-component crosswalk.
+
+The review package passed its no-microphone smoke and per-user install checks, and the Qt WebEngine source archive checksum was independently confirmed. This still does not provide a durable corresponding-source offer, Qt/PySide6 replacement/relink instructions, complete notices for the exact shipped package, a full telemetry/storage review, or trusted signature. This package is review-only and distribution remains **NOT CLEARED**.
+
 ## 2026-12-01 latest Windows review package and source companion
 
 Workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463), source commit `501a52d0b116898f8daf3be934af3347fcadd2f1`, completed successfully. The unsigned review package contains 597 files / 638,939,644 bytes; `main.exe` SHA-256 is `0ee150be02723d9c642e42f005ab971ab536f098c9fc6d94f461a4177cf82797` and Authenticode is `NotSigned`. It staged 89 license/source-material files. The PE inventory has 117 native binaries: 92 with valid upstream Authenticode signatures and 25 unsigned, including `main.exe`.
