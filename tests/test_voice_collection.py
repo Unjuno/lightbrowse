@@ -1,4 +1,5 @@
 import hashlib
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,7 @@ from scripts.record_voice_holdout import (
     load_positive_prompts,
     validate_data_root,
 )
+from scripts.freeze_voice_holdout import freeze_collection
 
 
 class VoiceCollectionTests(unittest.TestCase):
@@ -114,6 +116,80 @@ class VoiceCollectionTests(unittest.TestCase):
                 validate_data_root(root / "inside", repository_root=root)
             outside = validate_data_root(root.parent / f"{root.name}-speech", repository_root=root)
             self.assertTrue(outside.is_absolute())
+
+    def test_freeze_rejects_partial_collection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "speech"
+            root.mkdir()
+            audio = root / "audio" / "one.wav"
+            audio.parent.mkdir()
+            audio.write_bytes(b"only one sample")
+            record = build_collection_record(
+                record_id="ja-jp01-spk_a", language="ja", speaker_id="spk_a", kind="positive",
+                audio_path="audio/one.wav", audio_bytes=audio.read_bytes(), prompt_id="jp01",
+                reference="地図のページを開いて", rights_reference="consent-a-ja",
+            )
+            collection = root / "collection-manifest.json"
+            collection.write_text(json.dumps({"split": "collection", "records": [record]}), encoding="utf-8")
+            consents = root / "consent-log.json"
+            consents.write_text(json.dumps({"consents": [{"consent_id": "consent-a-ja", "speaker_id": "spk_a", "language_session": "ja", "audio_upload": False, "repository_storage": False}]}), encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "coverage"):
+                freeze_collection(collection, root, root / "held-out.json")
+
+            self.assertFalse((root / "held-out.json").exists())
+            record["transcript"] = "private conversation text"
+            collection.write_text(json.dumps({"split": "collection", "records": [record]}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "raw transcripts are not allowed"):
+                freeze_collection(collection, root, root / "held-out.json")
+
+    def test_freeze_accepts_complete_consented_collection_and_pins_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "speech"
+            audio_dir = root / "audio"
+            audio_dir.mkdir(parents=True)
+            consents = []
+            records = []
+            for language in ("ja", "en"):
+                prompts = load_positive_prompts(language)
+                for speaker_number in range(1, 5):
+                    speaker_id = f"spk_{language}_{speaker_number}"
+                    consent_id = f"consent-{language}-{speaker_number}"
+                    consents.append({"consent_id": consent_id, "speaker_id": speaker_id, "language_session": language, "audio_upload": False, "repository_storage": False})
+                    for prompt_id, reference in prompts:
+                        name = f"{language}-{prompt_id}-{speaker_id}.wav"
+                        audio_bytes = f"positive-{name}".encode()
+                        (audio_dir / name).write_bytes(audio_bytes)
+                        records.append(build_collection_record(
+                            record_id=name[:-4], language=language, speaker_id=speaker_id, kind="positive",
+                            audio_path=f"audio/{name}", audio_bytes=audio_bytes, prompt_id=prompt_id,
+                            reference=reference, rights_reference=consent_id,
+                        ))
+                for condition in ("conversation", "ambient_noise"):
+                    for sample_number in range(25):
+                        speaker_number = sample_number % 4 + 1
+                        speaker_id = f"spk_{language}_{speaker_number}"
+                        consent_id = f"consent-{language}-{speaker_number}"
+                        name = f"{language}-{condition}-{sample_number:02d}.wav"
+                        audio_bytes = f"negative-{name}".encode()
+                        (audio_dir / name).write_bytes(audio_bytes)
+                        records.append(build_collection_record(
+                            record_id=name[:-4], language=language, speaker_id=speaker_id, kind="negative",
+                            audio_path=f"audio/{name}", audio_bytes=audio_bytes,
+                            negative_condition=condition, rights_reference=consent_id,
+                        ))
+
+            collection = root / "collection-manifest.json"
+            collection.write_text(json.dumps({"split": "collection", "records": records}), encoding="utf-8")
+            (root / "consent-log.json").write_text(json.dumps({"consents": consents}), encoding="utf-8")
+            frozen_path = root / "held-out.json"
+
+            frozen = freeze_collection(collection, root, frozen_path)
+
+            self.assertEqual(frozen["split"], "held-out")
+            self.assertEqual(len(frozen["records"]), 300)
+            self.assertEqual(frozen["source_collection_sha256"], hashlib.sha256(collection.read_bytes()).hexdigest())
+            self.assertEqual(json.loads(frozen_path.read_text(encoding="utf-8")), frozen)
 
 
 if __name__ == "__main__":
