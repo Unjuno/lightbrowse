@@ -116,6 +116,22 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             self.assertIsNone(row["license_expression"])
             self.assertIsNone(row["license_metadata_source"])
 
+    def test_all_reviewed_legacy_license_normalizations_are_version_and_hash_pinned(self):
+        expected = {
+            "ctranslate2", "colorama", "faster-whisper", "flatbuffers", "h11",
+            "huggingface-hub", "onnxruntime", "protobuf", "pyside6",
+            "pyside6-addons", "pyside6-essentials", "pyside6-pdf",
+            "pyside6-webengine", "pyyaml", "sherpa-onnx", "sherpa-onnx-core",
+            "shiboken6", "tqdm", "tokenizers", "webrtcvad-wheels",
+        }
+        self.assertEqual(set(staging.LICENSE_METADATA_OVERRIDES), expected)
+        for name, override in staging.LICENSE_METADATA_OVERRIDES.items():
+            with self.subTest(name=name):
+                self.assertTrue(override["version"])
+                self.assertRegex(override["sha256"], r"^[0-9a-f]{64}$")
+                self.assertTrue(override["expression"])
+                self.assertTrue(override["source"].startswith("https://"))
+
     def test_stages_top_level_third_party_notice_file(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

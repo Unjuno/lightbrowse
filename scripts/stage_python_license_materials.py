@@ -48,17 +48,125 @@ SUPPLEMENTAL_LICENSES = {
     },
 }
 LICENSE_METADATA_OVERRIDES = {
+    "ctranslate2": {
+        "version": "4.9.1",
+        "sha256": "54aa79d9fe3c09e67a16dcd95b9e88676405a6ec174efda31036983cf7672ecb",
+        "expression": "MIT",
+        "source": "https://github.com/OpenNMT/CTranslate2/blob/v4.9.1/LICENSE",
+    },
     "colorama": {
         "version": "0.4.6",
         "sha256": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318",
         "expression": "BSD-3-Clause",
         "source": "https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt",
     },
+    "faster-whisper": {
+        "version": "1.2.1",
+        "sha256": "af6798135e729f8aa6c853936d037dfdea449734d26b8ea6a89805fca758c0d5",
+        "expression": "MIT",
+        "source": "https://github.com/SYSTRAN/faster-whisper/blob/v1.2.1/LICENSE",
+    },
+    "flatbuffers": {
+        "version": "25.12.19",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "expression": "Apache-2.0",
+        "source": "https://github.com/google/flatbuffers/blob/v25.12.19/LICENSE",
+    },
+    "h11": {
+        "version": "0.16.0",
+        "sha256": "37db5bb85926db28a427a25867f10b1232003aea1be69ccb851138adb8e6f361",
+        "expression": "MIT",
+        "source": "https://github.com/python-hyper/h11/blob/v0.16.0/LICENSE.txt",
+    },
+    "huggingface-hub": {
+        "version": "2.5.0",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "expression": "Apache-2.0",
+        "source": "https://github.com/huggingface/huggingface_hub/blob/v2.5.0/LICENSE",
+    },
+    "onnxruntime": {
+        "version": "1.32.0",
+        "sha256": "c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674",
+        "expression": "MIT",
+        "source": "https://github.com/microsoft/onnxruntime/blob/v1.32.0/LICENSE",
+    },
+    "protobuf": {
+        "version": "7.36.2",
+        "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+        "expression": "BSD-3-Clause",
+        "source": "https://github.com/protocolbuffers/protobuf/blob/v7.36.2/LICENSE",
+    },
+    "pyside6": {
+        "version": "6.12.0",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "pyside6-addons": {
+        "version": "6.12.0",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "pyside6-essentials": {
+        "version": "6.12.0",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "pyside6-pdf": {
+        "version": "6.12.0.140",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "pyside6-webengine": {
+        "version": "6.12.0.140",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "pyyaml": {
+        "version": "6.0.4",
+        "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+        "expression": "MIT",
+        "source": "https://github.com/yaml/pyyaml/blob/6.0.4/LICENSE",
+    },
+    "sherpa-onnx": {
+        "version": "2.0.3",
+        "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+        "expression": "Apache-2.0",
+        "source": "https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE",
+    },
+    "sherpa-onnx-core": {
+        "version": "2.0.3",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "expression": "Apache-2.0",
+        "source": "https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.3/LICENSE",
+    },
+    "shiboken6": {
+        "version": "6.12.0",
+        "sha256": "4f54763ac0fe2abd8f7f8d8fe370a94a08ebf84786aa0b91045bd6628deb08a3",
+        "expression": "LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+        "source": "https://doc.qt.io/qt-6.12/licensing.html",
+    },
+    "tqdm": {
+        "version": "4.70.1",
+        "sha256": "fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de",
+        "expression": "MPL-2.0 AND MIT",
+        "source": "https://github.com/tqdm/tqdm/blob/v4.70.1/LICENCE",
+    },
     "tokenizers": {
         "version": "0.23.3",
         "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
         "expression": "Apache-2.0",
         "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
+    },
+    "webrtcvad-wheels": {
+        "version": "2.0.14.post1",
+        "sha256": "df49a6fde45c3acc8ebd34815d1eaf9c4f5d91a20bc7c2a00ed5ce47d9df9092",
+        "expression": "MIT AND BSD-3-Clause",
+        "source": "https://github.com/daanzu/py-webrtcvad-wheels/blob/release/LICENSE",
     },
 }
 SUPPLEMENTAL_NATIVE_LICENSES = {
@@ -287,6 +395,9 @@ def stage_python_license_materials(
         "components_missing_license_files": [
             component["name"] for component in components if component["license_material_missing"]
         ],
+        "components_missing_license_expressions": [
+            component["name"] for component in components if not component["license_expression"]
+        ],
         "supplemental_license_sources": {
             name: record["source"]
             for name, record in SUPPLEMENTAL_LICENSES.items()
@@ -314,7 +425,9 @@ def stage_python_license_materials(
         "the interpreter bundled with this build.\n"
         "Some dependency licenses may be listed even when the standalone packager excludes that\n"
         "dependency; compare this inventory with the final binary/package component inventory.\n"
-        "components.json records versions, wheel metadata, copied file hashes, and missing files.\n"
+        "components.json records versions, wheel metadata, normalized license expressions where\n"
+        "a pinned and reviewed license source supports them, copied file hashes, and missing\n"
+        "files or expressions.\n"
         "licenses/Native includes explicitly pinned third-party native notices.\n"
         "A generated inventory is evidence for review, not a legal clearance. Native libraries,\n"
         "Qt/Chromium, model weights, source-offer obligations, and each transitive binary still\n"
