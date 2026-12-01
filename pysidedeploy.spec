@@ -41,7 +41,7 @@ modules = Core,Gui,Test,WebEngineCore,WebEngineWidgets,Widgets
 
 # qt plugins used by the application. only relevant for desktop deployment
 # for qt plugins used in android application see [android][plugins]
-plugins = accessiblebridge,egldeviceintegrations,generic,iconengines,imageformats,platforms,platforms/darwin,platformthemes,styles,wayland-decoration-client,wayland-graphics-integration-client,wayland-shell-integration,xcbglintegrations
+plugins = accessiblebridge,egldeviceintegrations,generic,iconengines,imageformats,platforminputcontexts,platforms,platforms/darwin,platformthemes,styles,wayland-decoration-client,wayland-graphics-integration-client,wayland-shell-integration,xcbglintegrations
 
 [android]
 
@@ -101,7 +101,7 @@ macos.permissions =
 mode = standalone
 
 # specify any extra nuitka arguments
-extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --include-package=sherpa_onnx --include-package-data=sherpa_onnx --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll
+extra_args = --quiet --assume-yes-for-downloads --include-package=faster_whisper --include-package-data=faster_whisper --include-package=sherpa_onnx --include-package-data=sherpa_onnx --nofollow-import-to=av --nofollow-import-to=PIL --include-package=filelock --include-package=huggingface_hub --include-package-data=huggingface_hub --noinclude-dlls=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-data-files=_sounddevice_data/portaudio-binaries/*-asio.dll --noinclude-qt-plugins=platforminputcontexts
 
 [buildozer]
 
