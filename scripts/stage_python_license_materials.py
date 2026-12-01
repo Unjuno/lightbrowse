@@ -47,6 +47,20 @@ SUPPLEMENTAL_LICENSES = {
         "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
     },
 }
+LICENSE_METADATA_OVERRIDES = {
+    "colorama": {
+        "version": "0.4.6",
+        "sha256": "cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318",
+        "expression": "BSD-3-Clause",
+        "source": "https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt",
+    },
+    "tokenizers": {
+        "version": "0.23.3",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "expression": "Apache-2.0",
+        "source": "https://github.com/huggingface/tokenizers/blob/v0.23.3/LICENSE",
+    },
+}
 SUPPLEMENTAL_NATIVE_LICENSES = {
     "portaudio": {
         "version": "19.7.0",
@@ -163,11 +177,21 @@ def _component_record(dist: metadata.Distribution, destination: Path, supplement
                 }
             )
 
+    license_expression = dist.metadata.get("License-Expression")
+    license_metadata_source = None
+    if not license_expression:
+        override = LICENSE_METADATA_OVERRIDES.get(name)
+        if (override and version == override["version"]
+                and any(item["sha256"] == override["sha256"] for item in copied)):
+            license_expression = override["expression"]
+            license_metadata_source = override["source"]
+
     return {
         "name": name,
         "version": version,
-        "license_expression": dist.metadata.get("License-Expression"),
+        "license_expression": license_expression,
         "license_metadata": dist.metadata.get("License"),
+        "license_metadata_source": license_metadata_source,
         "homepage": dist.metadata.get("Home-page"),
         "license_files": copied,
         "license_material_missing": not copied,

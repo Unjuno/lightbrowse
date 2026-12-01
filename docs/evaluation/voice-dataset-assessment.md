@@ -33,4 +33,20 @@ The remaining viable route is a small, consented human evaluation set recorded s
 
 This is a dataset suitability assessment, not legal advice or a complete license determination. Review the full source terms before any download, processing, publication, or redistribution.
 
+## Local consented recording route
+
+The repository now includes `scripts/record_voice_holdout.py` for collecting an in-project human set after each speaker explicitly consents. The tool stores WAV files and a collection manifest only in a caller-selected folder outside the repository. It records the fixed Japanese or English prompt set, uses pseudonymous speaker IDs, hashes audio and references, does not upload audio, and does not retain negative-speech transcripts. The collection is not considered held out or scored until it has been frozen and routed through the actual listener, ASR, D1, browser and independent goal-verifier path.
+
+Example commands from the project root (replace the data folder and pseudonym; do not use a real name):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\record_voice_holdout.py --list-inputs
+.\.venv\Scripts\python.exe scripts\record_voice_holdout.py --data-root D:\LightbrowseSpeechEval --speaker-id spk_01 --language ja --device 1
+.\.venv\Scripts\python.exe scripts\record_voice_holdout.py --data-root D:\LightbrowseSpeechEval --speaker-id spk_01 --language en --device 1
+```
+
+For negative clips, use one of `--negative-condition conversation` or `ambient_noise` and set `--count`; record natural non-command speech (with room noise for the ambient condition). The tool asks for an explicit local consent phrase before microphone access and asks separately whether each clip should be kept. Keep the local consent log with the private evaluation data, restrict access, and delete it when the agreed evaluation retention period ends. The directory remains a collection set until an evaluator freezes a disjoint test split; do not tune the application against it.
+
+The local device enumeration was checked on 2026-12-01 and showed USB microphone inputs. No recording has been made yet. This tool is a collection aid, not evidence that the speech gate passed. At least four speakers per language, all 25 positive prompts per speaker, and the negative-language/condition coverage required by the scorer remain necessary; contributors must provide their own consented clips before any final score can be claimed.
+
 Additional primary cards checked: [HTH Japanese conversation preview](https://huggingface.co/datasets/HTH-inc/japanese-casual-conversational-speech-golden-dataset-preview/blob/main/README.md), [MagicData Japanese spontaneous conversation](https://huggingface.co/datasets/MagicDataTech/Japanese_Spontaneous_Conversation_Training_Dataset/blob/main/README.md), and [SpeechData.ai Japanese conversational speech](https://huggingface.co/datasets/SpeechDataAI/japanese-conversational-speech).

@@ -110,7 +110,8 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         if (type(row.get("action_count")) is not int or row["action_count"] < 0
                 or type(row.get("model_trace_count")) is not int or row["model_trace_count"] < 0
                 or type(row.get("d1_decision_count")) is not int or row["d1_decision_count"] < 0
-                or type(row.get("reference_characters")) is not int or row["reference_characters"] < 1
+                or type(row.get("reference_characters")) is not int
+                or row["reference_characters"] < (1 if kind == "positive" else 0)
                 or type(row.get("edit_distance")) is not int or row["edit_distance"] < 0
                 or type(row.get("goal_verified")) is not bool or type(row.get("clarification")) is not bool):
             raise ValueError("Speech result fields must have explicit types")
@@ -118,13 +119,14 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             value = row.get(name)
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 raise ValueError(f"{name} must be a finite nonnegative number")
-        total_reference_characters += row["reference_characters"]
-        total_edits += row["edit_distance"]
         asr_latencies.append(float(row["asr_seconds"]))
         end_to_end_latencies.append(float(row["end_to_end_seconds"]))
-        cer_total = language_cer.setdefault(language, {"reference_characters": 0, "edits": 0})
-        cer_total["reference_characters"] += row["reference_characters"]
-        cer_total["edits"] += row["edit_distance"]
+        if kind == "positive":
+            total_reference_characters += row["reference_characters"]
+            total_edits += row["edit_distance"]
+            cer_total = language_cer.setdefault(language, {"reference_characters": 0, "edits": 0})
+            cer_total["reference_characters"] += row["reference_characters"]
+            cer_total["edits"] += row["edit_distance"]
         trace_valid = row["model_trace_count"] == row["action_count"]
         invalid_traces += not trace_valid
         # The production ASR confidence/language gate may safely reject

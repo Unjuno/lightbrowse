@@ -84,6 +84,38 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             self.assertTrue(missing["license_material_missing"])
             self.assertTrue((destination / "licenses/Python/README.txt").is_file())
 
+    def test_adds_reviewed_license_expression_only_for_exact_version_and_license_hash(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            license_file = Path("colorama-0.4.6.dist-info/licenses/LICENSE.txt")
+            license_bytes = b"pinned BSD license text"
+            (root / license_file).parent.mkdir(parents=True)
+            (root / license_file).write_bytes(license_bytes)
+            expected_hash = hashlib.sha256(license_bytes).hexdigest()
+            dist = FakeDistribution(root, "colorama", "0.4.6", files=(license_file,), license_value=None)
+
+            with patch.dict(staging.LICENSE_METADATA_OVERRIDES, {
+                "colorama": {
+                    "version": "0.4.6", "sha256": expected_hash,
+                    "expression": "BSD-3-Clause", "source": "https://example.invalid/colorama/LICENSE",
+                }
+            }, clear=True):
+                row = staging._component_record(dist, root / "package", root)
+
+            self.assertEqual(row["license_expression"], "BSD-3-Clause")
+            self.assertEqual(row["license_metadata_source"], "https://example.invalid/colorama/LICENSE")
+
+            newer = FakeDistribution(root, "colorama", "0.4.7", files=(license_file,), license_value=None)
+            with patch.dict(staging.LICENSE_METADATA_OVERRIDES, {
+                "colorama": {
+                    "version": "0.4.6", "sha256": expected_hash,
+                    "expression": "BSD-3-Clause", "source": "https://example.invalid/colorama/LICENSE",
+                }
+            }, clear=True):
+                row = staging._component_record(newer, root / "newer-package", root)
+            self.assertIsNone(row["license_expression"])
+            self.assertIsNone(row["license_metadata_source"])
+
     def test_stages_top_level_third_party_notice_file(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

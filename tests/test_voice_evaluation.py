@@ -118,6 +118,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
         self.assertEqual(report["false_activations"], 1)
         self.assertEqual(report["invalid_traces"], 0)
+        self.assertEqual(report["cer"], {"reference_characters": 0, "edits": 0, "rate": None})
         self.assertFalse(report["passed"])
 
     def test_positive_speech_clarification_is_a_scored_failure(self):
