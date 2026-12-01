@@ -41,6 +41,8 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
 
         self.assertIn("Get-Command 7z.exe", script)
         self.assertIn("& $sevenZipPath x -y", script)
+        self.assertIn("Base application distribution copy", script)
+        self.assertIn("-Destination $output", script)
         self.assertNotIn("tar.exe -xf $archivePath", script)
         self.assertIn("SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3", script)
         self.assertIn("CORRESPONDING-SOURCE.txt", script)

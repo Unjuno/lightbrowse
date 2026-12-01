@@ -91,6 +91,10 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ge 8) {
     throw "Could not copy Lightbrowse distribution (robocopy exit $LASTEXITCODE)."
 }
+Assert-TreeMatches `
+    -Source $distributionPath `
+    -Destination $output `
+    -Description 'Base application distribution copy' | Out-Null
 
 $resources = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'resources') -File |
     Where-Object { $_.Name -NotLike '*.debug.bin' -and $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' })
