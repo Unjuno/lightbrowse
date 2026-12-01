@@ -4,6 +4,12 @@ Status: **OPEN — not cleared for distribution**
 
 Reviewed: 2026-11-30
 
+## 2026-12-01 newest Windows package and component metadata
+
+Run [46559834898](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898) built source commit `49c26ca8626853c094c565b66ceddd95e7e848a0`; the Windows locked suite passed **504 tests**. The review package contains 597 files / 638,919,389 bytes. `main.exe` SHA-256 is `ee40ba84516c5494edae8cf25b3076bb6a3030f2b29533efcdb6821ae3872fa4`, Authenticode `NotSigned`. The Qt 6.14.0 WebEngine SDK source-material archive passed its pinned hash check and staging. Compact audit artifact [15446152703](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898) is retained at `D:/CodexData/Lightbrowse/audit-46559834898/`.
+
+The extracted exact-package component manifest now records `colorama 0.4.6` as `BSD-3-Clause` with pinned license SHA-256 `cac35c02686e5d04a5a7140bfb3b36e73aed496656e891102e428886d7930318`, and `tokenizers 0.23.3` as `Apache-2.0` with SHA-256 `c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4`. The associated versioned upstream license URLs are present in the manifest. This closes those two metadata omissions for this package. It does not close the full native component applicability crosswalk, Qt/Chromium corresponding-source and recipient relink/installation information, D1/runtime exact-version delivery terms, or signing. Public redistribution remains **NOT CLEARED**.
+
 ## 2026-12-01 compact audit of current Windows package
 
 Windows CI run [46551443547](https://github.com/Unjuno/lightbrowse/actions/runs/46551443547), source commit `0a2ee5b3bfca0f278a73235f028cddd789eae8a4`, passed the 493-test locked suite and built a 597-file / 638,917,775-byte unsigned package. `main.exe` SHA-256 is `148cee4fa30c4fa231aa57d7a8f580316ac9e0ec40d88d3c575b4b89f815727b`; Authenticode is `NotSigned`. The hosted run passed WebEngine/render smoke, clean-folder launch, per-user install/launch/uninstall, uninstaller safety, and the pinned Qt WebEngine SDK staging check.

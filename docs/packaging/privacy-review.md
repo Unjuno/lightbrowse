@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 newest exact-package startup probe
+
+Windows CI run [46559834898](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898), source commit `49c26ca8626853c094c565b66ceddd95e7e848a0`, passed **504 source tests**, built a 597-file / 638,919,389-byte package, and passed Qt WebEngine hash staging, package smoke, clean-folder launch, per-user install/launch/uninstall, and safety checks. `main.exe` SHA-256 is `ee40ba84516c5494edae8cf25b3076bb6a3030f2b29533efcdb6821ae3872fa4`; Authenticode remains `NotSigned`. Exact-package 20-second `about:blank` probe ran with `--no-microphone`, exited normally (code 0), and recorded empty arrays for established TCP endpoints and isolated before/during/after AppData/model/temp files. Compact audit artifact [15446152703](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898) contains the report and package inventory.
+
+This does not evaluate live microphone capture, ASR/D1 inference, model installation/download, arbitrary browsing/forms, downloads, UDP/QUIC, TLS contents, non-process traffic, or storage outside the isolated roots. It is not full privacy clearance; full-featured flows and data-retention review remain open.
+
 ## 2026-12-01 current package audit
 
 Windows CI run [46551443547](https://github.com/Unjuno/lightbrowse/actions/runs/46551443547) built source commit `0a2ee5b3bfca0f278a73235f028cddd789eae8a4`. Its 597-file package is 638,917,775 bytes; `main.exe` SHA-256 is `148cee4fa30c4fa231aa57d7a8f580316ac9e0ec40d88d3c575b4b89f815727b`, Authenticode `NotSigned`. The 20-second `about:blank` probe used `--no-microphone`, exited normally (code 0), recorded no process-owned established TCP endpoints and no files in isolated app-data, model-store, or temp snapshots. The compact audit artifact is `15442966889` and includes the machine-readable probe, 597-file inventory, license materials, and native PE inventory.

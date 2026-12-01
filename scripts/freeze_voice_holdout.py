@@ -65,7 +65,8 @@ def freeze_collection(
         raise ValueError("source must be a nonempty in-progress collection manifest")
 
     consent_path = _inside(root / "consent-log.json", root, "consent log")
-    consents = json.loads(consent_path.read_text(encoding="utf-8")).get("consents")
+    consent_document = json.loads(consent_path.read_text(encoding="utf-8"))
+    consents = consent_document.get("consents") if isinstance(consent_document, dict) else None
     if not isinstance(consents, list):
         raise ValueError("consent log must contain a consents list")
     consent_index = {
@@ -97,7 +98,7 @@ def freeze_collection(
         speaker_id = record.get("speaker_id")
         kind = record.get("kind")
         if (not isinstance(record_id, str) or not record_id or record_id in ids
-                or language not in LANGUAGE_PROMPTS
+                or not isinstance(language, str) or language not in LANGUAGE_PROMPTS
                 or not isinstance(speaker_id, str) or not SPEAKER_ID.fullmatch(speaker_id)
                 or record.get("is_human_speech") is not True
                 or record.get("source_type") != "user_recorded"
@@ -138,7 +139,7 @@ def freeze_collection(
 
         if kind == "positive":
             prompt_id = record.get("prompt_id")
-            if (prompt_id not in frozen_prompt_text[language]
+            if (not isinstance(reference, str) or prompt_id not in frozen_prompt_text[language]
                     or reference != frozen_prompt_text[language][prompt_id]):
                 raise ValueError(f"record {record_id} does not match its frozen {language} prompt")
             positive_counts[language] += 1
