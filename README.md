@@ -4,7 +4,7 @@ Lightbrowse is being built as a local, single-window browser operated through or
 
 This repository is currently under active implementation. See [the system specification](docs/specification.md) and [current evidence](docs/evaluation/current-status.md); the release gates are not yet met.
 
-Unless a file says otherwise, Lightbrowse's first-party source code is licensed under [Apache-2.0](LICENSE). This license does not replace the separate terms for Qt, Chromium, model weights, or other third-party components. The current Windows executable is not cleared for distribution; see the [license and notice review](docs/packaging/license-review.md).
+Unless a file says otherwise, Lightbrowse's first-party source code is licensed under [Apache-2.0](LICENSE). This license does not replace the separate terms for Qt, Chromium, model weights, or other third-party components. The current Windows executable is not cleared for distribution; see the [license and notice review](docs/packaging/license-review.md) and [Windows code-signing policy](docs/packaging/code-signing-policy.md).
 
 ## Development setup
 

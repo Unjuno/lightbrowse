@@ -35,6 +35,9 @@ _VISUAL_REFERENCE = re.compile(
     r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
     re.IGNORECASE,
 )
+_GENERIC_MEDIA_QUERY_TERMS = frozenset({
+    "clip", "film", "movie", "movies", "short", "shorts", "video", "videos", "watch",
+})
 
 
 def _text_payloads(goal: str) -> list[tuple[str, str]]:
@@ -94,6 +97,22 @@ def offer_browser_actions(
         and current_query == requested_query
     )
     search_results_are_current_goal = current_youtube_results_match and needs_playback_sample(goal)
+    matching_youtube_result_ids: set[str] = set()
+    if search_results_are_current_goal:
+        query_terms = {
+            term.casefold()
+            for term in re.findall(r"[\w]+", explicit_search_query(goal) or "")
+            if len(term) >= 4 and term.casefold() not in _GENERIC_MEDIA_QUERY_TERMS
+        }
+        matching_youtube_result_ids = {
+            element_id
+            for element_id in observation.candidates
+            if observation.candidate_roles.get(element_id) == "link"
+            and any(
+                term in observation.candidate_descriptions.get(element_id, "").casefold()
+                for term in query_terms
+            )
+        }
     search_query = explicit_search_query(goal) or goal.strip()
     search_site = explicit_search_site(goal)
     search_provider = search_site.title() if search_site else "DuckDuckGo"
@@ -233,6 +252,23 @@ def offer_browser_actions(
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")
+        if current_youtube_results_match and needs_playback_sample(goal) and role != "link":
+            # A matched search page should next choose a visible result. Tabs,
+            # layout buttons, and search controls are not video destinations.
+            continue
+        if (
+            matching_youtube_result_ids
+            and current_youtube_results_match
+            and needs_playback_sample(goal)
+            and role == "link"
+            and element_id not in matching_youtube_result_ids
+        ):
+            # On an already-matched YouTube results page, suppress unrelated
+            # visible titles (often sponsored clips) only when at least one
+            # candidate title shares a specific term with the user's query.
+            # If there is no visible textual match, retain all links so the
+            # user can still choose visually or D1 can ask for clarification.
+            continue
         if needs_playback_sample(goal) and current_url.hostname == "www.youtube.com":
             if role in {"video", "audio"} and not youtube_watch_page:
                 # YouTube search/channel previews are not the requested video.

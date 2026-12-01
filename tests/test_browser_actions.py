@@ -46,6 +46,49 @@ class BrowserActionTests(unittest.TestCase):
         player = Observation("obs", destination, candidate_media_state={"video": {"paused": True}})
         self.assertNotIn("wait-player", offer_browser_actions(player, goal))
 
+    def test_youtube_playback_candidates_prioritize_visible_results_matching_query(self):
+        goal = "Search YouTube for 'Kitbull Pixar SparkShorts film' and play a matching video."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=Kitbull+Pixar+SparkShorts+film",
+            candidates=("search-filter", "all-tab", "sponsored", "sponsored-title", "kitbull-duration", "kitbull-title", "pixar-title"),
+            candidate_descriptions={
+                "sponsored": "link 5:04",
+                "search-filter": "button Search filters",
+                "all-tab": "tab All",
+                "sponsored-title": "link Sporty Snoopy snowboarding compilation Apple TV",
+                "kitbull-duration": "link 7:36",
+                "kitbull-title": "link Kitbull - Animation short film (2019) - Pixar",
+                "pixar-title": "link Pixar - Kitbull official short",
+            },
+            candidate_roles={item: "link" for item in (
+                "sponsored", "sponsored-title", "kitbull-duration", "kitbull-title", "pixar-title"
+            )} | {"search-filter": "button", "all-tab": "tab"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:kitbull-title", offered)
+        self.assertIn("click:pixar-title", offered)
+        self.assertNotIn("click:sponsored", offered)
+        self.assertNotIn("click:sponsored-title", offered)
+        self.assertNotIn("click:kitbull-duration", offered)
+        self.assertNotIn("click:search-filter", offered)
+        self.assertNotIn("click:all-tab", offered)
+
+    def test_youtube_playback_keeps_candidates_when_query_has_no_visible_text_match(self):
+        goal = "Search YouTube for 'unusual astronomical event' and play a matching video."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=unusual+astronomical+event",
+            candidates=("video-a", "video-b"),
+            candidate_descriptions={"video-a": "link Aurora time lapse", "video-b": "link Night sky tour"},
+            candidate_roles={"video-a": "link", "video-b": "link"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:video-a", offered)
+        self.assertIn("click:video-b", offered)
+
     def test_wait_is_offered_while_the_current_page_is_loading(self):
         observation = Observation("loading", "https://example.test/", is_loading=True)
 
@@ -106,6 +149,14 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("scroll-up", bottom)
         self.assertNotIn("scroll-down", bottom)
 
+        all_the_way_down = offer_browser_actions(
+            observation, "Scroll all the way down the instrument calibration sheet."
+        )
+        self.assertIn("scroll-bottom", all_the_way_down)
+        self.assertNotIn("scroll-down", all_the_way_down)
+        self.assertNotIn("scroll-top", all_the_way_down)
+        self.assertNotIn("scroll-up", all_the_way_down)
+
         top = offer_browser_actions(observation, "Return to the beginning of the visitor parking guide.")
         self.assertIn("scroll-top", top)
         self.assertNotIn("scroll-bottom", top)
@@ -120,6 +171,12 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "Scroll around the rainfall measurements.")
         self.assertIn("scroll-up", offered)
         self.assertIn("scroll-down", offered)
+
+        all_the_way_down_negated = offer_browser_actions(
+            observation, "Do not scroll all the way down the rainfall measurements."
+        )
+        self.assertIn("scroll-bottom", all_the_way_down_negated)
+        self.assertIn("scroll-down", all_the_way_down_negated)
 
     def test_negated_page_edge_scroll_does_not_prune_choices(self):
         observation = Observation(
