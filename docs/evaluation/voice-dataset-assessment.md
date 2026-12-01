@@ -4,6 +4,12 @@ Status: **OPEN — no dataset selected for the final speech gate**
 
 Reviewed: 2026-12-01
 
+## 2026-12-02 follow-up: updated public corpus catalogue
+
+Checked current primary dataset pages for a lawful, already-recorded Japanese/English human set of browser-goal commands. Mozilla's current catalogue lists Common Voice 27 Japanese as CC0 scripted/read speech, and describes Common Voice Spontaneous Speech as elicited speech responding to open-ended questions; these can support language/no-command diagnostics, but neither provides labeled browser-task positives. [Mozilla Common Voice datasets](https://common-voice.github.io/common-voice-docs/en/datasets/), [Mozilla Common Voice 27 Japanese](https://mozilladatacollective.com/datasets/cmu5xbhnf00fmnq07z9p3aa70). NINJAL's ninth Corpus of Spontaneous Japanese edition provides 661 hours of transcribed Japanese, mostly monologues; it is a research corpus and commercial use is handled individually, and it is not browser-command labeled. [CSJ release details](https://clrd.ninjal.ac.jp/csj/en/data-index.html), [CSJ terms/overview](https://clrd.ninjal.ac.jp/csj/en/).
+
+This follow-up did not find a qualifying existing bilingual positive-command corpus. It does not change the earlier assessment or the release gate: do not score read speech as browser-command semantic accuracy, and do not treat TTS or unrelated conversational speech as positive examples. A consented human browser-command collection or an exact separately licensed dataset is still needed; the 100-utterance semantic-accuracy gate remains open.
+
 The final gate requires Japanese and English human speech, positive browser instructions, and negative conversational/noise clips. Synthetic TTS remains useful for deterministic regression, but it cannot establish performance on human speakers.
 
 ## Candidates reviewed

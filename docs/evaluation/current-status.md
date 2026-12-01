@@ -1,5 +1,9 @@
 # Current Evaluation Status
 
+## 2026-12-02 bilingual human-command corpus follow-up
+
+Checked current Mozilla Common Voice and NINJAL Corpus of Spontaneous Japanese listings for an existing, permissively usable Japanese/English human browser-command test set. Common Voice provides Japanese scripted/read speech and open-ended spontaneous speech, while CSJ provides transcribed Japanese research speech; neither labels browser-goal commands, and CSJ commercial use requires case-by-case permission. No qualifying positive-command corpus was identified. This does not change the evaluation gate: the 200 Japanese/English read-speech negatives already recorded do not measure command accuracy. The held-out human positive-command semantic gate remains **NOT PASSED** pending a consented human collection or a separately cleared dataset. Detailed source links and scope are in [voice dataset assessment](voice-dataset-assessment.md).
+
 ## 2026-12-02 reviewed Python license-expression metadata
 
 The exact audit for Windows run `46671763269` has 37 Python runtime components. After checking the manifest's actual `license_expression` field (rather than a non-existent `spdx_license_expression` field), **19/37 already had normalized expressions and 18/37 were missing them**. The exact pinned license files for those 18 had already been reviewed and mapped in the [license review](../packaging/license-review.md), but the package generator was not carrying those mappings into `components.json`.
