@@ -1,5 +1,16 @@
 # Hugging Face audio diagnostic (2026-11-24)
 
+## Dataset suitability screen for held-out speech acceptance (2026-12-01)
+
+The public-set search did not identify a redistribution-cleared, bilingual, human-recorded browser-command test set that meets the release gate. Candidate screening:
+
+- [Meta Fair-Speech](https://ai.meta.com/datasets/speech-fairness-dataset/) contains unscripted human voice commands from 593 speakers, but it is English/US-focused and the dataset page states a limited license. Its intended scope is ASR fairness evaluation; do not use it for this product acceptance run without confirming the full license permits product testing.
+- [Fluent Speech Commands](https://fluent.ai/fluent-speech-commands-a-dataset-for-spoken-language-understanding-research/) is English smart-home speech, not browser tasks, and is licensed CC BY-NC-ND 4.0 for academic research only; its publisher explicitly says product testing/benchmarking is unauthorized. Excluded.
+- [NLP-JapComC](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/) provides 100 Japanese text commands, but its metadata says text-only, no audio or speech style. It cannot count as human-speech evaluation.
+- [Japanese Speech Data by Mobile Phone (ELRA-S0451)](https://catalog.elra.info/en-us/repository/browse/ELRA-S0451/) has human Japanese commands but is licensed through an order/application process, not a ready-to-use redistributable open set. It may be suitable only after terms and access are established.
+
+Accordingly, no candidate from this screen was added to a release score. Existing Common Voice/FLEURS clips remain useful for negative/idle diagnostics only; TTS remains diagnostic only. Positive command accuracy still needs a qualifying dataset or consented human recordings. This screen is research notes, not a legal opinion.
+
 ## Fresh Japanese human-speech negative diagnostic (2026-12-01)
 
 Fetched and froze 100 previously unused Common Voice Japanese test clips from `FluidInference/cv-corpus-25.0-ja`, revision `365b7654cd582e20e8000921ef7b0e32caa1906a`, rows 1002–1101. The manifest SHA-256 is `25914c2fdc8684bef5b09c6e8e6a71acf256c3263e223cfbe2be988d7a75489c`; audio totals 3,010,131 bytes and remains in ignored local storage. The dataset is labeled CC0-1.0. Per Common Voice data-use terms, do not attempt speaker identification or re-host the samples. Sources: [pinned dataset card](https://huggingface.co/datasets/FluidInference/cv-corpus-25.0-ja/blob/365b7654cd582e20e8000921ef7b0e32caa1906a/README.md), [Common Voice data rights](https://common-voice.github.io/common-voice-docs/en/datasets/data-rights/).

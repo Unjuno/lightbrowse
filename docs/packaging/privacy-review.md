@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## Exact current unsigned package probe (2026-12-01, CI run 46633440046)
+
+On exact `main.exe` SHA-256 `4c69958b894ea45b2813f9bfe7816559ca1d186b8745a50efa8ffe1321448156`, CI's 20-second `--no-microphone` startup probe exited normally. Process sampling found zero process-owned endpoints; isolated app, model, and temporary roots had zero files before, during, and after the probe. The report and exact package inventory are preserved outside Git at `D:/CodexData/Lightbrowse/audit-46633440046/`.
+
+This does not establish full privacy behavior. It did not exercise microphone capture, ASR or D1 inference, model/runtime download, normal multi-site browsing, browser downloads, TLS/SNI or payload inspection, UDP remote destinations, or all Windows profile/telemetry paths. Repeat comprehensive tracing against the exact signed release candidate after these paths are covered.
+
 ## 2026-12-01 current-source package probe and Qt source companion
 
 Workflow [46605514463](https://github.com/Unjuno/lightbrowse/actions/runs/46605514463) built source commit `501a52d0b116898f8daf3be934af3347fcadd2f1` and passed the locked suite and package checks. Exact review `main.exe` SHA-256: `0ee150be02723d9c642e42f005ab971ab536f098c9fc6d94f461a4177cf82797` (Authenticode `NotSigned`). Its 20-second `--no-microphone` probe closed normally with exit code 0, sampled no process-owned established TCP sockets or UDP local endpoints, and found no files in isolated app/model/temp roots before, during, or after. The full probe is in audit artifact `15466524546`; the 597-file package artifact is `15466079343`.

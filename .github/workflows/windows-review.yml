@@ -221,7 +221,7 @@ jobs:
           }
           Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
-      - name: Prepare hash-verified Qt WebEngine corresponding-source companion
+      - name: Prepare hash-verified Qt module and binding sources
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
@@ -288,6 +288,14 @@ jobs:
           $pysideSourceArchive = Join-Path $sourceCompanion 'pyside-setup-everywhere-src-6.12.0.tar.xz'
           $sourceSha256 = 'not-staged-on-push-run'
           $pysideSourceSha256 = 'not-staged-on-push-run'
+          $qtModuleSourceHashes = @{
+            qtbase = 'not-staged-on-push-run'
+            qtdeclarative = 'not-staged-on-push-run'
+            qtimageformats = 'not-staged-on-push-run'
+            qtsvg = 'not-staged-on-push-run'
+            qtpositioning = 'not-staged-on-push-run'
+            qtwebchannel = 'not-staged-on-push-run'
+          }
           if (Test-Path -LiteralPath $sourceArchive -PathType Leaf) {
             $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
@@ -298,6 +306,24 @@ jobs:
             $pysideSourceSha256 = (Get-FileHash -LiteralPath $pysideSourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($pysideSourceSha256 -ne '099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751') {
               throw "Qt for Python corresponding-source companion hash mismatch: $pysideSourceSha256"
+            }
+          }
+          $expectedQtModuleSourceHashes = @{
+            qtbase = 'a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307'
+            qtdeclarative = '311f3a2603e1973bb59baef9dfa740a376de713157d4782ee043681e889c9260'
+            qtimageformats = '0943132b5db8de6b6a7f1d162682173e8763c7ed94e80fd39113292845f67762'
+            qtsvg = 'e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331'
+            qtpositioning = 'b060d410fac7413b05a0e7938bbf3325f7ad08d7df14af3956270f0696e76763'
+            qtwebchannel = '9afdfb64855b33c1cc16a4fdce69a556876f0d5b9df79d88de7306ffa2dca327'
+          }
+          foreach ($module in $expectedQtModuleSourceHashes.Keys) {
+            $moduleArchive = Join-Path $sourceCompanion "$module-everywhere-src-6.12.0.tar.xz"
+            if (Test-Path -LiteralPath $moduleArchive -PathType Leaf) {
+              $actualModuleHash = (Get-FileHash -LiteralPath $moduleArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($actualModuleHash -ne $expectedQtModuleSourceHashes[$module]) {
+                throw "Qt module corresponding-source companion hash mismatch for ${module}: $actualModuleHash"
+              }
+              $qtModuleSourceHashes[$module] = $actualModuleHash
             }
           }
           $summaryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-summary.txt'
@@ -313,6 +339,12 @@ jobs:
             "qtwebengine_corresponding_source_sha256=$sourceSha256"
             "pyside6_corresponding_source_status=$pysideSourceSha256"
             "pyside6_corresponding_source_sha256=$pysideSourceSha256"
+            "qtbase_corresponding_source_sha256=$($qtModuleSourceHashes['qtbase'])"
+            "qtdeclarative_corresponding_source_sha256=$($qtModuleSourceHashes['qtdeclarative'])"
+            "qtimageformats_corresponding_source_sha256=$($qtModuleSourceHashes['qtimageformats'])"
+            "qtsvg_corresponding_source_sha256=$($qtModuleSourceHashes['qtsvg'])"
+            "qtpositioning_corresponding_source_sha256=$($qtModuleSourceHashes['qtpositioning'])"
+            "qtwebchannel_corresponding_source_sha256=$($qtModuleSourceHashes['qtwebchannel'])"
             'distribution_status=unsigned review artifact; not approved for public distribution'
           ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
           Write-Output "Package inventory written: $inventoryPath"
@@ -359,11 +391,11 @@ jobs:
           compression-level: 6
           retention-days: 30
 
-      - name: Upload Qt WebEngine corresponding-source companion
+      - name: Upload Qt module and binding-source companion
         if: success() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lightbrowse-qtwebengine-corresponding-source-${{ github.run_id }}
+          name: lightbrowse-qt-module-source-companion-${{ github.run_id }}
           path: ${{ runner.temp }}/lightbrowse-qtwebengine-source-companion/
           if-no-files-found: error
           compression-level: 0
