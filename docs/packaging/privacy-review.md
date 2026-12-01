@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-01 latest Windows package probe
+
+CI run [46578668145](https://github.com/Unjuno/lightbrowse/actions/runs/46578668145) on source `006514f2da334c985dd1e6ed9d2847d0e48c08e5` built a 597-file / 638,921,212-byte unsigned package. `main.exe` SHA-256 is `cd843132dd5012016a9fa8b2daf5b5f9535168e98332e0a2056fdcc49b624d5b` (`NotSigned`). The isolated 20-second `about:blank` probe used `--no-microphone`, exited normally with code 0, and reported empty TCP established endpoints, UDP local endpoints, and isolated AppData/model/temp snapshots before/during/after. The compact report, inventory, license materials, and native PE list are in artifact `15455470834`, downloaded to `D:/CodexData/Lightbrowse/audit-46578668145/`.
+
+The same workflow passed the locked source suite, packaged smoke, clean-folder launch, isolated per-user install/launch/uninstall, Qt WebEngine notice staging, and installer safety checks. Probe limitations remain: no microphone, live browsing, forms/downloads, model provisioning, D1 inference, UDP remote destination capture, TLS content, non-process traffic, or storage outside the isolated roots. This confirms only an idle startup path and is not full privacy clearance.
+
 ## 2026-12-01 newest exact-package startup probe
 
 Windows CI run [46559834898](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898), source commit `49c26ca8626853c094c565b66ceddd95e7e848a0`, passed **504 source tests**, built a 597-file / 638,919,389-byte package, and passed Qt WebEngine hash staging, package smoke, clean-folder launch, per-user install/launch/uninstall, and safety checks. `main.exe` SHA-256 is `ee40ba84516c5494edae8cf25b3076bb6a3030f2b29533efcdb6821ae3872fa4`; Authenticode remains `NotSigned`. Exact-package 20-second `about:blank` probe ran with `--no-microphone`, exited normally (code 0), and recorded empty arrays for established TCP endpoints and isolated before/during/after AppData/model/temp files. Compact audit artifact [15446152703](https://github.com/Unjuno/lightbrowse/actions/runs/46559834898) contains the report and package inventory.

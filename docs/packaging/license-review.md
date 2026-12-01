@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-01 latest Windows review package
+
+CI run [46578668145](https://github.com/Unjuno/lightbrowse/actions/runs/46578668145), source `006514f2da334c985dd1e6ed9d2847d0e48c08e5`, passed the locked source suite and built a 597-file / 638,921,212-byte unsigned package with hash-verified Qt WebEngine license/SBOM staging. `main.exe` SHA-256 is `cd843132dd5012016a9fa8b2daf5b5f9535168e98332e0a2056fdcc49b624d5b`; Authenticode is `NotSigned`. The compact audit artifact `15455470834` includes the native PE inventory and license materials. The installed CPU llama.cpp runtime notice was also verified through a fresh local runtime download: `LICENSE-llama.cpp` matches pinned SHA-256 `94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d`.
+
+These checks do not close the full native component-to-binary/source applicability crosswalk, exact Qt/Chromium corresponding-source delivery and recipient relink/installation information, all model/runtime distribution terms, or trusted signing. This remains a review candidate; public redistribution is **NOT CLEARED**.
+
 Reviewed: 2026-11-30
 
 ## 2026-12-01 newest Windows package and component metadata
