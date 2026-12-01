@@ -12,6 +12,8 @@ This does not evaluate live microphone capture, ASR/D1 inference, model installa
 
 Run [46563855525](https://github.com/Unjuno/lightbrowse/actions/runs/46563855525) built source `f964092373bc35a59cf8bcfcab5fdac1468f4545` successfully after all **504 tests** passed. The exact packaged executable SHA-256 is `13f20095025a3c1fd59fea61816784a2fbc0fb1a207a18e0036f390a234c0b32`; it remains unsigned. The 20-second `about:blank` startup probe ran with `--no-microphone`, exited normally (code 0), sampled zero process-owned established TCP endpoints, and recorded empty arrays for isolated before/during/after storage snapshots. Machine-readable report and inventory are in compact artifact `15448332493`, retained at `D:/CodexData/Lightbrowse/audit-46563855525/`.
 
+Downloaded full package artifact `15449336057` and independently extracted it. All **597/597** files matched the CI inventory's recorded size and SHA-256, with zero unlisted files. The packaged executable hash also matched the CI report and remains `NotSigned`. This checks artifact integrity only; it does not extend the no-microphone probe to normal microphone, inference, model provisioning, or browsing behavior.
+
 This repeats only the bounded no-microphone startup probe. Listening, ASR/D1 inference, model provisioning/download, ordinary external browsing, form submission, file downloads, UDP/QUIC, TLS content, other process/OS traffic, and full storage retention remain untested; full privacy clearance remains open.
 
 ## 2026-12-01 current package audit

@@ -51,6 +51,42 @@ class LocalD1EndpointTests(unittest.TestCase):
         setup_worker.assert_not_called()
         window.setup_models_button.setEnabled.assert_not_called()
 
+    def test_model_setup_acceptance_starts_worker_only_after_runtime_choice(self):
+        from PySide6.QtWidgets import QMessageBox
+        from lightbrowse.app import LightbrowseWindow
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.setup_models_button = Mock()
+        window.activity_label = Mock()
+        window.models_dir = Path("C:/isolated/Lightbrowse/models")
+        window.root = Path("C:/isolated/Lightbrowse")
+        dialog = Mock()
+        dialog.exec.return_value = QMessageBox.StandardButton.Yes
+        worker = Mock()
+        with (
+            patch("lightbrowse.app.QMessageBox") as message_box,
+            patch(
+                "lightbrowse.app.QInputDialog.getItem",
+                return_value=("CPU (compatible)", True),
+            ) as choose_runtime,
+            patch("lightbrowse.app._AssetSetupWorker", return_value=worker) as setup_worker,
+        ):
+            message_box.Icon = QMessageBox.Icon
+            message_box.StandardButton = QMessageBox.StandardButton
+            message_box.return_value = dialog
+
+            LightbrowseWindow._confirm_and_setup_models(window)
+
+        setup_worker.assert_called_once_with(
+            window.models_dir, window.root, window, runtime_backend="cpu"
+        )
+        choose_runtime.assert_called_once()
+        worker.progress.connect.assert_called_once_with(window.activity_label.setText)
+        worker.succeeded.connect.assert_called_once_with(window._on_model_setup_succeeded)
+        worker.failure.connect.assert_called_once_with(window._on_model_setup_failed)
+        window.setup_models_button.setEnabled.assert_called_once_with(False)
+        worker.start.assert_called_once_with()
+
     def test_microphone_level_keeps_quiet_nonzero_input_visible(self):
         from lightbrowse.app import LightbrowseWindow
 
