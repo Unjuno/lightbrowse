@@ -155,6 +155,15 @@ try {
         }
         Write-Output "Removed unused Qt WebEngine DevTools debug resources ($debugPakBytes bytes)."
     }
+    $devtoolsFrontendPak = Join-Path (Split-Path -Parent $app) 'qtwebengine_devtools_resources.pak'
+    if (Test-Path -LiteralPath $devtoolsFrontendPak -PathType Leaf) {
+        $frontendPakBytes = (Get-Item -LiteralPath $devtoolsFrontendPak).Length
+        Remove-Item -LiteralPath $devtoolsFrontendPak
+        if (Test-Path -LiteralPath $devtoolsFrontendPak) {
+            throw 'Could not remove unused Qt WebEngine DevTools frontend resources.'
+        }
+        Write-Output "Removed unused Qt WebEngine DevTools frontend resources ($frontendPakBytes bytes)."
+    }
     $licenseSource = Join-Path $repoRoot 'LICENSE'
     if (-not (Test-Path -LiteralPath $licenseSource -PathType Leaf)) {
         throw 'The first-party LICENSE file is missing from the source checkout.'

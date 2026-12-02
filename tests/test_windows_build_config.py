@@ -26,6 +26,13 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Removed unused Qt WebEngine DevTools debug resources", script)
         self.assertIn("Could not remove unused Qt WebEngine DevTools debug resources", script)
 
+    def test_windows_build_strips_unused_webengine_devtools_frontend_resources(self):
+        script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("qtwebengine_devtools_resources.pak", script)
+        self.assertIn("Removed unused Qt WebEngine DevTools frontend resources", script)
+        self.assertIn("Could not remove unused Qt WebEngine DevTools frontend resources", script)
+
     def test_windows_build_enables_noninteractive_nuitka_and_captures_periodic_progress(self):
         script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
 
@@ -47,6 +54,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3", script)
         self.assertIn("CORRESPONDING-SOURCE.txt", script)
         self.assertIn("$_.Name -ne 'qtwebengine_devtools_resources.debug.pak'", script)
+        self.assertIn("$_.Name -ne 'qtwebengine_devtools_resources.pak'", script)
         self.assertIn("-SourceLicenseMaterials $sourceLicenseMaterials", (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8"))
 
     def test_qt_source_license_materials_match_frozen_sha256_manifest(self):
