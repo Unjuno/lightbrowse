@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-03 exact Windows candidate 46988305773
+
+The exact CI `main.exe` (`60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4`) ran for 20 seconds on its default page with `--no-microphone`, then closed normally (exit 0). The audit sampled no process-owned established TCP connections or local UDP endpoints and found no files in the isolated AppData/model/temp roots before, during, or after. The report is in artifact `15663633361`, locally available at `D:/CodexData/Lightbrowse/audit-46988305773/lightbrowse-package-privacy-probe.json`.
+
+This remains an idle no-microphone startup probe. It does not cover live mic use, ASR/D1 inference, model downloads, browsing or site resources, short-lived sockets, UDP remote destinations, TLS contents, other processes, or persistence outside monitored roots. Full privacy review on an exact signed candidate remains open.
+
 ## 2026-12-03 exact Windows candidate 46979785577
 
 The exact CI `main.exe` (`e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`) ran on `about:blank` for 20 seconds with `--no-microphone`, closed normally (exit 0), and sampled no process-owned established TCP connections, no local UDP endpoints, and no files in the isolated AppData/model/temp roots before, during, or after. The report is audit artifact `15659508038` and is locally available at `D:/CodexData/Lightbrowse/audit-46979785577/lightbrowse-package-privacy-probe.json`.

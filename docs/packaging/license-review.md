@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-03 source companion and current package 46988305773
+
+Manual workflow [46988305773](https://github.com/Unjuno/lightbrowse/actions/runs/46988305773) succeeded on source `48f78962ea6bef0d925265f19a038ba554e6c691`. The Windows package has 592 files / 588,640,853 bytes and `main.exe` SHA-256 `60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4`; its Authenticode status is **NotSigned**. The Python license inventory covers 37 components and the package audit indexes 90 material files without missing license references/SPDX identifiers.
+
+The same run downloaded and verified source archives for Qt WebEngine 6.140.0, PySide6 6.12.0, QtBase 6.12.0, QtDeclarative, QtImageFormats, QtSvg, QtPositioning, and QtWebChannel. Their hash-pinned metadata is recorded in the audit summary and archive companion. GitHub Actions artifact `15662963548` is 695,838,843 bytes, digest `sha256:47aa3590b0d947268347b4f8a3526bafb6368e183d7c1c42f886cef5a64c8aa0`, with a 30-day retention window. It is review material, not yet a durable source offer supplied alongside a public release.
+
+These results improve source availability and package evidence but do not clear distribution. The exact binary-to-component/source mapping, recipient relinking and replacement instructions, durable source-offer method/period, Microsoft Visual C++ redistribution eligibility, and final legal analysis remain open. D1 Omni 2B remains under the separate LFM Open License v1.0 with its commercial-use condition. Do not publish the unsigned package.
+
 ## 2026-12-03 exact review package 46979785577
 
 The hosted Windows review run [46979785577](https://github.com/Unjuno/lightbrowse/actions/runs/46979785577) succeeded on `62dc57251e5ce25c0afde9bfa34540d82a2b6495`. Its audit indexes 91 license/source materials and reports 37 Python components with no missing license-file references or normalized SPDX identifiers. The package is 592 files / 588,640,853 bytes; `main.exe` SHA-256 is `e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`, Authenticode `NotSigned`. GitHub artifact `15659738070` reports 588,865,723 bytes and SHA-256 `9010e4b6a6129d6380534cd5ba9809a489610631db117bc1a4420afe3a0a296e`. The hosted package and clean-install checks passed.
