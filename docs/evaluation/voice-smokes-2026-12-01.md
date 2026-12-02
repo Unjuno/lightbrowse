@@ -52,6 +52,19 @@ Routed Windows SAPI speech through the physical `Speakers (High Definition Audio
 
 These are four generated SAPI prompts from two installed synthetic voices, not human utterances, not independent speakers, and not a representative noise/conversation set. They verify the physical input route and production integration only; do not count them toward held-out semantic accuracy or false-activation rates.
 
+## 2026-12-03 hands-free physical microphone regression
+
+On source commit `e95080068ee537ba0a8ea8f3395dd574d753d9c0`, repeated the four bilingual SAPI prompts with the app's hands-free path enabled and `--auto-dispatch`. The harness did not press the transcript's Run button. Speech went from SAPI through the physical speaker and USB Condenser Microphone into production routed ASR and D1; positive tasks used the local form fixture and independent field verifier.
+
+| Language / case | Result |
+| --- | --- |
+| Japanese positive | Hands-free dispatch started; one `type_text` entered exact `猫の動画`; independent goal verified; 8.7 s; 26.2% RMS peak |
+| English positive | Hands-free dispatch started; one `type_text` entered exact `cat video`; independent goal verified; 9.1 s; 10.2% RMS peak |
+| Japanese greeting | Hands-free dispatch reached D1 clarification; zero selected/executed browser actions; 5.6 s; 46.0% RMS peak |
+| English greeting | Hands-free dispatch reached D1 clarification; zero selected/executed browser actions; 6.7 s; 8.1% RMS peak |
+
+No audio or transcript files were written. This verifies hands-free regression behavior for synthetic speech only; four prompts cannot establish accuracy or a false-activation rate, and they do not count toward the human acceptance set.
+
 ## Physical microphone routing check
 
 Started the Windows voice path with SAPI Japanese speech playing through the Windows default output and USB Condenser Microphone input device 1. The input opened and listening started, but peak level stayed at 0.3% RMS for 90 seconds, no transcript was recognized, and no action ran. This identifies an output-to-input routing/level problem in this environment; it is not an ASR failure. No captured audio was saved. A physical-microphone acceptance result remains unavailable until a repeat has adequate input level and successful recognition.
