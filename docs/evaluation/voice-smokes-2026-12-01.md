@@ -15,6 +15,19 @@ Replayed four existing SAPI-generated WAV fixtures through the application's 16 
 
 These four replayed synthetic clips are development examples, not independent human utterances, not a held-out set, and not evidence for the 95%/false-activation gates.
 
+## 2026-12-02 production microphone path with SAPI TTS
+
+Routed Windows SAPI speech through the physical `Speakers (High Definition Audio Device)` output and USB Condenser Microphone input device 1. The application used its production routed ASR, hands-free command gate, D1 decision path, local Qt fixture, and independent fixture check. No microphone WAV or transcript was written to disk.
+
+| Language / case | Result |
+| --- | --- |
+| Japanese positive dictation | Passed; `type_text` wrote the exact expected `猫の動画` value; 8.7 s; input peak 53.6% RMS |
+| English positive dictation | Passed; `type_text` wrote the exact expected `cat video` value; 8.2 s; input peak 19.1% RMS |
+| Japanese conversational greeting | Passed negative control; D1 clarified and executed zero browser actions; 5.1 s; input peak 57.4% RMS |
+| English conversational greeting | Passed negative control; D1 clarified and executed zero browser actions; 6.1 s; input peak 21.4% RMS |
+
+These are four generated SAPI prompts from two installed synthetic voices, not human utterances, not independent speakers, and not a representative noise/conversation set. They verify the physical input route and production integration only; do not count them toward held-out semantic accuracy or false-activation rates.
+
 ## Physical microphone routing check
 
 Started the Windows voice path with SAPI Japanese speech playing through the Windows default output and USB Condenser Microphone input device 1. The input opened and listening started, but peak level stayed at 0.3% RMS for 90 seconds, no transcript was recognized, and no action ran. This identifies an output-to-input routing/level problem in this environment; it is not an ASR failure. No captured audio was saved. A physical-microphone acceptance result remains unavailable until a repeat has adequate input level and successful recognition.

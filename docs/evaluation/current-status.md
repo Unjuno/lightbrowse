@@ -1,5 +1,15 @@
 # Current Evaluation Status
 
+## 2026-12-02 fresh browser and recovery acceptance
+
+Corrected the v25-exposed failures in named-page selection, explicit navigation history, viewport scroll routing, full-video selection, playback-state sampling, and the YouTube primary-player contract. The source suite passes **538 tests plus 121 subtests**; `compileall`, `pip check`, `uv lock --check`, and `git diff --check` pass. The frozen browser v26 manifest contains 50 distinct tasks across 12 categories, with legible Japanese and English instructions and independent outcome checks; its SHA-256 is `0645906a350acae8b3ff2250c865be034d4f4a27d8a21521d049d57417a7f8c3`.
+
+On exact source revision `7a6ab9a553ff20224d6b2feaa28021570e00ebc4`, pinned model `d1-Omni-2B-Q8_0.gguf`, v26 scored **50/50**: local 36/36, public 14/14, 12/12 categories, false completions 0, invalid model traces 0. The sanitized scorer result is stored outside Git at `D:/CodexData/Lightbrowse/browser-release-held-out-v26-7a6ab9a-results.json`, SHA-256 `b93982a8f604ca3224141030c2c41b51f2376cd9c4fbd4142cd2e7ed70bc9789`. Public start/destination endpoints returned HTTP 200 when frozen; the browser tasks included YouTube search and media playback plus unsent Wikipedia sandbox form entry.
+
+Frozen recovery v11 contains 30 new wrong-page cases, disjoint from v10 targets and evidence (manifest SHA-256 `7f01c2d5822ea3ba1b46375f72e22f08ed4ab10eb82f85a5079c0e5816a2af11`). On revision `65fa627373f1e9b0e2ec069429d1cc9a93ea6bb8` with the same pinned model, all **30/30** independently recovered. Invalid faults, repeated same-observation actions, invalid traces, and false completions were all zero. Result: `D:/CodexData/Lightbrowse/recovery-held-out-v11-65fa627-results.json`, SHA-256 `f0d32c2d4fb3a8fa62c9fb968f30654ea0f52a187e65637609906ebd6e5da345`.
+
+The physical USB microphone path also passed four Windows SAPI regression prompts through the production ASR router and D1 with no audio files retained: Japanese and English search-field dictation each reached an independently verified fixture value; Japanese and English conversational greetings each resulted in clarification with zero browser actions. This is synthetic speech, not human acceptance data. The qualifying 100+ held-out human positive-command set, human non-command/ambient false-trigger evaluation, exact-current-source Windows package review, complete redistribution/privacy clearance, and trusted signing remain open. **Public release remains NOT READY.** Details of the four TTS checks are in [voice smoke notes](voice-smokes-2026-12-01.md#2026-12-02-production-microphone-path-with-sapi-tts).
+
 ## 2026-12-02 current-package synthetic voice smoke
 
 Launched the exact review package from workflow `46821931052` (`main.exe` SHA-256 `7d08e0d673651a43ebc1cc39469f1e9993735a2e9c4a249fcfba2a99c0d477af`) and exercised its real USB-microphone input with local Windows SAPI synthetic speech routed through the physical speaker. This is an integration smoke only; synthetic speech is excluded from the held-out human acceptance score.
