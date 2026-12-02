@@ -223,6 +223,9 @@ class QtBrowser:
         self.address_bar = None
         self._last_media_seek: MediaSeek | None = None
         page = QWebEnginePage(profile, view)
+        # A page must not outlive its profile. Making the profile a page child
+        # keeps QObject destruction order valid when the window closes.
+        profile.setParent(page)
         view.setPage(page)
         # Keep the browser single-tab while honoring links and script-created
         # windows: open their destination in the current isolated page.

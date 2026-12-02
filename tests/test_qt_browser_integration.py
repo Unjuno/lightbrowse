@@ -763,6 +763,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies,
         )
 
+    def test_profile_lifetime_is_bound_to_the_page_that_uses_it(self):
+        self.assertIs(self.profile.parent(), self.view.page())
+
     def test_new_ephemeral_profile_does_not_reuse_cookie_or_site_storage(self):
         fixtures = []
 
