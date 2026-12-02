@@ -19,7 +19,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("--include-package-data=sherpa_onnx", args)
         self.assertNotIn("--include-package=sherpa_onnx_core", args)
 
-    def test_windows_build_strips_only_unused_webengine_devtools_debug_pack(self):
+    def test_windows_build_strips_unused_webengine_devtools_debug_pack(self):
         script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
 
         self.assertIn("qtwebengine_devtools_resources.debug.pak", script)
