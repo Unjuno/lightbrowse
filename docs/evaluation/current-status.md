@@ -1,3 +1,12 @@
+## 2026-12-03 frozen browser v26 and recovery v11 on source 701daf6
+
+Re-ran the unchanged held-out manifests after fixing evaluation trace serialization for D1's `ask_user` route choice. The regression was evidence handling only: operation-group responses were recorded as `route`, but the result writer previously searched only for `action`, creating an invalid empty response record. The scorer was not weakened. Added focused regression coverage; the full local suite passes **548 tests**. The first post-fix run also showed the formerly ambiguous navigation case now passing, while its score remains determined by the fixed task verifier.
+
+Browser v26 scored **50/50** across 12 categories: **36/36 local**, **14/14 public**, zero false completions, and zero invalid model traces. Manifest SHA-256 remains `0645906a350acae8b3ff2250c865be034d4f4a27d8a21521d049d57417a7f8c3`; clean source revision is `701daf622088de14bb7742c20f6ee9ae446a6139`; raw results are outside Git at `D:/CodexData/Lightbrowse/browser-release-held-out-v26-701daf6-results.json` (SHA-256 `f2ba7d2b15466e794d83e8759f6aabf92604ecab4b6d7970b8bc405e17d8f882`).
+
+Disjoint recovery v11 scored **30/30**, zero invalid fault injections, zero repeated identical actions on unchanged observations, zero invalid model traces, and zero false completions. Manifest SHA-256 remains `7f01c2d5822ea3ba1b46375f72e22f08ed4ab10eb82f85a5079c0e5816a2af11`; raw results are outside Git at `D:/CodexData/Lightbrowse/recovery-held-out-v11-701daf6-results.json` (SHA-256 `b2ec92a2b6b8d9b48146447275c3fc50d9bcfe0eca059d93118db5567de116d6`). Sanitized aggregate records are in the adjacent `*-results.json` files.
+
+These bounded source-level browser and recovery gates now pass on the latest committed source. They do not satisfy speech acceptance: the synthetic Japanese/English mic smoke and dataset diagnostics are not held-out human commands or comprehensive conversational/ambient negatives. The exact packaged build still needs current-source CI review; full runtime privacy and redistribution/source obligations remain open; the package is unsigned. Public release remains **NOT READY**.
 # Current Evaluation Status
 
 ## 2026-12-02 release-gate CI and package license-integrity verifier
