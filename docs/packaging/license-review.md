@@ -8,7 +8,13 @@ The exact package inventory for run `46885864285` contains `libcrypto-3.dll` and
 
 This corrects one identifiable license-material inventory gap. It does not prove that OpenSSL is the only unrepresented native dependency, that all package binary/source mappings are complete, or that the package is cleared for distribution. The audit is a CI-generated compact inventory, not an independent extraction and verification of every byte in the full review archive. Sources: [CPython 3.14.10 external dependency pins](https://github.com/python/cpython/blob/v3.14.10/PCbuild/get_externals.bat), [OpenSSL 3.5.9 license](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt), [CPython 3.14.10 license guidance](https://docs.python.org/3.14/license.html).
 
-## 2026-12-02 exact package inventory, run 46872952908
+## 2026-12-02 exact package inventory, run 46885864285
+
+The review package has 595 files / 626,946,824 bytes and 115 native PE files. Authenticode inventory reports 90 `Valid` vendor-signed PE files and 25 `NotSigned`, including first-party `main.exe` (`8943dc67d300e328e238d788fdbceaa59e0490db58de7272537117b596e7e7bb`). The package license-material index has 90 entries. Compared with run `46872952908`, 592 paths are byte-identical, `main.exe` and the generated Python component manifest changed, and the OpenSSL 3.5.9 license was added; no prior path was removed. All 114 third-party PE payloads are byte-identical. The inventory, native PE inventory, license index, and limited privacy probe are in external audit artifact `15607944587` at `D:/CodexData/Lightbrowse/audit-46885864285/`.
+
+This establishes a more complete package manifest and confirms the OpenSSL notice was staged, but the audit is still CI-generated inventory evidence rather than an independent extraction/hash walk of the complete package ZIP. The 25 unsigned files include the Lightbrowse executable, so this is not a trusted, publishable installer. License applicability, recipient relink/install rights, corresponding-source completeness and durable delivery, Microsoft runtime terms, model/runtime terms, and full runtime privacy review remain unresolved; distribution stays **NOT CLEARED**.
+
+## 2026-12-02 previous exact package inventory, run 46872952908
 
 The current-source review package inventories 594 files / 626,936,258 bytes and 115 native PE files. The signature inventory reports 90 `Valid` vendor-signed PE files and 25 `NotSigned`, including first-party `main.exe` (`716bfefe02665310d48f9deedc4712f703869994c21b6e0e6a2588f13798b148`). The package index contains 89 license/source-material files; its generated Python manifest lists 37 components with no missing license-file references or normalized SPDX expressions. The exact CSVs and their hashes are in the current-status section and temporary audit artifact `15601871339`.
 
