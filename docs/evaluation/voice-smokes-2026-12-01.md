@@ -31,3 +31,9 @@ These are four generated SAPI prompts from two installed synthetic voices, not h
 ## Physical microphone routing check
 
 Started the Windows voice path with SAPI Japanese speech playing through the Windows default output and USB Condenser Microphone input device 1. The input opened and listening started, but peak level stayed at 0.3% RMS for 90 seconds, no transcript was recognized, and no action ran. This identifies an output-to-input routing/level problem in this environment; it is not an ASR failure. No captured audio was saved. A physical-microphone acceptance result remains unavailable until a repeat has adequate input level and successful recognition.
+
+## 2026-12-02 exposed English conversation regression
+
+Replayed the previously exposed Open Yap English conversation sample through current-source VAD, ASR, confidence gate, and the exact local D1 endpoint. Across 100 VAD speech segments, 93 reached D1 and 7 were suppressed by the ASR confidence gate; false activations were **0/100**, decision errors were zero, and no browser actions ran. Mean D1 time was 0.121 s and the worst per-batch p95 was 0.156 s. No waveform or transcript was persisted. The four sanitized result files are outside Git at `D:/CodexData/Lightbrowse/speech-eval/open-yap-current-regression-20261202/`; their SHA-256 values are `7D5A4C1BB027061C907075123DB14668383C88E183FDB2190B53FA10F35C4DEA`, `0684CD73F767CC0B3978EFF8904247ED03825A3EDBCF9FE4D925EB618087C8E3`, `2F79366A5A1BC034905CDEFAA674AA9F30B364D65CCD47690FA01EA12F7FBE11`, and `707E14AEA08638E999708CEB453D021CE389F23254886012A83EA706E0A1E70F`.
+
+This is an exposed English-only non-command regression set, not a held-out bilingual human acceptance set. Its zero observed false activations do not establish a population rate or satisfy the required 100+ held-out JP/EN command and ambient/conversation evaluation.
