@@ -41,7 +41,6 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
             "numpy",
             "onnxruntime",
             "sherpa_onnx",
-            "sentencepiece",
             "tokenizers",
             "tqdm",
             "truststore",
@@ -64,7 +63,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         expected_distributions = {
             "anyio", "click", "colorama", "ctranslate2", "faster_whisper", "filelock",
             "fsspec", "protobuf", "h11", "httpcore2", "httpx2", "huggingface_hub",
-            "idna", "numpy", "onnxruntime", "sentencepiece", "sherpa_onnx", "tokenizers",
+            "idna", "numpy", "onnxruntime", "sherpa_onnx", "tokenizers",
             "tqdm", "truststore", "typing_extensions", "pyyaml",
         }
         self.assertTrue(
