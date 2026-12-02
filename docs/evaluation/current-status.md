@@ -1,5 +1,9 @@
 # Current Evaluation Status
 
+## 2026-12-02 voice diagnostic sampler correction needed
+
+Added dataset name/revision/license overrides and parser regression tests to `scripts/human_audio_negative_vad_batch.py`; the focused tests pass. The full source suite currently passes **536 tests** (`python -m unittest`), plus `compileall`, `pip check`, `uv lock --check`, and `git diff --check`. An attempted CC-BY-4.0 FLEURS Japanese read-speech negative diagnostic was rejected after the mixed-language tar archive yielded ASR language IDs `nn` and `en`; the partial run was stopped, its score is not accepted, and the audio/results remain outside Git. No browser action ran and no transcript was persisted. This does not affect the previous English-only exposed regression result and closes no human-speech criterion. Details: [voice smoke notes](voice-smokes-2026-12-01.md#2026-12-02-fleurs-japanese-negative-set-attempt-rejected).
+
 ## 2026-12-02 fresh browser and recovery acceptance
 
 Corrected the v25-exposed failures in named-page selection, explicit navigation history, viewport scroll routing, full-video selection, playback-state sampling, and the YouTube primary-player contract. The source suite passes **538 tests plus 121 subtests**; `compileall`, `pip check`, `uv lock --check`, and `git diff --check` pass. The frozen browser v26 manifest contains 50 distinct tasks across 12 categories, with legible Japanese and English instructions and independent outcome checks; its SHA-256 is `0645906a350acae8b3ff2250c865be034d4f4a27d8a21521d049d57417a7f8c3`.

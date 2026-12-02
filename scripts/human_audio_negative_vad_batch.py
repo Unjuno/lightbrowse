@@ -1,4 +1,4 @@
-"""Run held-out human conversational audio through Lightbrowse's voice gate.
+"""Run held-out human non-command audio through Lightbrowse's voice gate.
 
 This diagnostic never executes browser actions and never persists transcripts or
 waveforms. Keep source audio outside the repository and follow its license.
@@ -32,15 +32,32 @@ from lightbrowse.speech import (
 )
 
 
-def main() -> int:
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio", type=Path)
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
     parser.add_argument("--model-label", default="local D1 endpoint (identity not verified)")
+    parser.add_argument(
+        "--dataset-name",
+        default="TheAgenticDataCompany/open-yap-1k audio_previews/Sample",
+    )
+    parser.add_argument(
+        "--dataset-revision",
+        default="cae5c0617b2e225422076599ef99516b73c637e3",
+    )
+    parser.add_argument(
+        "--dataset-license",
+        default="CC-BY-4.0 (evaluation only; attribution required)",
+    )
     parser.add_argument("--asr-model", default=None)
     parser.add_argument("--asr-cache", type=Path)
     parser.add_argument("--output", type=Path, help="Optional private result JSON path; contains no transcript/audio")
+    return parser
+
+
+def main() -> int:
+    parser = _build_parser()
     args = parser.parse_args()
     if args.limit < 1:
         parser.error("--limit must be positive")
@@ -147,9 +164,9 @@ def main() -> int:
 
     summary = _summarize(rows)
     summary.update({
-        "dataset": "TheAgenticDataCompany/open-yap-1k audio_previews/Sample",
-        "dataset_revision": "cae5c0617b2e225422076599ef99516b73c637e3",
-        "dataset_license": "CC-BY-4.0 (evaluation only; attribution required)",
+        "dataset": args.dataset_name,
+        "dataset_revision": args.dataset_revision,
+        "dataset_license": args.dataset_license,
         "source_audio_sha256": audio_hash,
         "source_audio_duration_seconds": round(len(samples) / 16000, 3),
         "vad": {"webrtcvad_mode": 2, "frame_ms": 30, "silence_ms": 600, "max_segment_seconds": 15},
