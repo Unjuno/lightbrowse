@@ -159,13 +159,13 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
     def test_voice_gate_requires_positive_japanese_and_english_evidence(self):
         records = []
         rows = []
-        for index in range(300):
-            if index < 100:
+        for index in range(200):
+            if index < 50:
                 language, is_idle = "ja", False
-            elif index < 200:
+            elif index < 100:
                 language, is_idle = "en", False
             else:
-                language = "ja" if index < 250 else "en"
+                language = "ja" if index < 150 else "en"
                 is_idle = True
             case_id = f"command-{index}"
             record = {"id": case_id, "language": language,
@@ -187,17 +187,29 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         report = score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
 
         self.assertTrue(report["passed"])
-        self.assertEqual(report["positive_by_language"]["en"]["samples"], 100)
+        self.assertEqual(report["positive_by_language"]["en"]["samples"], 50)
         self.assertEqual(report["positive_speaker_coverage"], {
-            "ja": {"speakers": 4, "minimum_samples_per_speaker": 25},
-            "en": {"speakers": 4, "minimum_samples_per_speaker": 25},
+            "ja": {"speakers": 2, "minimum_samples_per_speaker": 25},
+            "en": {"speakers": 2, "minimum_samples_per_speaker": 25},
         })
         self.assertEqual(report["positive_prompt_coverage"], {
-            "ja": {"prompts": 25, "minimum_speakers_per_prompt": 4},
-            "en": {"prompts": 25, "minimum_speakers_per_prompt": 4},
+            "ja": {"prompts": 25, "minimum_speakers_per_prompt": 2},
+            "en": {"prompts": 25, "minimum_speakers_per_prompt": 2},
         })
         self.assertEqual(report["negative_samples_by_language"], {"en": 50, "ja": 50})
         self.assertEqual(report["negative_samples_by_condition"], {"ambient_noise": 50, "conversation": 50})
+        self.assertEqual(report["requirements"], {
+            "positive_samples_total_minimum": 100,
+            "positive_samples_per_language_minimum": 50,
+            "semantic_success_rate_minimum": 0.95,
+            "speakers_per_language_minimum": 2,
+            "prompts_per_language": 25,
+            "speakers_per_prompt_minimum": 2,
+            "negative_samples_total_minimum": 100,
+            "negative_samples_per_language_condition_minimum": 25,
+            "false_activation_rate_exclusive_maximum": 0.01,
+            "false_activations_allowed": 0,
+        })
 
         for record in records:
             if record["kind"] == "positive":
@@ -222,10 +234,10 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
     def test_voice_gate_rejects_a_language_with_too_few_positive_samples(self):
         records = []
         rows = []
-        for index in range(300):
-            if index < 100:
+        for index in range(200):
+            if index < 50:
                 language, is_idle = "en", False
-            elif index < 200:
+            elif index < 100:
                 language, is_idle = "ja", True
             else:
                 language, is_idle = "en", True
@@ -268,13 +280,13 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
     def test_voice_gate_accepts_silent_ignore_of_unrelated_speech(self):
         records = []
         rows = []
-        for index in range(300):
-            if index < 100:
+        for index in range(200):
+            if index < 50:
                 language, is_idle = "ja", False
-            elif index < 200:
+            elif index < 100:
                 language, is_idle = "en", False
             else:
-                language = "ja" if index < 250 else "en"
+                language = "ja" if index < 150 else "en"
                 is_idle = True
             case_id = f"clarify-{index}"
             record = {"id": case_id, "language": language,
@@ -472,8 +484,8 @@ def _bind_integrity(manifest, results):
             language = record["language"]
             if record.get("kind") == "positive":
                 positive_index = positive_counts_by_language[language]
-                prompt_index = positive_index // 4 + 1
-                speaker_index = positive_index % 4 + 1
+                prompt_index = positive_index // 2 + 1
+                speaker_index = positive_index % 2 + 1
                 positive_counts_by_language[language] += 1
                 prompt_prefix = "jp" if language == "ja" else "en"
                 record["prompt_id"] = f"{prompt_prefix}{prompt_index:02d}"

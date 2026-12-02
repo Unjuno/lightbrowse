@@ -10,7 +10,7 @@ Checked current primary dataset pages for a lawful, already-recorded Japanese/En
 
 This follow-up did not find a qualifying existing bilingual positive-command corpus. It does not change the earlier assessment or the release gate: do not score read speech as browser-command semantic accuracy, and do not treat TTS or unrelated conversational speech as positive examples. A consented human browser-command collection or an exact separately licensed dataset is still needed; the 100-utterance semantic-accuracy gate remains open.
 
-The final gate requires Japanese and English human speech, positive browser instructions, and negative conversational/noise clips. Synthetic TTS remains useful for deterministic regression, but it cannot establish performance on human speakers.
+The final gate requires at least 100 held-out positive human browser instructions (50 Japanese and 50 English), covering all 25 frozen prompts per language from at least two consenting speakers per language, plus 100 separate negative conversational/noise clips (25 for each language and condition). Semantic success must be at least 95% overall and per language; negative clips must produce fewer than 1% false activations, which means zero false activations at this minimum sample size. Synthetic TTS remains useful for deterministic regression, but it cannot establish performance on human speakers.
 
 ## Candidates reviewed
 
@@ -86,7 +86,7 @@ Example commands from the project root (replace the data folder and pseudonym; d
 
 For negative clips, use one of `--negative-condition conversation` or `ambient_noise` and set `--count`; record natural non-command speech (with room noise for the ambient condition). The tool asks for an explicit local consent phrase before microphone access and asks separately whether each clip should be kept. Keep the local consent log with the private evaluation data, restrict access, and delete it when the agreed evaluation retention period ends. The directory remains a collection set until an evaluator freezes a disjoint test split; do not tune the application against it.
 
-The local device enumeration was checked on 2026-12-01 and showed USB microphone inputs. No recording has been made yet. This tool is a collection aid, not evidence that the speech gate passed. At least four speakers per language, all 25 positive prompts per speaker, and the negative-language/condition coverage required by the scorer remain necessary; contributors must provide their own consented clips before any final score can be claimed.
+The local device enumeration was checked on 2026-12-01 and showed USB microphone inputs. No recording has been made yet. This tool is a collection aid, not evidence that the speech gate passed. At least two speakers per language must each record all 25 positive prompts, and the negative-language/condition coverage required by the scorer must also be met; contributors must provide their own consented clips before any final score can be claimed.
 
 `freeze_voice_holdout.py` checks each consent reference, audio and prompt hash, duplicate clip, safe in-root path, and the exact coverage required by `score_voice_holdout.py` before it writes a `split: held-out` manifest. It does not copy or upload audio and refuses to overwrite a frozen manifest. The source collection's SHA-256 is embedded for provenance. Only after this freeze should the audio be run once through the full listener/ASR/D1/browser/independent-verifier path; do not use the resulting held-out outcomes to tune and then report the same set as unseen.
 

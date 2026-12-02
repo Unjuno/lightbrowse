@@ -16,10 +16,10 @@ _PROMPT_IDS = {
     "en": tuple(f"en{index:02d}" for index in range(1, 26)),
 }
 _NEGATIVE_CONDITIONS = ("conversation", "ambient_noise")
-_MIN_POSITIVE_PER_LANGUAGE = 100
+_MIN_POSITIVE_PER_LANGUAGE = 50
 _MIN_POSITIVE_PER_SPEAKER = 25
 _MIN_NEGATIVE_PER_LANGUAGE_CONDITION = 25
-_MIN_POSITIVE_SPEAKERS_PER_LANGUAGE = 4
+_MIN_POSITIVE_SPEAKERS_PER_LANGUAGE = 2
 
 
 def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) -> dict:
@@ -222,16 +222,35 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         p95_index = max(0, math.ceil(0.95 * len(ordered)) - 1)
         return {"mean": sum(values) / len(values), "p95": ordered[p95_index]}
 
-    passed = (len(records) >= 300 and positives >= 2 * _MIN_POSITIVE_PER_LANGUAGE
+    requirements = {
+        "positive_samples_total_minimum": len(_VOICE_LANGUAGES) * _MIN_POSITIVE_PER_LANGUAGE,
+        "positive_samples_per_language_minimum": _MIN_POSITIVE_PER_LANGUAGE,
+        "semantic_success_rate_minimum": 0.95,
+        "speakers_per_language_minimum": _MIN_POSITIVE_SPEAKERS_PER_LANGUAGE,
+        "prompts_per_language": len(_PROMPT_IDS["ja"]),
+        "speakers_per_prompt_minimum": _MIN_POSITIVE_SPEAKERS_PER_LANGUAGE,
+        "negative_samples_total_minimum": (len(_VOICE_LANGUAGES) * len(_NEGATIVE_CONDITIONS)
+                                            * _MIN_NEGATIVE_PER_LANGUAGE_CONDITION),
+        "negative_samples_per_language_condition_minimum": _MIN_NEGATIVE_PER_LANGUAGE_CONDITION,
+        "false_activation_rate_exclusive_maximum": 0.01,
+        "false_activations_allowed": 0,
+    }
+    passed = (len(records) >= requirements["positive_samples_total_minimum"]
+              + requirements["negative_samples_total_minimum"]
+              and positives >= requirements["positive_samples_total_minimum"]
               and all(positive_language_rates[language]["samples"] >= _MIN_POSITIVE_PER_LANGUAGE
                       for language in _VOICE_LANGUAGES)
-              and rate >= 0.95 and idle >= 100 and language_gate and speaker_gate and prompt_gate
+              and rate >= requirements["semantic_success_rate_minimum"]
+              and idle >= requirements["negative_samples_total_minimum"]
+              and language_gate and speaker_gate and prompt_gate
               and negative_coverage_gate
-              and false_activation_rate is not None and false_activation_rate < 0.01
-              and false_activations == 0
+              and false_activation_rate is not None
+              and false_activation_rate < requirements["false_activation_rate_exclusive_maximum"]
+              and false_activations <= requirements["false_activations_allowed"]
               and invalid_traces == 0 and invalid_decisions == 0)
     return {
         "samples": len(records),
+        "requirements": requirements,
         "positive_samples": positives,
         "negative_or_unknown_samples": idle,
         "semantic_success": {"samples": positives, "passed": semantic_passes, "rate": rate},

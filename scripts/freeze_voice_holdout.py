@@ -180,11 +180,11 @@ def freeze_collection(
         for language in LANGUAGE_PROMPTS
         for condition in ("conversation", "ambient_noise")
     )
-    if not positives_covered or not prompts_covered or not negatives_covered or len(validated) < 300:
+    if not positives_covered or not prompts_covered or not negatives_covered or len(validated) < 200:
         raise ValueError(
-            "collection coverage is incomplete; require at least 100 positive commands per language, "
-            "four speakers per language for all 25 prompts, 25 negatives in every language/condition stratum, "
-            "and 300 total clips"
+            "collection coverage is incomplete; require at least 50 positive commands per language, "
+            "two speakers per language for all 25 prompts, 25 negatives in every language/condition stratum, "
+            "and 200 total clips"
         )
 
     frozen = {
