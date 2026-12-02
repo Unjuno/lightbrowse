@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-03 exact review package 46979785577
+
+The hosted Windows review run [46979785577](https://github.com/Unjuno/lightbrowse/actions/runs/46979785577) succeeded on `62dc57251e5ce25c0afde9bfa34540d82a2b6495`. Its audit indexes 91 license/source materials and reports 37 Python components with no missing license-file references or normalized SPDX identifiers. The package is 592 files / 588,640,853 bytes; `main.exe` SHA-256 is `e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`, Authenticode `NotSigned`. GitHub artifact `15659738070` reports 588,865,723 bytes and SHA-256 `9010e4b6a6129d6380534cd5ba9809a489610631db117bc1a4420afe3a0a296e`. The hosted package and clean-install checks passed.
+
+This confirms that the current package includes the generated license inventory and Qt WebEngine notice/source materials; it does not determine which license alternatives apply, complete the binary-to-component/legal analysis, establish all Qt/PySide relink and source-offer duties, or clear Microsoft VC++ redistribution. The D1 Omni 2B model remains separately obtained under LFM Open License v1.0, and `main.exe` is unsigned. No public release is approved by this review; distribution remains **NOT CLEARED**.
+
 ## 2026-12-03 exact Windows artifact and model/signing terms
 
 The complete review artifact from run `46941283432` was downloaded and checked against its GitHub ZIP digest, and all 595 extracted files matched the CI inventory path, size, and SHA-256 with no missing/extra/mismatched entries. The package's independent license verifier reports 90 indexed license files, 37 Python components, and 60 Python license references; CI also staged Qt WebEngine and corresponding-source materials. This verifies package composition and notices were staged, but does not determine every applicable license alternative, recipient relink rights, source-offer duration, Microsoft redistribution terms, or legal clearance. Authenticode is `NotSigned`; this is not approved for distribution.
