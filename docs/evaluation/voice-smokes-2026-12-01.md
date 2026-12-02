@@ -2,6 +2,19 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-03 current-source audio regression after independent-goal fix
+
+On source commit `d3f1d9094fe1b9b08025bfa38d93034f3ca4cc8e`, ran `scripts/live_tts_microphone_smoke.py` against the production routed ASR, hands-free listener/dispatch, D1 endpoint, and local Qt form fixture. Windows SAPI output was explicitly routed through `スピーカー (High Definition Audio Device)` into USB Condenser Microphone input device 1. No WAV files or transcripts were persisted.
+
+| Language / case | Result |
+| --- | --- |
+| Japanese positive (`検索ボックスに猫の動画と入力して`) | Routed ASR matched; hands-free dispatch started; D1 selected and executed one `type_text`; exact `猫の動画` value and independent goal were verified. |
+| English positive (`Please enter cat video in the search box.`) | Routed ASR matched; hands-free dispatch started; D1 selected and executed one `type_text`; exact `cat video` value and independent goal were verified. |
+| Japanese conversational greeting | D1 clarified; zero selected or executed browser actions. |
+| English conversational greeting | D1 clarified; zero selected or executed browser actions. |
+
+An initial Japanese run using the Windows default audio output yielded a garbled transcript and was safely held for review; it was excluded from the routed positive count. Explicit physical output/input routing produced the results above. These are four generated SAPI samples, not held-out human utterances; they are not evidence for the 95% semantic accuracy or <1% false-activation thresholds. This is a current-source smoke, not a run of the exact new packaged binary.
+
 ## 2026-12-03 exact Windows package live-audio check
 
 Ran the exact review package from workflow [46932569298](https://github.com/Unjuno/lightbrowse/actions/runs/46932569298), source `e95080068ee537ba0a8ea8f3395dd574d753d9c0`, with D1 ready. SAPI audio was routed through the physical `Speakers (High Definition Audio Device)` endpoint into the USB Condenser Microphone selected as the default input; no WAV or transcript files were saved.
