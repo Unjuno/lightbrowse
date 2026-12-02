@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-02 exact-source Windows package startup probe (CI run 46872952908)
+
+The 20-second probe on exact `main.exe` SHA-256 `716bfefe02665310d48f9deedc4712f703869994c21b6e0e6a2588f13798b148` ran with `--no-microphone` and the default page. It closed normally (exit code 0), sampled no process-owned established TCP or local UDP endpoints, and found no files in the isolated monitored app/model/temp roots before, during, or after. The raw summary is in audit artifact `15601871339`, downloaded at `D:/CodexData/Lightbrowse/audit-46872952908/lightbrowse-package-privacy-probe.json`.
+
+This establishes only idle default-page startup for this unsigned review executable. It does not cover always-on listening, ASR/D1 inference, model downloads, external browsing, transient connections, UDP remote destinations, TLS contents, other processes, or unmonitored storage. It is not full privacy clearance and must be repeated with comprehensive tracing on the exact signed release candidate.
+
 ## 2026-12-02 exact-source Windows candidate 46686946138
 
 The hosted audit of exact `main.exe` SHA-256 `a787a0ee5a392ca98c3bc25a13f760a4621df18dc2fc61c90c93e029c6d01b8d` ran for 20 seconds with the microphone disabled and the default page. It exited normally (code 0), with no sampled process-owned established TCP endpoints, local UDP endpoints, or files in the isolated app/model/temp roots before, during, or after. The report is in audit artifact `15513040896` and records the exact limits below.

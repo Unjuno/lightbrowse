@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-02 exact package inventory, run 46872952908
+
+The current-source review package inventories 594 files / 626,936,258 bytes and 115 native PE files. The signature inventory reports 90 `Valid` vendor-signed PE files and 25 `NotSigned`, including first-party `main.exe` (`716bfefe02665310d48f9deedc4712f703869994c21b6e0e6a2588f13798b148`). The package index contains 89 license/source-material files; its generated Python manifest lists 37 components with no missing license-file references or normalized SPDX expressions. The exact CSVs and their hashes are in the current-status section and temporary audit artifact `15601871339`.
+
+This improves inventory evidence only. It does not establish which license alternatives apply to each shipped binary, complete the 115-file component-to-source crosswalk, prove Qt WebEngine/Chromium corresponding-source completeness or recipient relinking/installability, create a durable source offer, or clear Microsoft runtime/model redistribution. The executable remains unsigned. Distribution remains **NOT CLEARED**.
+
 ## 2026-12-02 public code-signing paths checked
 
 The workstation has no usable public-trust code-signing certificate or `signtool.exe` (see the release status). Microsoft documents Azure Artifact Signing at **US$9.99/month for Basic**, but also requires a paid Azure subscription; its current Public Trust availability includes individual developers only in the USA and Canada, while organizations in Japan are eligible. Thus the individual-in-Japan route does not fit the documented eligibility; an organization identity plus paid subscription would be needed for that route. Sources: [Microsoft eligibility and setup](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart), [Microsoft Basic pricing](https://learn.microsoft.com/azure/artifact-signing/how-to-change-sku), [free/trial subscription exclusion](https://learn.microsoft.com/en-us/azure/artifact-signing/faq).
