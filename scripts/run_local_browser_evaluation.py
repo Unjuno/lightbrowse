@@ -49,6 +49,10 @@ except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` e
     from model_decision_attestation import EvaluationAttestor, canonical_json
 
 from lightbrowse.model_assets import resolve_d1_model_assets, verify_model_artifact
+try:
+    from .model_trace import response_and_calls
+except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
+    from model_trace import response_and_calls
 
 D1_2B_ARTIFACTS = {
     "d1-Omni-2B-Q8_0.gguf": (1_846_241_184, "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861"),
@@ -516,12 +520,7 @@ def run_case(
             if not step.action.raw_response:
                 continue
             action_trace = json.loads(step.action.raw_response)
-            actual_calls = action_trace.get("calls", [])
-            action_response = action_trace.get("action")
-            if not actual_calls and isinstance(action_trace.get("intent_approval"), dict):
-                intent_call = action_trace["intent_approval"]
-                actual_calls = [intent_call]
-                action_response = intent_call.get("response")
+            action_response, actual_calls = response_and_calls(action_trace)
             call_record = {
                 "step": index,
                 "observation_id": step.observation_before.observation_id,
