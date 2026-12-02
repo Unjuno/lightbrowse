@@ -1,3 +1,9 @@
+## 2026-12-03 current-source routed synthetic microphone regression
+
+Ran the production routed ASR and hands-free D1 loop using Windows SAPI through the physical speaker and USB Condenser Microphone. Japanese and English positive phrases each produced the expected local form entry, a D1 `type_text` action, and independent goal verification (8.2 s and 8.0 s). Japanese and English conversational negative phrases produced no browser actions and requested clarification (5.0 s and 5.9 s). Input peak was observed for all four runs. No raw audio or transcript was saved. The report is outside Git at `D:/CodexData/Lightbrowse/live-tts-mic-regression2-20261203.jsonl` (SHA-256 `02AEAF68CE91DFC7655A6D6B3110EFA72848A65E03A7F064BAC26B9786243AC3`).
+
+These four controlled SAPI prompts validate a small current-source mic-path regression only. They do not represent human speech, held-out speakers, varied accents/rooms/devices, a 100-utterance semantic accuracy estimate, or a statistically meaningful false-activation rate. The bilingual human speech acceptance gate remains **OPEN**; public release remains **NOT READY**.
+
 ## 2026-12-03 current-source D1 transcript-loop smoke
 
 Ran all five existing development simulation cases against the current source checkout `6c16cd864f9af1cde27a91cd228d336d593cf123` and local `d1-Omni-2B-Q8_0.gguf`: Japanese local navigation (one verified click), Japanese form entry (one verified typing action), Japanese form-entry recovery after an injected transient failure (two typing actions, goal verified), English scroll-to-bottom (one verified scroll), and unrelated Japanese speech (no browser action; safely requested clarification). All cases retained model-response provenance and stayed on the local fixture origin. The simulation completed successfully.
