@@ -2,6 +2,17 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-02 Hugging Face bilingual synthetic read-speech smoke
+
+Fetched one audio row each from the test split of two pinned Hugging Face datasets. These files were downloaded outside the repository and were not redistributed.
+
+| Language | Dataset sample | Audio SHA-256 | Local result |
+| --- | --- | --- | --- |
+| Japanese | [`gachimoto/tiny-voca-ja`](https://huggingface.co/datasets/gachimoto/tiny-voca-ja), revision `926ef5bfcf9cd9737d2c50d92107fa939ece5a0f`, row `cv-00061_F2` | `f17d351fcdbaa1390b20eb4cf2132292c1bb305e2c806a01b4adb768013c60cf` | Whisper Japanese route identified `ja` (0.9885); D1 Omni 2B selected `ask_user` (0.319 s); browser action executed: no. Sanitized stdout SHA-256 `534988bf0ef977eb5067fe195b49394b8961ea25152056676d71e06e12812566`. |
+| English | [`n4ze3m/tiny-voca`](https://huggingface.co/datasets/n4ze3m/tiny-voca), revision `63b6b89622e984d7c7a0799ca4b4c443dd5f48b2`, config `batch1`, test row `52d9676857ae7de6_F2` | `59e18d9f956ddb8a0ca2c6aa5fdf577bf273489c3496e23d2ab3c3a8db92066c` | Faster-Whisper Small identified `en` (0.9869); D1 Omni 2B selected `ask_user` (0.111 s); browser action executed: no. Sanitized result JSON SHA-256 `3a30ee53680238d9079d13b839a77718a9f542c94c9572d628e87233c6e433f1`. |
+
+Both are synthetic reading samples rather than human speech or browser commands. The Japanese card says the speech is synthetic, the audio/compilation is CC BY 4.0, and text-source conditions vary by row; the selected row's text source is CC0-1.0. The English card says the synthetic audio corpus is CC BY 4.0. These two no-command smokes show the sample loading, ASR routing, and D1 no-action decision work; they are not representative metrics and do not contribute to the 100+ held-out human JP/EN positive and negative evaluation. The local provenance manifests and audio are retained only under `D:/CodexData/Lightbrowse/hf-tiny-voca-ja-diagnostic-20261202/` and `D:/CodexData/Lightbrowse/hf-tiny-voca-en-diagnostic-20261202/`.
+
 ## File-injected positive and negative clips
 
 Replayed four existing SAPI-generated WAV fixtures through the application's 16 kHz listener input, production routed ASR, D1 microphone-origin intent gate, D1 action selection, Qt WebEngine local fixture, and independent fixture-state check. Audio was injected in memory; no audio or transcript was added to the repository or result artifact.
