@@ -1,5 +1,13 @@
 # Current Evaluation Status
 
+## 2026-12-02 release-gate CI and package license-integrity verifier
+
+Windows review workflow [46894992389](https://github.com/Unjuno/lightbrowse/actions/runs/46894992389) passed for source commit `1e2ebcfffbbda4d0a2c3badcdd13ecf9cdde3566`. The locked source suite, unsigned Windows package build, pinned Qt WebEngine staging, exact-package no-microphone startup/network/storage probe, package inventory, and upload steps all succeeded. The package contains **595 files / 626,946,824 bytes**. `main.exe` SHA-256 is `280ff0c8475df2691c624b84b47ac043d4b4323ab5ba19b292c90fbed8d6017c`; Authenticode is **NotSigned**.
+
+Added a CI gate that checks the staged license index against the exact package inventory, hashes each staged license file, and verifies every Python component has normalized license metadata and an indexed license-file reference. It passed on CI and again locally against the downloaded audit materials: **90 license files, 37 Python components, 60 license references**. Audit artifact `15613423287` is stored outside Git at `D:/CodexData/Lightbrowse/audit-46894992389/`. Inventory, native-PE inventory, and license-index SHA-256 values are `db681ba7e861cea01c2815411a8b3dd07ccc1aa95078cf9df0dff5ff3d863c2f`, `0ea795a1291e09c8481cea23b239bbde5e966a3879c2121103e04d19049fc678`, and `4c79cdf193c0097fe6aeab2aa3859875d24351ea41fb5013e2399538b29dfaea`.
+
+The isolated 20-second package probe again used `--no-microphone`, exited normally, and observed no process-owned established TCP endpoints, local UDP endpoints, or files in monitored app/model/temp roots. Its limited scope is unchanged and does not constitute full privacy clearance. This improves package-license integrity checks; it does not settle license applicability, complete corresponding-source/relink obligations, Microsoft runtime redistribution, full browsing privacy, human bilingual speech acceptance, or trusted signing. The artifact is unsigned and remains review-only. Public release remains **NOT READY**.
+
 ## 2026-12-02 OpenSSL notice and Windows review package 46885864285
 
 Windows review workflow [46885864285](https://github.com/Unjuno/lightbrowse/actions/runs/46885864285) passed for source commit `62bb53a85be56d94d0593e851129565dd0160001`. The locked source suite passed **537 tests**; the unsigned standalone build, Qt WebEngine 6.140.0 staging and hash checks, Qt/PySide source companion preparation, and exact-package startup probe completed successfully. The compact audit inventory reports **595 files / 626,946,824 bytes**. `main.exe` SHA-256 is `8943dc67d300e328e238d788fdbceaa59e0490db58de7272537117b596e7e7bb`; Authenticode is **NotSigned**. The native PE inventory contains **115 files**.
