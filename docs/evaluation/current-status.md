@@ -1,5 +1,9 @@
 # Current Evaluation Status
 
+## 2026-12-02 local Store-MSIX feasibility check
+
+The local Windows SDK 10.0.22621 includes `MakeAppx.exe` and `SignTool.exe`, but the workspace has no standalone application package. A local source-package build was attempted once and stopped at the repository's toolchain guard: installed MSVC is **14.43.34808**, while `scripts/build_windows.ps1` requires **14.44 or later**. One installation attempt to add the exact v14.44 component ended with Visual Studio Installer exit code **5007** before installing anything because the passive operation was not elevated; no toolchain change or package build occurred. The pre-existing hosted review workflow has built the current product source with its configured toolchain, but it does not create an MSIX or establish Store certification. Local MSIX startup/install feasibility is therefore **unverified**; Store signing does not currently close the Windows distribution gate.
+
 ## 2026-12-02 voice diagnostic sampler correction needed
 
 Added dataset name/revision/license overrides and parser regression tests to `scripts/human_audio_negative_vad_batch.py`; the focused tests pass. The full source suite currently passes **536 tests** (`python -m unittest`), plus `compileall`, `pip check`, `uv lock --check`, and `git diff --check`. An attempted CC-BY-4.0 FLEURS Japanese read-speech negative diagnostic was rejected after the mixed-language tar archive yielded ASR language IDs `nn` and `en`; the partial run was stopped, its score is not accepted, and the audio/results remain outside Git. No browser action ran and no transcript was persisted. This does not affect the previous English-only exposed regression result and closes no human-speech criterion. Details: [voice smoke notes](voice-smokes-2026-12-01.md#2026-12-02-fleurs-japanese-negative-set-attempt-rejected).
