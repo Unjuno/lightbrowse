@@ -1,5 +1,13 @@
 # Current Evaluation Status
 
+## 2026-12-02 OpenSSL notice and Windows review package 46885864285
+
+Windows review workflow [46885864285](https://github.com/Unjuno/lightbrowse/actions/runs/46885864285) passed for source commit `62bb53a85be56d94d0593e851129565dd0160001`. The locked source suite passed **537 tests**; the unsigned standalone build, Qt WebEngine 6.140.0 staging and hash checks, Qt/PySide source companion preparation, and exact-package startup probe completed successfully. The compact audit inventory reports **595 files / 626,946,824 bytes**. `main.exe` SHA-256 is `8943dc67d300e328e238d788fdbceaa59e0490db58de7272537117b596e7e7bb`; Authenticode is **NotSigned**. The native PE inventory contains **115 files**.
+
+The package license-material index now includes `licenses/Native/openssl-3.5.9/LICENSE.txt` at 10,175 bytes with the pinned SHA-256 `7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a`. The two packaged OpenSSL runtime DLL hashes match the verified CPython/OpenSSL binaries recorded in [license review](../packaging/license-review.md). Audit artifact `15607944587` (749,891 bytes) is stored outside Git at `D:/CodexData/Lightbrowse/audit-46885864285/`; its inventory, native-PE inventory, and license-index SHA-256 values are respectively `0F58D169E3C5ABEE2A57C10494C5AF069FA508AFA67E7504A217536D74FA36B0`, `DF849FFDC31FD69FCAA73CD57400B0CE88D0A6E725AA7E146557D1F3B9F02D48`, and `4C79CDF193C0097FE6AEAB2AA3859875D24351EA41FB5013E2399538B29DFAEA`.
+
+The exact-package probe ran 20 seconds with the microphone disabled, exited normally, and sampled no process-owned established TCP endpoints, local UDP endpoints, or files in monitored app/model/temp roots. Its scope remains limited: it does not cover live microphone use, model download/inference, ordinary browsing, short-lived sockets, UDP remote destinations, TLS contents, other processes, or unmonitored storage. This is not complete privacy clearance. The package is an unsigned review artifact, not approved for public distribution; human bilingual speech, full license/redistribution obligations, runtime privacy review, and trusted code signing remain open. Public release remains **NOT READY**.
+
 ## 2026-12-02 DevTools resource removal and exact-source Windows review
 
 Windows review workflow [46872952908](https://github.com/Unjuno/lightbrowse/actions/runs/46872952908) passed for product source commit `0aa380690606ec9cb5cd12d80c23c14d489f990e`. The locked source suite passed **537 tests**. The unsigned package build, hash-verified Qt WebEngine 6.140.0 staging, pre- and post-staging WebEngine/JavaScript/render smoke, clean-folder copy, fresh per-user install/launch/shortcut/uninstall, model-store preservation, and uninstaller safety checks all passed.
