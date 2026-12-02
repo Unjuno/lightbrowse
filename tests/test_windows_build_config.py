@@ -19,6 +19,59 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("--include-package-data=sherpa_onnx", args)
         self.assertNotIn("--include-package=sherpa_onnx_core", args)
 
+    def test_deploy_spec_uses_bytecode_for_large_pure_python_runtime_packages(self):
+        config = ConfigParser()
+        config.read(ROOT / "pysidedeploy.spec", encoding="utf-8")
+
+        args = config["nuitka"]["extra_args"].split()
+        expected = {
+            "anyio",
+            "click",
+            "colorama",
+            "ctranslate2",
+            "faster_whisper",
+            "filelock",
+            "fsspec",
+            "google",
+            "h11",
+            "httpcore2",
+            "httpx2",
+            "huggingface_hub",
+            "idna",
+            "numpy",
+            "onnxruntime",
+            "sherpa_onnx",
+            "sentencepiece",
+            "tokenizers",
+            "tqdm",
+            "truststore",
+            "typing_extensions",
+            "yaml",
+        }
+        configured = {
+            item.split("=", 1)[1].removesuffix(":bytecode").replace("-", "_")
+            for item in args
+            if item.startswith("--noinclude-custom-mode=") and item.endswith(":bytecode")
+        }
+        self.assertTrue(expected <= configured, sorted(expected - configured))
+
+        metadata = {
+            item.split("=", 1)[1]
+            for item in args
+            if item.startswith("--include-distribution-metadata=")
+        }
+        metadata_names = {name.casefold().replace("-", "_") for name in metadata}
+        expected_distributions = {
+            "anyio", "click", "colorama", "ctranslate2", "faster_whisper", "filelock",
+            "fsspec", "protobuf", "h11", "httpcore2", "httpx2", "huggingface_hub",
+            "idna", "numpy", "onnxruntime", "sentencepiece", "sherpa_onnx", "tokenizers",
+            "tqdm", "truststore", "typing_extensions", "pyyaml",
+        }
+        self.assertTrue(
+            expected_distributions <= metadata_names,
+            sorted(expected_distributions - metadata_names),
+        )
+
     def test_windows_build_strips_unused_webengine_devtools_debug_pack(self):
         script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
 
