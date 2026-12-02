@@ -1251,10 +1251,11 @@ class D1Planner:
                     }
                 else:
                     fidelity_instructions = (
-                        "Compare the transcript with the original microphone audio. Focus on the user's intent and exact values to be entered or searched. "
-                        "Do not require command verbs or filler words to appear in the transcript; ASR may omit an action word while preserving the actual "
-                        "topic or dictated value. Choose matches when the transcript is compatible with the request in the audio. Choose mismatch only when "
-                        "the topic or an exact requested value is changed, added, or omitted. Choose uncertain if the audio is unclear or the key value cannot be checked."
+                        "Compare only the transcript's meaning and exact values with the original microphone audio. Do not judge whether the request is actionable; "
+                        "a separate check decides that. For example, if the audio says 'Search YouTube for cats' and the transcript says the same words, choose matches. "
+                        "Do not require punctuation, capitalization, command verbs, or filler words to match exactly; ASR may omit an action word while preserving "
+                        "the spoken request. Choose mismatch only when the audio clearly changes, adds, or omits a meaningful topic or exact value. "
+                        "Choose uncertain only when the audio is unclear or the key value cannot be checked."
                     )
                     fidelity_options = {
                         "matches": "The transcript faithfully preserves the spoken request and all relevant exact values.",

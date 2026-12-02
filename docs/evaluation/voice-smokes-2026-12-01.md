@@ -2,6 +2,12 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-03 English YouTube-search audio gate diagnosis
+
+Generated `Search YouTube for cats.` with Windows SAPI/Zira to `D:/CodexData/Lightbrowse/diagnostic-en-youtube-search-20261203.wav` and replayed the WAV in memory through the source app's production ASR → D1 voice gate → D1 action loop. The smoke harness blocked navigation so no public site was opened. With the previous wording, the routed transcript was exact; D1's browser-request probability was `0.906`, but its transcript-fidelity `matches` probability was `0.589` (below the existing `0.60` guard), so the app abstained before action selection.
+
+After clarifying in the English fidelity prompt that it must compare audible meaning/value independently from command actionability, the same replay scored browser-request `0.910`, transcript match `0.692`, and margin `0.430`. D1 then selected `navigate-search` twice; the harness rejected both attempts and the no-progress recovery asked the user for clarification. This improves the audio gate and confirms D1 selected a search action, but it does not demonstrate a successful search and is still synthetic, non-held-out evidence. No WAV or transcript is stored in the repository; the diagnostic WAV remains outside Git at the path above for reproducibility.
+
 ## 2026-12-03 current-source audio regression after independent-goal fix
 
 On source commit `d3f1d9094fe1b9b08025bfa38d93034f3ca4cc8e`, ran `scripts/live_tts_microphone_smoke.py` against the production routed ASR, hands-free listener/dispatch, D1 endpoint, and local Qt form fixture. Windows SAPI output was explicitly routed through `スピーカー (High Definition Audio Device)` into USB Condenser Microphone input device 1. No WAV files or transcripts were persisted.

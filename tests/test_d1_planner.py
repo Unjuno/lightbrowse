@@ -933,6 +933,25 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         content = client.requests[0][0]["state"]["messages"][0]["content"]
         self.assertEqual(content[1]["type"], "input_audio")
 
+    def test_english_audio_fidelity_prompt_separates_command_meaning_from_transcript_match(self):
+        observation = Observation("voice-search", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.99, "ask-user")
+        planner = D1Planner(
+            client,
+            lambda obs: {
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+            },
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en",
+        )
+
+        planner.decide("Search YouTube for cats.", observation, ())
+
+        fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]["instructions"]
+        self.assertIn("Do not judge whether the request is actionable", fidelity)
+        self.assertIn("Search YouTube for cats", fidelity)
+
     def test_microphone_text_is_rejected_when_d1_proposal_disagrees_with_parsed_value(self):
         class Client(FakeVoiceDecisionClient):
             def __init__(self):
