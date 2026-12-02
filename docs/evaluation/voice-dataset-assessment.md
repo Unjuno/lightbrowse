@@ -10,6 +10,12 @@ Checked current primary dataset pages for a lawful, already-recorded Japanese/En
 
 This follow-up did not find a qualifying existing bilingual positive-command corpus. It does not change the earlier assessment or the release gate: do not score read speech as browser-command semantic accuracy, and do not treat TTS or unrelated conversational speech as positive examples. A consented human browser-command collection or an exact separately licensed dataset is still needed; the 100-utterance semantic-accuracy gate remains open.
 
+### Additional task-oriented audio candidates checked on 2026-12-02
+
+The English-only [otoSpeech full-duplex task-oriented v2 card](https://huggingface.co/datasets/otoearth/otoSpeech-full-duplex-task-oriented-v2) reports CC BY 4.0, 17.38 hours across 47 two-speaker collaborative sessions, including two Voice-to-Form Entry sessions and synchronized interaction events. Hugging Face requires an access request describing intended use before exposing its files. This may help with human conversational/overlap diagnostics, but it is not a browser-command corpus, covers English only, and does not by itself provide 100 independent browser-goal utterances with a matching Japanese set. The gated conditions have not been accepted and no files were downloaded.
+
+[SpokenWOZ](https://spokenwoz.github.io/) is an English human spoken task-oriented dialogue corpus, but its published CC BY-NC 4.0 terms do not clear its use for an unrestricted public product evaluation, and its hotel/restaurant/taxi/train style dialogues are not browser-goal commands. It was not downloaded or used. Neither candidate closes the held-out positive speech gate.
+
 The final gate requires at least 100 held-out positive human browser instructions (50 Japanese and 50 English), covering all 25 frozen prompts per language from at least two consenting speakers per language, plus 100 separate negative conversational/noise clips (25 for each language and condition). Semantic success must be at least 95% overall and per language; negative clips must produce fewer than 1% false activations, which means zero false activations at this minimum sample size. Synthetic TTS remains useful for deterministic regression, but it cannot establish performance on human speakers.
 
 ## Candidates reviewed
