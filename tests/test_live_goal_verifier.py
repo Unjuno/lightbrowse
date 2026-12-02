@@ -754,6 +754,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(result.achieved)
         self.assertTrue(result.verifiable)
 
+    def test_search_results_cannot_verify_opening_the_named_destination(self):
+        result = self.verifier.check(
+            "Open the downloads page on the official Python website",
+            Observation(
+                "search-results",
+                "https://www.google.com/search?q=Open+the+downloads+page+on+the+Python+website",
+                title="Open the downloads page on the Python website - Google Search",
+            ),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
     def test_verifies_explicit_japanese_web_search_query_from_current_url(self):
         result = self.verifier.check(
             "猫 動画を検索して",
