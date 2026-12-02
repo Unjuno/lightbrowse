@@ -2,7 +2,7 @@ import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
+    LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
     needs_playback_sample, text_entry_postcondition, _history_step,
 )
 
@@ -66,6 +66,19 @@ class LiveGoalVerifierTests(unittest.TestCase):
         result = self.verifier.check(goal, observation)
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
+
+    def test_explicit_spoken_url_is_normalized_before_d1_destination_selection(self):
+        self.assertEqual(
+            explicit_url("Go to python.org slash downloads."),
+            "https://python.org/downloads",
+        )
+        self.assertEqual(
+            explicit_url("python dot org slash downloads を開いて"),
+            "https://python.org/downloads",
+        )
+
+    def test_ordinary_named_page_request_is_not_guessed_as_a_spoken_url(self):
+        self.assertIsNone(explicit_url("Open the downloads page on the official Python website."))
 
     def test_explicit_url_evidence_does_not_reveal_either_url(self):
         result = self.verifier.check(

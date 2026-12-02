@@ -16,6 +16,24 @@ from .agent_loop import GoalCheck, Observation
 
 
 _URL = re.compile(r"https?://[^\s<>\"'「」『』]+", re.IGNORECASE)
+_SPOKEN_DOT = re.compile(r"\s*\b(?:dot)\b\s*|\s*ドット\s*", re.IGNORECASE)
+_SPOKEN_SLASH = re.compile(
+    r"\s*\b(?:forward\s+slash|slash)\b\s*|\s*スラッシュ\s*", re.IGNORECASE
+)
+_URL_DOMAIN_PATH = re.compile(
+    r"(?<![\w@])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}"
+    r"(?:/[a-z0-9][a-z0-9._~!$&'()*+,;=:@%-]*)*",
+    re.IGNORECASE,
+)
+_SPOKEN_URL_ACTION = re.compile(
+    r"\b(?:go\s+to|open|navigate\s+to|visit)\b|"
+    r"(?:を|へ|に)?(?:開いて|開く|移動して|アクセスして|表示して)",
+    re.IGNORECASE,
+)
+_SPOKEN_URL_NEGATION = re.compile(
+    r"\b(?:do\s+not|don't|never)\b|しないで|しなくていい|するな|ないで",
+    re.IGNORECASE,
+)
 _EN_SEARCH = re.compile(
     r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:for\s+)?(.+?)"
     r"(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
@@ -249,9 +267,25 @@ def _clean_url(value: str) -> str:
 
 def explicit_url(goal: str) -> str | None:
     matches = _URL.findall(goal)
-    if len(matches) != 1:
+    if len(matches) == 1:
+        url = _clean_url(matches[0])
+    elif not matches:
+        # Spoken URLs often arrive from ASR as "python.org slash downloads"
+        # or "python dot org slash downloads". Normalize only when an explicit
+        # URL marker and a navigation verb are present; this does not choose the
+        # action or infer a destination from ordinary named-page requests.
+        if not (_SPOKEN_DOT.search(goal) or _SPOKEN_SLASH.search(goal)):
+            return None
+        if not _SPOKEN_URL_ACTION.search(goal) or _SPOKEN_URL_NEGATION.search(goal):
+            return None
+        normalized = _SPOKEN_DOT.sub(".", goal)
+        normalized = _SPOKEN_SLASH.sub("/", normalized)
+        spoken_matches = _URL_DOMAIN_PATH.findall(normalized)
+        if len(spoken_matches) != 1:
+            return None
+        url = "https://" + _clean_url(spoken_matches[0])
+    else:
         return None
-    url = _clean_url(matches[0])
     try:
         return url if urlsplit(url).hostname else None
     except ValueError:
