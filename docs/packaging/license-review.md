@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-02 public code-signing paths checked
+
+The workstation has no usable public-trust code-signing certificate or `signtool.exe` (see the release status). Microsoft documents Azure Artifact Signing at **US$9.99/month for Basic**, but also requires a paid Azure subscription; its current Public Trust availability includes individual developers only in the USA and Canada, while organizations in Japan are eligible. Thus the individual-in-Japan route does not fit the documented eligibility; an organization identity plus paid subscription would be needed for that route. Sources: [Microsoft eligibility and setup](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart), [Microsoft Basic pricing](https://learn.microsoft.com/azure/artifact-signing/how-to-change-sku), [free/trial subscription exclusion](https://learn.microsoft.com/en-us/azure/artifact-signing/faq).
+
+SignPath advertises no-cost sponsored signing for open-source projects, and its documentation says the Open Source Code Signing program uses foundation-provided certificates and requires trusted build/origin verification. This is a possible route to investigate, not an approval or entitlement: Lightbrowse has not been accepted, and the optional D1 model has separate LFM Open License terms. No external account was created, terms accepted, application submitted, or signing key provisioned. Sources: [SignPath open-source program](https://signpath.io/solutions/open-source-community), [SignPath origin verification](https://docs.signpath.io/origin-verification/).
+
+Signing remains an unmet publication gate. No paid service was activated and no project binary was uploaded to a signing provider.
+
 ## 2026-12-02 newest exact-source candidate 46821931052
 
 Windows workflow [46821931052](https://github.com/Unjuno/lightbrowse/actions/runs/46821931052), source commit `77ea2f01eba17f8e87179e45f42f9f901af56226`, completed successfully. Its CI inventory reports 595 package files, 115 native PE files (90 vendor-signed, 25 `NotSigned`, including first-party `main.exe`), and 89 indexed license/source-material files. The generated Python manifest has 37 components with no missing license files or normalized SPDX expressions. `main.exe` SHA-256 is `7d08e0d673651a43ebc1cc39469f1e9993735a2e9c4a249fcfba2a99c0d477af` and Authenticode is `NotSigned`. The hash-verified Qt/PySide corresponding-source companion was uploaded as temporary artifact `15577043906` (digest `2640434c02694a25fd37c093a370b94493c208120034850b3897d52bd783f416`); it is not a durable public source/relink offer.
