@@ -1,0 +1,21 @@
+{
+  "suite": "recovery-held-out",
+  "version": 11,
+  "evaluated_on": "2026-12-02",
+  "source_revision": "65fa627373f1e9b0e2ec069429d1cc9a93ea6bb8",
+  "source_tree_dirty": false,
+  "manifest": "recovery-held-out-v11.json",
+  "manifest_sha256": "7f01c2d5822ea3ba1b46375f72e22f08ed4ab10eb82f85a5079c0e5816a2af11",
+  "raw_result_sha256": "f0d32c2d4fb3a8fa62c9fb968f30654ea0f52a187e65637609906ebd6e5da345",
+  "model": "d1-Omni-2B-Q8_0.gguf",
+  "strategy": "hierarchical",
+  "intent_gate": true,
+  "recovery_cases": 30,
+  "recovered": 30,
+  "invalid_faults": 0,
+  "identical_repeats_on_same_observation": 0,
+  "invalid_model_traces": 0,
+  "false_completions": 0,
+  "passed": true,
+  "scope_note": "Sanitized aggregate. The D1 trace/result file remains outside the repository. This is bounded wrong-page fault-injection evidence for these frozen cases, not arbitrary-web recovery."
+}
