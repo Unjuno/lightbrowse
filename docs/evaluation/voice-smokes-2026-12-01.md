@@ -2,6 +2,19 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-03 source-app physical microphone rerun after WebEngine lifetime fix
+
+Repeated the Windows SAPI-to-physical-speaker-to-USB-microphone path on source commit `e95080068ee537ba0a8ea8f3395dd574d753d9c0`, using the production routed ASR, microphone listener, D1 endpoint, local Qt form fixture, and independent field verifier. SAPI required the device's exact Windows name `スピーカー (High Definition Audio Device)`; the earlier English display-name attempt did not select a COM output and was excluded. The four successful cases were:
+
+| Language / case | Result |
+| --- | --- |
+| Japanese positive | Exact `猫の動画` field value independently verified after one `type_text`; 8.5 s; 19.2% RMS peak |
+| English positive | Exact `cat video` field value independently verified after one `type_text`; 9.0 s; 11.5% RMS peak |
+| Japanese conversational greeting | D1 asked for clarification; zero selected or executed browser actions; 8.4 s; 27.0% RMS peak |
+| English conversational greeting | D1 asked for clarification; zero selected or executed browser actions; 7.7 s; 4.4% RMS peak |
+
+No audio or transcript files were written by these smoke runs. They verify the live hardware route and end-to-end development path only. All speech was synthetic SAPI output; these cases are not independent human utterances, are not held out, and do not count toward the human-command or false-activation acceptance thresholds.
+
 ## 2026-12-02 Hugging Face bilingual synthetic read-speech smoke
 
 Fetched one audio row each from the test split of two pinned Hugging Face datasets. These files were downloaded outside the repository and were not redistributed.
