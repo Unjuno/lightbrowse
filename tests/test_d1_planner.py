@@ -1528,7 +1528,7 @@ class D1PlannerTests(unittest.TestCase):
         result = D1Planner(client, lambda _: offered).decide("Scroll to the bottom", observation, ())
         self.assertEqual(result.parameters["direction"], "bottom")
         self.assertEqual(len(client.requests), 1)
-        self.assertIn("scroll-down", client.requests[0][1])
+        self.assertEqual(set(client.requests[0][1]), {"scroll-bottom"})
         calls = json.loads(result.raw_response)["calls"]
         self.assertEqual(calls[0]["offered_ids"], list(client.requests[0][1]))
         self.assertEqual(calls[0]["selected_id"], "scroll-bottom")
@@ -1540,6 +1540,73 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(calls[0]["confidence"], 0.9)
         self.assertEqual(calls[0]["output_tokens"], 0)
         self.assertGreaterEqual(calls[0]["seconds"], 0)
+
+    def test_explicit_page_edge_goal_tells_d1_not_to_navigate(self):
+        goal = "Return to the beginning of the倉庫入出庫台帳."
+        observation = Observation("obs-scroll-top", "https://example.test", can_scroll_up=True, can_scroll_down=True)
+        client = FakeChoiceClient("scroll-top")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        self.assertEqual(action.parameters["direction"], "top")
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("viewport", instructions.casefold())
+        self.assertIn("do not navigate or search", instructions.casefold())
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertEqual(set(criteria), {"scroll-top"})
+
+    def test_explicit_previous_history_request_routes_only_to_browser_back(self):
+        goal = "Go to the previous page in my browsing history."
+        observation = Observation(
+            "obs-history-back", "https://example.test/current", can_go_back=True,
+            previous_history_url="https://example.test/previous",
+        )
+        client = FakeChoiceClient("browser-back")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "browser_back")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"browser-back"},
+        )
+
+    def test_named_destination_in_address_route_can_use_descriptive_search(self):
+        goal = "Open the 'Downloads' page on the official Python website."
+        observation = Observation("obs-python-home", "https://www.python.org/")
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        instructions = client.requests[-1][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("Downloads", instructions)
+        self.assertIn("search", instructions.casefold())
+        self.assertIn("without asking the user for an exact url", instructions.casefold())
+        self.assertNotIn("ask_user", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("follow_visible_link", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("ask-user", client.requests[-1][0]["questions"]["next_action"]["criteria"])
+
+    def test_named_destination_prefers_the_best_visible_partial_link(self):
+        goal = "Open the 'About Python' page."
+        observation = Observation(
+            "obs-about-python", "https://www.python.org/",
+            candidates=("link-home", "link-about"),
+            candidate_descriptions={"link-home": "link Python", "link-about": "link About"},
+            candidate_roles={"link-home": "link", "link-about": "link"},
+        )
+        client = FakeChoiceClient("click:link-about")
+        offered = offer_browser_actions(observation, goal)
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "link-about"))
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertIn("click:link-about", criteria)
+        self.assertNotIn("click:link-home", criteria)
 
     def test_model_response_path_is_redacted_from_persisted_trace(self):
         observation = Observation("obs-path-redaction", "https://example.test")

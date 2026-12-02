@@ -208,7 +208,7 @@ _SCROLL_BOTTOM = re.compile(
     r"(?:scroll\s+all\s+the\s+way\s+down|"
     r"scroll\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
     r"scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"
-    r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?end"
+    r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?(?:bottom|end)"
     r"(?:\s+of\s+(?:the\s+)?(?:page|document|report|log|plan|guide|list|article))?|"
     r"bottom\s+of\s+(?:the\s+)?page|"
     r"一番下までスクロール|最下部までスクロール|ページの一番下(?:まで|に)|"
@@ -429,7 +429,7 @@ def is_select_all_request(goal: str) -> bool:
     ) is not None
 
 
-def _history_step(goal: str) -> int:
+def explicit_history_step(goal: str) -> int:
     prompt = goal.strip().rstrip("。.!！").strip()
     if re.fullmatch(
         r"(?:ブラウザ[ー]?で)?(?:前のページに戻って|直前のページを表示して|一つ前のページに戻って|"
@@ -463,6 +463,9 @@ def _history_step(goal: str) -> int:
     if re.fullmatch(r"(?:ブラウザ[ー]?で)?次のページに進んで(?:ください)?|(?:please )?go forward(?: to the next page)?", prompt, re.I):
         return 1
     return 0
+
+
+_history_step = explicit_history_step
 
 
 class LiveGoalVerifier:
@@ -543,7 +546,7 @@ class LiveGoalVerifier:
             matched = abs(seek.position - expected) < 0.25
             return GoalCheck(matched, f"observed seek matches the requested direction and distance: {matched}")
 
-        history_step = _history_step(goal)
+        history_step = explicit_history_step(goal)
         if history_step:
             adjacent_url = observation.previous_history_url if history_step < 0 else observation.next_history_url
             if first_observation and observation.history_index is not None and adjacent_url:
@@ -796,7 +799,7 @@ class LiveGoalVerifier:
                 requested_roles.add("audio")
             if re.search(r"曲|音楽", media_goal):
                 requested_roles.update({"audio", "video"})
-            media_values = []
+            matching_media_states = []
             for key, state in observation.candidate_media_state.items():
                 role = observation.candidate_roles.get(key)
                 if requested_roles and role and role not in requested_roles:
@@ -806,12 +809,19 @@ class LiveGoalVerifier:
                     label = description.partition(" media_state=")[0].partition(" ")[2]
                     if self._normalize_status(label) != requested_label:
                         continue
+                matching_media_states.append(state)
+            if len(matching_media_states) > 1:
+                primary_states = [state for state in matching_media_states if state.get("primary") is True]
+                if len(primary_states) == 1:
+                    matching_media_states = primary_states
+                else:
+                    return GoalCheck(False, "multiple visible media elements match the request", verifiable=False)
+            media_values = []
+            for state in matching_media_states:
                 value = state.get(property_name)
                 if destination and property_name == "paused" and expected is False and state.get("clockAdvanced") is not True:
                     value = None
                 media_values.append(value)
-            if len(media_values) > 1:
-                return GoalCheck(False, "multiple visible media elements match the request", verifiable=False)
             actual = media_values[0] if len(media_values) == 1 else None
             if property_name == "volume":
                 matched = type(actual) in (float, int) and abs(actual - expected) < 0.001

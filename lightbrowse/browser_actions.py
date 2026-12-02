@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from .agent_loop import Action, Observation
 from .live_goal_verifier import (
     explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
-    matches_destination, needs_playback_sample, text_entry_postcondition,
+    matches_destination, named_open_target, needs_playback_sample, text_entry_postcondition,
 )
 
 
@@ -113,7 +113,37 @@ def offer_browser_actions(
                 for term in query_terms
             )
         }
-    search_query = explicit_search_query(goal) or goal.strip()
+        if not re.search(r"\byoutube\s+shorts\b|\bshorts\s+video\b", goal, re.IGNORECASE):
+            matching_watch_result_ids = {
+                element_id for element_id in matching_youtube_result_ids
+                if not re.search(
+                    r"(?:^|/)shorts(?:/|$)",
+                    observation.candidate_link_paths.get(element_id, ""),
+                    re.IGNORECASE,
+                )
+            }
+            if matching_watch_result_ids:
+                matching_youtube_result_ids = matching_watch_result_ids
+    search_query = explicit_search_query(goal)
+    if search_query is None:
+        named_destination = named_open_target(goal)
+        if named_destination:
+            site_context = re.search(
+                r"\b(?:on|at)\s+(?:the\s+)?(?P<context>.+?)\s+(?:website|site)\b",
+                goal,
+                re.IGNORECASE,
+            )
+            context = site_context.group("context") if site_context else ""
+            if not context and current_url.hostname:
+                host_labels = [
+                    label for label in current_url.hostname.casefold().split(".")
+                    if label not in {"www", "docs", "developer", "support", "en"}
+                ]
+                context = " ".join(host_labels[-2:])
+            context = re.sub(r"^(?:(?:the|official)\s+)+", "", context, flags=re.IGNORECASE).strip()
+            search_query = " ".join(part for part in (named_destination, context) if part)
+        else:
+            search_query = goal.strip()
     search_site = explicit_search_site(goal)
     search_provider = search_site.title() if search_site else "DuckDuckGo"
     if not search_results_are_current_goal:
@@ -125,6 +155,11 @@ def offer_browser_actions(
         )
     destination = explicit_url(goal)
     at_destination = bool(destination and matches_destination(observation.url, destination))
+    youtube_watch_page = (
+        current_url.hostname == "www.youtube.com"
+        and current_url.path == "/watch"
+        and bool(parse_qs(current_url.query).get("v", [""])[0])
+    )
     if destination and not at_destination:
         add(
             "navigate-url",
@@ -132,7 +167,15 @@ def offer_browser_actions(
             "navigate",
             parameters={"destination": destination, "mode": "url"},
         )
-    if at_destination and needs_playback_sample(goal) and not observation.candidate_media_state:
+    playback_started_without_sample = any(
+        state.get("paused") is False and state.get("clockAdvanced") is not True
+        for state in observation.candidate_media_state.values()
+    )
+    if (
+        (at_destination or youtube_watch_page)
+        and needs_playback_sample(goal)
+        and (not observation.candidate_media_state or playback_started_without_sample)
+    ):
         add(
             "wait-player",
             "Wait briefly for the requested page's player to appear, then observe again",
@@ -154,7 +197,7 @@ def offer_browser_actions(
         )
         add("stop-loading", "Stop the current page navigation", "stop_loading")
     scroll_target = explicit_scroll_direction(goal)
-    if observation.can_scroll_down:
+    if observation.can_scroll_down or scroll_target == "bottom":
         if scroll_target in (None, "bottom"):
             add(
                 "scroll-bottom",
@@ -169,7 +212,7 @@ def offer_browser_actions(
                 "scroll",
                 parameters={"direction": "down", "fraction": 0.8},
             )
-    if observation.can_scroll_up:
+    if observation.can_scroll_up or scroll_target == "top":
         if scroll_target in (None, "top"):
             add(
                 "scroll-top",

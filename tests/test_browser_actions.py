@@ -46,6 +46,20 @@ class BrowserActionTests(unittest.TestCase):
         player = Observation("obs", destination, candidate_media_state={"video": {"paused": True}})
         self.assertNotIn("wait-player", offer_browser_actions(player, goal))
 
+    def test_youtube_watch_page_waits_for_the_player_before_restarting_search(self):
+        goal = "Search YouTube for 'Cosmos Laundromat' and play a matching video."
+        watch = Observation("obs", "https://www.youtube.com/watch?v=movie123")
+        results = Observation("obs-results", "https://www.youtube.com/results?search_query=Cosmos")
+        starting_player = Observation(
+            "obs-player", "https://www.youtube.com/watch?v=movie123",
+            candidates=("video",), candidate_roles={"video": "video"},
+            candidate_media_state={"video": {"paused": False, "currentTime": 0.4, "clockAdvanced": False}},
+        )
+
+        self.assertIn("wait-player", offer_browser_actions(watch, goal))
+        self.assertIn("wait-player", offer_browser_actions(starting_player, goal))
+        self.assertNotIn("wait-player", offer_browser_actions(results, goal))
+
     def test_youtube_playback_candidates_prioritize_visible_results_matching_query(self):
         goal = "Search YouTube for 'Kitbull Pixar SparkShorts film' and play a matching video."
         observation = Observation(
@@ -74,6 +88,24 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("click:kitbull-duration", offered)
         self.assertNotIn("click:search-filter", offered)
         self.assertNotIn("click:all-tab", offered)
+
+    def test_full_video_request_filters_youtube_shorts_when_a_matching_watch_result_exists(self):
+        goal = "Search YouTube for 'Spring Blender movie' and play it."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=Spring+Blender+movie",
+            candidates=("short-result", "watch-result"),
+            candidate_descriptions={
+                "short-result": "link Spring by Blender Studio #shorts",
+                "watch-result": "link Spring - Blender Studio Open Movie",
+            },
+            candidate_roles={"short-result": "link", "watch-result": "link"},
+            candidate_link_paths={"short-result": "/shorts/abc", "watch-result": "/watch?v=def"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertNotIn("click:short-result", offered)
+        self.assertIn("click:watch-result", offered)
 
     def test_youtube_playback_keeps_candidates_when_query_has_no_visible_text_match(self):
         goal = "Search YouTube for 'unusual astronomical event' and play a matching video."
@@ -163,6 +195,28 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("scroll-up", top)
         self.assertNotIn("scroll-down", top)
 
+    def test_reach_bottom_and_return_to_beginning_are_explicit_edge_scrolls(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        bottom = offer_browser_actions(observation, "Reach the bottom of the electrical inspection record.")
+        self.assertIn("scroll-bottom", bottom)
+        self.assertNotIn("scroll-down", bottom)
+        self.assertNotIn("scroll-top", bottom)
+
+        top = offer_browser_actions(observation, "Return to the beginning of the 倉庫入出庫台帳.")
+        self.assertIn("scroll-top", top)
+        self.assertNotIn("scroll-up", top)
+        self.assertNotIn("scroll-bottom", top)
+
+    def test_explicit_page_edge_scroll_is_offered_even_when_scroll_state_is_unavailable(self):
+        observation = Observation("scroll-state-unavailable", "https://example.test/report")
+
+        self.assertIn("scroll-bottom", offer_browser_actions(observation, "Go to the very bottom of this page."))
+        self.assertIn("scroll-top", offer_browser_actions(observation, "Return to the beginning of this page."))
+
     def test_ambiguous_scroll_request_keeps_incremental_choices(self):
         observation = Observation(
             "long-page", "https://example.test/report",
@@ -204,6 +258,19 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("reload", offer_browser_actions(
             Observation("failed", "https://example.com/", page_load_failed=True), goal
         ))
+
+    def test_named_destination_search_uses_page_name_and_site_context(self):
+        offered = offer_browser_actions(
+            Observation("python-home", "https://www.python.org/"),
+            "Open the 'Downloads' page on the official Python website.",
+        )
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "Downloads Python")
+
+        generic_page = offer_browser_actions(
+            Observation("docs-index", "https://docs.python.org/3/library/index.html"),
+            "Open the 'asyncio' page.",
+        )
+        self.assertEqual(generic_page["navigate-search"][1].parameters["destination"], "asyncio python org")
 
     def test_anaphoric_that_page_does_not_request_a_screenshot_coordinate(self):
         observation = Observation(

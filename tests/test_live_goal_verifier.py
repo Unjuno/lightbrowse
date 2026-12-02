@@ -892,6 +892,23 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(result.achieved)
         self.assertFalse(result.verifiable)
 
+    def test_youtube_primary_player_can_verify_among_multiple_visible_videos(self):
+        observation = Observation(
+            "o1", "https://www.youtube.com/watch?v=movie123",
+            candidate_roles={"main": "video", "preview": "video"},
+            candidate_media_state={
+                "main": {"paused": False, "clockAdvanced": True, "primary": True},
+                "preview": {"paused": False, "clockAdvanced": False, "primary": False},
+            },
+        )
+
+        result = self.verifier.check(
+            "https://www.youtube.com/watch?v=movie123 を開いて動画を再生して", observation
+        )
+
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
+
     def test_quoted_media_label_distinguishes_players(self):
         observation = Observation(
             "o1", "https://example.test/watch",

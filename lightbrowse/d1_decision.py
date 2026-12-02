@@ -19,6 +19,8 @@ from .agent_loop import Action, AgentStep, GoalCheck, Observation
 from .live_goal_verifier import (
     explicit_search_query,
     explicit_search_site,
+    explicit_history_step,
+    explicit_scroll_direction,
     explicit_url,
     form_value_postconditions,
     is_select_all_request,
@@ -1009,6 +1011,11 @@ class D1Planner:
         translated_goal = self._translate_goal(goal).strip() if self._translate_goal else None
         if self._translate_goal is not None and not translated_goal:
             raise ValueError("translated goal must not be empty")
+        explicit_history = explicit_history_step(goal)
+        initial_scroll_target = explicit_scroll_direction(goal)
+        named_destination = (
+            None if explicit_history or initial_scroll_target else named_open_target(goal)
+        )
 
         prior_approval = next((
             probability
@@ -1724,7 +1731,6 @@ class D1Planner:
             direct_route_actions: dict[str, str] = {}
             route_options = {}
             select_all = is_select_all_request(goal)
-            named_destination = named_open_target(goal)
             form_conditions = form_value_postconditions(goal)
             explicit_entry = bool(form_conditions) or bool(re.search(r"入力|記入|\b(?:type|enter|write|replace|edit)\b", goal, re.I))
             revealed_entry = bool(newly_visible_editors and explicit_entry)
@@ -1733,7 +1739,8 @@ class D1Planner:
                 r"(?:最後|末尾|最終行|先頭)まで(?:移動|進んで|戻って)", goal, re.I,
             ))
             explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
-            requested_search_terms = normalized_target_terms(explicit_search_query(goal) or "")
+            explicit_query_terms = normalized_target_terms(explicit_search_query(goal) or "")
+            requested_search_terms = explicit_query_terms or normalized_target_terms(named_destination or "")
             unique_named_route_actions: dict[str, str] = {}
             for group, choices in grouped.items():
                 matching_named_links = {}
@@ -1765,7 +1772,13 @@ class D1Planner:
                         candidate_terms = normalized_target_terms(
                             observation.candidate_descriptions.get(action.target_id, "")
                         )
-                        score = sum(term in candidate_terms for term in requested_search_terms)
+                        score = sum(
+                            (len(requested_search_terms) - index)
+                            if term in candidate_terms else 0
+                            for index, term in enumerate(requested_search_terms)
+                        ) if not explicit_query_terms else sum(
+                            term in candidate_terms for term in requested_search_terms
+                        )
                         if score:
                             scored_links.append((score, choice_id, description))
                     if scored_links:
@@ -1778,6 +1791,12 @@ class D1Planner:
                             if score == best_score
                         )
                         relevant_search_links = dict(list(relevant_search_links.items())[:3])
+                if named_destination and not explicit_query_terms and not matching_named_links:
+                    # Page labels often abbreviate a requested destination (for
+                    # example, "About" for "About Python"). Rank links by the
+                    # ordered destination terms and let D1 choose among the best
+                    # matching live targets instead of a brand/home link.
+                    matching_named_links = dict(relevant_search_links)
                 has_unique_named_link = len(matching_named_links) == 1
                 has_relevant_search_links = bool(relevant_search_links)
                 if has_unique_named_link:
@@ -1874,6 +1893,22 @@ class D1Planner:
                     "The requested end state is already visibly achieved in the current page. "
                     "The mere presence of a requested link, button, or visual target is not completion."
                 )
+            explicit_scroll = explicit_scroll_direction(goal)
+            if explicit_scroll:
+                scroll_choice = next((
+                    (choice_id, description)
+                    for choice_id, (description, action) in offered.items()
+                    if action.action_type == "scroll"
+                    and action.parameters.get("direction") == explicit_scroll
+                ), None)
+                if scroll_choice is not None:
+                    route_options = {scroll_choice[0]: scroll_choice[1]}
+                    direct_route_actions = {scroll_choice[0]: scroll_choice[0]}
+            if explicit_history:
+                history_action_id = "browser-back" if explicit_history < 0 else "browser-forward"
+                if history_action_id in offered:
+                    route_options = {history_action_id: offered[history_action_id][0]}
+                    direct_route_actions = {history_action_id: history_action_id}
             requested_search_site = explicit_search_site(goal)
             requested_search_query = explicit_search_query(goal)
             focused_search_field = (
@@ -1945,6 +1980,17 @@ class D1Planner:
                     "ask_user": route_options["ask_user"],
                 }
                 direct_route_actions = {exact_choice: exact_choice}
+            elif named_destination and not explicit_search_query(goal) and any(
+                action.action_type == "navigate" and action.parameters.get("mode") == "search"
+                for _description, action in offered.values()
+            ):
+                # A quoted/named destination is already a sufficient goal. If it
+                # is not among the current page's links, searching is a useful
+                # route; unrelated current-page links should not compete with
+                # that route. Keep D1 in control of address/search selection.
+                if "address_bar" in route_keys.values():
+                    route_options = {"address_bar": category_descriptions["address"]}
+                    direct_route_actions = {}
             if (
                 select_all
                 and observation.focused_candidate
@@ -1991,6 +2037,19 @@ class D1Planner:
                     + provider_clause
                     + "This is a clear browser request, not a reason to reload the unrelated current page or ask what to search. "
                 )
+            explicit_scroll = explicit_scroll_direction(goal)
+            explicit_scroll_instruction = (
+                f"The user explicitly asked to scroll the page viewport to the {explicit_scroll}. "
+                f"Choose the offered scroll-{explicit_scroll} action to move the viewport; do not navigate or search, "
+                "and do not substitute a one-viewport scroll. "
+                if explicit_scroll else ""
+            )
+            named_destination_instruction = (
+                f"The user explicitly named the destination page {named_destination!r}. "
+                "If no matching current-page link is offered, use the offered web-search action to find that page; "
+                "the user does not need to provide its exact URL. "
+                if named_destination else ""
+            )
             route_request = build_systemone_request(
                 goal,
                 # Every decision receives the same visual and DOM observation;
@@ -2011,7 +2070,7 @@ class D1Planner:
                         "If it is ordinary conversation, a statement, a question without a browser request, or unclear "
                         "speech, choose ask_user even when a related keyword matches an offered action. "
                     )
-                ) + explicit_search_instruction + (
+                ) + explicit_search_instruction + explicit_scroll_instruction + named_destination_instruction + (
                     "For a browser request, choose the exact offered action when listed, including the requested scroll direction. "
                 "When exactly one offered type_text action targets the named visible text field or editor and the user supplied exact text to enter or replace, treat the request as clear and choose that action rather than ask_user. Ask only if the target or text is genuinely missing or ambiguous. Do not submit the form or press Enter unless requested. "
                     "When only a category is offered, choosing it opens its exact actions in the next decision. "
@@ -2078,6 +2137,14 @@ class D1Planner:
         for control_id in ("ask-user", "finish"):
             if control_id in offered:
                 selected_offers[control_id] = offered[control_id]
+        if selected_group == "address" and named_destination and any(
+            action.action_type == "navigate" and action.parameters.get("mode") == "search"
+            for _description, action in selected_offers.values()
+        ):
+            # The explicitly named page is enough information to search for it.
+            # Keep D1 choosing the provider/query while avoiding a dead-end
+            # clarification choice at the address-action stage.
+            selected_offers.pop("ask-user", None)
         if not selected_offers:
             raise ValueError("selected action group has no available actions")
         visible_target_count = len({
@@ -2111,15 +2178,22 @@ class D1Planner:
                 "Choose the provider and query that best advance the original goal; the user does not need to name a search provider. "
                 "Ask for clarification only if the goal or essential search terms are genuinely missing."
             )
+            named_search_guidance = (
+                f" The requested destination page is {named_destination!r}. Use the available descriptive search to locate it "
+                "without asking the user for an exact URL."
+                if named_destination else ""
+            )
             decision_context = " ".join(filter(None, (
                 decision_context,
                 search_guidance,
+                named_search_guidance,
             )))
             action_instructions = (
                 "You are choosing the exact action within the browser address-bar operation. "
                 "Select one offered URL or search action that best advances the user's original goal. "
                 "Search is a valid way to find a page whose exact URL is not known, and the user does not need to name a search provider. "
                 "Ask for clarification only when none of the offered destinations or search queries can reasonably help."
+                + named_search_guidance
             )
         if omitted_targets:
             omission_context = (
