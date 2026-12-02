@@ -460,14 +460,6 @@ class _AgentWorker(QThread):
                 )
                 if self.input_audio_wav is not None else None
             )
-            audio_goal_verifier = (
-                D1GoalVerifier(
-                    self.client,
-                    input_audio_wav=self.input_audio_wav,
-                    input_language=self.input_language,
-                )
-                if self.input_audio_wav is not None else None
-            )
             spoken_text_was_entered = False
             approved_spoken_values: list[dict[str, str | None]] = []
             last_goal_check: GoalCheck | None = None
@@ -491,21 +483,6 @@ class _AgentWorker(QThread):
                         verified = GoalCheck(
                             False,
                             "D1 could not validate the observed form value against original speech; review the transcript",
-                            requires_user=True,
-                        )
-                elif check.achieved and audio_goal_verifier is not None:
-                    try:
-                        audio_check = audio_goal_verifier.check(goal, observation)
-                    except Exception:
-                        verified = GoalCheck(
-                            False,
-                            "D1 could not validate the browser result against original speech; review the request",
-                            requires_user=True,
-                        )
-                    else:
-                        verified = audio_check if audio_check.achieved else GoalCheck(
-                            False,
-                            "The observed browser state could not be confirmed against original speech; review the request",
                             requires_user=True,
                         )
                 last_goal_check = verified

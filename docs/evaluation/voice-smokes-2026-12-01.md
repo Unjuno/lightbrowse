@@ -2,6 +2,18 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-03 exact Windows package live-audio check
+
+Ran the exact review package from workflow [46932569298](https://github.com/Unjuno/lightbrowse/actions/runs/46932569298), source `e95080068ee537ba0a8ea8f3395dd574d753d9c0`, with D1 ready. SAPI audio was routed through the physical `Speakers (High Definition Audio Device)` endpoint into the USB Condenser Microphone selected as the default input; no WAV or transcript files were saved.
+
+| Input | Observed result |
+| --- | --- |
+| Japanese: `Python公式サイトからダウンロードページを開いて` | ASR produced a garbled transcript; D1 asked for clarification and took no browser action. |
+| English: `Please open the Downloads page on the official Python website.` | Transcript text matched the spoken phrase. No additional D1 decision was visible, so this is not counted as a successful end-to-end command. |
+| Japanese: `YouTubeで猫の動画を検索して` | Transcript matched; hands-free intent approval passed; D1 selected navigation; YouTube loaded the expected `猫の動画` search URL/title/results. Final completion was incorrectly changed to clarification by a second D1 audio-goal check, despite the independent page-state check passing. |
+
+The source regression fix removes that redundant completion vote while keeping audio intent/value checks and independent page verification. The fix has passed the full source test suite but is not in a Windows package yet. These three synthetic package trials are diagnostics only, not held-out human speech or acceptance metrics.
+
 ## 2026-12-03 source-app physical microphone rerun after WebEngine lifetime fix
 
 Repeated the Windows SAPI-to-physical-speaker-to-USB-microphone path on source commit `e95080068ee537ba0a8ea8f3395dd574d753d9c0`, using the production routed ASR, microphone listener, D1 endpoint, local Qt form fixture, and independent field verifier. SAPI required the device's exact Windows name `スピーカー (High Definition Audio Device)`; the earlier English display-name attempt did not select a COM output and was excluded. The four successful cases were:
