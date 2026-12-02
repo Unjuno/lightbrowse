@@ -390,6 +390,13 @@ jobs:
           $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
           Write-Output "Native PE inventory written: $nativeInventoryPath"
           Write-Output "License materials copied for review: $($licenseFiles.Count) files"
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_license_inventory.py `
+            $package `
+            $inventoryPath `
+            $licenseInventoryPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Staged license files or Python component references do not match the built package.'
+          }
 
       - name: Upload compact package audit report
         if: success()

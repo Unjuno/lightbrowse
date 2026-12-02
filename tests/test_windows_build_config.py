@@ -79,6 +79,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
 
         self.assertIn("audit_native_package.ps1", workflow)
+        self.assertIn("verify_package_license_inventory.py", workflow)
         self.assertIn("Python\\components.json", workflow)
         self.assertIn("lightbrowse-native-pe-inventory.csv", workflow)
         self.assertIn("lightbrowse-license-materials", workflow)
