@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## OpenSSL runtime notice gap found on 2026-12-02
+
+The exact current package inventory contains `libcrypto-3.dll` and `libssl-3.dll`. Their SHA-256 values match the corresponding files in the official CPython 3.14.10 embeddable ZIP (archive SHA-256 `90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159`; `libcrypto-3.dll` `75495fe0e079ab00d49be740d3c710a0b94e3f74f9648cb7cc9f768fc7f52319`; `libssl-3.dll` `8957182a9c385bfd9f3f790921de2ddc614cf91f99edbed4e9e5446a46504e32`). CPython's pinned 3.14.10 Windows dependency script selects OpenSSL 3.5.9. The generated Python component manifest had no separate OpenSSL row, so the next review package will stage the exact upstream OpenSSL 3.5.9 `LICENSE.txt` under its own native-component entry; source hash is pinned as `7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a`.
+
+This corrects one identifiable license-material inventory gap. It does not prove that OpenSSL is the only unrepresented native dependency, that all package binary/source mappings are complete, or that the package is cleared for distribution. The new package inventory and staged license index must be checked after the Windows workflow completes. Sources: [CPython 3.14.10 external dependency pins](https://github.com/python/cpython/blob/v3.14.10/PCbuild/get_externals.bat), [OpenSSL 3.5.9 license](https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt), [CPython 3.14.10 license guidance](https://docs.python.org/3.14/license.html).
+
 ## 2026-12-02 exact package inventory, run 46872952908
 
 The current-source review package inventories 594 files / 626,936,258 bytes and 115 native PE files. The signature inventory reports 90 `Valid` vendor-signed PE files and 25 `NotSigned`, including first-party `main.exe` (`716bfefe02665310d48f9deedc4712f703869994c21b6e0e6a2588f13798b148`). The package index contains 89 license/source-material files; its generated Python manifest lists 37 components with no missing license-file references or normalized SPDX expressions. The exact CSVs and their hashes are in the current-status section and temporary audit artifact `15601871339`.

@@ -176,6 +176,12 @@ SUPPLEMENTAL_NATIVE_LICENSES = {
         "sha256": "ec52a1952d701f94e5135719a47376da4ee0b4a0201f1cafb49f61db6480ac3d",
         "source": "https://github.com/PortAudio/portaudio/blob/v19.7.0/LICENSE.txt",
     },
+    "openssl": {
+        "version": "3.5.9",
+        "path": "openssl-3.5.9/LICENSE.txt",
+        "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+        "source": "https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt",
+    },
 }
 CPYTHON_RUNTIME_LICENSES = {
     "3.14.10": {
