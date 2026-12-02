@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-02 newest exact-source candidate 46821931052
+
+Windows workflow [46821931052](https://github.com/Unjuno/lightbrowse/actions/runs/46821931052), source commit `77ea2f01eba17f8e87179e45f42f9f901af56226`, completed successfully. Its CI inventory reports 595 package files, 115 native PE files (90 vendor-signed, 25 `NotSigned`, including first-party `main.exe`), and 89 indexed license/source-material files. The generated Python manifest has 37 components with no missing license files or normalized SPDX expressions. `main.exe` SHA-256 is `7d08e0d673651a43ebc1cc39469f1e9993735a2e9c4a249fcfba2a99c0d477af` and Authenticode is `NotSigned`. The hash-verified Qt/PySide corresponding-source companion was uploaded as temporary artifact `15577043906` (digest `2640434c02694a25fd37c093a370b94493c208120034850b3897d52bd783f416`); it is not a durable public source/relink offer.
+
+Compared the downloaded audit CSVs with candidate run `46686946138`: all 595 package paths and 115 PE paths are present in both, with only `main.exe` differing. The other 114 PE payloads and all 89 indexed source/notice materials match byte-for-byte. This continuity check does not establish license applicability, Qt/Chromium/PySide source obligations, Microsoft runtime eligibility, model terms, or complete notice coverage. The package artifact is still unsigned and redistribution remains **NOT CLEARED**. The CI audit archive is locally available outside Git at `D:/CodexData/Lightbrowse/audit-46821931052-verified/`; the full review artifact remains a temporary CI artifact.
+
 ## 2026-12-02 exact-source Windows candidate 46686946138
 
 The current-source review package has 595 files and 115 native PE files; the exact package inventory reports 90 vendor-signed PE files and 25 `NotSigned` files, including first-party `main.exe`. It indexes 89 license/source-material files and its Python manifest has 37 components with zero missing license files and zero missing normalized SPDX expressions. The CI also generated the hash-pinned Qt/PySide module source companion. Audit archive `15513040896` has SHA-256 `d4693a0b28fe17695475990d25cfd074ad13d320d201eef62ac1c610a5ac6251`; source companion `15513035901` has SHA-256 `c58ee3a9392ba21e6cdc9292cbabe60a217a1edcbcff2b469fb9c045b89841c5`.
