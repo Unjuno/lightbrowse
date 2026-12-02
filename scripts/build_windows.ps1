@@ -164,6 +164,22 @@ try {
         }
         Write-Output "Removed unused Qt WebEngine DevTools frontend resources ($frontendPakBytes bytes)."
     }
+    $webEngineDebugPaks = @(
+        'qtwebengine_resources.debug.pak',
+        'qtwebengine_resources_100p.debug.pak',
+        'qtwebengine_resources_200p.debug.pak'
+    )
+    foreach ($debugPakName in $webEngineDebugPaks) {
+        $debugPak = Join-Path (Split-Path -Parent $app) $debugPakName
+        if (Test-Path -LiteralPath $debugPak -PathType Leaf) {
+            $debugPakBytes = (Get-Item -LiteralPath $debugPak).Length
+            Remove-Item -LiteralPath $debugPak
+            if (Test-Path -LiteralPath $debugPak) {
+                throw "Could not remove unused Qt WebEngine debug resource pack: $debugPakName"
+            }
+            Write-Output "Removed unused Qt WebEngine debug resource pack $debugPakName ($debugPakBytes bytes)."
+        }
+    }
     $licenseSource = Join-Path $repoRoot 'LICENSE'
     if (-not (Test-Path -LiteralPath $licenseSource -PathType Leaf)) {
         throw 'The first-party LICENSE file is missing from the source checkout.'

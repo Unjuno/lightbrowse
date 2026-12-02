@@ -99,6 +99,7 @@ Assert-TreeMatches `
 $resources = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'resources') -File |
     Where-Object {
         $_.Name -NotLike '*.debug.bin' -and
+        $_.Name -NotLike '*.debug.pak' -and
         $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' -and
         $_.Name -ne 'qtwebengine_devtools_resources.pak'
     })
