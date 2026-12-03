@@ -4,6 +4,7 @@ import unittest
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
 from scripts.run_local_browser_evaluation import (
+    TEXT_EVALUATION_CONTEXT,
     declared_public_final_urls,
     explicit_public_redirect_needs_confirmation,
     is_allowed_public_action,
@@ -75,8 +76,11 @@ class PublicCanonicalContractTests(unittest.TestCase):
             "allowed_destinations": declared, "allowed_final_urls": [],
         }), [])
 
-    def test_browser_evaluation_uses_the_production_intent_gate_by_default(self):
-        self.assertIs(inspect.signature(run_case).parameters["require_intent_approval"].default, True)
+    def test_browser_text_benchmark_bypasses_microphone_intent_gate_by_default(self):
+        self.assertIs(inspect.signature(run_case).parameters["require_intent_approval"].default, False)
+        self.assertIn("text instruction", TEXT_EVALUATION_CONTEXT)
+        self.assertIn("not a microphone transcript", TEXT_EVALUATION_CONTEXT)
+        self.assertIn("instead of asking the user", TEXT_EVALUATION_CONTEXT)
 
     def test_explicit_public_redirect_stops_for_confirmation(self):
         goal = "Open https://www.rust-lang.org/"

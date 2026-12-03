@@ -1230,14 +1230,17 @@ class D1Planner:
                             "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
                             "are not_browser_request and should be silently ignored. "
                             "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
+                            "Judge whether the utterance requests browser action, not whether the target is currently visible or the action can be completed immediately. "
+                            "An explicit action and intended object make it a browser_request even when the page must first be found or opened; "
+                            "the action planner can decide the next step or ask about genuinely missing details. "
                             "Do not infer a request from the current webpage or topic keywords. "
                             "The speaker does not need to mention a browser or website: a clear imperative goal such as "
                             "finding a video, playing media, opening a page, searching for a topic, or entering text "
                             "is a browser request. In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
                             "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
-                            "Selecting a named form option, replacing text in an editor, and scrolling to a named part "
-                            "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case' "
-                            "and 'Reach the end of the planting journal'. "
+                            "Filling a field, selecting an option, selecting or replacing text, pressing a key, and scrolling to a named part "
+                            "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case', "
+                            "'Select all text in the current field', 'Press Enter to continue', and 'Reach the end of the planting journal'. "
                             "Use the original spoken audio "
                             "as the source of truth; the machine translation is only a possibly inaccurate aid. "
                             "Machine translation may mistranslate short Japanese action verbs; do not reject an "
@@ -2024,14 +2027,12 @@ class D1Planner:
             if len(unique_named_route_actions) == 1:
                 # The DOM has exactly one link whose visible name matches the
                 # explicitly requested destination. Keep D1 in control of whether
-                # to use it or clarify, while removing unrelated page, visual,
-                # search, and finish choices that have repeatedly distracted it.
-                # The matching link itself is still selected by D1.
+                # to follow it while removing unrelated page, visual, search,
+                # finish, and redundant clarification choices that have distracted it.
+                # A unique exact visible match contains no missing navigation choice;
+                # the independent goal verifier still decides whether it succeeded.
                 exact_choice, exact_description = next(iter(unique_named_route_actions.items()))
-                route_options = {
-                    exact_choice: exact_description,
-                    "ask_user": route_options["ask_user"],
-                }
+                route_options = {exact_choice: exact_description}
                 direct_route_actions = {exact_choice: exact_choice}
             elif named_destination and not explicit_search_query(goal) and any(
                 action.action_type == "navigate" and action.parameters.get("mode") == "search"
@@ -2119,9 +2120,9 @@ class D1Planner:
                     )
                     if voice_intent_approved
                     else (
-                        "First decide whether the original utterance asks this browser to do something. "
-                        "If it is ordinary conversation, a statement, a question without a browser request, or unclear "
-                        "speech, choose ask_user even when a related keyword matches an offered action. "
+                        "The user submitted this as a direct text browser request. Treat it as intentional; "
+                        "do not reclassify it as incidental conversation or ask whether it is a browser request. "
+                        "Choose a concrete next browser action from the current observation. "
                     )
                 ) + explicit_search_instruction + explicit_scroll_instruction + named_destination_instruction + (
                     "For a browser request, choose the exact offered action when listed, including the requested scroll direction. "

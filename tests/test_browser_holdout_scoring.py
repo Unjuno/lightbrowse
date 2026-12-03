@@ -74,6 +74,41 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
 
         self.assertEqual(report["invalid_model_traces"], 1)
 
+    def test_accepts_attested_three_way_browser_intent_choice(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        manifest = {"split": "held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "search"},
+        ]}
+        row = self._row_with_choice_intent("a", True, private_key)
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_model_traces"], 0)
+        self.assertEqual(report["local"], {"cases": 1, "passed": 1})
+
+    def test_rejects_executed_browser_action_after_negative_intent_choice(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        manifest = {"split": "held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "search"},
+        ]}
+        row = self._row_with_choice_intent(
+            "a", True, private_key, classification="not_browser_request"
+        )
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_model_traces"], 1)
+        self.assertEqual(report["local"]["passed"], 0)
+        self.assertFalse(report["passed"])
+
 
     @staticmethod
     def _result_header(public_key):
@@ -146,6 +181,49 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
                        "model_selected_wrong_link": False,
                        "executed_action_sha256": action_sha256}],
         }
+
+    @classmethod
+    def _row_with_choice_intent(cls, case_id, verified, private_key, *, classification="browser_request"):
+        row = cls._row(case_id, verified, private_key)
+        entry = row["model_calls"][0]
+        probabilities = {
+            "browser_request": 0.95,
+            "not_browser_request": 0.03,
+            "unclear": 0.02,
+        }
+        if classification != "browser_request":
+            probabilities = {
+                "browser_request": 0.03,
+                "not_browser_request": 0.95,
+                "unclear": 0.02,
+            }
+        confidence = probabilities[classification]
+        call = {
+            "type": "browser_request",
+            "step": 0,
+            "observation_id": "obs-1",
+            "endpoint": "http://127.0.0.1:9932/v1/systemone",
+            "response": {"answers": {"browser_request": {
+                "type": "choice",
+                "choice": classification,
+                "probabilities": probabilities,
+                "confidence": confidence,
+            }}},
+            "request_sha256": "4" * 64,
+        }
+        call["response_sha256"] = hashlib.sha256(canonical_json(call["response"])).hexdigest()
+        call.update({
+            "probability": probabilities["browser_request"],
+            "classification": classification,
+            "classification_confidence": confidence,
+        })
+        entry["calls"].insert(0, call)
+        payload = entry["attestation"]["payload"]
+        payload["calls_sha256"] = hashlib.sha256(canonical_json(entry["calls"])).hexdigest()
+        entry["attestation"]["signature"] = base64.b64encode(
+            private_key.sign(canonical_json(payload))
+        ).decode("ascii")
+        return row
 
 
 if __name__ == "__main__":

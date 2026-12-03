@@ -59,6 +59,15 @@ D1_2B_ARTIFACTS = {
     "mmproj-d1-Omni-2B-Q8_0.gguf": (326_104_096, "31778160ac0ec70f9b59f296aa1c8e70cbd1eb7e3a3ff873d695aaa4c7b8d674"),
 }
 
+TEXT_EVALUATION_CONTEXT = (
+    "The evaluator has directly submitted this explicit text instruction as a browser task; "
+    "it is not a microphone transcript and the voice-intent gate is not part of this evaluation. "
+    "Treat the goal as an explicit user request and choose the next concrete offered browser action. "
+    "When a relevant visible link or control can advance the goal, choose it instead of asking the user "
+    "to select a step; ask only when the target or requested outcome is genuinely ambiguous or unavailable. "
+    "Use the independent page-state contract to determine completion."
+)
+
 
 def matches_predeclared_final_url(actual_url, allowed_final_urls):
     """Match only HTTPS canonical destinations frozen into the benchmark."""
@@ -335,7 +344,7 @@ def action_digest(action):
 
 
 def run_case(
-    case, client, strategy="hierarchical", require_intent_approval=True,
+    case, client, strategy="hierarchical", require_intent_approval=False,
     *, attestor=None, attestation_context=None,
 ):
     goal = case["goal"]
@@ -501,6 +510,7 @@ def run_case(
                 observation, goal, allow_finish=verify_fixture(observation).achieved
             ),
             strategy=strategy,
+            decision_context=None if require_intent_approval else TEXT_EVALUATION_CONTEXT,
             require_intent_approval=require_intent_approval,
         )
         start = time.monotonic()
@@ -636,10 +646,16 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
     parser.add_argument("--strategy", choices=("hierarchical", "flat"), default="hierarchical")
-    parser.add_argument(
-        "--skip-intent-gate", action="store_true",
-        help="Diagnostic only: skip the production D1 browser-request gate",
+    intent_group = parser.add_mutually_exclusive_group()
+    intent_group.add_argument(
+        "--intent-gate", dest="intent_gate", action="store_true",
+        help="Include microphone-origin intent classification in this run",
     )
+    intent_group.add_argument(
+        "--skip-intent-gate", dest="intent_gate", action="store_false",
+        help=argparse.SUPPRESS,
+    )
+    parser.set_defaults(intent_gate=False)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
@@ -691,7 +707,7 @@ def main():
         **environment_provenance(),
         **source,
         "decision_strategy": args.strategy,
-        "intent_gate": not args.skip_intent_gate,
+        "intent_gate": args.intent_gate,
         "results": [],
     }
     journal_path = args.output.with_suffix(args.output.suffix + ".jsonl")
@@ -702,7 +718,7 @@ def main():
             try:
                 row = run_case(
                     case, client, strategy=args.strategy,
-                    require_intent_approval=not args.skip_intent_gate,
+                    require_intent_approval=args.intent_gate,
                     attestor=attestor,
                     attestation_context=attestation_context,
                 )

@@ -1354,6 +1354,8 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
         self.assertIn("The speaker does not need to mention a browser", instructions)
         self.assertIn("playing media", instructions)
+        self.assertIn("whether the target is currently visible", instructions)
+        self.assertIn("pressing a key", instructions)
         self.assertIn("Machine translation may mistranslate short Japanese action verbs", instructions)
 
     def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
@@ -1889,9 +1891,10 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(result.target_id, "link-a")
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-a", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-a"})
         route_instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
-        self.assertTrue(route_instructions.startswith("First decide whether the original utterance"))
+        self.assertTrue(route_instructions.startswith("The user submitted this as a direct text browser request"))
+        self.assertNotIn("First decide whether the original utterance", route_instructions)
         self.assertIn("Do not search for a topic that is only mentioned in passing", route_instructions)
         self.assertIn(
             "absence of the target from the current page alone is not a reason to ask the user",
@@ -1931,7 +1934,7 @@ class D1PlannerTests(unittest.TestCase):
 
         self.assertEqual((result.action_type, result.target_id), ("click", "downloads"))
         self.assertEqual(len(client.requests), 1)
-        self.assertEqual(set(client.requests[0][1]), {"click:downloads", "ask_user"})
+        self.assertEqual(set(client.requests[0][1]), {"click:downloads"})
 
     def test_focused_select_all_request_offers_shortcut_without_unrelated_keys(self):
         observation = Observation(
@@ -1977,7 +1980,7 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual((result.action_type, result.target_id), ("click", "link-b"))
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-b", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-b"})
 
     def test_flat_strategy_lets_d1_choose_exact_action_in_one_request(self):
         observation = Observation(
