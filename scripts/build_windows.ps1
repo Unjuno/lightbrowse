@@ -95,10 +95,12 @@ try {
     }
 
     $pcmSource = Join-Path (Join-Path $outputDirectory '.models') ('asr-source-' + [guid]::NewGuid().ToString('N'))
+    Write-Output "Staging PCM-only faster-whisper source at $pcmSource."
     & $python (Join-Path $PSScriptRoot 'prepare_pcm_asr.py') $pcmSource
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not stage the PCM-only faster-whisper source.'
     }
+    Write-Output 'PCM-only faster-whisper source staging completed.'
     $env:PYTHONPATH = if ($originalPythonPath) { "$pcmSource;$originalPythonPath" } else { $pcmSource }
 
     $buildStdout = Join-Path $outputDirectory 'lightbrowse-package-build.stdout.log'
@@ -116,6 +118,7 @@ try {
         ('"' + (Join-Path $repoRoot 'main.py') + '"')
     )
     Remove-Item -LiteralPath $buildStdout, $buildStderr -Force -ErrorAction SilentlyContinue
+    Write-Output "Launching pinned PySide6 deploy tool: $deploy"
     $buildProcess = Start-Process -FilePath $deploy -ArgumentList $buildArguments -WorkingDirectory $repoRoot `
         -PassThru -NoNewWindow -RedirectStandardOutput $buildStdout -RedirectStandardError $buildStderr
     $buildStartedAt = Get-Date
@@ -125,8 +128,27 @@ try {
         if ($buildProcess.HasExited) { break }
         $elapsed = [int]((Get-Date) - $buildStartedAt).TotalSeconds
         Write-Output "Package build process still running after $elapsed seconds (PID $($buildProcess.Id)). Recent compiler output:"
+        $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+        $trackedIds = [System.Collections.Generic.HashSet[int]]::new()
+        [void]$trackedIds.Add([int]$buildProcess.Id)
+        $processTree = [System.Collections.Generic.List[object]]::new()
+        $changed = $true
+        while ($changed) {
+            $changed = $false
+            foreach ($process in $processes) {
+                if ($trackedIds.Contains([int]$process.ParentProcessId) -and $trackedIds.Add([int]$process.ProcessId)) {
+                    $processTree.Add($process)
+                    $changed = $true
+                }
+            }
+        }
+        foreach ($process in $processTree) {
+            Write-Output "Build child: $($process.Name) PID $($process.ProcessId), parent $($process.ParentProcessId), working set $([int64]$process.WorkingSetSize) bytes, command: $($process.CommandLine)"
+        }
         foreach ($logPath in @($buildStdout, $buildStderr)) {
             if (Test-Path -LiteralPath $logPath) {
+                $logItem = Get-Item -LiteralPath $logPath
+                Write-Output "Build log $([System.IO.Path]::GetFileName($logPath)): $($logItem.Length) bytes"
                 Get-Content -LiteralPath $logPath -Tail 8 | ForEach-Object { Write-Output $_ }
             }
         }
