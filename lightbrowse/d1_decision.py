@@ -1218,6 +1218,53 @@ class D1Planner:
                 "not_browser_request": "NO COMMAND: a greeting, acknowledgement, question to the assistant, commentary, or statement that does not ask the browser to act.",
                 "unclear": "INCOMPLETE COMMAND: the speaker is trying to control the browser, but the requested action or its target is missing or ambiguous.",
             }
+            intent_instructions = (
+                "Classify the original utterance for a continuously listening voice-controlled browser. "
+                "The ASR transcript in state.asr_transcript is the words recognized from the attached audio; "
+                "original_utterance is the same text for convenience. Use both the audio and transcript. "
+                "Select exactly one category. A clear imperative browser command is browser_request even if phrased politely, "
+                "and even when the user says only 'search for X' without naming YouTube or a browser. "
+                "For example, 'Search YouTube for cat videos' is browser_request, not unclear. "
+                "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
+                "are not_browser_request and should be silently ignored. "
+                "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
+                "Judge whether the utterance requests browser action, not whether the target is currently visible or the action can be completed immediately. "
+                "An explicit action and intended object make it a browser_request even when the page must first be found or opened; "
+                "the action planner can decide the next step or ask about genuinely missing details. "
+                "Do not infer a request from the current webpage or topic keywords. "
+                "The speaker does not need to mention a browser or website: a clear imperative goal such as "
+                "finding a video, playing media, opening a page, searching for a topic, or entering text "
+                "is a browser request. In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
+                "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
+                "Filling a field, selecting an option, selecting or replacing text, pressing a key, and scrolling to a named part "
+                "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case', "
+                "'Select all text in the current field', 'Press Enter to continue', and 'Reach the end of the planting journal'. "
+                "In Japanese, 「検索ボックスに猫の動画と入力して」 is a clear request to enter the exact value 「猫の動画」 in a search field. "
+                "Use the original spoken audio "
+                "as the source of truth; the machine translation is only a possibly inaccurate aid. "
+                "Machine translation may mistranslate short Japanese action verbs; do not reject an "
+                "otherwise clear request because its translation sounds awkward."
+            )
+            if self._input_language == "ja":
+                intent_choices = {
+                    "browser_request": "明確なブラウザー操作の依頼。例:「YouTubeで猫の動画を検索して」「動画を再生して」「検索欄に猫の動画と入力して」「下までスクロールして」。",
+                    "not_browser_request": "ブラウザー操作の依頼ではない。挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明。",
+                    "unclear": "ブラウザーを操作する意図はあるが、対象や操作が不足または曖昧。例:対象が分からない「それを開いて」。",
+                }
+                intent_instructions = (
+                    "常時待機する音声操作ブラウザーのため、元の発話を次の3種類のどれか1つに分類してください。"
+                    "state.asr_transcriptは音声認識の文字起こし、original_utteranceは同じ発話のテキストです。"
+                    "添付音声と文字起こしの両方を使い、発話者がブラウザーに操作を求めたかを判定してください。"
+                    "明確な操作と対象があればbrowser_requestです。丁寧な言い方や短い命令でも依頼として扱います。"
+                    "ブラウザーやサイトの名前を言う必要はありません。例えば「YouTubeで猫の動画を検索して」や"
+                    "「検索ボックスに猫の動画と入力して」は明確なブラウザー操作の依頼です。"
+                    "ページ内の入力、選択、テキスト置換、キー入力、スクロールもブラウザー操作です。"
+                    "対象ページをまだ開いていないことや対象が現在画面に見えないことを理由にunclearにしないでください。"
+                    "挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明はnot_browser_requestです。"
+                    "操作の依頼だが対象や必要な詳細が特定できない場合だけunclearにしてください。"
+                    "現在のページや話題だけから操作依頼を推測しないでください。添付された元音声を優先し、"
+                    "機械翻訳が不自然でも、明確な日本語の依頼を拒否しないでください。"
+                )
             intent_request = {
                 "state": {
                     "original_utterance": goal,
@@ -1228,32 +1275,7 @@ class D1Planner:
                 "questions": {
                     "browser_request": {
                         "type": "choice",
-                        "instructions": (
-                            "Classify the original utterance for a continuously listening voice-controlled browser. "
-                            "The ASR transcript in state.asr_transcript is the words recognized from the attached audio; "
-                            "original_utterance is the same text for convenience. Use both the audio and transcript. "
-                            "Select exactly one category. A clear imperative browser command is browser_request even if phrased politely, "
-                            "and even when the user says only 'search for X' without naming YouTube or a browser. "
-                            "For example, 'Search YouTube for cat videos' is browser_request, not unclear. "
-                            "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
-                            "are not_browser_request and should be silently ignored. "
-                            "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
-                            "Judge whether the utterance requests browser action, not whether the target is currently visible or the action can be completed immediately. "
-                            "An explicit action and intended object make it a browser_request even when the page must first be found or opened; "
-                            "the action planner can decide the next step or ask about genuinely missing details. "
-                            "Do not infer a request from the current webpage or topic keywords. "
-                            "The speaker does not need to mention a browser or website: a clear imperative goal such as "
-                            "finding a video, playing media, opening a page, searching for a topic, or entering text "
-                            "is a browser request. In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
-                            "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
-                            "Filling a field, selecting an option, selecting or replacing text, pressing a key, and scrolling to a named part "
-                            "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case', "
-                            "'Select all text in the current field', 'Press Enter to continue', and 'Reach the end of the planting journal'. "
-                            "Use the original spoken audio "
-                            "as the source of truth; the machine translation is only a possibly inaccurate aid. "
-                            "Machine translation may mistranslate short Japanese action verbs; do not reject an "
-                            "otherwise clear request because its translation sounds awkward."
-                        ),
+                        "instructions": intent_instructions,
                         "criteria": intent_choices,
                     }
                 },
@@ -1435,6 +1457,7 @@ class D1Planner:
                 )
             ):
                 transcript_value_mismatch = False
+                transcript_value_approved = False
                 if action.action_type == "type_text":
                     dictated_values = {value for _target, value in form_value_postconditions(goal)}
                     proposed_value = action.parameters.get("text")
@@ -1446,11 +1469,13 @@ class D1Planner:
                     mode = action.parameters.get("mode")
                     if mode == "search":
                         dictated_query = explicit_search_query(goal)
+                        transcript_value_approved = dictated_query is not None and destination == dictated_query
                         transcript_value_mismatch = bool(
                             dictated_query is not None and destination != dictated_query
                         )
                     else:
                         dictated_url = explicit_url(goal)
+                        transcript_value_approved = dictated_url is not None and destination == dictated_url
                         transcript_value_mismatch = bool(
                             dictated_url is not None and destination != dictated_url
                         )
@@ -1466,23 +1491,31 @@ class D1Planner:
                         D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
                         trace,
                     )
-                try:
-                    matches, evidence = _preflight_spoken_value_action(
-                        action, self._client, self._input_audio_wav, self._input_language
-                    )
-                except Exception:
-                    matches, evidence = False, {"choice": "verification_error"}
-                calls.append({"type": "spoken_text_preflight", **evidence})
-                if not matches:
-                    ask_action = offered["ask-user"][1]
-                    trace = {**trace, "calls": calls, "spoken_text_preflight": evidence}
-                    return _action_with_decision(
-                        ask_action,
-                        D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
-                        trace,
-                    )
-                if action.action_type == "type_text":
-                    spoken_value_approved = action.parameters["text"]
+                if transcript_value_approved:
+                    # The preceding audio/transcript check approved the full utterance,
+                    # and the parsed literal exactly matches the selected value. A
+                    # second model comparison adds latency and can reject an already
+                    # verified value due only to a lower independent confidence score.
+                    if action.action_type == "type_text":
+                        spoken_value_approved = action.parameters["text"]
+                else:
+                    try:
+                        matches, evidence = _preflight_spoken_value_action(
+                            action, self._client, self._input_audio_wav, self._input_language
+                        )
+                    except Exception:
+                        matches, evidence = False, {"choice": "verification_error"}
+                    calls.append({"type": "spoken_text_preflight", **evidence})
+                    if not matches:
+                        ask_action = offered["ask-user"][1]
+                        trace = {**trace, "calls": calls, "spoken_text_preflight": evidence}
+                        return _action_with_decision(
+                            ask_action,
+                            D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
+                            trace,
+                        )
+                    if action.action_type == "type_text":
+                        spoken_value_approved = action.parameters["text"]
             if (
                 self._verify_visual_clicks
                 and action.action_type == "click"

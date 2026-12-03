@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-04 exact Windows review package 47143020093
+
+The successful review workflow on source `bee231f66c8658d3bd116e534cc5eb948cef3af0` produced 592 files / 588,739,157 bytes; `main.exe` SHA-256 is `acd74722536304e214489bcf0b5a9e5dbb27d7bbd0a1e331352b2a539afcb4bb` and Authenticode status is **NotSigned**. Its audit artifact indexes 90 license/source-material files and 115 native PE files (90 Authenticode-valid, 25 unsigned). Hash-verified Qt WebEngine 6.140.0 SDK notices and corresponding source plus PySide/Qt source companions were staged. The audit package is available outside Git at `D:/CodexData/Lightbrowse/windows-audit-47143020093/`.
+
+This validates the workflow's artifact inventory and source-material staging, not the legal applicability of every license, exact corresponding-source completeness, recipient replacement/relink instructions, the durability of a source offer, Microsoft VC++ redistribution eligibility, or the separate D1 model terms. No trusted code-signing certificate is installed in the current user or machine certificate stores. Distribution remains **NOT CLEARED**.
+
 ## 2026-12-03 exact Windows source 47079391786
 
 The current source commit `8fdce04c29b3131d44dd6e266ef75269825ec9ae` passed the Windows review workflow and produced a 592-file / 588,640,853-byte review package. The audit indexes 90 license/source material files and reports 37 Python components with 60 Python license references and no missing referenced license file or normalized SPDX identifier. Qt WebEngine 6.140.0 SDK staging, hash verification, and Qt/PySide corresponding-source companion preparation passed. The package inventory contains 115 native PE files: 90 Authenticode-valid and 25 unsigned. `main.exe` is `NotSigned` with SHA-256 `f6c0e20c6ef7a8eecfeb1ff2d7396233315073645b53c2f3708b043b142643fe`.

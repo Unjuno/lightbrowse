@@ -1184,19 +1184,10 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat video")
 
     def test_microphone_search_query_is_checked_against_audio_before_navigation(self):
-        class Client(FakeVoiceDecisionClient):
-            def __init__(self):
-                super().__init__(0.99, "navigate-search")
-                self.preflight_requests = []
-
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    self.preflight_requests.append(request)
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "mismatch",
-                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
-                    }}}
-                return super().request(request)
+        client = FakeVoiceDecisionClient(
+            0.99, "navigate-search",
+            transcript_fidelity=("mismatch", {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}),
+        )
 
         observation = Observation("voice-search", "https://example.test/", screenshot=b"fixture")
         offered = {
@@ -1206,7 +1197,6 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             ),
             "ask-user": ("Review the request", Action("ask_user", "voice-search")),
         }
-        client = Client()
         action = D1Planner(
             client, lambda _observation: offered,
             require_intent_approval=True,
@@ -1215,7 +1205,44 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         ).decide("Search for cats", observation, ())
 
         self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(client.preflight_requests[0]["state"]["proposed_text"], "cats")
+        self.assertEqual(client.requests, [])
+
+    def test_approved_exact_transcript_value_does_not_get_blocked_by_redundant_second_audio_check(self):
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search")
+                self.preflight_calls = 0
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.preflight_calls += 1
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.58, "mismatch": 0.22, "uncertain": 0.20},
+                    }}}
+                return super().request(request)
+
+        observation = Observation("voice-search-exact", "https://example.test/", screenshot=b"fixture")
+        offered = {
+            "navigate-search": (
+                "Search for cats",
+                Action("navigate", "voice-search-exact", parameters={"mode": "search", "destination": "cats"}),
+            ),
+            "ask-user": ("Review the request", Action("ask_user", "voice-search-exact")),
+        }
+        client = Client()
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en",
+            strategy="flat",
+        ).decide("Search for cats", observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "cats")
+        self.assertEqual(client.preflight_calls, 0)
 
     def test_microphone_search_query_cannot_be_truncated_from_parsed_request(self):
         observation = Observation("voice-search-truncated", "https://example.test/", screenshot=b"fixture")
@@ -1347,16 +1374,14 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         planner = D1Planner(client, lambda obs: {
             "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
             "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
+        }, require_intent_approval=True, input_language="ja")
 
         planner.decide("曲を再生して", observation, ())
 
         instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
-        self.assertIn("The speaker does not need to mention a browser", instructions)
-        self.assertIn("playing media", instructions)
-        self.assertIn("whether the target is currently visible", instructions)
-        self.assertIn("pressing a key", instructions)
-        self.assertIn("Machine translation may mistranslate short Japanese action verbs", instructions)
+        self.assertIn("検索ボックスに猫の動画と入力して", instructions)
+        self.assertIn("明確な操作と対象があればbrowser_requestです", instructions)
+        self.assertNotIn("Classify the original utterance", instructions)
 
     def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
         observation = Observation("voice", "https://example.test/")

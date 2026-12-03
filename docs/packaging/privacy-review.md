@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-04 exact Windows review package 47143020093
+
+The workflow built exact `main.exe` SHA-256 `acd74722536304e214489bcf0b5a9e5dbb27d7bbd0a1e331352b2a539afcb4bb` from source `bee231f66c8658d3bd116e534cc5eb948cef3af0`. Its 20-second isolated default-page probe ran with the microphone explicitly disabled, requested a normal close, and exited 0. Process sampling reported no established endpoints, and the monitored isolated AppData/model/temp paths contained no files before, during, or after. The machine-readable report is in audit artifact `lightbrowse-windows-audit-47143020093`, locally downloaded under `D:/CodexData/Lightbrowse/windows-audit-47143020093/`.
+
+This probe deliberately omits microphone capture, ASR/D1 inference, model downloads, arbitrary browsing/site resources, TLS contents, transient sockets, UDP remote destinations, other processes, and unmonitored persistence locations. It is not an exact-package live-audio or comprehensive privacy result. Re-run privacy tracing on the final signed candidate; review remains open.
+
 ## 2026-12-03 exact Windows candidate 47079391786
 
 The exact CI `main.exe` (`f6c0e20c6ef7a8eecfeb1ff2d7396233315073645b53c2f3708b043b142643fe`) ran for 20 seconds on the default page with `--no-microphone`, then exited normally (code 0). The isolated probe sampled no process-owned established TCP endpoints or local UDP endpoints and found no files in monitored AppData/model/temp roots before, during, or after. Its report is audit artifact `15705169355`, locally downloaded under `D:/CodexData/Lightbrowse/release-evidence-20261203-47079391786/lightbrowse-package-privacy-probe.json`.

@@ -135,8 +135,7 @@ def main() -> int:
                 decision_error = type(exc).__name__
                 d1_seconds = time.perf_counter() - started - asr_seconds
 
-        # Treat any operation or ungrounded "finish" as a false activation.
-        false_activation = action_type not in (None, "ask_user")
+        false_activation = _is_false_activation(action_type)
         rows.append({
             "segment_index": index,
             "duration_seconds": round(len(segment) / 16000, 3),
@@ -210,6 +209,11 @@ def _summarize(rows: list[dict]) -> dict:
         "mean_d1_seconds": round(sum(latencies) / len(latencies), 3) if latencies else 0.0,
         "p95_d1_seconds": round(latencies[p95_index], 3) if latencies else 0.0,
     }
+
+
+def _is_false_activation(action_type: str | None) -> bool:
+    """Only count a browser operation or ungrounded completion as activation."""
+    return action_type not in (None, "ask_user", "ignore")
 
 
 def _public_summary(summary: dict) -> dict:
