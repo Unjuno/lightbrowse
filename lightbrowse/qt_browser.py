@@ -490,22 +490,30 @@ class QtBrowser:
         before_url = self.view.url().toString()
         self._last_media_seek = None
         action_type = action.action_type
+        navigation_waited = False
         if action_type == "navigate":
-            self.navigate(
-                str(action.parameters.get("destination", "")),
-                str(action.parameters.get("mode", "url")),
-                search_site=action.parameters.get("search_site"),
+            self._perform_and_wait_for_navigation(
+                lambda: self.navigate(
+                    str(action.parameters.get("destination", "")),
+                    str(action.parameters.get("mode", "url")),
+                    search_site=action.parameters.get("search_site"),
+                ),
+                timeout_ms,
             )
+            navigation_waited = True
         elif action_type == "browser_back":
             if not self.view.history().canGoBack():
                 return ActionResult(False, False, "no previous page")
-            self.view.back()
+            self._perform_and_wait_for_navigation(self.view.back, timeout_ms)
+            navigation_waited = True
         elif action_type == "browser_forward":
             if not self.view.history().canGoForward():
                 return ActionResult(False, False, "no next page")
-            self.view.forward()
+            self._perform_and_wait_for_navigation(self.view.forward, timeout_ms)
+            navigation_waited = True
         elif action_type == "reload":
-            self.view.reload()
+            self._perform_and_wait_for_navigation(self.view.reload, timeout_ms)
+            navigation_waited = True
         elif action_type == "stop_loading":
             if (not observation.is_loading or not self.view.page().isLoading()
                     or observation.load_attempt != self._load_attempt):
@@ -568,7 +576,13 @@ class QtBrowser:
                 )
                 if empty_search is True:
                     return ActionResult(False, False, "search query is empty; enter a query before submitting")
-                self._mouse_click(float(point["x"]), float(point["y"]))
+                description = observation.candidate_descriptions.get(action.target_id or "", "")
+                self._perform_and_wait_for_navigation(
+                    lambda: self._mouse_click(float(point["x"]), float(point["y"])),
+                    timeout_ms,
+                    start_grace_ms=400 if description.startswith("link ") else 150,
+                )
+                navigation_waited = True
         elif action_type == "type_text":
             element_id = self._require_target(action, observation)
             text = str(action.parameters.get("text", ""))
@@ -670,7 +684,7 @@ class QtBrowser:
         else:
             return ActionResult(False, False, f"unsupported browser action: {action_type}")
 
-        if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"}:
+        if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"} and not navigation_waited:
             self._wait_for_navigation(timeout_ms)
         if action_type in {
             "navigate", "browser_back", "browser_forward", "reload", "click",
@@ -871,6 +885,55 @@ class QtBrowser:
             self.view.loadFinished.disconnect(on_finished)
         except RuntimeError:
             pass
+
+    def _perform_and_wait_for_navigation(self, operation, timeout_ms: int, *, start_grace_ms: int = 400) -> None:
+        """Observe navigation signals before triggering an action.
+
+        Connecting after a click can miss fast or delayed navigation starts and
+        return an observation from the old page. Keep a short start grace period
+        for client-side navigation, then wait for loadFinished if it starts.
+        """
+        loop = QEventLoop()
+        state = {"started": False, "finished": False}
+        start_timer = QTimer()
+        start_timer.setSingleShot(True)
+        start_timer.timeout.connect(loop.quit)
+        timeout_timer = QTimer()
+        timeout_timer.setSingleShot(True)
+        timeout_timer.timeout.connect(loop.quit)
+
+        def on_started():
+            state["started"] = True
+            start_timer.stop()
+
+        def on_loading_changed(info):
+            status = info.status()
+            terminal_statuses = {
+                QWebEngineLoadingInfo.LoadStatus.LoadSucceededStatus,
+                QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus,
+                QWebEngineLoadingInfo.LoadStatus.LoadStoppedStatus,
+            }
+            if state["started"] and status in terminal_statuses:
+                state["finished"] = True
+                loop.quit()
+
+        self.view.loadStarted.connect(on_started)
+        self.view.page().loadingChanged.connect(on_loading_changed)
+        try:
+            operation()
+            if not state["started"]:
+                start_timer.start(start_grace_ms)
+            timeout_timer.start(timeout_ms)
+            if not state["finished"]:
+                loop.exec()
+        finally:
+            start_timer.stop()
+            timeout_timer.stop()
+            try:
+                self.view.loadStarted.disconnect(on_started)
+                self.view.page().loadingChanged.disconnect(on_loading_changed)
+            except RuntimeError:
+                pass
 
     def _wait_for_page_stability(self, timeout_ms: int) -> None:
         """Wait briefly for a dynamic page to stop changing before re-observation."""

@@ -266,6 +266,47 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "Delayed result",
         )
 
+    def test_click_waits_for_delayed_navigation_start(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<!doctype html><title>Target</title><main>Arrived</main>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"""<!doctype html><title>Start</title>
+            <a id='delayed' href='/target' onclick="setTimeout(() => location.href='/target', 250); return false">Go</a>""",
+            QUrl(f"http://127.0.0.1:{server.server_port}/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+        before = self.browser.observe()
+        target_id = next(
+            candidate for candidate, description in before.candidate_descriptions.items()
+            if "Go" in description
+        )
+
+        result = self.browser.execute(Action("click", before.observation_id, target_id), before)
+
+        self.assertTrue(result.success, result.message)
+        self.assertTrue(
+            self.browser.view.url().toString().endswith("/target"),
+            self.browser.view.url().toString(),
+        )
+
     def test_empty_search_form_submit_is_blocked_without_exposing_field_value(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)
