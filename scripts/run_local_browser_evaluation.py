@@ -101,6 +101,25 @@ def is_approved_public_final_url(actual_url, allowed_final_urls):
     return matches_predeclared_final_url(actual_url, allowed_final_urls)
 
 
+def public_loading_state_allows_verified_goal(case, observation, contract_achieved):
+    """Allow independently verified goals on live pages with long-running loads."""
+    if (not isinstance(case, dict) or not contract_achieved
+            or not observation.is_loading or observation.page_load_failed):
+        return False
+    try:
+        return is_approved_public_final_url(
+            observation.url, declared_public_final_urls(case),
+        )
+    except ValueError:
+        return False
+
+
+def evaluation_needs_form_values(goal, case):
+    """Observe field values for ordinary form goals and frozen public draft tasks."""
+    policy = case.get("allowed_form_entry") if isinstance(case, dict) else None
+    return needs_form_values(goal) or isinstance(policy, dict)
+
+
 def declared_public_final_urls(case):
     """Read the explicit final-URL list, supporting manifests predating that field."""
     final_urls = case.get("allowed_final_urls")
@@ -461,7 +480,7 @@ def run_case(
 
     def observe():
         nonlocal pending_recovery_context
-        observation = browser.observe(include_form_values=needs_form_values(goal),
+        observation = browser.observe(include_form_values=evaluation_needs_form_values(goal, case),
                                       include_search_values=bool(named_open_target(goal)), mark_visual_grid=True,
                                       matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                                       sample_playback=needs_playback_sample(goal))
@@ -471,7 +490,7 @@ def run_case(
         return observation
 
     def verify_fixture(observation):
-        if is_public and (observation.is_loading or observation.page_load_failed):
+        if is_public and observation.page_load_failed:
             return GoalCheck(False, "The public page did not finish loading successfully.")
         contract_observation = observation
         if is_public:
@@ -493,6 +512,11 @@ def run_case(
             # actually presented to the user.
             contract_observation = observation
         contract_check = oracle.check(goal, contract_observation) if oracle else GoalCheck(True)
+        if (is_public and observation.is_loading
+                and not public_loading_state_allows_verified_goal(
+                    case, observation, contract_check.achieved,
+                )):
+            return GoalCheck(False, "The public page did not finish loading successfully.")
         if not selection_field:
             return contract_check
         field = json.dumps(selection_field)

@@ -11,6 +11,8 @@ from scripts.run_local_browser_evaluation import (
     explicit_public_redirect_needs_confirmation,
     is_allowed_public_action,
     is_approved_public_final_url,
+    public_loading_state_allows_verified_goal,
+    evaluation_needs_form_values,
     matches_predeclared_final_url,
     run_case,
     wrong_link_fault_action,
@@ -19,6 +21,36 @@ from scripts.run_local_browser_evaluation import (
 
 
 class PublicCanonicalContractTests(unittest.TestCase):
+    def test_frozen_public_form_policy_enables_exact_form_value_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Put the quoted draft in the Wikipedia source editor. Do not submit.",
+            {"allowed_form_entry": {"text": "quoted draft"}},
+        ))
+        self.assertFalse(evaluation_needs_form_values("Open the public documentation page.", {}))
+
+    def test_public_loading_state_is_accepted_only_for_verified_declared_goal(self):
+        url = "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+        case = {"allowed_final_urls": [url]}
+        observation = Observation(
+            "wiki-edit", url,
+            is_loading=True,
+        )
+        self.assertTrue(public_loading_state_allows_verified_goal(
+            case, observation, True,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            case, observation, False,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            {"allowed_final_urls": ["https://en.wikipedia.org/wiki/Main_Page"]}, observation, True,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            case, Observation(
+                observation.observation_id, observation.url, is_loading=True,
+                page_load_failed=True, page_load_error="net::ERR_FAILED",
+            ), True,
+        ))
+
     def test_interactive_https_partial_load_can_start_a_public_task(self):
         observation = Observation(
             "obs:partial", "https://www.youtube.com/", candidates=("obs:search",),
