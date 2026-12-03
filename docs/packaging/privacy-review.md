@@ -217,6 +217,12 @@ Re-ran the exact `main.exe` from artifact `15345047678` visibly with `--no-micro
 
 Until those checks pass, describe the privacy properties as source-level design and current test evidence, not as a verified property of a released installer.
 
+## 2026-12-04 exact Windows candidate idle probe (run 47168088865)
+
+Windows workflow [47168088865](https://github.com/Unjuno/lightbrowse/actions/runs/47168088865), source commit `88afbc8ca93a00a2d06c1e87812c4858631724c5`, passed the packaged startup/install review and a 20-second default-page probe with `--no-microphone`. The probe's application-window close path exited with code 0 without forced termination. It sampled zero process-owned established TCP endpoints and zero UDP local endpoints, and found zero files before, during, or after launch in the isolated app-data, model-store, and temporary roots. The compact report and package inventory were downloaded to `D:/CodexData/Lightbrowse/windows-audit-47168088865/`.
+
+The package inventory reports 592 files / 588,850,261 bytes. `main.exe` SHA-256 is `8bbe28979351e2b06db88115b9210a4aa418e67e998c18a341c6dae53d9deb49`; Authenticode is **NotSigned**. Hash-verified Qt WebEngine SDK and Qt/PySide corresponding-source materials were staged. The probe sampled endpoints every 250 ms and did not inspect UDP remote destinations, brief TCP connections, TLS contents, unrelated processes, browser page resources beyond the default page, microphone input, ASR/D1 inference, or model download. This closes only the exact candidate's narrow no-microphone idle/startup check; it is not the full privacy, redistribution, or release gate.
+
 ## Exact current CI package: no-microphone idle and isolated-storage probe (2026-11-30)
 
 Downloaded the review artifact from [CI run 46396123159](https://github.com/Unjuno/lightbrowse/actions/runs/46396123159), artifact `15369698499`, for source commit `ca60c5f8da68c579eee9ebf0c3ac960d4e4f1faf`. The CI inventory contains 598 files / 714,324,696 bytes; an independent local size/SHA-256 walk matched all 598 files with zero missing, mismatched, or unlisted entries. `main.exe` SHA-256 is `563e6f173e51a3af597f146e2018e6ea09f51cf6b2318001aeb8fc704f0e7096`; Authenticode status is `NotSigned`. The local inventory and summary are preserved at `D:/CodexData/Lightbrowse/review-download-46396123159/`.
