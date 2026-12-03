@@ -117,7 +117,12 @@ def public_loading_state_allows_verified_goal(case, observation, contract_achiev
 def evaluation_needs_form_values(goal, case):
     """Observe field values for ordinary form goals and frozen public draft tasks."""
     policy = case.get("allowed_form_entry") if isinstance(case, dict) else None
-    return needs_form_values(goal) or isinstance(policy, dict)
+    contract_checks = case.get("checks", []) if isinstance(case, dict) else []
+    has_form_contract = any(
+        isinstance(check, dict) and check.get("field") == "form_value"
+        for check in contract_checks
+    )
+    return needs_form_values(goal) or isinstance(policy, dict) or has_form_contract
 
 
 def declared_public_final_urls(case):

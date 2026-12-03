@@ -28,6 +28,17 @@ class PublicCanonicalContractTests(unittest.TestCase):
         ))
         self.assertFalse(evaluation_needs_form_values("Open the public documentation page.", {}))
 
+    def test_declared_form_value_contract_enables_form_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Choose the requested service interval.",
+            {"checks": [{"field": "form_value", "target_description": "combobox service interval", "equals": "Every 9 months"}]},
+        ))
+
+    def test_non_form_contract_does_not_enable_form_observation(self):
+        self.assertFalse(evaluation_needs_form_values(
+            "Open the next page.", {"checks": [{"field": "title", "equals": "Next page"}]},
+        ))
+
     def test_public_loading_state_is_accepted_only_for_verified_declared_goal(self):
         url = "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
         case = {"allowed_final_urls": [url]}
