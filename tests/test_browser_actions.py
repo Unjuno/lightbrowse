@@ -243,6 +243,20 @@ class BrowserActionTests(unittest.TestCase):
 
         self.assertIn("scroll-bottom", offered)
         self.assertNotIn("scroll-down", offered)
+
+    def test_move_all_the_way_down_to_bottom_maps_to_direct_bottom_action(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Move all the way down to the bottom of the harbor tide record.",
+        )
+
+        self.assertIn("scroll-bottom", offered)
+        self.assertNotIn("scroll-down", offered)
         self.assertNotIn("scroll-up", offered)
 
     def test_ambiguous_scroll_request_keeps_incremental_choices(self):

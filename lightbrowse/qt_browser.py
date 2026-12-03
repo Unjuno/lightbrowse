@@ -190,12 +190,12 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
   const targetTerms = __TARGET_TERMS__;
   if (targetTerms.length) {
     const normalize = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    const terms = targetTerms.map(normalize).filter(term => term.length > 1).slice(0, 6);
+    const terms = [...new Set(targetTerms.map(normalize).filter(term => term.length > 1))].slice(0, 8);
     const visibleLabels = new Set(candidates.filter(item => item.tag === 'a').map(item => normalize(item.label)));
     let scannedLinks = 0;
     for (const {doc, root} of contexts) {
       for (const el of root.querySelectorAll('a[href]')) {
-        if (++scannedLinks > 12000 || matchedOffscreenLinks.length >= 8) break;
+        if (++scannedLinks > 12000) break;
         const existingId = el.getAttribute('data-lightbrowse-id') || '';
         if (existingId.startsWith(`${token}:`)) continue;
         let destination;
@@ -207,17 +207,24 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
         const label = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 140);
         if (!label || visibleLabels.has(normalize(label))) continue;
         const searchable = normalize(`${label} ${destination.pathname.split('/').pop().replace(/[-_.]/g, ' ')}`);
-        if (!terms.some(term => searchable.includes(term))) continue;
-        const id = `${token}:o${matchedOffscreenLinks.length}`;
-        el.setAttribute('data-lightbrowse-id', id);
-        matchedOffscreenLinks.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
-          linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
-          rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
+        const searchableText = searchable.split(/\s+/);
+        const score = terms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
+        if (!score) continue;
+        matchedOffscreenLinks.push({el, label, destination, rect, score,
+          wordMatches: terms.reduce((total, term) => total + (searchableText.includes(term) ? 1 : 0), 0)});
       }
-      if (scannedLinks > 12000 || matchedOffscreenLinks.length >= 8) break;
+      if (scannedLinks > 12000) break;
+    }
+    matchedOffscreenLinks.sort((a, b) => b.score - a.score || b.wordMatches - a.wordMatches);
+    for (const [index, match] of matchedOffscreenLinks.slice(0, 8).entries()) {
+      const {el, label, destination, rect} = match;
+      const id = `${token}:o${index}`;
+      el.setAttribute('data-lightbrowse-id', id);
+      candidates.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
+        linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
+        rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
     }
   }
-  candidates.push(...matchedOffscreenLinks);
   let focused = document.activeElement;
   while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
   const active = focused?.getAttribute('data-lightbrowse-id') || null;

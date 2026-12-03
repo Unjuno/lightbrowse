@@ -229,7 +229,7 @@ def explicit_media_volume(goal: str) -> int | None:
     percent = int(match.group(1))
     return percent if percent <= 100 else None
 _SCROLL_BOTTOM = re.compile(
-    r"(?:go\s+all\s+the\s+way\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
+    r"(?:(?:go|move)\s+all\s+the\s+way\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
     r"scroll\s+all\s+the\s+way\s+down(?:\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end))?|"
     r"scroll\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
     r"scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"

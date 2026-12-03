@@ -70,6 +70,32 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             for candidate in fresh.candidates
         ))
 
+    def test_offscreen_link_ranking_keeps_exact_name_ahead_of_common_title_terms(self):
+        links = "".join(
+            f"<a href='/module{index}.html' style='position:absolute;top:{1200 + index * 200}px'>"
+            f"file utilities {index}</a>"
+            for index in range(12)
+        )
+        links += "<a href='/csv.html' style='position:absolute;top:5000px'>csv — CSV File Reading and Writing</a>"
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"<!doctype html><title>Standard library index</title><main style='height:6200px'>{links}</main>",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(
+            matched_link_terms=("csv", "csv", "file", "reading", "and", "writing")
+        )
+
+        self.assertTrue(any(
+            "csv file reading and writing" in description.casefold()
+            for description in observation.candidate_descriptions.values()
+        ))
+
     def test_named_page_observation_can_read_only_searchbox_values_without_form_values(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)
