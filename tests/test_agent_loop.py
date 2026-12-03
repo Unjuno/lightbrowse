@@ -675,6 +675,55 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.status, LoopStatus.COMPLETED)
         self.assertEqual([step.action.action_type for step in result.steps], ["type_text", "type_text", "click"])
 
+    def test_disappearing_text_control_prompts_model_to_reassess_replacement_field(self):
+        value = ""
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            number = observation_number
+            token = f"obs-{number}"
+            target = f"{token}:e0"
+            description = "textarea Wikitext source editor" if number == 1 else "textbox div"
+            return Observation(
+                token, "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+                candidates=(target,), candidate_descriptions={target: description},
+                candidate_roles={target: "textarea" if number == 1 else "textbox"},
+                form_values={target: value}, dom_summary="Wikitext source editor",
+            )
+
+        def execute(action, observation):
+            nonlocal value
+            if observation.observation_id == "obs-1":
+                return ActionResult(False, False, "text field is no longer available")
+            value = action.parameters["text"]
+            return ActionResult(True, True)
+
+        class RecordingPlanner(FakePlanner):
+            def __init__(self, actions):
+                super().__init__(actions)
+                self.observations = []
+
+            def decide(self, goal, observation, history):
+                self.observations.append(observation)
+                return super().decide(goal, observation, history)
+
+        planner = RecordingPlanner([
+            Action("type_text", "obs-1", "obs-1:e0", {"text": "draft marker"}),
+            Action("type_text", "obs-2", "obs-2:e0", {"text": "draft marker"}),
+        ])
+        result = AgentLoop(
+            observe, planner, execute,
+            lambda _goal, _observation: GoalCheck(value == "draft marker"),
+            max_actions=2,
+        ).run("Put 'draft marker' in the Wikipedia source editor. Do not submit.")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual([step.action.action_type for step in result.steps], ["type_text", "type_text"])
+        recovery_context = planner.observations[1].recovery_context
+        self.assertIn("replacement editable control", recovery_context)
+
     def test_repeated_dom_target_is_detected_across_fresh_ephemeral_ids(self):
         observations = []
 

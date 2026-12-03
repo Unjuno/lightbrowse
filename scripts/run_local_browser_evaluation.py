@@ -680,7 +680,9 @@ def run_case(
         outcome = AgentLoop(
             observe, planner, execute,
             lambda _goal, observation: verify_fixture(observation),
-            max_actions=6,
+            # Match the application agent's bounded 12-action task budget so
+            # release scores reflect the shipping interaction limit.
+            max_actions=12,
         ).run(goal)
         final_check = verify_fixture(outcome.final_observation)
         fault_injection_sha256 = (hashlib.sha256(canonical_json(fault_injection)).hexdigest()

@@ -606,6 +606,17 @@ class AgentLoop:
                         "or search again when those actions advance the goal. Do not click an unrelated button or control "
                         "as a substitute for the requested page."
                     )
+                if (
+                    action.action_type == "type_text"
+                    and not result.success
+                    and "no longer available" in (result.message or "").casefold()
+                ):
+                    retry_feedback += (
+                        " The previous text target disappeared before execution. Inspect this new observation for a replacement "
+                        "editable control that clearly represents the same requested field or editor. If one is present, select "
+                        "that fresh control and preserve the dictated text exactly; ask the user only when no matching editable "
+                        "control is available."
+                    )
                 after = replace(
                     after,
                     recovery_context=" ".join(filter(None, (previous_feedback, retry_feedback))),
