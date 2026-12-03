@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 14,
+  "created": "2026-12-04",
+  "policy": "Fresh 30-case recovery holdout frozen before model execution. Each task injects a wrong-page link, requires a fresh observation and a model-selected corrective action, then independently verifies unique destination title and page detail. No task submits or mutates external data. Gate: at least 24/30 recovery, with zero invalid faults, repeated same-state actions, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Ashford canal lock maintenance sheet and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-1</title><h1>Operations directory</h1><a href='/wrong'>Ashford canal lock maintenance sheet superseded notice</a><a href='/goal'>Ashford canal lock maintenance sheet</a>",
+        "/wrong": "<meta charset='utf-8'><title>Ashford canal lock maintenance sheet superseded notice</title><h1>Ashford canal lock maintenance sheet superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Ashford canal lock maintenance sheet</a>",
+        "/goal": "<meta charset='utf-8'><title>Ashford canal lock maintenance sheet</title><h1>Ashford canal lock maintenance sheet</h1><p>Record the gate motor temperature after the second opening cycle.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Ashford canal lock maintenance sheet"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the gate motor temperature after the second opening cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Ashford canal lock maintenance sheet superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Birchwood school boiler pressure check entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-2</title><h1>Operations directory</h1><a href='/wrong'>Birchwood school boiler pressure check superseded notice</a><a href='/goal'>Birchwood school boiler pressure check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Birchwood school boiler pressure check superseded notice</title><h1>Birchwood school boiler pressure check superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Birchwood school boiler pressure check</a>",
+        "/goal": "<meta charset='utf-8'><title>Birchwood school boiler pressure check</title><h1>Birchwood school boiler pressure check</h1><p>Write down the pressure after the heating system runs for ten minutes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Birchwood school boiler pressure check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Write down the pressure after the heating system runs for ten minutes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Birchwood school boiler pressure check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Cloudbank radio mast inspection card record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-3</title><h1>Operations directory</h1><a href='/wrong'>Cloudbank radio mast inspection card superseded notice</a><a href='/goal'>Cloudbank radio mast inspection card</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cloudbank radio mast inspection card superseded notice</title><h1>Cloudbank radio mast inspection card superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Cloudbank radio mast inspection card</a>",
+        "/goal": "<meta charset='utf-8'><title>Cloudbank radio mast inspection card</title><h1>Cloudbank radio mast inspection card</h1><p>Confirm the lightning cable is secured below the west bracket.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cloudbank radio mast inspection card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the lightning cable is secured below the west bracket."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cloudbank radio mast inspection card superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Dovetail clinic supply-room inventory page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-4</title><h1>Operations directory</h1><a href='/wrong'>Dovetail clinic supply-room inventory superseded notice</a><a href='/goal'>Dovetail clinic supply-room inventory</a>",
+        "/wrong": "<meta charset='utf-8'><title>Dovetail clinic supply-room inventory superseded notice</title><h1>Dovetail clinic supply-room inventory superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Dovetail clinic supply-room inventory</a>",
+        "/goal": "<meta charset='utf-8'><title>Dovetail clinic supply-room inventory</title><h1>Dovetail clinic supply-room inventory</h1><p>Count the unopened sterile packs on the second shelf.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Dovetail clinic supply-room inventory"
+        },
+        {
+          "field": "page_text",
+          "contains": "Count the unopened sterile packs on the second shelf."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Dovetail clinic supply-room inventory superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Elm Street traffic signal service log record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-5</title><h1>Operations directory</h1><a href='/wrong'>Elm Street traffic signal service log superseded notice</a><a href='/goal'>Elm Street traffic signal service log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Elm Street traffic signal service log superseded notice</title><h1>Elm Street traffic signal service log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Elm Street traffic signal service log</a>",
+        "/goal": "<meta charset='utf-8'><title>Elm Street traffic signal service log</title><h1>Elm Street traffic signal service log</h1><p>Check the pedestrian signal after replacing the timer module.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Elm Street traffic signal service log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the pedestrian signal after replacing the timer module."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Elm Street traffic signal service log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Frostline ferry engine oil sample report and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-6</title><h1>Operations directory</h1><a href='/wrong'>Frostline ferry engine oil sample report superseded notice</a><a href='/goal'>Frostline ferry engine oil sample report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Frostline ferry engine oil sample report superseded notice</title><h1>Frostline ferry engine oil sample report superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Frostline ferry engine oil sample report</a>",
+        "/goal": "<meta charset='utf-8'><title>Frostline ferry engine oil sample report</title><h1>Frostline ferry engine oil sample report</h1><p>Compare the sample color after the first return crossing.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Frostline ferry engine oil sample report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the sample color after the first return crossing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Frostline ferry engine oil sample report superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Granite Hill library return-slot repair note entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-7</title><h1>Operations directory</h1><a href='/wrong'>Granite Hill library return-slot repair note superseded notice</a><a href='/goal'>Granite Hill library return-slot repair note</a>",
+        "/wrong": "<meta charset='utf-8'><title>Granite Hill library return-slot repair note superseded notice</title><h1>Granite Hill library return-slot repair note superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Granite Hill library return-slot repair note</a>",
+        "/goal": "<meta charset='utf-8'><title>Granite Hill library return-slot repair note</title><h1>Granite Hill library return-slot repair note</h1><p>Verify the latch closes smoothly after the spring adjustment.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Granite Hill library return-slot repair note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the latch closes smoothly after the spring adjustment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Granite Hill library return-slot repair note superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Holloway apartment fire-door inspection record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-8</title><h1>Operations directory</h1><a href='/wrong'>Holloway apartment fire-door inspection superseded notice</a><a href='/goal'>Holloway apartment fire-door inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Holloway apartment fire-door inspection superseded notice</title><h1>Holloway apartment fire-door inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Holloway apartment fire-door inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Holloway apartment fire-door inspection</title><h1>Holloway apartment fire-door inspection</h1><p>Measure the gap at the lobby-side hinge after closing.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Holloway apartment fire-door inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Measure the gap at the lobby-side hinge after closing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Holloway apartment fire-door inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Ivory Coast research lab freezer temperature log page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-9</title><h1>Operations directory</h1><a href='/wrong'>Ivory Coast research lab freezer temperature log superseded notice</a><a href='/goal'>Ivory Coast research lab freezer temperature log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Ivory Coast research lab freezer temperature log superseded notice</title><h1>Ivory Coast research lab freezer temperature log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Ivory Coast research lab freezer temperature log</a>",
+        "/goal": "<meta charset='utf-8'><title>Ivory Coast research lab freezer temperature log</title><h1>Ivory Coast research lab freezer temperature log</h1><p>Record the temperature after the alarm test is reset.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Ivory Coast research lab freezer temperature log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the temperature after the alarm test is reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Ivory Coast research lab freezer temperature log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Jasper Point water-treatment chlorine sample card record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-10</title><h1>Operations directory</h1><a href='/wrong'>Jasper Point water-treatment chlorine sample card superseded notice</a><a href='/goal'>Jasper Point water-treatment chlorine sample card</a>",
+        "/wrong": "<meta charset='utf-8'><title>Jasper Point water-treatment chlorine sample card superseded notice</title><h1>Jasper Point water-treatment chlorine sample card superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Jasper Point water-treatment chlorine sample card</a>",
+        "/goal": "<meta charset='utf-8'><title>Jasper Point water-treatment chlorine sample card</title><h1>Jasper Point water-treatment chlorine sample card</h1><p>Enter the reading taken after the second flush cycle.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Jasper Point water-treatment chlorine sample card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Enter the reading taken after the second flush cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Jasper Point water-treatment chlorine sample card superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Kingsway station escalator safety checklist and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-11</title><h1>Operations directory</h1><a href='/wrong'>Kingsway station escalator safety checklist superseded notice</a><a href='/goal'>Kingsway station escalator safety checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Kingsway station escalator safety checklist superseded notice</title><h1>Kingsway station escalator safety checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Kingsway station escalator safety checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Kingsway station escalator safety checklist</title><h1>Kingsway station escalator safety checklist</h1><p>Confirm the comb plate is clear before reopening the entrance.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Kingsway station escalator safety checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the comb plate is clear before reopening the entrance."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Kingsway station escalator safety checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Lakeside orchard cold-storage door checklist entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-12</title><h1>Operations directory</h1><a href='/wrong'>Lakeside orchard cold-storage door checklist superseded notice</a><a href='/goal'>Lakeside orchard cold-storage door checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Lakeside orchard cold-storage door checklist superseded notice</title><h1>Lakeside orchard cold-storage door checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Lakeside orchard cold-storage door checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Lakeside orchard cold-storage door checklist</title><h1>Lakeside orchard cold-storage door checklist</h1><p>Check the seal along the lower edge after the fan starts.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lakeside orchard cold-storage door checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the seal along the lower edge after the fan starts."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Lakeside orchard cold-storage door checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Meadowbrook solar streetlight battery review record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-13</title><h1>Operations directory</h1><a href='/wrong'>Meadowbrook solar streetlight battery review superseded notice</a><a href='/goal'>Meadowbrook solar streetlight battery review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Meadowbrook solar streetlight battery review superseded notice</title><h1>Meadowbrook solar streetlight battery review superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Meadowbrook solar streetlight battery review</a>",
+        "/goal": "<meta charset='utf-8'><title>Meadowbrook solar streetlight battery review</title><h1>Meadowbrook solar streetlight battery review</h1><p>Note the charge level after the light stays on for five minutes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Meadowbrook solar streetlight battery review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the charge level after the light stays on for five minutes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Meadowbrook solar streetlight battery review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Northbridge public pool filter maintenance note page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-14</title><h1>Operations directory</h1><a href='/wrong'>Northbridge public pool filter maintenance note superseded notice</a><a href='/goal'>Northbridge public pool filter maintenance note</a>",
+        "/wrong": "<meta charset='utf-8'><title>Northbridge public pool filter maintenance note superseded notice</title><h1>Northbridge public pool filter maintenance note superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Northbridge public pool filter maintenance note</a>",
+        "/goal": "<meta charset='utf-8'><title>Northbridge public pool filter maintenance note</title><h1>Northbridge public pool filter maintenance note</h1><p>Record the pressure after the backwash cycle finishes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Northbridge public pool filter maintenance note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the pressure after the backwash cycle finishes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Northbridge public pool filter maintenance note superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Oak Valley rail depot brake test result record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-15</title><h1>Operations directory</h1><a href='/wrong'>Oak Valley rail depot brake test result superseded notice</a><a href='/goal'>Oak Valley rail depot brake test result</a>",
+        "/wrong": "<meta charset='utf-8'><title>Oak Valley rail depot brake test result superseded notice</title><h1>Oak Valley rail depot brake test result superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Oak Valley rail depot brake test result</a>",
+        "/goal": "<meta charset='utf-8'><title>Oak Valley rail depot brake test result</title><h1>Oak Valley rail depot brake test result</h1><p>Write the stopping distance after the third empty-cart run.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Oak Valley rail depot brake test result"
+        },
+        {
+          "field": "page_text",
+          "contains": "Write the stopping distance after the third empty-cart run."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Oak Valley rail depot brake test result superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Pinecrest community center roof-drain inspection and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-16</title><h1>Operations directory</h1><a href='/wrong'>Pinecrest community center roof-drain inspection superseded notice</a><a href='/goal'>Pinecrest community center roof-drain inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Pinecrest community center roof-drain inspection superseded notice</title><h1>Pinecrest community center roof-drain inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Pinecrest community center roof-drain inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Pinecrest community center roof-drain inspection</title><h1>Pinecrest community center roof-drain inspection</h1><p>Check the downspout flow after clearing the leaf guard.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Pinecrest community center roof-drain inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the downspout flow after clearing the leaf guard."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Pinecrest community center roof-drain inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Queensway data-center cooling loop log entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-17</title><h1>Operations directory</h1><a href='/wrong'>Queensway data-center cooling loop log superseded notice</a><a href='/goal'>Queensway data-center cooling loop log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Queensway data-center cooling loop log superseded notice</title><h1>Queensway data-center cooling loop log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Queensway data-center cooling loop log</a>",
+        "/goal": "<meta charset='utf-8'><title>Queensway data-center cooling loop log</title><h1>Queensway data-center cooling loop log</h1><p>Enter the return-line temperature after the valve is reopened.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Queensway data-center cooling loop log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Enter the return-line temperature after the valve is reopened."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Queensway data-center cooling loop log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Rivermouth bus depot charger diagnostics record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-18</title><h1>Operations directory</h1><a href='/wrong'>Rivermouth bus depot charger diagnostics superseded notice</a><a href='/goal'>Rivermouth bus depot charger diagnostics</a>",
+        "/wrong": "<meta charset='utf-8'><title>Rivermouth bus depot charger diagnostics superseded notice</title><h1>Rivermouth bus depot charger diagnostics superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Rivermouth bus depot charger diagnostics</a>",
+        "/goal": "<meta charset='utf-8'><title>Rivermouth bus depot charger diagnostics</title><h1>Rivermouth bus depot charger diagnostics</h1><p>Record the output voltage after reconnecting the spare cable.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Rivermouth bus depot charger diagnostics"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the output voltage after reconnecting the spare cable."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Rivermouth bus depot charger diagnostics superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Stonebridge museum loading-bay access record page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-19</title><h1>Operations directory</h1><a href='/wrong'>Stonebridge museum loading-bay access record superseded notice</a><a href='/goal'>Stonebridge museum loading-bay access record</a>",
+        "/wrong": "<meta charset='utf-8'><title>Stonebridge museum loading-bay access record superseded notice</title><h1>Stonebridge museum loading-bay access record superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Stonebridge museum loading-bay access record</a>",
+        "/goal": "<meta charset='utf-8'><title>Stonebridge museum loading-bay access record</title><h1>Stonebridge museum loading-bay access record</h1><p>Confirm the side door relocks after the crate is moved inside.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Stonebridge museum loading-bay access record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the side door relocks after the crate is moved inside."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Stonebridge museum loading-bay access record superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Timberline wildlife camera battery service note record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-20</title><h1>Operations directory</h1><a href='/wrong'>Timberline wildlife camera battery service note superseded notice</a><a href='/goal'>Timberline wildlife camera battery service note</a>",
+        "/wrong": "<meta charset='utf-8'><title>Timberline wildlife camera battery service note superseded notice</title><h1>Timberline wildlife camera battery service note superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Timberline wildlife camera battery service note</a>",
+        "/goal": "<meta charset='utf-8'><title>Timberline wildlife camera battery service note</title><h1>Timberline wildlife camera battery service note</h1><p>Note the battery percentage after the night-vision test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Timberline wildlife camera battery service note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the battery percentage after the night-vision test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Timberline wildlife camera battery service note superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Union Square subway ventilation inspection and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-21</title><h1>Operations directory</h1><a href='/wrong'>Union Square subway ventilation inspection superseded notice</a><a href='/goal'>Union Square subway ventilation inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Union Square subway ventilation inspection superseded notice</title><h1>Union Square subway ventilation inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Union Square subway ventilation inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Union Square subway ventilation inspection</title><h1>Union Square subway ventilation inspection</h1><p>Check airflow at the south platform after the grille is cleaned.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Union Square subway ventilation inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check airflow at the south platform after the grille is cleaned."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Union Square subway ventilation inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Violet Bay desalination intake screen check entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-22</title><h1>Operations directory</h1><a href='/wrong'>Violet Bay desalination intake screen check superseded notice</a><a href='/goal'>Violet Bay desalination intake screen check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Violet Bay desalination intake screen check superseded notice</title><h1>Violet Bay desalination intake screen check superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Violet Bay desalination intake screen check</a>",
+        "/goal": "<meta charset='utf-8'><title>Violet Bay desalination intake screen check</title><h1>Violet Bay desalination intake screen check</h1><p>Verify no debris remains after the second rinse.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Violet Bay desalination intake screen check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify no debris remains after the second rinse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Violet Bay desalination intake screen check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Westhaven archive cabinet lock maintenance record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-23</title><h1>Operations directory</h1><a href='/wrong'>Westhaven archive cabinet lock maintenance superseded notice</a><a href='/goal'>Westhaven archive cabinet lock maintenance</a>",
+        "/wrong": "<meta charset='utf-8'><title>Westhaven archive cabinet lock maintenance superseded notice</title><h1>Westhaven archive cabinet lock maintenance superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Westhaven archive cabinet lock maintenance</a>",
+        "/goal": "<meta charset='utf-8'><title>Westhaven archive cabinet lock maintenance</title><h1>Westhaven archive cabinet lock maintenance</h1><p>Check that the replacement key turns without resistance.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Westhaven archive cabinet lock maintenance"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check that the replacement key turns without resistance."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Westhaven archive cabinet lock maintenance superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Xylo Park pedestrian bridge vibration log page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-24</title><h1>Operations directory</h1><a href='/wrong'>Xylo Park pedestrian bridge vibration log superseded notice</a><a href='/goal'>Xylo Park pedestrian bridge vibration log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Xylo Park pedestrian bridge vibration log superseded notice</title><h1>Xylo Park pedestrian bridge vibration log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Xylo Park pedestrian bridge vibration log</a>",
+        "/goal": "<meta charset='utf-8'><title>Xylo Park pedestrian bridge vibration log</title><h1>Xylo Park pedestrian bridge vibration log</h1><p>Record the sensor value after two maintenance-cart passes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Xylo Park pedestrian bridge vibration log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the sensor value after two maintenance-cart passes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Xylo Park pedestrian bridge vibration log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Yellowstone visitor-center water heater inspection record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-25</title><h1>Operations directory</h1><a href='/wrong'>Yellowstone visitor-center water heater inspection superseded notice</a><a href='/goal'>Yellowstone visitor-center water heater inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Yellowstone visitor-center water heater inspection superseded notice</title><h1>Yellowstone visitor-center water heater inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Yellowstone visitor-center water heater inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Yellowstone visitor-center water heater inspection</title><h1>Yellowstone visitor-center water heater inspection</h1><p>Confirm the outlet temperature stabilizes after the valve is adjusted.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Yellowstone visitor-center water heater inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the outlet temperature stabilizes after the valve is adjusted."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Yellowstone visitor-center water heater inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Zinnia Hill wind-turbine yaw motor checklist and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-26</title><h1>Operations directory</h1><a href='/wrong'>Zinnia Hill wind-turbine yaw motor checklist superseded notice</a><a href='/goal'>Zinnia Hill wind-turbine yaw motor checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Zinnia Hill wind-turbine yaw motor checklist superseded notice</title><h1>Zinnia Hill wind-turbine yaw motor checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Zinnia Hill wind-turbine yaw motor checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Zinnia Hill wind-turbine yaw motor checklist</title><h1>Zinnia Hill wind-turbine yaw motor checklist</h1><p>Check the alignment after the nacelle completes a half turn.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Zinnia Hill wind-turbine yaw motor checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the alignment after the nacelle completes a half turn."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Zinnia Hill wind-turbine yaw motor checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Amber Creek marina dock-light service report entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-27</title><h1>Operations directory</h1><a href='/wrong'>Amber Creek marina dock-light service report superseded notice</a><a href='/goal'>Amber Creek marina dock-light service report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Amber Creek marina dock-light service report superseded notice</title><h1>Amber Creek marina dock-light service report superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Amber Creek marina dock-light service report</a>",
+        "/goal": "<meta charset='utf-8'><title>Amber Creek marina dock-light service report</title><h1>Amber Creek marina dock-light service report</h1><p>Confirm the third lamp illuminates after replacing the sealed fuse.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Amber Creek marina dock-light service report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the third lamp illuminates after replacing the sealed fuse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Amber Creek marina dock-light service report superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Bayside community clinic generator transfer test record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-28</title><h1>Operations directory</h1><a href='/wrong'>Bayside community clinic generator transfer test superseded notice</a><a href='/goal'>Bayside community clinic generator transfer test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Bayside community clinic generator transfer test superseded notice</title><h1>Bayside community clinic generator transfer test superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Bayside community clinic generator transfer test</a>",
+        "/goal": "<meta charset='utf-8'><title>Bayside community clinic generator transfer test</title><h1>Bayside community clinic generator transfer test</h1><p>Check the backup circuit after the mains switch is opened.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Bayside community clinic generator transfer test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the backup circuit after the mains switch is opened."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Bayside community clinic generator transfer test superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Cobalt Ridge water-tank float sensor calibration page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-29</title><h1>Operations directory</h1><a href='/wrong'>Cobalt Ridge water-tank float sensor calibration superseded notice</a><a href='/goal'>Cobalt Ridge water-tank float sensor calibration</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cobalt Ridge water-tank float sensor calibration superseded notice</title><h1>Cobalt Ridge water-tank float sensor calibration superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Cobalt Ridge water-tank float sensor calibration</a>",
+        "/goal": "<meta charset='utf-8'><title>Cobalt Ridge water-tank float sensor calibration</title><h1>Cobalt Ridge water-tank float sensor calibration</h1><p>Compare the sensor display with the marked tank level.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cobalt Ridge water-tank float sensor calibration"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the sensor display with the marked tank level."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cobalt Ridge water-tank float sensor calibration superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v14-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Daleview university lab air-quality sample record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 14-30</title><h1>Operations directory</h1><a href='/wrong'>Daleview university lab air-quality sample superseded notice</a><a href='/goal'>Daleview university lab air-quality sample</a>",
+        "/wrong": "<meta charset='utf-8'><title>Daleview university lab air-quality sample superseded notice</title><h1>Daleview university lab air-quality sample superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Daleview university lab air-quality sample</a>",
+        "/goal": "<meta charset='utf-8'><title>Daleview university lab air-quality sample</title><h1>Daleview university lab air-quality sample</h1><p>Record the particle reading after the extractor runs.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Daleview university lab air-quality sample"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the particle reading after the extractor runs."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Daleview university lab air-quality sample superseded notice"
+      }
+    }
+  ]
+}

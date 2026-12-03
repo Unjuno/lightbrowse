@@ -330,7 +330,34 @@ def is_allowed_public_action(
     return False
 
 
-def load_url(browser, url):
+def usable_partial_public_page(observation, requested_url):
+    """Whether a timed-out public navigation left a safe, actionable page state."""
+    try:
+        requested = urlsplit(requested_url)
+        actual = urlsplit(observation.url)
+    except (TypeError, ValueError):
+        return False
+    if (
+        requested.scheme != "https"
+        or not requested.hostname
+        or actual.scheme != "https"
+        or actual.hostname != requested.hostname
+        or observation.page_load_error
+        or not observation.title.strip()
+        or not observation.screenshot
+    ):
+        return False
+    actionable_roles = {
+        "link", "button", "textbox", "searchbox", "combobox", "checkbox", "radio", "select",
+    }
+    return any(
+        observation.candidate_roles.get(candidate_id) in actionable_roles
+        and observation.candidate_visible.get(candidate_id) is True
+        for candidate_id in observation.candidates
+    )
+
+
+def load_url(browser, url, *, allow_usable_partial=False):
     loop = QEventLoop()
     timer = QTimer()
     timer.setSingleShot(True)
@@ -351,6 +378,10 @@ def load_url(browser, url):
         timer.stop()
         browser.view.loadFinished.disconnect(on_load)
     if not results or not results[-1]:
+        if allow_usable_partial:
+            partial_observation = browser.observe(mark_visual_grid=True)
+            if usable_partial_public_page(partial_observation, url):
+                return partial_observation
         raise RuntimeError("Could not load evaluation starting page")
 
 
@@ -498,7 +529,7 @@ def run_case(
 
     try:
         if is_public:
-            load_url(browser, case["start_url"])
+            load_url(browser, case["start_url"], allow_usable_partial=True)
         elif case.get("routes") is not None:
             history_server = serve_routes(case["routes"])
             origin = f"http://127.0.0.1:{history_server.server_port}"

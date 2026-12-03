@@ -1,6 +1,7 @@
 import inspect
 import unittest
 
+import scripts.run_local_browser_evaluation as local_browser_evaluation
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
 from lightbrowse.live_goal_verifier import named_open_target
@@ -18,6 +19,40 @@ from scripts.run_local_browser_evaluation import (
 
 
 class PublicCanonicalContractTests(unittest.TestCase):
+    def test_interactive_https_partial_load_can_start_a_public_task(self):
+        observation = Observation(
+            "obs:partial", "https://www.youtube.com/", candidates=("obs:search",),
+            title="YouTube", screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+            candidate_visible={"obs:search": True}, is_loading=True, page_load_failed=True,
+        )
+        usable = getattr(local_browser_evaluation, "usable_partial_public_page", None)
+        self.assertTrue(callable(usable))
+        self.assertTrue(usable(observation, "https://www.youtube.com/"))
+
+    def test_partial_public_page_requires_live_interactive_state_and_expected_origin(self):
+        usable = getattr(local_browser_evaluation, "usable_partial_public_page", None)
+        self.assertTrue(callable(usable))
+        base = Observation(
+            "obs:partial", "https://www.youtube.com/", candidates=("obs:search",),
+            title="YouTube", screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+            candidate_visible={"obs:search": True}, is_loading=True, page_load_failed=True,
+        )
+        self.assertFalse(usable(base, "https://www.example.com/"))
+        self.assertFalse(usable(
+            Observation("obs:error", base.url, title="Error", page_load_failed=True,
+                        page_load_error="net::ERR_NAME_NOT_RESOLVED"), base.url,
+        ))
+        self.assertFalse(usable(
+            Observation("obs:empty", base.url, title="YouTube", screenshot=b"png"), base.url,
+        ))
+        self.assertFalse(usable(
+            Observation(
+                "obs:hidden", base.url, candidates=("obs:search",), title="YouTube",
+                screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+                candidate_visible={"obs:search": False}, is_loading=True,
+            ), base.url,
+        ))
+
     def test_public_named_page_may_use_exact_current_site_searchbox_and_submit(self):
         target = "obs:search"
         observation = Observation(
