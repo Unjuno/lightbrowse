@@ -11,6 +11,23 @@ from scripts.model_decision_attestation import canonical_json
 
 
 class BrowserHoldoutScoringTests(unittest.TestCase):
+    def test_scores_a_fresh_held_out_split_without_requiring_legacy_name(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        manifest = {"split": "fresh-held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "navigation"},
+        ]}
+        results = self._result_header(public_key) | {
+            "manifest_sha256": "frozen", "results": [self._row("a", True, private_key)],
+        }
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["local"], {"cases": 1, "passed": 1})
+        self.assertEqual(report["false_completions"], 0)
+
     def test_reports_success_by_environment_and_task_category(self):
         manifest = {
             "split": "held-out",

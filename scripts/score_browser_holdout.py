@@ -207,7 +207,7 @@ def _is_probability(value):
 def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
     cases = manifest["cases"]
     rows = results["results"]
-    if manifest.get("split") != "held-out" or results.get("manifest_sha256") != manifest_digest:
+    if manifest.get("split") not in {"held-out", "fresh-held-out"} or results.get("manifest_sha256") != manifest_digest:
         raise ValueError("Results must identify the exact held-out manifest")
     case_ids = [case["id"] for case in cases]
     row_ids = [row["id"] for row in rows]
