@@ -3,6 +3,7 @@ import unittest
 
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
+from lightbrowse.live_goal_verifier import named_open_target
 from scripts.run_local_browser_evaluation import (
     TEXT_EVALUATION_CONTEXT,
     declared_public_final_urls,
@@ -17,6 +18,40 @@ from scripts.run_local_browser_evaluation import (
 
 
 class PublicCanonicalContractTests(unittest.TestCase):
+    def test_public_named_page_may_use_exact_current_site_searchbox_and_submit(self):
+        target = "obs:search"
+        observation = Observation(
+            "obs", "https://docs.python.org/3/library/",
+            candidates=(target,), candidate_roles={target: "searchbox"},
+            candidate_descriptions={target: "searchbox Quick search"},
+            candidate_search_same_origin={target: True},
+            form_values={target: "heapq"}, focused_candidate=target,
+        )
+        goal = "Open the 'heapq' page."
+        type_action = Action("type_text", "obs", target, parameters={"text": "heapq", "replace": True})
+        submit_action = Action("press_key", "obs", target, parameters={"key": "ENTER"})
+
+        self.assertEqual(named_open_target(goal), "heapq")
+        self.assertTrue(is_allowed_public_action(type_action, observation, [], goal=goal))
+        self.assertTrue(is_allowed_public_action(submit_action, observation, [], goal=goal))
+
+    def test_public_named_page_search_policy_rejects_other_text_or_nonsearch_controls(self):
+        target = "obs:field"
+        observation = Observation(
+            "obs", "https://docs.python.org/3/library/",
+            candidates=(target,), candidate_roles={target: "textbox"},
+            candidate_descriptions={target: "textbox Feedback"},
+            form_values={target: "heapq"}, focused_candidate=target,
+        )
+        self.assertFalse(is_allowed_public_action(
+            Action("type_text", "obs", target, parameters={"text": "classes", "replace": True}),
+            observation, [], goal="Open the 'heapq' page.",
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("press_key", "obs", target, parameters={"key": "ENTER"}),
+            observation, [], goal="Open the 'heapq' page.",
+        ))
+
     def test_evaluation_failure_keeps_bounded_actionable_error_text(self):
         summary = safe_error_summary(RuntimeError("request timeout on fixture"))
         self.assertEqual(summary, {"error_type": "RuntimeError", "error": "request timeout on fixture"})

@@ -2081,6 +2081,37 @@ class D1Planner:
                     action_id, action_description = next(iter(exact_text_actions.items()))
                     route_options = {action_id: action_description}
                     direct_route_actions = {action_id: action_id}
+            if named_destination and not explicit_query_terms:
+                # A named destination can be present in an offscreen anchor even
+                # when the page's own search index is empty. Promote the strongest
+                # live same-origin link matches to the top-level D1 choices so
+                # the planner can select one before considering a search engine.
+                named_link_scores: list[tuple[int, str, str]] = []
+                requested_named_terms = normalized_target_terms(named_destination)
+                for choice_id, (description, action) in offered.items():
+                    if action.action_type != "click" or not action.target_id:
+                        continue
+                    if observation.candidate_roles.get(action.target_id) != "link":
+                        continue
+                    score = sum(
+                        term in _candidate_search_terms(observation, action.target_id)
+                        for term in requested_named_terms
+                    )
+                    if score:
+                        if observation.candidate_visible.get(action.target_id) is False:
+                            score += 1
+                        named_link_scores.append((score, choice_id, description))
+                if named_link_scores:
+                    best_score = max(score for score, _choice_id, _description in named_link_scores)
+                    best_named_links = {
+                        choice_id: description
+                        for score, choice_id, description in sorted(named_link_scores, key=lambda item: (-item[0], item[1]))
+                        if score == best_score
+                    }
+                    if best_named_links:
+                        route_options = dict(list(best_named_links.items())[:8])
+                        direct_route_actions = {choice_id: choice_id for choice_id in route_options}
+                        relevant_named_route_actions.update(route_options)
             if len(unique_named_route_actions) == 1:
                 # The DOM has exactly one link whose visible name matches the
                 # explicitly requested destination. Keep D1 in control of whether
@@ -2112,11 +2143,34 @@ class D1Planner:
                         for route_id, description in route_options.items()
                         if route_id in {"follow_visible_link", "scroll_page"}
                     }
-                    route_options = {
-                        "address_bar": category_descriptions["address"],
-                        **discovery_routes,
+                    named_site_search_actions = {
+                        action_id: (
+                            f"Search the current site for {named_destination!r} using "
+                            f"{observation.candidate_descriptions[action.target_id]}"
+                        )
+                        for action_id, (_description, action) in offered.items()
+                        if action.action_type in {"type_text", "submit_search"}
+                        and action.target_id in observation.candidate_roles
+                        and observation.candidate_roles[action.target_id] == "searchbox"
+                        and (
+                            action.parameters.get("text", "").strip().casefold()
+                            == named_destination.strip().casefold()
+                            if action.action_type == "type_text"
+                            else action.parameters.get("query", "").strip().casefold()
+                            == named_destination.strip().casefold()
+                        )
                     }
-                    direct_route_actions = {}
+                    if named_site_search_actions:
+                        route_options = {**discovery_routes, **named_site_search_actions}
+                        direct_route_actions = {
+                            action_id: action_id for action_id in named_site_search_actions
+                        }
+                    else:
+                        route_options = {
+                            "address_bar": category_descriptions["address"],
+                            **discovery_routes,
+                        }
+                        direct_route_actions = {}
             requested_media_query = explicit_search_query(goal)
             current_url_parts = urlsplit(observation.url)
             current_media_query = " ".join(

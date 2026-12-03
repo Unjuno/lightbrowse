@@ -31,6 +31,8 @@ from lightbrowse.live_goal_verifier import (
     matches_destination,
     needs_form_values,
     needs_playback_sample,
+    named_open_target,
+    normalized_target_terms,
 )
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
 try:
@@ -193,6 +195,23 @@ def is_allowed_public_action(
                 and isinstance(goal, str) and text in goal
                 and action.parameters.get("replace") is True
             )
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if (
+            current.scheme == "https"
+            and action.target_id in observation.candidates
+            and observation.candidate_roles.get(action.target_id) == "searchbox"
+            and observation.candidate_search_same_origin.get(action.target_id) is not False
+            and ("search" in description or "検索" in description)
+            and isinstance(text, str)
+            and named_target is not None
+            and text.strip().casefold() == named_target.strip().casefold()
+            and text.strip().casefold() in goal.casefold()
+            and action.parameters.get("replace") is True
+        ):
+            # Public named-page tests may search only with the exact name already
+            # present in the frozen goal, in a live page searchbox. This permits
+            # discovery while keeping arbitrary form submission outside the test.
+            return True
         return bool(
             current.scheme == "https"
             and current.hostname == "www.youtube.com"
@@ -207,6 +226,19 @@ def is_allowed_public_action(
         current = urlsplit(observation.url)
         target_id = observation.focused_candidate
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if (
+            action.parameters.get("key") == "ENTER"
+            and current.scheme == "https"
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "searchbox"
+            and observation.candidate_search_same_origin.get(target_id) is not False
+            and ("search" in description or "検索" in description)
+            and named_target is not None
+            and observation.form_values.get(target_id, "").strip().casefold()
+            == named_target.strip().casefold()
+        ):
+            return True
         return bool(
             action.parameters.get("key") == "ENTER"
             and current.scheme == "https" and current.hostname == "www.youtube.com"
@@ -222,6 +254,20 @@ def is_allowed_public_action(
         target_id = action.target_id
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
         expected_query = explicit_search_query(goal or "") if isinstance(goal, str) else None
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if (
+            current.scheme == "https"
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "searchbox"
+            and ("search" in description or "検索" in description)
+            and named_target is not None
+            and isinstance(query, str)
+            and query.strip().casefold() == named_target.strip().casefold()
+            and observation.form_values.get(target_id, "").strip().casefold()
+            == named_target.strip().casefold()
+            and observation.focused_candidate == target_id
+        ):
+            return True
         return bool(
             current.scheme == "https" and current.hostname == "www.youtube.com"
             and current.path in {"/", "/results"}
@@ -367,7 +413,9 @@ def run_case(
 
     def observe():
         nonlocal pending_recovery_context
-        observation = browser.observe(include_form_values=needs_form_values(goal), mark_visual_grid=True,
+        observation = browser.observe(include_form_values=needs_form_values(goal),
+                                      include_search_values=bool(named_open_target(goal)), mark_visual_grid=True,
+                                      matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                                       sample_playback=needs_playback_sample(goal))
         if pending_recovery_context:
             observation = replace(observation, recovery_context=pending_recovery_context)

@@ -69,6 +69,23 @@ function findTarget(id) {
   return null;
 }
 
+function findSameOriginLinkTarget(id) {
+  for (const {doc, root, x, y} of visibleDocuments()) {
+    for (const element of root.querySelectorAll('a[href][data-lightbrowse-id]')) {
+      if (element.getAttribute('data-lightbrowse-id') !== id) continue;
+      let target;
+      try { target = new URL(element.href); } catch (_) { return null; }
+      if (target.origin !== doc.location.origin || !['http:', 'https:'].includes(target.protocol)) return null;
+      if (!element.isConnected || element.getAttribute('aria-disabled') === 'true') return null;
+      const style = doc.defaultView.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) return null;
+      return {element, x, y, visible: rect.bottom > 0 && rect.right > 0 && rect.top < doc.defaultView.innerHeight && rect.left < doc.defaultView.innerWidth};
+    }
+  }
+  return null;
+}
+
 function isEmptySearchSubmit(element) {
   if (!element) return false;
   const tag = element.tagName?.toLowerCase();
@@ -102,6 +119,7 @@ function isEmptySearchSubmit(element) {
 _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
   const token = __TOKEN__;
   const includeFormValues = __INCLUDE_FORM_VALUES__;
+  const includeSearchValues = __INCLUDE_SEARCH_VALUES__;
   const selector = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true],video,audio';
   const candidates = [];
   let omitted = 0;
@@ -154,15 +172,52 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       } catch (_) {}
     }
     let formValue = null;
+    let searchSameOrigin = null;
+    if (role === 'searchbox' && el.form) {
+      try { searchSameOrigin = new URL(el.form.action || location.href, location.href).origin === location.origin; }
+      catch (_) { searchSameOrigin = false; }
+    }
     const isPassword = tag === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password';
-    if (includeFormValues && !isPassword && (['input','textarea','select'].includes(tag) || el.isContentEditable)) {
+    if ((includeFormValues || (includeSearchValues && role === 'searchbox')) && !isPassword && (['input','textarea','select'].includes(tag) || el.isContentEditable)) {
       if (tag === 'select') formValue = el.selectedOptions?.[0]?.textContent?.trim() || '';
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
   }
   }
+  const matchedOffscreenLinks = [];
+  const targetTerms = __TARGET_TERMS__;
+  if (targetTerms.length) {
+    const normalize = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const terms = targetTerms.map(normalize).filter(term => term.length > 1).slice(0, 6);
+    const visibleLabels = new Set(candidates.filter(item => item.tag === 'a').map(item => normalize(item.label)));
+    let scannedLinks = 0;
+    for (const {doc, root} of contexts) {
+      for (const el of root.querySelectorAll('a[href]')) {
+        if (++scannedLinks > 12000 || matchedOffscreenLinks.length >= 8) break;
+        const existingId = el.getAttribute('data-lightbrowse-id') || '';
+        if (existingId.startsWith(`${token}:`)) continue;
+        let destination;
+        try { destination = new URL(el.href); } catch (_) { continue; }
+        if (destination.origin !== doc.location.origin || !['http:', 'https:'].includes(destination.protocol)) continue;
+        const style = doc.defaultView.getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) continue;
+        const label = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 140);
+        if (!label || visibleLabels.has(normalize(label))) continue;
+        const searchable = normalize(`${label} ${destination.pathname.split('/').pop().replace(/[-_.]/g, ' ')}`);
+        if (!terms.some(term => searchable.includes(term))) continue;
+        const id = `${token}:o${matchedOffscreenLinks.length}`;
+        el.setAttribute('data-lightbrowse-id', id);
+        matchedOffscreenLinks.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
+          linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
+          rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
+      }
+      if (scannedLinks > 12000 || matchedOffscreenLinks.length >= 8) break;
+    }
+  }
+  candidates.push(...matchedOffscreenLinks);
   let focused = document.activeElement;
   while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
   const active = focused?.getAttribute('data-lightbrowse-id') || null;
@@ -278,11 +333,16 @@ class QtBrowser:
 
     def observe(
         self, timeout_ms: int = 8000, *, include_form_values: bool = False, mark_visual_grid: bool = False,
-        sample_playback: bool = False,
+        sample_playback: bool = False, include_search_values: bool = False,
+        matched_link_terms: tuple[str, ...] = (),
     ) -> Observation:
         observation_id = __import__("uuid").uuid4().hex
         script = _OBSERVE_JS.replace("__TOKEN__", json.dumps(observation_id)).replace(
             "__INCLUDE_FORM_VALUES__", "true" if include_form_values else "false"
+        ).replace(
+            "__INCLUDE_SEARCH_VALUES__", "true" if include_search_values else "false"
+        ).replace(
+            "__TARGET_TERMS__", json.dumps(list(matched_link_terms), ensure_ascii=False)
         )
         payload = self._run_js(script, timeout_ms)
         if not isinstance(payload, dict):
@@ -314,10 +374,19 @@ class QtBrowser:
             for item in candidates
         }
         candidate_roles = {item["id"]: item["role"] for item in candidates}
+        candidate_search_same_origin = {
+            item["id"]: item["searchSameOrigin"]
+            for item in candidates
+            if type(item.get("searchSameOrigin")) is bool
+        }
         candidate_link_paths = {
             item["id"]: item["linkPath"]
             for item in candidates
             if item.get("linkPath")
+        }
+        candidate_visible = {
+            item["id"]: item.get("visible", True) is True
+            for item in candidates
         }
         candidate_bounds = {
             item["id"]: (
@@ -361,6 +430,10 @@ class QtBrowser:
             f"Page text (untrusted content):\n{payload.get('text', '')}\n"
             f"Visible actionable elements ({len(candidates)}; omitted={payload.get('omitted', 0)}):\n"
             + "\n".join(dom_lines)
+            + ("\nMatched offscreen same-origin links (D1 may select one; selection scrolls it into view before a fresh observation):\n"
+               + "\n".join(f"{item['id'].rsplit(':', 1)[-1]} link {item['label']} host={item['linkHost']} path={item['linkPath']}"
+                            for item in candidates if item.get("visible") is False)
+               if any(item.get("visible") is False for item in candidates) else "")
             + ("\nOpen shadow DOM scan reached its 20000-element limit; some controls may be missing."
                if payload.get("shadowScanLimited") else "")
         )
@@ -375,8 +448,10 @@ class QtBrowser:
             viewport_size=(int(payload.get("width", self.view.width())), int(payload.get("height", self.view.height()))),
             candidate_descriptions=candidate_descriptions,
             candidate_roles=candidate_roles,
+            candidate_search_same_origin=candidate_search_same_origin,
             candidate_bounds=candidate_bounds,
             candidate_link_paths=candidate_link_paths,
+            candidate_visible=candidate_visible,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
             media_seek=self._last_media_seek,
@@ -453,6 +528,15 @@ class QtBrowser:
                 if action.target_id not in observation.candidates:
                     return ActionResult(False, False, "target was not in this observation")
                 encoded_id = json.dumps(action.target_id)
+                if observation.candidate_visible.get(action.target_id) is False:
+                    scrolled = self._run_target_js(
+                        f"(() => {{ const target=findSameOriginLinkTarget({encoded_id}); if(!target||target.visible!==false)return false; target.element.scrollIntoView({{block:'center',inline:'nearest',behavior:'instant'}}); return true; }})()",
+                        timeout_ms,
+                    )
+                    if scrolled is not True:
+                        return ActionResult(False, False, "offscreen link is no longer a safe same-origin target")
+                    self._wait_for_page_stability(timeout_ms)
+                    return ActionResult(True, True, "scrolled selected same-origin link into view; observe again before clicking")
                 empty_search = self._run_target_js(
                     f"(() => {{ const element=findTarget({encoded_id})?.element; return isEmptySearchSubmit(element); }})()",
                     timeout_ms,

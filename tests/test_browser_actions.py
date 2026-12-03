@@ -5,6 +5,19 @@ from lightbrowse.browser_actions import offer_browser_actions
 
 
 class BrowserActionTests(unittest.TestCase):
+    def test_named_page_search_does_not_use_a_cross_origin_search_form(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",), candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+            candidate_search_same_origin={"docs:e9": False},
+        )
+
+        offered = offer_browser_actions(observation, "Open the 'heapq' page.")
+
+        self.assertNotIn("type:e9:quoted-0", offered)
+        self.assertNotIn("type:e9:named-destination", offered)
+
     def test_finish_is_not_offered_before_independent_goal_verification(self):
         observation = Observation("unverified", "https://example.test/", can_go_back=True)
 

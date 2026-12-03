@@ -1494,6 +1494,90 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
 
 class D1PlannerTests(unittest.TestCase):
+    def test_named_offscreen_same_origin_link_is_promoted_before_search_routes(self):
+        target = "docs:o0"
+        search = "docs:e9"
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=(target, search), candidate_roles={target: "link", search: "searchbox"},
+            candidate_descriptions={target: "link heapq — Heap queue algorithm", search: "searchbox Quick search"},
+            candidate_link_paths={target: "/3/library/heapq.html"},
+            candidate_visible={target: False},
+            candidate_search_same_origin={search: True},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("click:docs:o0", offered)
+        client = FakeChoiceClient("click:docs:o0")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        route_choices = client.requests[0][1]
+        self.assertIn("click:docs:o0", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+        self.assertNotIn("type:e9:named-destination", route_choices)
+
+    def test_named_page_lookup_offers_current_site_search_as_a_d1_selected_route(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",),
+            candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("type:e9:quoted-0")
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "heapq")
+        self.assertIn("type:e9:quoted-0", client.requests[0][1])
+        self.assertNotIn("address_bar", client.requests[0][1])
+
+        populated = replace(
+            observation, observation_id="docs-after-type", focused_candidate="docs:e9",
+            form_values={"docs:e9": "heapq"},
+        )
+        follow_up_offers = offer_browser_actions(populated, goal)
+        self.assertIn("submit-named-search:e9", follow_up_offers)
+        submit_client = FakeChoiceClient("submit-named-search:e9")
+        submit = D1Planner(submit_client, lambda _observation: follow_up_offers).decide(
+            goal, populated, ()
+        )
+        self.assertEqual(submit.action_type, "submit_search")
+        self.assertEqual(submit.parameters["query"], "heapq")
+        self.assertIn("submit-named-search:e9", submit_client.requests[0][1])
+
+    def test_named_page_lookup_does_not_type_into_non_search_fields(self):
+        observation = Observation(
+            "form", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("form:e0",), candidate_roles={"form:e0": "textbox"},
+            candidate_descriptions={"form:e0": "textbox Feedback"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        route_options = client.requests[0][1]
+        self.assertNotIn("type:e0:quoted-0", route_options)
+        self.assertIn("address_bar", route_options)
+
+    def test_named_page_lookup_can_offer_unquoted_destination_to_site_searchbox(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",), candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the heapq page."
+        offered = offer_browser_actions(observation, goal)
+        action = offered.get("type:e9:named-destination")
+
+        self.assertIsNotNone(action)
+        self.assertEqual(action[1].action_type, "type_text")
+        self.assertEqual(action[1].parameters["text"], "heapq")
+
     def test_unreviewed_voice_origin_is_context_for_d1_not_a_rule_selected_action(self):
         observation = Observation("voice-page", "https://example.test/")
         context = "Unreviewed automatic microphone transcript; ask_user if intent is unclear."

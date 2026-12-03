@@ -63,6 +63,7 @@ class Observation:
     viewport_size: tuple[int, int] | None = None
     candidate_descriptions: Mapping[str, str] = field(default_factory=dict)
     candidate_roles: Mapping[str, str] = field(default_factory=dict)
+    candidate_search_same_origin: Mapping[str, bool] = field(default_factory=dict, repr=False, compare=False)
     candidate_bounds: Mapping[str, tuple[float, float, float, float]] = field(default_factory=dict)
     recovery_context: str | None = None
     candidate_options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
@@ -97,6 +98,7 @@ class Observation:
     # Same-origin HTTP(S) link paths help distinguish same-label destinations.
     # Query strings and fragments are intentionally excluded because they may carry secrets.
     candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
+    candidate_visible: Mapping[str, bool] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

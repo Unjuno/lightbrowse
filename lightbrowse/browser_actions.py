@@ -253,6 +253,23 @@ def offer_browser_actions(
             target_id=observation.focused_candidate,
             parameters={"query": explicit_query},
         )
+    named_target = named_open_target(goal)
+    focused_named_search = (
+        observation.focused_candidate is not None
+        and observation.candidate_roles.get(observation.focused_candidate) == "searchbox"
+        and named_target is not None
+        and observation.form_values.get(observation.focused_candidate, "").strip().casefold()
+        == named_target.strip().casefold()
+        and not explicit_query
+    )
+    if focused_named_search and observation.focused_candidate and not search_results_are_current_goal:
+        add(
+            f"submit-named-search:{_stable_candidate_key(observation.focused_candidate)}",
+            f"Submit the current site's search for the requested page {named_target!r}",
+            "submit_search",
+            target_id=observation.focused_candidate,
+            parameters={"query": named_target},
+        )
 
     # Coordinate actions only make sense when the request identifies a visual
     # target. An empty DOM alone is not evidence that an arbitrary screen cell
@@ -352,18 +369,45 @@ def offer_browser_actions(
             continue
         add(
             f"click:{candidate_key}",
-            f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}",
+            (f"Select the matched offscreen same-origin {description}; the browser will scroll it into view, then observe again before clicking"
+             if observation.candidate_visible.get(element_id) is False
+             else f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}"),
             "click",
             target_id=element_id,
         )
         if role in {"textbox", "searchbox", "textarea", "contenteditable"}:
             for payload_id, payload in payloads:
+                if (
+                    role == "searchbox"
+                    and payload == named_target
+                    and observation.candidate_search_same_origin.get(element_id) is False
+                ):
+                    continue
                 add(
                     f"type:{candidate_key}:{payload_id}",
                     f"Replace text in {description} with this exact user-provided text: {payload}",
                     "type_text",
                     target_id=element_id,
                     parameters={"text": payload, "replace": True},
+                )
+            if (
+                role == "searchbox"
+                and named_target
+                and observation.candidate_search_same_origin.get(element_id) is not False
+                and not explicit_search_query(goal)
+                and all(payload != named_target for _payload_id, payload in payloads)
+                and observation.form_values.get(element_id, "").strip().casefold()
+                != named_target.strip().casefold()
+            ):
+                # A named page request supplies a safe search term for an actual
+                # site searchbox, even when the user did not quote the page name.
+                # Keep this value out of ordinary text fields and let D1 choose it.
+                add(
+                    f"type:{candidate_key}:named-destination",
+                    f"Search this site's visible {description} for the requested page {named_target!r}",
+                    "type_text",
+                    target_id=element_id,
+                    parameters={"text": named_target, "replace": True},
                 )
         if role == "combobox":
             for index, option in enumerate(observation.candidate_options.get(element_id, ())):

@@ -33,6 +33,91 @@ from lightbrowse.speech import ASRResult
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_named_offscreen_same_origin_link_is_offered_and_scrolls_before_fresh_click(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Library index</title>
+            <main style="height:2200px"><a href="/heapq.html" style="position:absolute;top:1800px">
+              heapq — Heap queue algorithm</a></main>""",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        initial = self.browser.observe(matched_link_terms=("heapq",))
+        offscreen_id = next(
+            candidate for candidate, description in initial.candidate_descriptions.items()
+            if "heapq" in description.casefold() and initial.candidate_visible.get(candidate) is False
+        )
+        repeated = self.browser.observe(matched_link_terms=("heapq",))
+        repeated_id = next(
+            candidate for candidate, description in repeated.candidate_descriptions.items()
+            if "heapq" in description.casefold() and repeated.candidate_visible.get(candidate) is False
+        )
+
+        self.assertNotEqual(offscreen_id, repeated_id)
+        scrolled = self.browser.execute(Action("click", repeated.observation_id, repeated_id), repeated)
+
+        self.assertTrue(scrolled.success)
+        self.assertIn("observe again", scrolled.message)
+        self.assertEqual(self.view.url().path(), "/3/library/")
+        fresh = self.browser.observe(matched_link_terms=("heapq",))
+        self.assertTrue(any(
+            "heapq" in fresh.candidate_descriptions.get(candidate, "").casefold()
+            and fresh.candidate_visible.get(candidate) is True
+            for candidate in fresh.candidates
+        ))
+
+    def test_named_page_observation_can_read_only_searchbox_values_without_form_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Search value fixture</title>
+            <form action="/search"><input type="search" aria-label="Quick search" value="heapq"></form>
+            <input type="email" aria-label="Private email" value="person@example.invalid">
+            <input type="password" aria-label="Password" value="secret-value">""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        search_id = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.form_values, {search_id: "heapq"})
+        self.assertEqual(observation.candidate_search_same_origin.get(search_id), True)
+        self.assertNotIn("person@example.invalid", observation.form_values.values())
+        self.assertNotIn("secret-value", observation.form_values.values())
+        self.assertNotIn("heapq", observation.dom_summary)
+
+    def test_search_observation_marks_cross_origin_form_without_revealing_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>External search fixture</title>
+            <form action="https://www.google.com/search"><input type="search" aria-label="Quick search" value="private query"></form>""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        target = next(
+            candidate for candidate, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.candidate_search_same_origin.get(target), False)
+        self.assertEqual(observation.form_values.get(target), "private query")
+        self.assertNotIn("private query", observation.dom_summary)
+
     def test_about_blank_can_be_opened_as_an_offline_url(self):
         observation = self.browser.observe()
 

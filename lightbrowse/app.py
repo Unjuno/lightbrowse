@@ -45,7 +45,7 @@ from .d1_decision import (
     D1SystemOneClient,
     local_d1_opener,
 )
-from .live_goal_verifier import LiveGoalVerifier, needs_form_values, needs_playback_sample
+from .live_goal_verifier import LiveGoalVerifier, named_open_target, needs_form_values, needs_playback_sample, normalized_target_terms
 from .model_assets import resolve_d1_model_assets
 from .provisioning import provision_local_assets
 from .qt_browser import QtBrowser, create_off_the_record_profile
@@ -1138,6 +1138,8 @@ class LightbrowseWindow(QMainWindow):
                     needs_form_values(goal)
                     or bool(self._worker and self._worker._verify_spoken_fields)
                 ),
+                include_search_values=bool(named_open_target(goal)),
+                matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                 mark_visual_grid=True,
                 sample_playback=needs_playback_sample(goal),
             )
