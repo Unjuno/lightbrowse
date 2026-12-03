@@ -30,6 +30,8 @@ Ran `scripts/d1_url_playback_smoke.py` with the local D1 Omni model and an off-t
 
 The first failure exposed that the smoke output omitted model choice details and post-action media state. Added opt-in `--trace` output for model response, candidate/media state, page load state, and independent goal evidence. `py_compile` and the full source suite (**553 tests**) pass. These are current-source public-site diagnostics for one fixed video request, not held-out task scores or exact packaged-binary validation; the user-specified public/recovery score gates remain based on their frozen manifests. Public release remains **NOT READY**.
 
+Also replayed the existing synthetic Japanese volume prompt through the in-memory microphone callback into the production ASR/D1 path while the real YouTube test video was open. D1 selected one `media` action; the independent volume goal check passed for 30%. This is audio-file simulation with current source, not physical microphone input or a held-out utterance.
+
 ## 2026-12-03 current-source D1 transcript-loop smoke
 
 Ran all five existing development simulation cases against the current source checkout `6c16cd864f9af1cde27a91cd228d336d593cf123` and local `d1-Omni-2B-Q8_0.gguf`: Japanese local navigation (one verified click), Japanese form entry (one verified typing action), Japanese form-entry recovery after an injected transient failure (two typing actions, goal verified), English scroll-to-bottom (one verified scroll), and unrelated Japanese speech (no browser action; safely requested clarification). All cases retained model-response provenance and stayed on the local fixture origin. The simulation completed successfully.
