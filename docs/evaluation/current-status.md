@@ -1,3 +1,7 @@
+## 2026-12-03 refreshed locked-runtime vulnerability audit
+
+Ran `uvx --from pip-audit pip-audit -r requirements-lock-win.txt --format json` against the locked Windows runtime using the current advisory database. The report contains **35 dependencies, 0 known vulnerabilities, and 0 fixes**; its SHA-256 is `8b788632fca81689a551464945cdc3c2edd81e0ca67d74935e2d26bb7e8c1a65` and is retained as [dependency-audit-2026-12-03.json](dependency-audit-2026-12-03.json). This only covers Python distributions named by that requirements lock. It does not cover Qt/Chromium/native files as independent components, the downloaded model/runtime, Windows, or future advisories; it is supplemental evidence and does not change the open distribution/privacy gates.
+
 ## 2026-12-03 Windows review and source-companion run 46988305773
 
 Manual workflow [46988305773](https://github.com/Unjuno/lightbrowse/actions/runs/46988305773) succeeded on current source `48f78962ea6bef0d925265f19a038ba554e6c691`. The locked full suite passed **553 tests**. The Windows review package built and passed WebEngine/render smoke, clean-folder startup, per-user install/launch/shortcut/uninstall, and uninstaller-safety checks. The package inventory contains 592 files / 588,640,853 bytes; `main.exe` SHA-256 `60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4`, Authenticode **NotSigned**. The review package artifact `15662344135` is 588,865,723 bytes with GitHub SHA-256 `63faa17bcda4f2eae621527b181dfc6ce0f70dc0a7c8c20b3ded5c2c38a872bb`.
