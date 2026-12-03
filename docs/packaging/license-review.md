@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-04 latest Windows review package 47160961789
+
+Workflow [47160961789](https://github.com/Unjuno/lightbrowse/actions/runs/47160961789) succeeded on source `94f0817657e1af8ea30eb38703bfd0ba07a71f56`. Its review package contains 592 files / 588,850,261 bytes; `main.exe` SHA-256 is `8c50bf3cca93b5ddc95f7f35eb3da452da7d1deb19ea1457f56a171f3109690e` and Authenticode is **NotSigned**. The workflow indexed 90 license/source-material files and 115 native PE files. It staged hash-pinned Qt WebEngine 6.140.0 and Qt/PySide source-companion archives and passed the package, clean-folder, per-user installation, launch, and uninstall checks. Audit artifacts are outside Git at `D:/CodexData/Lightbrowse/windows-audit-47160961789/`.
+
+These checks verify package composition and CI staging, not a complete binary-to-license/source crosswalk, the precise Qt/Chromium source correspondence and recipient relinking/installation instructions, durable source-offer fulfillment, Microsoft VC++ redistribution eligibility, or every runtime/model term. The model and inference runtime are separately provisioned and are not bundled in this package. The unsigned review archive is not cleared for public distribution; no trusted signing credential is configured.
+
 ## 2026-12-04 exact Windows review package 47149888136
 
 Run [47149888136](https://github.com/Unjuno/lightbrowse/actions/runs/47149888136) passed on exact source `f89d0063376eda96929c801a6fb4ffaae5158d3e`. The unsigned review package contains 592 files / 588,743,253 bytes; `main.exe` SHA-256 is `9d059ee999b50f2b6a646559dc0f5fc8d93c1b75b77affc4a44db457f87f86dd` and Authenticode reports **NotSigned**. The audit indexes 90 license/source-material files and 115 native PE files (90 Authenticode-valid, 25 unsigned). Qt WebEngine 6.140.0 SDK notices and hash-pinned sources and PySide/Qt source companions were staged. The package build, smoke, clean-folder launch, per-user install/launch/uninstall, model-store preservation, and uninstaller guard all passed. The audit is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47149888136/`.

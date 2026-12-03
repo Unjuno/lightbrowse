@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-04 latest Windows candidate 47160961789
+
+The exact Windows review workflow for source commit `94f0817657e1af8ea30eb38703bfd0ba07a71f56` built package executable `main.exe` SHA-256 `8c50bf3cca93b5ddc95f7f35eb3da452da7d1deb19ea1457f56a171f3109690e`. Its 20-second `--no-microphone` default-page probe exited normally with no sampled process-owned TCP endpoints, UDP local endpoints, or files in the isolated app/model/temp roots. The report is in audit artifact `15753588098`, downloaded to `D:/CodexData/Lightbrowse/windows-audit-47160961789/lightbrowse-package-privacy-probe.json`.
+
+This only measures idle startup with the microphone disabled. It does not observe active listening, ASR/D1 inference, model acquisition, site/page-resource requests, downloads, short-lived sockets, UDP remote destinations, TLS contents, operating-system traffic, or persistence outside monitored locations. Exact-candidate active-audio and browsing network/storage capture is still required; this run is not full privacy clearance.
+
 ## 2026-12-04 exact Windows review package 47149888136
 
 The exact CI package from source `f89d0063376eda96929c801a6fb4ffaae5158d3e` contains `main.exe` SHA-256 `9d059ee999b50f2b6a646559dc0f5fc8d93c1b75b77affc4a44db457f87f86dd` (Authenticode **NotSigned**). Its isolated 20-second default-page probe ran with the microphone disabled, closed normally, sampled no established endpoints, and found no files under the monitored isolated paths. The package artifact SHA-256 is `067c277530bcd2c1916e4ebf83fabf7918a561fee87fb3fbc5d2357af26abe29`; audit data is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47149888136/`.

@@ -1,0 +1,15 @@
+{
+  "suite": "browser-release",
+  "split": "fresh-held-out",
+  "manifest_sha256": "7bad940b175048fdb25aa2e5fcabc8fb85ce4d1656207cc886f8f7d42c2d5253",
+  "source_revision": "64072f138c1ef0bd794300656c8c87319f51d24b",
+  "model": "d1-Omni-2B-Q8_0.gguf",
+  "cases": 50,
+  "categories": 12,
+  "local": {"passed": 36, "cases": 36, "success_rate": 1.0},
+  "public": {"passed": 14, "cases": 14, "success_rate": 1.0},
+  "false_completions": 0,
+  "invalid_model_traces": 0,
+  "passed": true,
+  "full_trace_path_outside_repository": "D:/CodexData/Lightbrowse/browser-release-held-out-v30-results.json"
+}
