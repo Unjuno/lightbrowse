@@ -63,11 +63,11 @@ SEARCH_HOSTS = {
     "google": "www.google.com",
     "wikipedia": "ja.wikipedia.org",
 }
-_SEARCH_RESULT_HOSTS = {
+SEARCH_RESULT_HOSTS = frozenset({
     "google.com", "www.google.com", "bing.com", "www.bing.com",
     "duckduckgo.com", "www.duckduckgo.com", "html.duckduckgo.com",
     "search.yahoo.com", "www.youtube.com", "en.wikipedia.org", "ja.wikipedia.org",
-}
+})
 _EN_OPEN = re.compile(
     r"(?:open|visit|go\s+to|navigate\s+to)\s+(?:the\s+)?(?P<target>.+?)"
     r"(?:\s+(?:page|website|site))?"
@@ -783,7 +783,7 @@ class LiveGoalVerifier:
             location = urlsplit(observation.url)
             search_params = parse_qs(location.query)
             is_search_results = (
-                (location.hostname or "").casefold() in _SEARCH_RESULT_HOSTS
+                (location.hostname or "").casefold() in SEARCH_RESULT_HOSTS
                 and (
                     location.path.casefold().rstrip("/") in {"/search", "/results", "/html", "/web", "/w/index.php"}
                     or (location.hostname or "").casefold() in {"duckduckgo.com", "www.duckduckgo.com"}

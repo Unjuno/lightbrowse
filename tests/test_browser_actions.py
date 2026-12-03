@@ -266,6 +266,15 @@ class BrowserActionTests(unittest.TestCase):
         )
         self.assertEqual(offered["navigate-search"][1].parameters["destination"], "Downloads Python")
 
+    def test_search_provider_host_is_not_added_to_named_destination_query(self):
+        observation = Observation(
+            "google-captcha", "https://www.google.com/sorry/index?continue=search",
+        )
+
+        offered = offer_browser_actions(observation, "Open the 'closest' page.")
+
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "closest")
+
         generic_page = offer_browser_actions(
             Observation("docs-index", "https://docs.python.org/3/library/index.html"),
             "Open the 'asyncio' page.",

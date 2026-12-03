@@ -1680,6 +1680,7 @@ class D1PlannerTests(unittest.TestCase):
         self.assertIn("Downloads", instructions)
         self.assertIn("search", instructions.casefold())
         self.assertIn("without asking the user for an exact url", instructions.casefold())
+        self.assertIn("related content", client.requests[0][0]["questions"]["next_action"]["instructions"].casefold())
         self.assertNotIn("ask_user", client.requests[0][0]["questions"]["next_action"]["criteria"])
         self.assertIn("address_bar", client.requests[0][0]["questions"]["next_action"]["criteria"])
         self.assertNotIn("follow_visible_link", client.requests[0][0]["questions"]["next_action"]["criteria"])
@@ -1793,6 +1794,33 @@ class D1PlannerTests(unittest.TestCase):
         route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
         self.assertIn("click:promise-all", route_choices)
         self.assertNotIn("address_bar", route_choices)
+
+    def test_named_destination_keeps_visible_page_and_scroll_routes_available(self):
+        goal = "Open the 'closest' page."
+        observation = Observation(
+            "obs-element-methods", "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+            candidates=("methods", "constructor"),
+            candidate_descriptions={
+                "methods": "link Instance methods",
+                "constructor": "link constructor",
+            },
+            candidate_roles={"methods": "link", "constructor": "link"},
+            candidate_link_paths={
+                "methods": "/en-US/docs/Web/API/Element",
+                "constructor": "/en-US/docs/Web/API/Element/Element",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", route_choices)
+        self.assertIn("follow_visible_link", route_choices)
+        self.assertIn("scroll_page", route_choices)
 
     def test_model_response_path_is_redacted_from_persisted_trace(self):
         observation = Observation("obs-path-redaction", "https://example.test")

@@ -2071,9 +2071,18 @@ class D1Planner:
                 # A quoted/named destination is already a sufficient goal. If it
                 # is not among the current page's links, searching is a useful
                 # route; unrelated current-page links should not compete with
-                # that route. Keep D1 in control of address/search selection.
+                # that route. Keep the page's explicit discovery routes available
+                # so D1 can inspect or scroll the current document before searching.
                 if "address_bar" in route_keys.values():
-                    route_options = {"address_bar": category_descriptions["address"]}
+                    discovery_routes = {
+                        route_id: description
+                        for route_id, description in route_options.items()
+                        if route_id in {"follow_visible_link", "scroll_page"}
+                    }
+                    route_options = {
+                        "address_bar": category_descriptions["address"],
+                        **discovery_routes,
+                    }
                     direct_route_actions = {}
             requested_media_query = explicit_search_query(goal)
             current_url_parts = urlsplit(observation.url)
@@ -2185,8 +2194,9 @@ class D1Planner:
             )
             named_destination_instruction = (
                 f"The user explicitly named the destination page {named_destination!r}. "
-                "If no matching current-page link is offered, use the offered web-search action to find that page; "
-                "the user does not need to provide its exact URL. "
+                "If the current page contains related content, a relevant section, or a plausible navigation route, "
+                "inspect the current page or scroll before leaving it; otherwise use an offered web-search action. "
+                "The user does not need to provide an exact URL. "
                 if named_destination else ""
             )
             route_request = build_systemone_request(
@@ -2228,7 +2238,8 @@ class D1Planner:
                     "A broad discovery or media-finding goal does not require a named site; when the requested content is absent "
                     "from the current page, use an offered search/navigation action as an exploratory step. "
                     "For a request to find, locate, or open a specific webpage that is not visible on the current page, "
-                    "choose an offered web-search action as the first step, even when the user did not explicitly say 'search'. "
+                    "choose between relevant current-page links, scrolling to inspect a related document, and web search "
+                    "based on the current page evidence; use web search when the current page offers no useful route. "
                     "Do not choose reload to discover new information: reload is only useful when the current page failed to load "
                     "or its existing content is stale. A generic or unrelated visible link is not the requested destination. "
                     "The user may intentionally delegate choosing an item by its type or qualities; do not ask for an exact title when the stated description is sufficient to find a suitable choice. "

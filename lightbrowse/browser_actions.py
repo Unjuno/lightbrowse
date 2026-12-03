@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from .agent_loop import Action, Observation
 from .live_goal_verifier import (
     explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
-    matches_destination, named_open_target, needs_playback_sample, text_entry_postcondition,
+    matches_destination, named_open_target, needs_playback_sample, SEARCH_RESULT_HOSTS, text_entry_postcondition,
 )
 
 
@@ -134,7 +134,7 @@ def offer_browser_actions(
                 re.IGNORECASE,
             )
             context = site_context.group("context") if site_context else ""
-            if not context and current_url.hostname:
+            if not context and current_url.hostname and current_url.hostname.casefold() not in SEARCH_RESULT_HOSTS:
                 host_labels = [
                     label for label in current_url.hostname.casefold().split(".")
                     if label not in {"www", "docs", "developer", "support", "en"}
