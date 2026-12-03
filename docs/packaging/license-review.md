@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-04 current exact-source Windows review package 47217618695
+
+Workflow [47217618695](https://github.com/Unjuno/lightbrowse/actions/runs/47217618695) passed on source `776d81a597b35ab2afdaf9c2415d7e35720c5249`. It passed the locked **605-test** suite, unsigned package build, packaged smoke, clean-folder launch, per-user install/launch/uninstall, model-store preservation, safe uninstaller checks, and package inventory verification. The review package contains **592 files / 588,886,101 bytes**. `main.exe` SHA-256 is `86c3225d61f9c70f3da47cbf6a2b682f2407e3ca73c3cc7ac4208ffa7832a966`; Authenticode reports **NotSigned**. Hash-pinned Qt WebEngine 6.140.0 plus Qt/PySide corresponding-source companions were staged. The audit artifact is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47217618695/`.
+
+The audit inventory includes **90 license/source-material files** and **115 native PE files**. CI checked staged license materials against the built-package inventory. This verifies staged material integrity and package composition; it does not decide binary-by-binary license applicability, exact recipient replacement/relink obligations, durable source-offer fulfillment, Microsoft runtime redistribution eligibility, or D1/runtime terms. The accompanying 20-second privacy probe ran with microphone disabled and only sampled idle startup/default-page behavior, so it is not comprehensive active-use privacy clearance. The package is an unsigned review artifact, **not cleared for distribution**.
+
 ## 2026-12-04 latest Windows review package 47172762000
 
 Workflow [47172762000](https://github.com/Unjuno/lightbrowse/actions/runs/47172762000) passed on source `09ca57daaea212b7dac7a251d5490b08b1aa6736` after the in-app third-party notice was clarified. The package has 592 files / 588,850,261 bytes; `main.exe` SHA-256 is `6001ae588f0f952fddea12738d4533f1c1d244ef79a10403775cf9b5ac5d6ede`, Authenticode **NotSigned**. The workflow staged Qt WebEngine 6.140.0 and Qt/PySide source companions and completed package smoke, clean-folder launch, isolated per-user install/launch/uninstall, and the idle package probe. Audit files are at `D:/CodexData/Lightbrowse/windows-audit-47172762000/`.
