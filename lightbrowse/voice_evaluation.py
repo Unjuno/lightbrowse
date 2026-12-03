@@ -60,7 +60,17 @@ def is_allowed_youtube_search_smoke_action(
     action: Action, observation: Observation, expected_query: str
 ) -> bool:
     """Restrict a live voice smoke to the exact requested YouTube search."""
-    if action.action_type != "navigate" or action.observation_id != observation.observation_id:
+    if action.observation_id != observation.observation_id:
+        return False
+    if action.action_type == "wait":
+        milliseconds = action.parameters.get("milliseconds")
+        return (
+            observation.is_loading
+            and isinstance(milliseconds, int)
+            and not isinstance(milliseconds, bool)
+            and 100 <= milliseconds <= 5000
+        )
+    if action.action_type != "navigate":
         return False
     parameters = action.parameters
     return (

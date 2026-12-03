@@ -37,6 +37,31 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             }), observation, "cats"
         ))
 
+    def test_youtube_search_smoke_allows_bounded_wait_only_while_page_is_loading(self):
+        loading = Observation(observation_id="obs-1", url="https://www.youtube.com/results", is_loading=True)
+        ready = Observation(observation_id="obs-1", url="https://www.youtube.com/results", is_loading=False)
+
+        self.assertTrue(is_allowed_youtube_search_smoke_action(
+            Action("wait", observation_id="obs-1", parameters={"milliseconds": 1200}),
+            loading,
+            "cats",
+        ))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(
+            Action("wait", observation_id="obs-1", parameters={"milliseconds": 1200}),
+            ready,
+            "cats",
+        ))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(
+            Action("wait", observation_id="old", parameters={"milliseconds": 1200}),
+            loading,
+            "cats",
+        ))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(
+            Action("wait", observation_id="obs-1", parameters={"milliseconds": 5001}),
+            loading,
+            "cats",
+        ))
+
     def test_youtube_search_url_verifier_checks_exact_query_on_youtube_results(self):
         self.assertTrue(youtube_search_url_matches(
             "https://www.youtube.com/results?search_query=cat+videos", "cat videos"
