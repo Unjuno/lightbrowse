@@ -2,7 +2,13 @@
 
 Status: **OPEN — not cleared for distribution**
 
-## 2026-12-04 latest Windows review package 47160961789
+## 2026-12-04 latest Windows review package 47172762000
+
+Workflow [47172762000](https://github.com/Unjuno/lightbrowse/actions/runs/47172762000) passed on source `09ca57daaea212b7dac7a251d5490b08b1aa6736` after the in-app third-party notice was clarified. The package has 592 files / 588,850,261 bytes; `main.exe` SHA-256 is `6001ae588f0f952fddea12738d4533f1c1d244ef79a10403775cf9b5ac5d6ede`, Authenticode **NotSigned**. The workflow staged Qt WebEngine 6.140.0 and Qt/PySide source companions and completed package smoke, clean-folder launch, isolated per-user install/launch/uninstall, and the idle package probe. Audit files are at `D:/CodexData/Lightbrowse/windows-audit-47172762000/`.
+
+Independently checked all 90 license-material files against the audit index; each byte length and SHA-256 matched, with no unindexed files. The UI now explains that Qt WebEngine includes LGPL/GPL components and Chromium has separate terms, points users to the packaged licenses/SBOMs and source-archive reference, and states that the reference alone does not meet every redistribution/relinking requirement. This makes the status more transparent but is not legal clearance. The 115-file native PE inventory, source correspondence, recipient relinking/replacement, durable source offer, Microsoft VC++ redistribution eligibility, model/runtime conditions, and trusted signing remain open. Distribution is **NOT CLEARED**.
+
+## 2026-12-04 prior Windows review package 47160961789
 
 Workflow [47160961789](https://github.com/Unjuno/lightbrowse/actions/runs/47160961789) succeeded on source `94f0817657e1af8ea30eb38703bfd0ba07a71f56`. Its review package contains 592 files / 588,850,261 bytes; `main.exe` SHA-256 is `8c50bf3cca93b5ddc95f7f35eb3da452da7d1deb19ea1457f56a171f3109690e` and Authenticode is **NotSigned**. The workflow indexed 90 license/source-material files and 115 native PE files. It staged hash-pinned Qt WebEngine 6.140.0 and Qt/PySide source-companion archives and passed the package, clean-folder, per-user installation, launch, and uninstall checks. Audit artifacts are outside Git at `D:/CodexData/Lightbrowse/windows-audit-47160961789/`.
 
