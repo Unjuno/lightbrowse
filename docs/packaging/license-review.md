@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-03 exact Windows source 47079391786
+
+The current source commit `8fdce04c29b3131d44dd6e266ef75269825ec9ae` passed the Windows review workflow and produced a 592-file / 588,640,853-byte review package. The audit indexes 90 license/source material files and reports 37 Python components with 60 Python license references and no missing referenced license file or normalized SPDX identifier. Qt WebEngine 6.140.0 SDK staging, hash verification, and Qt/PySide corresponding-source companion preparation passed. The package inventory contains 115 native PE files: 90 Authenticode-valid and 25 unsigned. `main.exe` is `NotSigned` with SHA-256 `f6c0e20c6ef7a8eecfeb1ff2d7396233315073645b53c2f3708b043b142643fe`.
+
+These checks establish package inventory and source-material presence only. They do not determine the applicable license alternatives for every binary, fulfill the recipient's relinking/replacement instructions, define a durable source-offer period, establish Microsoft VC++ redistribution eligibility, or provide legal clearance. The optional D1 Omni model remains under LFM Open License v1.0 and is not bundled in the review package. Keep the artifact marked unsigned and review-only; distribution remains **NOT CLEARED**. Audit summary is locally available at `D:/CodexData/Lightbrowse/release-evidence-20261203-47079391786/lightbrowse-review-package-summary.txt`.
+
 ## 2026-12-03 source companion and current package 46988305773
 
 Manual workflow [46988305773](https://github.com/Unjuno/lightbrowse/actions/runs/46988305773) succeeded on source `48f78962ea6bef0d925265f19a038ba554e6c691`. The Windows package has 592 files / 588,640,853 bytes and `main.exe` SHA-256 `60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4`; its Authenticode status is **NotSigned**. The Python license inventory covers 37 components and the package audit indexes 90 material files without missing license references/SPDX identifiers.
