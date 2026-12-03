@@ -448,6 +448,21 @@ def load_public_start_page(browser, url, *, max_attempts=3):
     )
 
 
+def load_local_start_page(browser, url, *, max_attempts=3):
+    """Retry transient local-fixture startup failures before model execution."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return load_url(browser, url), attempt
+        except RuntimeError as exc:
+            if str(exc) != "Could not load evaluation starting page":
+                raise
+            if attempt < max_attempts:
+                _wait_before_public_retry()
+    raise RuntimeError(
+        f"Could not load evaluation starting page after {max_attempts} attempts"
+    )
+
+
 def serve_routes(routes):
     pages = {path: html.encode("utf-8") for path, html in routes.items()}
 
@@ -605,7 +620,7 @@ def run_case(
             start_path = case.get("start_path", "/start")
             if start_path not in case["routes"]:
                 raise ValueError("Local route fixture start_path must name a declared route")
-            load_url(browser, f"{origin}{start_path}")
+            _, local_start_attempts = load_local_start_page(browser, f"{origin}{start_path}")
         elif case.get("previous_html") is not None:
             history_server = serve_history(case["previous_html"], case["html"])
             origin = f"http://127.0.0.1:{history_server.server_port}"

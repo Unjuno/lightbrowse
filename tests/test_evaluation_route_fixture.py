@@ -3,7 +3,9 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from scripts.run_local_browser_evaluation import load_public_start_page, serve_routes
+from scripts.run_local_browser_evaluation import (
+    load_local_start_page, load_public_start_page, serve_routes,
+)
 
 
 class EvaluationRouteFixtureTests(unittest.TestCase):
@@ -27,6 +29,29 @@ class EvaluationRouteFixtureTests(unittest.TestCase):
         ), patch("scripts.run_local_browser_evaluation._wait_before_public_retry") as wait:
             with self.assertRaisesRegex(RuntimeError, "after 3 attempts"):
                 load_public_start_page(object(), "https://example.test/")
+
+        self.assertEqual(wait.call_count, 2)
+
+    def test_local_start_page_retries_only_before_model_run(self):
+        marker = object()
+        with patch(
+            "scripts.run_local_browser_evaluation.load_url",
+            side_effect=[RuntimeError("Could not load evaluation starting page"), marker],
+        ) as load, patch("scripts.run_local_browser_evaluation._wait_before_public_retry") as wait:
+            observation, attempts = load_local_start_page(object(), "http://127.0.0.1/start")
+
+        self.assertIs(observation, marker)
+        self.assertEqual(attempts, 2)
+        self.assertEqual(load.call_count, 2)
+        wait.assert_called_once_with()
+
+    def test_local_start_page_fails_after_bounded_retries(self):
+        with patch(
+            "scripts.run_local_browser_evaluation.load_url",
+            side_effect=RuntimeError("Could not load evaluation starting page"),
+        ), patch("scripts.run_local_browser_evaluation._wait_before_public_retry") as wait:
+            with self.assertRaisesRegex(RuntimeError, "after 3 attempts"):
+                load_local_start_page(object(), "http://127.0.0.1/start")
 
         self.assertEqual(wait.call_count, 2)
 
