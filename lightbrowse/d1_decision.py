@@ -55,6 +55,14 @@ def _stable_candidate_description(description: str) -> str:
     return re.sub(r"\s+", " ", stable)
 
 
+def _candidate_search_terms(observation: Observation, target_id: str) -> tuple[str, ...]:
+    """Match requested concepts against a visible label and safe same-origin path."""
+    return normalized_target_terms(" ".join((
+        observation.candidate_descriptions.get(target_id, ""),
+        observation.candidate_link_paths.get(target_id, ""),
+    )))
+
+
 def _redact_model_paths(value: Any) -> Any:
     """Keep local model installation paths out of persisted decision traces."""
     if isinstance(value, Mapping):
@@ -388,9 +396,7 @@ def _bound_target_action_choices(
             target_id: sum(
                 weight
                 for term, weight in term_weights.items()
-                if term in normalized_target_terms(
-                    observation.candidate_descriptions.get(target_id, "")
-                )
+                if term in _candidate_search_terms(observation, target_id)
             )
             for target_id in target_ids
         }
@@ -1014,7 +1020,9 @@ class D1Planner:
         explicit_history = explicit_history_step(goal)
         initial_scroll_target = explicit_scroll_direction(goal)
         named_destination = (
-            None if explicit_history or initial_scroll_target else named_open_target(goal)
+            None
+            if explicit_history or initial_scroll_target or explicit_url(goal)
+            else named_open_target(goal)
         )
 
         prior_approval = next((
@@ -1798,6 +1806,7 @@ class D1Planner:
             explicit_query_terms = normalized_target_terms(explicit_search_query(goal) or "")
             requested_search_terms = explicit_query_terms or normalized_target_terms(named_destination or "")
             unique_named_route_actions: dict[str, str] = {}
+            relevant_named_route_actions: dict[str, str] = {}
             for group, choices in grouped.items():
                 matching_named_links = {}
                 if group in {"page", "page_links"} and named_destination:
@@ -1825,9 +1834,7 @@ class D1Planner:
                     for choice_id, (description, action) in choices.items():
                         if action.action_type != "click" or not action.target_id:
                             continue
-                        candidate_terms = normalized_target_terms(
-                            observation.candidate_descriptions.get(action.target_id, "")
-                        )
+                        candidate_terms = _candidate_search_terms(observation, action.target_id)
                         score = sum(
                             (len(requested_search_terms) - index)
                             if term in candidate_terms else 0
@@ -1893,6 +1900,8 @@ class D1Planner:
                     if has_relevant_search_links:
                         route_options.update(relevant_search_links)
                         direct_route_actions.update({key: key for key in relevant_search_links})
+                        if named_destination and not explicit_query_terms:
+                            relevant_named_route_actions.update(relevant_search_links)
                     if group == "page" and explicit_entry:
                         entries = {
                             choice_id: description
@@ -1965,6 +1974,21 @@ class D1Planner:
                 if history_action_id in offered:
                     route_options = {history_action_id: offered[history_action_id][0]}
                     direct_route_actions = {history_action_id: history_action_id}
+            requested_url = explicit_url(goal)
+            if requested_url:
+                exact_url_actions = {
+                    action_id: description
+                    for action_id, (description, action) in offered.items()
+                    if action.action_type == "navigate"
+                    and action.parameters.get("mode") == "url"
+                    and action.parameters.get("destination") == requested_url
+                }
+                if len(exact_url_actions) == 1:
+                    # An explicit URL is already a complete destination. Keep D1
+                    # in the choice loop, but remove named-page search routing and
+                    # unrelated page actions that could reinterpret the address.
+                    route_options = dict(exact_url_actions)
+                    direct_route_actions = {key: key for key in exact_url_actions}
             requested_search_site = explicit_search_site(goal)
             requested_search_query = explicit_search_query(goal)
             focused_search_field = (
@@ -2034,9 +2058,15 @@ class D1Planner:
                 exact_choice, exact_description = next(iter(unique_named_route_actions.items()))
                 route_options = {exact_choice: exact_description}
                 direct_route_actions = {exact_choice: exact_choice}
-            elif named_destination and not explicit_search_query(goal) and any(
-                action.action_type == "navigate" and action.parameters.get("mode") == "search"
-                for _description, action in offered.values()
+            elif (
+                requested_url is None
+                and named_destination
+                and not explicit_search_query(goal)
+                and not relevant_named_route_actions
+                and any(
+                    action.action_type == "navigate" and action.parameters.get("mode") == "search"
+                    for _description, action in offered.values()
+                )
             ):
                 # A quoted/named destination is already a sufficient goal. If it
                 # is not among the current page's links, searching is a useful
@@ -2045,6 +2075,61 @@ class D1Planner:
                 if "address_bar" in route_keys.values():
                     route_options = {"address_bar": category_descriptions["address"]}
                     direct_route_actions = {}
+            requested_media_query = explicit_search_query(goal)
+            current_url_parts = urlsplit(observation.url)
+            current_media_query = " ".join(
+                dict(parse_qsl(current_url_parts.query, keep_blank_values=True))
+                .get("search_query", "").split()
+            ).casefold()
+            normalized_media_query = " ".join((requested_media_query or "").split()).casefold()
+            if (
+                requests_media_discovery(goal)
+                and requested_media_query
+                and current_url_parts.hostname == "www.youtube.com"
+                and current_url_parts.path == "/results"
+                and current_media_query == normalized_media_query
+            ):
+                media_terms = normalized_target_terms(requested_media_query)
+                media_links: list[tuple[int, str, str]] = []
+                for choice_id, (description, action) in offered.items():
+                    target_id = action.target_id
+                    if (
+                        action.action_type != "click"
+                        or target_id is None
+                        or observation.candidate_roles.get(target_id) != "link"
+                    ):
+                        continue
+                    path = observation.candidate_link_paths.get(target_id, "")
+                    if path and not re.match(r"^/watch(?:/|$)", path):
+                        continue
+                    if re.search(r"(?:^|/)shorts(?:/|$)", path, re.IGNORECASE) and not re.search(
+                        r"\byoutube\s+shorts\b|\bshorts\s+video\b", goal, re.IGNORECASE
+                    ):
+                        continue
+                    label_terms = normalized_target_terms(
+                        observation.candidate_descriptions.get(target_id, description)
+                    )
+                    relevance = sum(term in label_terms for term in media_terms)
+                    if relevance:
+                        media_links.append((relevance, choice_id, description))
+                if media_links:
+                    best_relevance = max(item[0] for item in media_links)
+                    minimum_media_relevance = max(1, (4 * len(media_terms) + 4) // 5)
+                    selected_media_links = (
+                        {
+                            choice_id: description
+                            for score, choice_id, description in media_links
+                            if score == best_relevance
+                        }
+                        if best_relevance >= minimum_media_relevance
+                        else {}
+                    )
+                    if selected_media_links:
+                        # Once a matching playable result is visible, make the
+                        # relevant current links the decision surface. D1 still
+                        # selects the title; repeated scrolling cannot outrank it.
+                        route_options = selected_media_links
+                        direct_route_actions = {key: key for key in selected_media_links}
             if (
                 select_all
                 and observation.focused_candidate

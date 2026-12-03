@@ -1685,6 +1685,73 @@ class D1PlannerTests(unittest.TestCase):
         self.assertNotIn("follow_visible_link", client.requests[0][0]["questions"]["next_action"]["criteria"])
         self.assertNotIn("ask-user", client.requests[-1][0]["questions"]["next_action"]["criteria"])
 
+    def test_explicit_url_goal_routes_to_the_exact_url_action(self):
+        goal = "Open this address: https://developer.mozilla.org/en-US/docs/Web/API/Node"
+        observation = Observation("obs-explicit-url", "https://example.test/")
+        client = FakeChoiceClient("navigate-url")
+        offered = offer_browser_actions(observation, goal)
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "url")
+        self.assertEqual(action.parameters["destination"], "https://developer.mozilla.org/en-US/docs/Web/API/Node")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"navigate-url"},
+        )
+
+    def test_visible_matching_youtube_results_are_offered_before_more_scrolling(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-results",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("exact-result", "related-result", "unrelated-result"),
+            candidate_descriptions={
+                "exact-result": "link Spring - Blender Open Movie",
+                "related-result": "link Spring Blender Open Movie Showreel",
+                "unrelated-result": "link Blender Studio animation tips",
+            },
+            candidate_roles={target: "link" for target in (
+                "exact-result", "related-result", "unrelated-result",
+            )},
+            candidate_link_paths={
+                "exact-result": "/watch",
+                "related-result": "/watch",
+                "unrelated-result": "/watch",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:exact-result")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "exact-result"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:exact-result", route_choices)
+        self.assertNotIn("scroll_page", route_choices)
+
+    def test_weak_youtube_title_match_does_not_suppress_more_result_discovery(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-partial-result",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("partial-result",),
+            candidate_descriptions={"partial-result": "link CGI Spring by Blender Studio"},
+            candidate_roles={"partial-result": "link"},
+            candidate_link_paths={"partial-result": "/watch"},
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("scroll_page", route_choices)
+
     def test_named_destination_prefers_the_best_visible_partial_link(self):
         goal = "Open the 'About Python' page."
         observation = Observation(
@@ -1701,6 +1768,31 @@ class D1PlannerTests(unittest.TestCase):
         criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
         self.assertIn("click:link-about", criteria)
         self.assertNotIn("click:link-home", criteria)
+
+    def test_named_destination_can_match_a_generic_link_label_by_same_origin_path(self):
+        goal = "Open the 'Promise.all' page."
+        observation = Observation(
+            "obs-promise-all", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+            candidates=("promise-all", "promise-constructor"),
+            candidate_descriptions={
+                "promise-all": "link a",
+                "promise-constructor": "link constructor",
+            },
+            candidate_roles={"promise-all": "link", "promise-constructor": "link"},
+            candidate_link_paths={
+                "promise-all": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+                "promise-constructor": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise",
+            },
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:promise-all")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "promise-all"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:promise-all", route_choices)
+        self.assertNotIn("address_bar", route_choices)
 
     def test_model_response_path_is_redacted_from_persisted_trace(self):
         observation = Observation("obs-path-redaction", "https://example.test")
