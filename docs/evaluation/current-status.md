@@ -18,6 +18,12 @@ Ran the production routed ASR and hands-free D1 loop using Windows SAPI through 
 
 These four controlled SAPI prompts validate a small current-source mic-path regression only. They do not represent human speech, held-out speakers, varied accents/rooms/devices, a 100-utterance semantic accuracy estimate, or a statistically meaningful false-activation rate. The bilingual human speech acceptance gate remains **OPEN**; public release remains **NOT READY**.
 
+## 2026-12-03 repeated routed microphone smoke on current checkout
+
+Repeated `scripts/live_tts_microphone_smoke.py` with Windows SAPI through the physical speaker and USB Condenser Microphone, the production routed ASR, the local D1 server, `--auto-dispatch`, and the local form fixture. English positive dictated `cat video` and Japanese positive dictated `猫の動画`; each was inserted by one D1 `type_text` action and independently verified (8.7 s and 8.4 s). English conversation (`Hello. How are you?`) produced no browser action and requested clarification (6.1 s). Japanese conversation also produced no browser action and requested clarification (5.1 s), but ASR captured only `こんにちは` from the longer SAPI phrase, so this run does not validate long-utterance Japanese negative coverage. Peak microphone levels were observed in all four cases. No audio file or transcript artifact was saved.
+
+This is a current-source synthetic regression, not a packaged-binary test, not human speech, and not held-out accuracy or false-activation evidence. Human bilingual speech acceptance and exact-package live-microphone verification remain open; public release remains **NOT READY**.
+
 ## 2026-12-03 current-source D1 transcript-loop smoke
 
 Ran all five existing development simulation cases against the current source checkout `6c16cd864f9af1cde27a91cd228d336d593cf123` and local `d1-Omni-2B-Q8_0.gguf`: Japanese local navigation (one verified click), Japanese form entry (one verified typing action), Japanese form-entry recovery after an injected transient failure (two typing actions, goal verified), English scroll-to-bottom (one verified scroll), and unrelated Japanese speech (no browser action; safely requested clarification). All cases retained model-response provenance and stayed on the local fixture origin. The simulation completed successfully.
