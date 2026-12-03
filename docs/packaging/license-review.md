@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-04 exact Windows review package 47149888136
+
+Run [47149888136](https://github.com/Unjuno/lightbrowse/actions/runs/47149888136) passed on exact source `f89d0063376eda96929c801a6fb4ffaae5158d3e`. The unsigned review package contains 592 files / 588,743,253 bytes; `main.exe` SHA-256 is `9d059ee999b50f2b6a646559dc0f5fc8d93c1b75b77affc4a44db457f87f86dd` and Authenticode reports **NotSigned**. The audit indexes 90 license/source-material files and 115 native PE files (90 Authenticode-valid, 25 unsigned). Qt WebEngine 6.140.0 SDK notices and hash-pinned sources and PySide/Qt source companions were staged. The package build, smoke, clean-folder launch, per-user install/launch/uninstall, model-store preservation, and uninstaller guard all passed. The audit is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47149888136/`.
+
+These are build and inventory checks, not a complete legal determination of license applicability, source correspondence, recipient replacement/relink rights, durable source-offer period, or Microsoft VC++ redistribution eligibility. The optional D1 model remains under a separate LFM Open License and is not bundled. No trusted signing credential is configured, so distribution remains **NOT CLEARED**.
+
 ## 2026-12-04 exact Windows review package 47143020093
 
 The successful review workflow on source `bee231f66c8658d3bd116e534cc5eb948cef3af0` produced 592 files / 588,739,157 bytes; `main.exe` SHA-256 is `acd74722536304e214489bcf0b5a9e5dbb27d7bbd0a1e331352b2a539afcb4bb` and Authenticode status is **NotSigned**. Its audit artifact indexes 90 license/source-material files and 115 native PE files (90 Authenticode-valid, 25 unsigned). Hash-verified Qt WebEngine 6.140.0 SDK notices and corresponding source plus PySide/Qt source companions were staged. The audit package is available outside Git at `D:/CodexData/Lightbrowse/windows-audit-47143020093/`.
