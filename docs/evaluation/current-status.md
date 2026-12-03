@@ -24,6 +24,12 @@ Repeated `scripts/live_tts_microphone_smoke.py` with Windows SAPI through the ph
 
 This is a current-source synthetic regression, not a packaged-binary test, not human speech, and not held-out accuracy or false-activation evidence. Human bilingual speech acceptance and exact-package live-microphone verification remain open; public release remains **NOT READY**.
 
+## 2026-12-03 current-source YouTube navigation, playback, and recovery
+
+Ran `scripts/d1_url_playback_smoke.py` with the local D1 Omni model and an off-the-record Qt WebEngine profile. In the normal trial, D1 selected the requested public YouTube watch URL, then `wait`, then `media/play`; the independent verifier observed the primary video with `paused=false` and marked the goal complete. In a separate trial with `--fail-first-play`, the harness returned one failed play without touching the player; D1 acted again from a new page observation, playback started, and the verifier again observed `paused=false` (3.0 s to target in the normal trial; 12.4 s to the final navigation observation in the injected-fault trial). A preceding stochastic attempt safely asked the user before fault injection, so it was not counted as recovery success.
+
+The first failure exposed that the smoke output omitted model choice details and post-action media state. Added opt-in `--trace` output for model response, candidate/media state, page load state, and independent goal evidence. `py_compile` and the full source suite (**553 tests**) pass. These are current-source public-site diagnostics for one fixed video request, not held-out task scores or exact packaged-binary validation; the user-specified public/recovery score gates remain based on their frozen manifests. Public release remains **NOT READY**.
+
 ## 2026-12-03 current-source D1 transcript-loop smoke
 
 Ran all five existing development simulation cases against the current source checkout `6c16cd864f9af1cde27a91cd228d336d593cf123` and local `d1-Omni-2B-Q8_0.gguf`: Japanese local navigation (one verified click), Japanese form entry (one verified typing action), Japanese form-entry recovery after an injected transient failure (two typing actions, goal verified), English scroll-to-bottom (one verified scroll), and unrelated Japanese speech (no browser action; safely requested clarification). All cases retained model-response provenance and stayed on the local fixture origin. The simulation completed successfully.
