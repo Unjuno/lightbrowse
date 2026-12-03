@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from urllib.parse import parse_qs, urlsplit
 
 from .agent_loop import Action, Observation
 
@@ -53,3 +54,32 @@ def is_allowed_local_search_smoke_action(action: Action, observation: Observatio
         return False
     description = observation.candidate_descriptions.get(target_id, "").casefold()
     return "search" in description
+
+
+def is_allowed_youtube_search_smoke_action(
+    action: Action, observation: Observation, expected_query: str
+) -> bool:
+    """Restrict a live voice smoke to the exact requested YouTube search."""
+    if action.action_type != "navigate" or action.observation_id != observation.observation_id:
+        return False
+    parameters = action.parameters
+    return (
+        parameters.get("mode") == "search"
+        and parameters.get("search_site") == "youtube"
+        and isinstance(parameters.get("destination"), str)
+        and _canonical_search_text(parameters["destination"]) == _canonical_search_text(expected_query)
+        and bool(_canonical_search_text(expected_query))
+    )
+
+
+def youtube_search_url_matches(url: str, expected_query: str) -> bool:
+    """Independently verify that the browser ended on YouTube's results URL."""
+    parsed = urlsplit(url)
+    if parsed.scheme != "https" or parsed.hostname != "www.youtube.com" or parsed.path != "/results":
+        return False
+    queries = parse_qs(parsed.query, keep_blank_values=True).get("search_query", [])
+    return len(queries) == 1 and _canonical_search_text(queries[0]) == _canonical_search_text(expected_query)
+
+
+def _canonical_search_text(value: str) -> str:
+    return " ".join(value.casefold().split())

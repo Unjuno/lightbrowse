@@ -8,7 +8,9 @@ import numpy as np
 
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.voice_evaluation import (
-    asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
+    asr_backend_label, is_allowed_local_search_smoke_action,
+    is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
+    youtube_search_url_matches,
 )
 from scripts.score_voice_holdout import score_voice_manifest
 from scripts.live_tts_microphone_smoke import (
@@ -17,6 +19,38 @@ from scripts.live_tts_microphone_smoke import (
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_youtube_search_smoke_allows_only_the_requested_current_youtube_search(self):
+        observation = Observation(
+            observation_id="obs-1", url="http://127.0.0.1/",
+        )
+        action = Action("navigate", observation_id="obs-1", parameters={
+            "mode": "search", "search_site": "youtube", "destination": "cats",
+        })
+        self.assertTrue(is_allowed_youtube_search_smoke_action(action, observation, "cats"))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(action, observation, "dogs"))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(
+            Action("navigate", observation_id="old", parameters=action.parameters), observation, "cats"
+        ))
+        self.assertFalse(is_allowed_youtube_search_smoke_action(
+            Action("navigate", observation_id="obs-1", parameters={
+                "mode": "search", "search_site": "web", "destination": "cats",
+            }), observation, "cats"
+        ))
+
+    def test_youtube_search_url_verifier_checks_exact_query_on_youtube_results(self):
+        self.assertTrue(youtube_search_url_matches(
+            "https://www.youtube.com/results?search_query=cat+videos", "cat videos"
+        ))
+        self.assertFalse(youtube_search_url_matches(
+            "https://www.youtube.com/results?search_query=dog+videos", "cat videos"
+        ))
+        self.assertFalse(youtube_search_url_matches(
+            "https://attacker.example/results?search_query=cat+videos", "cat videos"
+        ))
+        self.assertFalse(youtube_search_url_matches(
+            "https://www.youtube.com/watch?v=123&search_query=cat+videos", "cat videos"
+        ))
+
     def test_custom_audio_requires_explicit_expected_value(self):
         with self.assertRaisesRegex(ValueError, "expected-value is required"):
             resolve_expected_value("en", None, custom_input=True)

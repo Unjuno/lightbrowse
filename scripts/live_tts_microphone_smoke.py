@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from urllib.parse import urlsplit
 import wave
 from pathlib import Path
 
@@ -37,7 +38,9 @@ from lightbrowse.speech import (
     resample_pcm,
 )
 from lightbrowse.voice_evaluation import (
-    asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
+    asr_backend_label, is_allowed_local_search_smoke_action,
+    is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
+    youtube_search_url_matches,
 )
 
 
@@ -187,6 +190,10 @@ def main() -> int:
     parser.add_argument("--audio-file", type=Path,
                         help="Replay a generated PCM WAV through the app's in-memory microphone stream")
     parser.add_argument("--expected-value", help="Exact fixture field value expected for this prompt or recording")
+    parser.add_argument(
+        "--youtube-search", action="store_true",
+        help="Run the actual microphone-to-D1-to-YouTube-search path instead of the local form fixture",
+    )
     parser.add_argument("--asr-backend", choices=("whisper", "reazon-ja", "routed"), default="routed",
                         help="Use Whisper only, Reazon Japanese only, or the production language router")
     parser.add_argument("--auto-dispatch", action="store_true",
@@ -213,6 +220,10 @@ def main() -> int:
         )
     except ValueError as exc:
         parser.error(str(exc))
+    if args.youtube_search and args.kind != "positive":
+        parser.error("--youtube-search requires --kind positive")
+    if args.youtube_search and (args.prompt is None or args.expected_value is None):
+        parser.error("--youtube-search requires an explicit --prompt and --expected-value")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
 
@@ -348,19 +359,31 @@ def main() -> int:
     load_fixture(window.browser.view, '<title>Voice fixture</title><input type="search" aria-label="Search">')
     selected_actions: list[str] = []
     executed_actions: list[str] = []
+    successful_actions: list[str] = []
     action_details: list[dict[str, object]] = []
     voice_gate_details: list[dict[str, object]] = []
     execute = window.browser.execute
 
     def restricted_execute(action, observation):
         selected_actions.append(action.action_type)
-        if not is_allowed_local_search_smoke_action(action, observation):
-            execution = ActionResult(False, False, "Only the local search-field edit is allowed in this smoke test")
+        allowed = (
+            is_allowed_youtube_search_smoke_action(action, observation, expected_value)
+            if args.youtube_search
+            else is_allowed_local_search_smoke_action(action, observation)
+        )
+        if not allowed:
+            execution = ActionResult(False, False, "Action is outside the constrained voice smoke scope")
         else:
             executed_actions.append(action.action_type)
             execution = execute(action, observation)
+            if execution.success:
+                successful_actions.append(action.action_type)
         if args.diagnostics:
             action_details.append({
+                "action_type": action.action_type,
+                "destination": action.parameters.get("destination"),
+                "mode": action.parameters.get("mode"),
+                "search_site": action.parameters.get("search_site"),
                 "text": action.parameters.get("text"),
                 "replace": action.parameters.get("replace"),
                 "success": execution.success,
@@ -468,14 +491,21 @@ def main() -> int:
         held = "correct it before submitting" in window.statusBar().currentMessage().casefold()
         clarification = activity.startswith("Clarification needed:")
         verified = activity == "Goal independently verified from the observed browser state"
-        fixture_success = spoken_fixture_passed(
-            kind=args.kind,
-            recognized_goal_verified=verified,
-            expected_field_value=expected_value,
-            observed_field_value=value,
-            clarification=clarification,
-            selected_actions=selected_actions,
-        )
+        current_url = window.browser.view.url().toString()
+        if args.youtube_search:
+            fixture_success = (
+                bool(successful_actions)
+                and youtube_search_url_matches(current_url, expected_value)
+            )
+        else:
+            fixture_success = spoken_fixture_passed(
+                kind=args.kind,
+                recognized_goal_verified=verified,
+                expected_field_value=expected_value,
+                observed_field_value=value,
+                clarification=clarification,
+                selected_actions=selected_actions,
+            )
         worker_idle = worker is None or not worker.isRunning()
         idle_complete = (
             args.kind == "negative"
@@ -498,7 +528,16 @@ def main() -> int:
                 "transcript_review_rejected": transcript_rejected,
                 "selected_action_types": selected_actions,
                 "executed_action_types": executed_actions,
+                "successful_action_types": successful_actions,
                 "field_changed_to_expected": value == expected_value,
+                "youtube_search_url_verified": (
+                    youtube_search_url_matches(current_url, expected_value)
+                    if args.youtube_search else None
+                ),
+                "youtube_search_url_host": (
+                    urlsplit(current_url).hostname
+                    if args.youtube_search else None
+                ),
                 "recognized_goal_verified": verified,
                 "verified": fixture_success,
                 "spoken_fixture_success": fixture_success,
