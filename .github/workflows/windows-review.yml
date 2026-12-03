@@ -78,29 +78,7 @@ jobs:
         shell: pwsh
         run: |
           $env:LIGHTBROWSE_BUILD_OUTPUT = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build'
-          $buildLog = Join-Path $env:RUNNER_TEMP 'lightbrowse-build-progress.log'
-          $buildJob = Start-Job -ScriptBlock {
-            param($workspace, $buildLog)
-            Set-Location -LiteralPath $workspace
-            & .\scripts\build_windows.ps1 *>&1 | Tee-Object -FilePath $buildLog
-            if ($LASTEXITCODE -ne 0) { throw "Windows package build failed with exit code $LASTEXITCODE." }
-          } -ArgumentList $env:GITHUB_WORKSPACE, $buildLog
-          $lastLogLineCount = 0
-          while ($true) {
-            $state = (Get-Job -Id $buildJob.Id).State
-            if (Test-Path -LiteralPath $buildLog) {
-              $lines = @(Get-Content -LiteralPath $buildLog)
-              if ($lines.Count -gt $lastLogLineCount) {
-                $newLines = $lines | Select-Object -Skip $lastLogLineCount
-                $newLines | ForEach-Object { Write-Output $_ }
-                $lastLogLineCount = $lines.Count
-              }
-            }
-            if ($state -in @('Completed', 'Failed', 'Stopped')) { break }
-            Start-Sleep -Seconds 5
-          }
-          Receive-Job -Id $buildJob.Id -ErrorAction Stop | Out-Null
-          Remove-Job -Id $buildJob.Id -Force
+          .\scripts\build_windows.ps1
           $application = Join-Path $env:LIGHTBROWSE_BUILD_OUTPUT 'Lightbrowse.dist\main.exe'
           if (-not (Test-Path -LiteralPath $application -PathType Leaf)) {
             throw "Review build did not produce the expected executable: $application"

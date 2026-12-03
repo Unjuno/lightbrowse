@@ -106,14 +106,17 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
 
     def test_windows_review_build_streams_build_progress_to_workflow_logs(self):
         workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
+        build_script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
 
         build_step = workflow.split("      - name: Build unsigned review package", 1)[1].split(
             "      - name: Download pinned Qt WebEngine SDK archive", 1
         )[0]
         self.assertIn("LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: \"1800\"", workflow)
-        self.assertIn("while ($true)", build_step)
-        self.assertIn("Tee-Object -FilePath $buildLog", build_step)
-        self.assertIn("Select-Object -Skip $lastLogLineCount", build_step)
+        self.assertIn(".\\scripts\\build_windows.ps1", build_step)
+        self.assertNotIn("Start-Job", build_step)
+        self.assertNotIn("Tee-Object", build_step)
+        self.assertIn("Package build process still running after", build_script)
+        self.assertIn("Build log $([System.IO.Path]::GetFileName($logPath))", build_script)
 
     def test_qt_webengine_sdk_stage_uses_7zip_for_the_sdk_archive(self):
         script = (ROOT / "scripts" / "stage_windows_webengine_sdk.ps1").read_text(encoding="utf-8")
