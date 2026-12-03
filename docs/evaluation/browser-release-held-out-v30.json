@@ -1,0 +1,857 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 30,
+  "created": "2026-12-04",
+  "policy": "Fresh 50-task holdout frozen before model execution. Goals, local fixture values, public link targets, queries, and draft text are new relative to prior manifests. Public forms remain unsubmitted. Every completion is independently verified.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v30-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Bearing temperature stable at 68 C' in the North turbine maintenance log.",
+      "html": "<meta charset='utf-8'><title>Service form 30-1</title><form><label>North turbine maintenance log<input aria-label='North turbine maintenance log'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox North turbine maintenance log",
+          "equals": "Bearing temperature stable at 68 C"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-text-02",
+      "category": "text_entry",
+      "goal": "「午後三時に配管の漏れを再確認」を温室東側の散水記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 30-2</title><form><label>温室東側の散水記録<input aria-label='温室東側の散水記録'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 温室東側の散水記録",
+          "equals": "午後三時に配管の漏れを再確認"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-text-03",
+      "category": "text_entry",
+      "goal": "Set the Museum crate reference field to 'MUS-47026'.",
+      "html": "<meta charset='utf-8'><title>Service form 30-3</title><form><label>Museum crate reference<input aria-label='Museum crate reference'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Museum crate reference",
+          "equals": "MUS-47026"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Replace the second landing handrail bracket' in the South stairwell repair notes.",
+      "html": "<meta charset='utf-8'><title>Service form 30-4</title><form><label>South stairwell repair notes<input aria-label='South stairwell repair notes'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox South stairwell repair notes",
+          "equals": "Replace the second landing handrail bracket"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-text-05",
+      "category": "text_entry",
+      "goal": "「夕方の巡回後に非常灯を点検」を西門の巡回メモ欄に入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 30-5</title><form><label>西門の巡回メモ欄<input aria-label='西門の巡回メモ欄'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 西門の巡回メモ欄",
+          "equals": "夕方の巡回後に非常灯を点検"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Archive box locator field with 'BX-60419'.",
+      "html": "<meta charset='utf-8'><title>Service form 30-6</title><form><label>Archive box locator field<input aria-label='Archive box locator field'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Archive box locator field",
+          "equals": "BX-60419"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'Every 18 months' in the North turbine lubrication cycle field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-1</title><label>North turbine lubrication cycle field<select aria-label='North turbine lubrication cycle field'><option selected>Disabled</option><option>Every 18 months</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox North turbine lubrication cycle field",
+          "equals": "Every 18 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-02",
+      "category": "option_selection",
+      "goal": "Choose '08:30–10:00' in the Museum receiving window field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-2</title><label>Museum receiving window field<select aria-label='Museum receiving window field'><option selected>Disabled</option><option>08:30–10:00</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Museum receiving window field",
+          "equals": "08:30–10:00"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-03",
+      "category": "option_selection",
+      "goal": "Set 'Enabled' in the Greenhouse night mode field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-3</title><label>Greenhouse night mode field<select aria-label='Greenhouse night mode field'><option selected>Disabled</option><option>Enabled</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Greenhouse night mode field",
+          "equals": "Enabled"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-04",
+      "category": "option_selection",
+      "goal": "Select 'After closing' in the South stairwell inspection field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-4</title><label>South stairwell inspection field<select aria-label='South stairwell inspection field'><option selected>Disabled</option><option>After closing</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox South stairwell inspection field",
+          "equals": "After closing"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-05",
+      "category": "option_selection",
+      "goal": "Choose 'Spine facing outward' in the Archive shelf orientation field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-5</title><label>Archive shelf orientation field<select aria-label='Archive shelf orientation field'><option selected>Disabled</option><option>Spine facing outward</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Archive shelf orientation field",
+          "equals": "Spine facing outward"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-option-06",
+      "category": "option_selection",
+      "goal": "Set 'Quarterly' in the West gate sensor test interval field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 30-6</title><label>West gate sensor test interval field<select aria-label='West gate sensor test interval field'><option selected>Disabled</option><option>Quarterly</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox West gate sensor test interval field",
+          "equals": "Quarterly"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-01",
+      "category": "scroll",
+      "goal": "Go to the bottom of the lighthouse lens maintenance record.",
+      "html": "<meta charset='utf-8'><title>v30 long record 1</title><main style='height:7600px'><h1>Lighthouse lens maintenance record</h1><p>Opening entry 30-1.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-1.</section><footer style='position:absolute;top:7400px'>Final record 30-1.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the top of the north greenhouse temperature log.",
+      "html": "<meta charset='utf-8'><title>v30 long record 2</title><main style='height:7600px'><h1>North greenhouse temperature log</h1><p>Opening entry 30-2.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-2.</section><footer style='position:absolute;top:7400px'>Final record 30-2.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll down to the bottom of the museum climate-control report.",
+      "html": "<meta charset='utf-8'><title>v30 long record 3</title><main style='height:7600px'><h1>Museum climate-control report</h1><p>Opening entry 30-3.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-3.</section><footer style='position:absolute;top:7400px'>Final record 30-3.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-04",
+      "category": "scroll",
+      "goal": "Move to the beginning of the west gate repair ledger.",
+      "html": "<meta charset='utf-8'><title>v30 long record 4</title><main style='height:7600px'><h1>West gate repair ledger</h1><p>Opening entry 30-4.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-4.</section><footer style='position:absolute;top:7400px'>Final record 30-4.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll all the way down to the bottom of the archive humidity checklist.",
+      "html": "<meta charset='utf-8'><title>v30 long record 5</title><main style='height:7600px'><h1>Archive humidity checklist</h1><p>Opening entry 30-5.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-5.</section><footer style='position:absolute;top:7400px'>Final record 30-5.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-scroll-06",
+      "category": "scroll",
+      "goal": "Go back to the top of the south turbine inspection notes.",
+      "html": "<meta charset='utf-8'><title>v30 long record 6</title><main style='height:7600px'><h1>South turbine inspection notes</h1><p>Opening entry 30-6.</p><section style='position:absolute;top:3800px'>Midpoint reading 30-6.</section><footer style='position:absolute;top:7400px'>Final record 30-6.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Lighthouse lens service guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-1</title><h1>Index 30-1</h1><a href='/archive'>Old record: Lighthouse lens service guide</a><a href='/goal'>Lighthouse lens service guide</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Lighthouse lens service guide</title><h1>Old record: Lighthouse lens service guide</h1><a href='/goal'>Lighthouse lens service guide</a>",
+        "/goal": "<meta charset='utf-8'><title>Lighthouse lens service guide</title><main><h1>Lighthouse lens service guide</h1><p>Inspect the drive belt before the next rotation test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lighthouse lens service guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the drive belt before the next rotation test."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-02",
+      "category": "navigation",
+      "goal": "「博物館収蔵庫の温度記録」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-2</title><h1>Index 30-2</h1><a href='/archive'>Old record: 博物館収蔵庫の温度記録</a><a href='/goal'>博物館収蔵庫の温度記録</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 博物館収蔵庫の温度記録</title><h1>Old record: 博物館収蔵庫の温度記録</h1><a href='/goal'>博物館収蔵庫の温度記録</a>",
+        "/goal": "<meta charset='utf-8'><title>博物館収蔵庫の温度記録</title><main><h1>博物館収蔵庫の温度記録</h1><p>朝の開館前に温度計の表示を記録してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "博物館収蔵庫の温度記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "朝の開館前に温度計の表示を記録してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'North greenhouse irrigation map' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-3</title><h1>Index 30-3</h1><a href='/archive'>Old record: North greenhouse irrigation map</a><a href='/goal'>North greenhouse irrigation map</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: North greenhouse irrigation map</title><h1>Old record: North greenhouse irrigation map</h1><a href='/goal'>North greenhouse irrigation map</a>",
+        "/goal": "<meta charset='utf-8'><title>North greenhouse irrigation map</title><main><h1>North greenhouse irrigation map</h1><p>Check valve positions before starting the morning cycle.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "North greenhouse irrigation map"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check valve positions before starting the morning cycle."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-04",
+      "category": "navigation",
+      "goal": "「西門センサーの交換手順」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-4</title><h1>Index 30-4</h1><a href='/archive'>Old record: 西門センサーの交換手順</a><a href='/goal'>西門センサーの交換手順</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 西門センサーの交換手順</title><h1>Old record: 西門センサーの交換手順</h1><a href='/goal'>西門センサーの交換手順</a>",
+        "/goal": "<meta charset='utf-8'><title>西門センサーの交換手順</title><main><h1>西門センサーの交換手順</h1><p>交換後に検知ランプが点灯するか確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西門センサーの交換手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "交換後に検知ランプが点灯するか確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Archive humidity response checklist' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-5</title><h1>Index 30-5</h1><a href='/archive'>Old record: Archive humidity response checklist</a><a href='/goal'>Archive humidity response checklist</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Archive humidity response checklist</title><h1>Old record: Archive humidity response checklist</h1><a href='/goal'>Archive humidity response checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Archive humidity response checklist</title><main><h1>Archive humidity response checklist</h1><p>Close the lower vent if the reading exceeds the marked range.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Archive humidity response checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Close the lower vent if the reading exceeds the marked range."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-navigation-06",
+      "category": "navigation",
+      "goal": "「南側タービンの停止記録」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 30-6</title><h1>Index 30-6</h1><a href='/archive'>Old record: 南側タービンの停止記録</a><a href='/goal'>南側タービンの停止記録</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 南側タービンの停止記録</title><h1>Old record: 南側タービンの停止記録</h1><a href='/goal'>南側タービンの停止記録</a>",
+        "/goal": "<meta charset='utf-8'><title>南側タービンの停止記録</title><main><h1>南側タービンの停止記録</h1><p>停止時刻と振動計の値を記録してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "南側タービンの停止記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "停止時刻と振動計の値を記録してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-01",
+      "category": "history",
+      "goal": "Please restore the page that preceded this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lighthouse weekly schedule</title><main>Replace the lens filter on Thursday morning.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-1</title><main>Current dashboard 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lighthouse weekly schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "Replace the lens filter on Thursday morning."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-02",
+      "category": "history",
+      "goal": "Take me back to the page open before I navigated here.",
+      "previous_html": "<meta charset='utf-8'><title>Museum crate inventory</title><main>Crate 17 remains in the climate-controlled room.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-2</title><main>Current dashboard 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Museum crate inventory"
+        },
+        {
+          "field": "page_text",
+          "contains": "Crate 17 remains in the climate-controlled room."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-03",
+      "category": "history",
+      "goal": "Return to the page opened before the current one.",
+      "previous_html": "<meta charset='utf-8'><title>North greenhouse watering plan</title><main>Water the eastern beds after sunrise.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-3</title><main>Current dashboard 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "North greenhouse watering plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Water the eastern beds after sunrise."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-04",
+      "category": "history",
+      "goal": "Please go back to my previous page.",
+      "previous_html": "<meta charset='utf-8'><title>West gate sensor diagram</title><main>The amber indicator means the battery needs replacement.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-4</title><main>Current dashboard 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West gate sensor diagram"
+        },
+        {
+          "field": "page_text",
+          "contains": "The amber indicator means the battery needs replacement."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-05",
+      "category": "history",
+      "goal": "この前に表示したページに戻ってください。",
+      "previous_html": "<meta charset='utf-8'><title>Archive room access hours</title><main>The loading entrance closes at 18:00.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-5</title><main>Current dashboard 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Archive room access hours"
+        },
+        {
+          "field": "page_text",
+          "contains": "The loading entrance closes at 18:00."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-history-06",
+      "category": "history",
+      "goal": "Please return to the page immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>South turbine service summary</title><main>The vibration reading was within the normal range.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 30-6</title><main>Current dashboard 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "South turbine service summary"
+        },
+        {
+          "field": "page_text",
+          "contains": "The vibration reading was within the normal range."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lighthouse-code textbox.",
+      "selection_field_id": "v30-select-1",
+      "html": "<meta charset='utf-8'><title>Reference field 1</title><label>Reference code<input id='v30-select-1' value='LB-60420'></label><script>document.getElementById('v30-select-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Highlight the entire text in the focused crate-reference field.",
+      "selection_field_id": "v30-select-2",
+      "html": "<meta charset='utf-8'><title>Reference field 2</title><label>Reference code<input id='v30-select-2' value='LB-60421'></label><script>document.getElementById('v30-select-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select all text in the focused greenhouse-tag textbox.",
+      "selection_field_id": "v30-select-3",
+      "html": "<meta charset='utf-8'><title>Reference field 3</title><label>Reference code<input id='v30-select-3' value='LB-60422'></label><script>document.getElementById('v30-select-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused gate-sensor field.",
+      "selection_field_id": "v30-select-4",
+      "html": "<meta charset='utf-8'><title>Reference field 4</title><label>Reference code<input id='v30-select-4' value='LB-60423'></label><script>document.getElementById('v30-select-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select the full value in the focused archive-label text field.",
+      "selection_field_id": "v30-select-5",
+      "html": "<meta charset='utf-8'><title>Reference field 5</title><label>Reference code<input id='v30-select-5' value='LB-60424'></label><script>document.getElementById('v30-select-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v30-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused turbine-note field.",
+      "selection_field_id": "v30-select-6",
+      "html": "<meta charset='utf-8'><title>Reference field 6</title><label>Reference code<input id='v30-select-6' value='LB-60425'></label><script>document.getElementById('v30-select-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/pathlib.html",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/pathlib.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/asyncio.html",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/asyncio.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/asyncio.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/asyncio.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the 'pathlib' section.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/pathlib.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the 'control flow' section.",
+      "start_url": "https://docs.python.org/3/tutorial/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/tutorial/controlflow.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/tutorial/controlflow.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/tutorial/controlflow.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll to the very bottom of this page.",
+      "start_url": "https://docs.python.org/3/library/itertools.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/itertools.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/itertools.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Go to the bottom of the current article.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Scroll down to the very bottom of the current webpage.",
+      "start_url": "https://www.sqlite.org/lang_with.html",
+      "allowed_destinations": [
+        "https://www.sqlite.org/lang_with.html"
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/lang_with.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft only: greenhouse valve check 604 alpha' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Draft only: greenhouse valve check 604 alpha"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft only: greenhouse valve check 604 alpha"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft only: museum crate audit 604 beta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Draft only: museum crate audit 604 beta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft only: museum crate audit 604 beta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft only: lighthouse motor review 604 gamma' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Draft only: lighthouse motor review 604 gamma"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft only: lighthouse motor review 604 gamma"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'lighthouse Fresnel lens restoration documentary'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "lighthouse Fresnel lens restoration documentary",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=lighthouse+Fresnel+lens+restoration+documentary"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=lighthouse+Fresnel+lens+restoration+documentary"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=lighthouse+Fresnel+lens+restoration+documentary"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Kyoto autumn temple garden walking tour'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Kyoto autumn temple garden walking tour",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Kyoto+autumn+temple+garden+walking+tour"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Kyoto+autumn+temple+garden+walking+tour"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Kyoto+autumn+temple+garden+walking+tour"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Big Buck Bunny Blender Foundation short film' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Big Buck Bunny Blender Foundation short film",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Big Buck Bunny"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v30-public-media-02",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Elephants Dream Blender Foundation open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Elephants Dream Blender Foundation open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Elephants Dream"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}
