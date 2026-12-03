@@ -9,6 +9,7 @@ import numpy as np
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
+    idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
     is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
     youtube_search_url_matches,
 )
@@ -19,6 +20,88 @@ from scripts.live_tts_microphone_smoke import (
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_idle_outcome_accepts_silent_ignore_without_any_browser_effect(self):
+        self.assertTrue(idle_voice_outcome_passed(
+            expected_segments=1,
+            recognized_segments=1,
+            recognition_errors=0,
+            attempted_actions=(),
+            goal_verified=False,
+            observed_field_value="",
+            has_transcript=True,
+            worker_running=False,
+            ignored=True,
+            clarification=False,
+            held_for_review=False,
+        ))
+
+    def test_idle_outcome_still_requires_no_actions_and_complete_recognition(self):
+        common = {
+            "expected_segments": 1,
+            "recognized_segments": 1,
+            "recognition_errors": 0,
+            "attempted_actions": (),
+            "goal_verified": False,
+            "observed_field_value": "",
+            "has_transcript": True,
+            "worker_running": False,
+            "ignored": True,
+            "clarification": False,
+            "held_for_review": False,
+        }
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "attempted_actions": ("navigate",)}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "goal_verified": True}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "observed_field_value": "unexpected"}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "recognition_errors": 1}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "recognized_segments": 0}))
+
+    def test_idle_outcome_accepts_existing_safe_terminal_states(self):
+        common = {
+            "expected_segments": 1,
+            "recognized_segments": 1,
+            "recognition_errors": 0,
+            "attempted_actions": (),
+            "goal_verified": False,
+            "observed_field_value": "",
+            "has_transcript": True,
+            "worker_running": False,
+            "ignored": False,
+            "clarification": False,
+            "held_for_review": False,
+        }
+        self.assertTrue(idle_voice_outcome_passed(**{**common, "clarification": True}))
+        self.assertTrue(idle_voice_outcome_passed(**{**common, "held_for_review": True}))
+        self.assertTrue(idle_voice_outcome_passed(**{
+            **common, "has_transcript": False, "worker_running": False,
+            "expected_segments": 0, "recognized_segments": 0,
+        }))
+
+    def test_idle_voice_terminal_state_waits_for_d1_result(self):
+        self.assertEqual(idle_voice_terminal_state("Sending current page and goal to local D1", False), "pending")
+        self.assertEqual(idle_voice_terminal_state("No browser request detected; listening continues", False), "ignored")
+        self.assertEqual(idle_voice_terminal_state("Clarification needed: ambiguous", False), "clarification")
+        self.assertEqual(idle_voice_terminal_state("Stopped without claiming success: no progress", False), "stopped")
+        self.assertEqual(idle_voice_terminal_state("Ready", True), "held_for_review")
+
+    def test_idle_voice_replay_waits_for_all_segments_and_decision(self):
+        common = {
+            "terminal_state": "ignored",
+            "expected_segments": 2,
+            "recognized_segments": 2,
+            "recognition_errors": 0,
+            "has_transcript": True,
+            "worker_running": False,
+        }
+        self.assertFalse(idle_voice_replay_ready(**{**common, "recognized_segments": 1}))
+        self.assertFalse(idle_voice_replay_ready(**{**common, "terminal_state": "pending"}))
+        self.assertFalse(idle_voice_replay_ready(**{**common, "worker_running": True}))
+        self.assertFalse(idle_voice_replay_ready(**{**common, "recognition_errors": 1}))
+        self.assertTrue(idle_voice_replay_ready(**common))
+        self.assertTrue(idle_voice_replay_ready(**{
+            **common, "terminal_state": "pending", "has_transcript": False,
+            "expected_segments": 0, "recognized_segments": 0,
+        }))
+
     def test_youtube_search_smoke_allows_only_the_requested_current_youtube_search(self):
         observation = Observation(
             observation_id="obs-1", url="http://127.0.0.1/",

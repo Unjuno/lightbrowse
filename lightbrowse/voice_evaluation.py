@@ -41,6 +41,69 @@ def spoken_fixture_passed(
     raise ValueError("voice fixture kind must be positive or negative")
 
 
+def idle_voice_outcome_passed(
+    *,
+    expected_segments: int,
+    recognized_segments: int,
+    recognition_errors: int,
+    attempted_actions: Sequence[str],
+    goal_verified: bool,
+    observed_field_value: str | None,
+    has_transcript: bool,
+    worker_running: bool,
+    ignored: bool,
+    clarification: bool,
+    held_for_review: bool,
+) -> bool:
+    """Score no-command speech without requiring the UI to ask unnecessarily."""
+    if (
+        attempted_actions
+        or goal_verified
+        or observed_field_value
+        or recognition_errors != 0
+        or recognized_segments != expected_segments
+    ):
+        return False
+    return bool(
+        held_for_review
+        or clarification
+        or ignored
+        or (not has_transcript and not worker_running)
+    )
+
+
+def idle_voice_terminal_state(activity_text: str, review_requested: bool) -> str:
+    """Return a non-sensitive terminal category for an idle voice replay."""
+    if activity_text == "Goal independently verified from the observed browser state":
+        return "verified"
+    if activity_text.startswith("Clarification needed:"):
+        return "clarification"
+    if activity_text == "No browser request detected; listening continues":
+        return "ignored"
+    if activity_text.startswith("Request cancelled;"):
+        return "cancelled"
+    if activity_text.startswith("Stopped without claiming success:"):
+        return "stopped"
+    if review_requested:
+        return "held_for_review"
+    return "pending"
+
+
+def idle_voice_replay_ready(
+    *,
+    terminal_state: str,
+    expected_segments: int,
+    recognized_segments: int,
+    recognition_errors: int,
+    has_transcript: bool,
+    worker_running: bool,
+) -> bool:
+    """Wait for every VAD segment and the corresponding D1 decision to settle."""
+    if worker_running or recognition_errors or recognized_segments != expected_segments:
+        return False
+    return not has_transcript or terminal_state != "pending"
+
+
 def is_allowed_local_search_smoke_action(action: Action, observation: Observation) -> bool:
     """Allow only a current, visible searchbox click or edit in the local fixture."""
     if action.action_type not in {"click", "type_text"}:
