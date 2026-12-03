@@ -64,6 +64,21 @@ def click(observation_id, target_id):
 
 
 class AgentLoopTests(unittest.TestCase):
+    def test_ignore_action_ends_without_executing_or_claiming_goal_completion(self):
+        browser = FakeBrowser()
+        observation = browser.observe()
+        planner = FakePlanner([Action("ignore", observation.observation_id)])
+        loop = AgentLoop(
+            browser.observe, planner, browser.execute, FakeVerifier().check,
+        )
+
+        result = loop.run("Hello, how are you?")
+
+        self.assertEqual(result.status, LoopStatus.IGNORED)
+        self.assertFalse(result.goal_check.achieved)
+        self.assertEqual(browser.actions, [])
+        self.assertEqual(len(result.steps), 1)
+
     def test_unsupported_key_is_rejected_before_browser_execution(self):
         browser = FakeBrowser()
         observation = browser.observe()

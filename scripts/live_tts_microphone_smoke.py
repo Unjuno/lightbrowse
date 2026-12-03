@@ -491,6 +491,7 @@ def main() -> int:
         held = "correct it before submitting" in window.statusBar().currentMessage().casefold()
         clarification = activity.startswith("Clarification needed:")
         verified = activity == "Goal independently verified from the observed browser state"
+        ignored = activity == "No browser request detected; listening continues"
         current_url = window.browser.view.url().toString()
         if args.youtube_search:
             fixture_success = (
@@ -515,7 +516,7 @@ def main() -> int:
             and not selected_actions
         )
         deadline_reached = time.monotonic() - started_at >= args.timeout
-        task_decided = verified or clarification or held or transcript_rejected or idle_complete
+        task_decided = verified or clarification or ignored or held or transcript_rejected or idle_complete
         if task_decided or deadline_reached:
             # A fast clarification/verification must not truncate the generated
             # utterance. Wait for SAPI to finish unless the smoke timeout wins.
@@ -542,6 +543,7 @@ def main() -> int:
                 "verified": fixture_success,
                 "spoken_fixture_success": fixture_success,
                 "clarification": clarification,
+                "ignored_as_non_request": ignored,
                 "held_for_review": held,
                 "activity": activity,
                 "input_level_status": f"Input peak observed (smoke): {input_peak_percent:.1f}% RMS",

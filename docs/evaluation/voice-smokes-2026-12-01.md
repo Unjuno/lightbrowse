@@ -2,6 +2,19 @@
 
 Status: **development-only synthetic regression; human speech gate not passed**
 
+## 2026-12-03 current-source hands-free intent gate correction
+
+On source commit `c540258a7c764292a69ad19de0e09e467a3dc8a2`, exercised the production routed ASR, automatic hands-free dispatch, original-audio fidelity check, local D1 Omni, YouTube search action, and independent URL oracle. SAPI output was routed through the physical speaker to USB Condenser Microphone input device 1. No audio or transcript file was saved.
+
+| Language / input | D1 result | Browser outcome |
+| --- | --- | --- |
+| English conversation: `Hello. How are you?` | `not_browser_request` (0.973 probability) | Silently ignored; zero actions; listener remained active. |
+| Japanese greeting: `こんにちは` | `not_browser_request` (0.960 probability) | Silently ignored; zero actions; listener remained active. |
+| English command: `Search YouTube for cat videos.` | `browser_request` (0.837 probability), transcript/audio `matches` (0.921) | D1 selected one `navigate` to YouTube search for `cat videos`; independent exact search-URL oracle passed. |
+| Japanese command: `YouTubeで猫の動画を検索して` | `browser_request` (0.765 probability), transcript/audio `matches` (0.950) | D1 selected one `navigate` to YouTube search for `猫の動画`; independent exact search-URL oracle passed. |
+
+This fixes a source-path issue where the old yes/no gate asked for clarification on ordinary conversation. The decision request now supplies the recognized transcript explicitly alongside the in-memory audio and distinguishes non-requests from unclear attempted commands. The four tests are generated Windows SAPI speech through a physical microphone, not human or held-out samples; they do not count toward the 100-utterance bilingual human threshold. Exact packaged-microphone behavior is still pending the Windows run and a package-level live-audio check.
+
 ## 2026-12-03 English YouTube-search audio gate diagnosis
 
 Generated `Search YouTube for cats.` with Windows SAPI/Zira to `D:/CodexData/Lightbrowse/diagnostic-en-youtube-search-20261203.wav` and replayed the WAV in memory through the source app's production ASR → D1 voice gate → D1 action loop. The smoke harness blocked navigation so no public site was opened. With the previous wording, the routed transcript was exact; D1's browser-request probability was `0.906`, but its transcript-fidelity `matches` probability was `0.589` (below the existing `0.60` guard), so the app abstained before action selection.

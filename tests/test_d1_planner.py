@@ -52,7 +52,22 @@ class FakeVoiceDecisionClient(FakeChoiceClient):
 
     def request(self, request):
         self.intent_requests.append(request)
-        answers = {"browser_request": {"type": "noul", "noul": self.intent_probability}}
+        if self.intent_probability >= 0.65:
+            intent_choice = "browser_request"
+        elif self.intent_probability <= 0.15:
+            intent_choice = "not_browser_request"
+        else:
+            intent_choice = "unclear"
+        answers = {"browser_request": {
+            "type": "choice",
+            "choice": intent_choice,
+            "confidence": max(self.intent_probability, 1 - self.intent_probability),
+            "probabilities": {
+                "browser_request": self.intent_probability,
+                "not_browser_request": 1 - self.intent_probability,
+                "unclear": 0.0,
+            },
+        }}
         if "transcript_fidelity" in request["questions"]:
             choice, probabilities = self.transcript_fidelity or (
                 "matches", {"matches": 0.9, "mismatch": 0.05, "uncertain": 0.05}
@@ -64,7 +79,65 @@ class FakeVoiceDecisionClient(FakeChoiceClient):
         return {"answers": answers}
 
 
+class CategorizedVoiceDecisionClient(FakeChoiceClient):
+    def __init__(self, intent_choice, next_choice="click:downloads", confidence=0.95):
+        super().__init__(next_choice)
+        self.intent_choice = intent_choice
+        self.intent_confidence = confidence
+        self.intent_requests = []
+
+    def request(self, request):
+        self.intent_requests.append(request)
+        return {"answers": {"browser_request": {
+            "type": "choice",
+            "choice": self.intent_choice,
+            "confidence": self.intent_confidence,
+        }}}
+
+
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_microphone_gate_silently_ignores_model_classified_non_requests(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("not_browser_request")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Hello, how are you?", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertIn("not_browser_request", client.intent_requests[0]["questions"]["browser_request"]["criteria"])
+        self.assertEqual(client.intent_requests[0]["state"]["asr_transcript"], "Hello, how are you?")
+        self.assertIn("asr_transcript", client.intent_requests[0]["state"])
+        self.assertEqual(client.requests, [])
+
+    def test_microphone_gate_asks_only_when_model_classifies_speech_as_unclear(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("unclear")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Maybe...", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(client.requests, [])
+
+    def test_microphone_gate_continues_to_d1_action_selection_for_clear_requests(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("browser_request", "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Open Downloads", observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "downloads"))
+        self.assertEqual(len(client.requests), 1)
+
     def test_successful_query_entry_is_not_offered_again_when_submission_is_available(self):
         goal = "Search YouTube for 'Agent 327 Operation Barbershop Blender Studio' and play a matching video."
         current = Observation(

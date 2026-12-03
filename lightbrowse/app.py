@@ -1175,11 +1175,13 @@ class LightbrowseWindow(QMainWindow):
             self.activity_label.setText("Goal independently verified from the observed browser state")
         elif result.status == LoopStatus.NEEDS_USER:
             self.activity_label.setText(f"Clarification needed: {result.reason}")
+        elif result.status == LoopStatus.IGNORED:
+            self.activity_label.setText("No browser request detected; listening continues")
         elif result.status == LoopStatus.CANCELLED:
             self.activity_label.setText("Request cancelled; no further browser actions were started")
         else:
             self.activity_label.setText(f"Stopped without claiming success: {result.reason}")
-        if result.status not in {LoopStatus.COMPLETED, LoopStatus.CANCELLED} and result.final_observation.page_load_error:
+        if result.status not in {LoopStatus.COMPLETED, LoopStatus.CANCELLED, LoopStatus.IGNORED} and result.final_observation.page_load_error:
             self.statusBar().showMessage(result.final_observation.page_load_error, 15000)
         elif result.steps:
             self.statusBar().showMessage(

@@ -28,6 +28,7 @@ SUPPORTED_ACTIONS = frozenset(
         "select_option",
         "wait",
         "ask_user",
+        "ignore",
         "finish",
     }
 )
@@ -36,6 +37,7 @@ SUPPORTED_ACTIONS = frozenset(
 class LoopStatus(str, Enum):
     COMPLETED = "completed"
     NEEDS_USER = "needs_user"
+    IGNORED = "ignored"
     BUDGET_EXHAUSTED = "budget_exhausted"
     CANCELLED = "cancelled"
 
@@ -398,6 +400,16 @@ class AgentLoop:
                     observation,
                     goal_check,
                     reason=str(action.parameters.get("question", "clarification requested")),
+                )
+
+            if action.action_type == "ignore":
+                steps.append(AgentStep(action, observation))
+                return LoopResult(
+                    LoopStatus.IGNORED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="D1 classified the utterance as unrelated to browser control",
                 )
 
             if action.action_type == "finish":

@@ -351,6 +351,45 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertTrue(window.run_button.enabled)
         self.assertFalse(window.cancel_pending_button.enabled)
 
+    def test_ignored_agent_result_keeps_listening_status_without_claiming_success(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeButton:
+            enabled = True
+
+            def setEnabled(self, enabled):
+                self.enabled = enabled
+
+        class FakeLabel:
+            text = ""
+
+            def setText(self, text):
+                self.text = text
+
+        class FakeStatusBar:
+            message = None
+
+            def showMessage(self, message, *_args):
+                self.message = message
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.run_button = FakeButton()
+        window.cancel_pending_button = FakeButton()
+        window.activity_label = FakeLabel()
+        status = FakeStatusBar()
+        window.statusBar = lambda: status
+        window._on_agent_result(LoopResult(
+            LoopStatus.IGNORED,
+            (),
+            Observation("obs", "https://example.test/", page_load_error="old page error"),
+            GoalCheck(False),
+        ))
+
+        self.assertEqual(window.activity_label.text, "No browser request detected; listening continues")
+        self.assertTrue(window.run_button.enabled)
+        self.assertFalse(window.cancel_pending_button.enabled)
+        self.assertIsNone(status.message)
+
 
     def test_same_process_model_server_startups_are_serialized(self):
         with tempfile.TemporaryDirectory() as directory, patch(

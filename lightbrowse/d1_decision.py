@@ -1205,17 +1205,31 @@ class D1Planner:
         if self._require_intent_approval:
             if "ask-user" not in offered:
                 raise ValueError("microphone intent gate requires an ask-user action")
+            intent_choices = {
+                "browser_request": "CLEAR COMMAND: the utterance asks the browser to do something. Examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end'.",
+                "not_browser_request": "NO COMMAND: a greeting, acknowledgement, question to the assistant, commentary, or statement that does not ask the browser to act.",
+                "unclear": "INCOMPLETE COMMAND: the speaker is trying to control the browser, but the requested action or its target is missing or ambiguous.",
+            }
             intent_request = {
                 "state": {
                     "original_utterance": goal,
+                    "asr_transcript": goal,
                     "reference_translation": translated_goal,
                     "input_origin": "continuous microphone, editable transcript may have been corrected",
                 },
                 "questions": {
                     "browser_request": {
-                        "type": "noul",
+                        "type": "choice",
                         "instructions": (
-                            "Judge only whether this utterance explicitly asks the browser to perform an action. "
+                            "Classify the original utterance for a continuously listening voice-controlled browser. "
+                            "The ASR transcript in state.asr_transcript is the words recognized from the attached audio; "
+                            "original_utterance is the same text for convenience. Use both the audio and transcript. "
+                            "Select exactly one category. A clear imperative browser command is browser_request even if phrased politely, "
+                            "and even when the user says only 'search for X' without naming YouTube or a browser. "
+                            "For example, 'Search YouTube for cat videos' is browser_request, not unclear. "
+                            "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
+                            "are not_browser_request and should be silently ignored. "
+                            "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
                             "Do not infer a request from the current webpage or topic keywords. "
                             "The speaker does not need to mention a browser or website: a clear imperative goal such as "
                             "finding a video, playing media, opening a page, searching for a topic, or entering text "
@@ -1224,16 +1238,12 @@ class D1Planner:
                             "Selecting a named form option, replacing text in an editor, and scrolling to a named part "
                             "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case' "
                             "and 'Reach the end of the planting journal'. "
-                            "Greetings, acknowledgments, ordinary conversation, statements, unrelated speech, "
-                            "and unclear or incomplete phrases are false. Use the original spoken audio "
+                            "Use the original spoken audio "
                             "as the source of truth; the machine translation is only a possibly inaccurate aid. "
                             "Machine translation may mistranslate short Japanese action verbs; do not reject an "
                             "otherwise clear request because its translation sounds awkward."
                         ),
-                        "criteria": {
-                            "true": "The speaker clearly asks this browser to search, navigate, select, type, scroll, control media, or achieve a web goal.",
-                            "false": "The speaker did not clearly ask the browser to do something.",
-                        },
+                        "criteria": intent_choices,
                     }
                 },
             }
@@ -1304,7 +1314,30 @@ class D1Planner:
                             "intent_approval_probability": 0.0,
                         },
                     )
-            intent_probability = parse_systemone_noul(intent_response, "browser_request")
+            intent_classification = parse_systemone_choice(
+                intent_response, intent_choices, "browser_request"
+            )
+            intent_answer = intent_response.get("answers", {}).get("browser_request", {})
+            intent_probabilities = (
+                intent_answer.get("probabilities", {})
+                if isinstance(intent_answer, Mapping) else {}
+            )
+            classification_confidence = intent_classification.confidence
+            if classification_confidence is None and isinstance(intent_probabilities, Mapping):
+                probability_value = intent_probabilities.get(intent_classification.choice_id)
+                if isinstance(probability_value, (int, float)) and not isinstance(probability_value, bool):
+                    classification_confidence = float(probability_value)
+            classification_confidence = classification_confidence or 0.0
+            probability_true = (
+                intent_probabilities.get("browser_request")
+                if isinstance(intent_probabilities, Mapping) else None
+            )
+            if isinstance(probability_true, bool) or not isinstance(probability_true, (int, float)):
+                probability_true = (
+                    classification_confidence
+                    if intent_classification.choice_id == "browser_request" else 0.0
+                )
+            intent_probability = float(probability_true)
             persisted_intent_response = _redact_model_paths(intent_response)
             intent_trace = {
                 "type": "browser_request",
@@ -1319,11 +1352,30 @@ class D1Planner:
                     persisted_intent_response, ensure_ascii=False, sort_keys=True, separators=(",", ":")
                 ).encode("utf-8")).hexdigest(),
                 "probability": intent_probability,
+                "classification": intent_classification.choice_id,
+                "classification_confidence": classification_confidence,
                 "transcript_fidelity": transcript_fidelity,
                 "seconds": round(time.perf_counter() - started, 6),
             }
             calls.append(intent_trace)
-            if intent_probability < MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY:
+            if (
+                intent_classification.choice_id == "not_browser_request"
+                and classification_confidence >= MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY
+            ):
+                ignored_trace = {"intent_approval": intent_trace}
+                return Action(
+                    action_type="ignore",
+                    observation_id=observation.observation_id,
+                    parameters={
+                        "intent_classification": intent_classification.choice_id,
+                        "intent_approval_probability": intent_probability,
+                    },
+                    raw_response=json.dumps(ignored_trace, separators=(",", ":")),
+                )
+            if (
+                intent_classification.choice_id != "browser_request"
+                or intent_probability < MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY
+            ):
                 ask_action = offered["ask-user"][1]
                 return Action(
                     action_type=ask_action.action_type,
