@@ -16,6 +16,14 @@ class LiveGoalVerifierTests(unittest.TestCase):
             named_open_target("Open the Downloads page on the official Python website."),
             "Downloads",
         )
+
+    def test_named_open_target_extracts_a_quoted_link_title(self):
+        self.assertEqual(
+            named_open_target(
+                "Open the Python documentation link titled 'urllib.parse — Parse URLs into components'."
+            ),
+            "urllib.parse — Parse URLs into components",
+        )
         self.assertEqual(
             named_open_target("Open the official Python website."),
             "official Python",

@@ -421,6 +421,28 @@ def load_url(browser, url, *, allow_usable_partial=False):
         raise RuntimeError("Could not load evaluation starting page")
 
 
+def _wait_before_public_retry(milliseconds=500):
+    loop = QEventLoop()
+    QTimer.singleShot(milliseconds, loop.quit)
+    loop.exec()
+
+
+def load_public_start_page(browser, url, *, max_attempts=3):
+    """Retry only transient starting-page failures, before any model action."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            observation = load_url(browser, url, allow_usable_partial=True)
+            return observation, attempt
+        except RuntimeError as exc:
+            if str(exc) != "Could not load evaluation starting page":
+                raise
+            if attempt < max_attempts:
+                _wait_before_public_retry()
+    raise RuntimeError(
+        f"Could not load evaluation starting page after {max_attempts} attempts"
+    )
+
+
 def serve_routes(routes):
     pages = {path: html.encode("utf-8") for path, html in routes.items()}
 
@@ -477,6 +499,7 @@ def run_case(
     history_server = None
     pending_recovery_context = None
     fault_injection = None
+    public_start_attempts = 0
 
     def observe():
         nonlocal pending_recovery_context
@@ -570,7 +593,7 @@ def run_case(
 
     try:
         if is_public:
-            load_url(browser, case["start_url"], allow_usable_partial=True)
+            _, public_start_attempts = load_public_start_page(browser, case["start_url"])
         elif case.get("routes") is not None:
             history_server = serve_routes(case["routes"])
             origin = f"http://127.0.0.1:{history_server.server_port}"
@@ -694,6 +717,7 @@ def run_case(
             "final_page_load_failed": outcome.final_observation.page_load_failed,
             "final_page_load_error": outcome.final_observation.page_load_error,
             "fallback_used": False,
+            "public_start_attempts": public_start_attempts if is_public else None,
             "seconds": round(time.monotonic() - start, 3),
             "actions": [step.action.action_type for step in outcome.steps],
             "steps": [

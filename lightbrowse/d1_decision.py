@@ -2260,6 +2260,31 @@ class D1Planner:
             explicit_search_instruction = ""
             explicit_query = explicit_search_query(goal)
             explicit_provider = explicit_search_site(goal)
+            current_url = urlsplit(observation.url)
+            current_query_values = {
+                " ".join(value.split()).casefold()
+                for key, value in parse_qsl(current_url.query, keep_blank_values=True)
+                if key.casefold() in _SEARCH_QUERY_KEYS
+            }
+            search_already_navigating = bool(
+                explicit_query
+                and " ".join(explicit_query.split()).casefold() in current_query_values
+            )
+            if (
+                observation.is_loading and explicit_query and search_already_navigating
+                and "wait-load" in offered
+            ):
+                route_options = {"wait-load": offered["wait-load"][0]}
+                direct_route_actions = {"wait-load": "wait-load"}
+            elif (
+                observation.is_loading and explicit_query and not search_already_navigating
+                and "stop-loading" in offered
+            ):
+                # A new goal-directed search supersedes the old page load. Keep
+                # the decision with D1, but remove choices that only repeat or
+                # wait on the obsolete navigation.
+                route_options = {"stop-loading": offered["stop-loading"][0]}
+                direct_route_actions = {"stop-loading": "stop-loading"}
             if explicit_query:
                 provider_clause = (
                     f"The user specifically named {explicit_provider.title()} as the search provider; "

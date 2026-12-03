@@ -902,6 +902,62 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertNotIn("navigate-search", client.requests[0][1])
         self.assertIn("still loading", client.requests[0][0]["state"]["decision_context"])
 
+    def test_explicit_new_search_cancels_an_obsolete_inflight_page_load(self):
+        current = Observation(
+            "slow-page", "https://www.youtube.com/", title="YouTube",
+            candidates=("search",), candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"}, is_loading=True,
+        )
+        client = FakeChoiceClient("stop-loading")
+        planner = D1Planner(client, lambda observation: {
+            "stop-loading": ("Cancel obsolete navigation", Action("stop_loading", observation.observation_id)),
+            "wait-load": ("Wait for current navigation", Action("wait", observation.observation_id)),
+            "navigate-search-youtube": (
+                "Search YouTube for coastal glacier footage",
+                Action("navigate", observation.observation_id, parameters={
+                    "mode": "search", "search_site": "youtube",
+                    "destination": "coastal glacier footage",
+                }),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        })
+
+        action = planner.decide(
+            "Search YouTube for 'coastal glacier footage'.", current, ()
+        )
+
+        self.assertEqual(action.action_type, "stop_loading")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"stop-loading"},
+        )
+
+    def test_explicit_search_waits_when_its_requested_results_are_already_loading(self):
+        current = Observation(
+            "search-page", "https://www.youtube.com/results?search_query=coastal+glacier+footage",
+            title="YouTube", is_loading=True,
+        )
+        client = FakeChoiceClient("wait-load")
+        planner = D1Planner(client, lambda observation: {
+            "stop-loading": ("Cancel current navigation", Action("stop_loading", observation.observation_id)),
+            "wait-load": ("Wait for current results", Action("wait", observation.observation_id)),
+            "navigate-search-youtube": (
+                "Repeat the YouTube search",
+                Action("navigate", observation.observation_id, parameters={
+                    "mode": "search", "search_site": "youtube",
+                    "destination": "coastal glacier footage",
+                }),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        })
+
+        action = planner.decide(
+            "Search YouTube for 'coastal glacier footage'.", current, ()
+        )
+
+        self.assertEqual(action.action_type, "wait")
+        self.assertIn("wait-load", client.requests[0][0]["questions"]["next_action"]["criteria"])
+
     def test_d1_is_offered_one_untried_provider_after_sparse_google_recovery(self):
         before = Observation("before", "https://example.test/", title="Home")
         ddg_page = Observation("ddg", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo")

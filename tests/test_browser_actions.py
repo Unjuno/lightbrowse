@@ -230,6 +230,21 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("scroll-bottom", offer_browser_actions(observation, "Go to the very bottom of this page."))
         self.assertIn("scroll-top", offer_browser_actions(observation, "Return to the beginning of this page."))
 
+    def test_explicit_bottom_scroll_with_page_context_uses_one_direct_action(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Go all the way down to the bottom of the west-wing light test log.",
+        )
+
+        self.assertIn("scroll-bottom", offered)
+        self.assertNotIn("scroll-down", offered)
+        self.assertNotIn("scroll-up", offered)
+
     def test_ambiguous_scroll_request_keeps_incremental_choices(self):
         observation = Observation(
             "long-page", "https://example.test/report",

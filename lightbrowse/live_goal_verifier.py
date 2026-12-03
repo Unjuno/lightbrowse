@@ -68,6 +68,12 @@ SEARCH_RESULT_HOSTS = frozenset({
     "duckduckgo.com", "www.duckduckgo.com", "html.duckduckgo.com",
     "search.yahoo.com", "www.youtube.com", "en.wikipedia.org", "ja.wikipedia.org",
 })
+_EN_TITLED_LINK_OPEN = re.compile(
+    r"^(?:please\s+)?(?:open|click|follow)\s+(?:the\s+)?"
+    r"(?:[A-Za-z][\w.-]*\s+)*(?:link|entry|item)\s+titled\s+"
+    r"['\"\u201c](?P<target>.+?)['\"\u201d][.!]?\s*$",
+    re.IGNORECASE,
+)
 _EN_OPEN = re.compile(
     r"(?:open|visit|go\s+to|navigate\s+to)\s+(?:the\s+)?(?P<target>.+?)"
     r"(?:\s+(?:page|website|site))?"
@@ -223,7 +229,8 @@ def explicit_media_volume(goal: str) -> int | None:
     percent = int(match.group(1))
     return percent if percent <= 100 else None
 _SCROLL_BOTTOM = re.compile(
-    r"(?:scroll\s+all\s+the\s+way\s+down|"
+    r"(?:go\s+all\s+the\s+way\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
+    r"scroll\s+all\s+the\s+way\s+down(?:\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end))?|"
     r"scroll\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
     r"scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"
     r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?(?:bottom|end)"
@@ -346,7 +353,7 @@ def explicit_search_site(goal: str) -> str | None:
 
 def named_open_target(goal: str) -> str | None:
     text = goal.strip()
-    match = _EN_OPEN.search(text)
+    match = _EN_TITLED_LINK_OPEN.fullmatch(text) or _EN_OPEN.search(text)
     if not match:
         match = _JA_OPEN.search(text)
     if not match:
