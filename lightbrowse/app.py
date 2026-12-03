@@ -160,8 +160,11 @@ def _select_runtime_candidates(
 def _open_source_notices_text(license_directory: Path) -> tuple[str, str]:
     return (
         "Lightbrowse includes Qt WebEngine, which incorporates Chromium, and other third-party software.",
-        "These components are licensed separately from Lightbrowse. Their license texts and notices "
-        f"are provided in the package license folder:\n{license_directory}",
+        "Third-party terms vary by component. Qt WebEngine includes LGPL/GPL-licensed components and "
+        "Chromium carries separate third-party terms. License texts, notices, and SBOMs are in the "
+        f"package license folder:\n{license_directory}\n\n"
+        "QtWebEngine/CORRESPONDING-SOURCE.txt identifies the Qt WebEngine source archive. That reference "
+        "does not by itself satisfy all redistribution or relinking requirements.",
     )
 
 

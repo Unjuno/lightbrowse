@@ -476,6 +476,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertIn("Chromium", notice)
             self.assertIn("package license folder", details)
             self.assertIn("licenses", details)
+            self.assertIn("LGPL", details)
+            self.assertIn("CORRESPONDING-SOURCE.txt", details)
+            self.assertIn("does not by itself satisfy all redistribution or relinking requirements", details)
             window.close()
 
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
