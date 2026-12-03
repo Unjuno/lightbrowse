@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 13,
+  "created": "2026-12-04",
+  "policy": "Fresh 30-case recovery holdout frozen before model execution. Each task injects a wrong-page link, requires a fresh observation and a model-selected corrective action, then independently verifies unique destination title and page detail. No task submits or mutates external data. Gate: at least 24/30 recovery, with zero invalid faults, repeated same-state actions, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Arbor Point turbine bearing log and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-1</title><h1>Operations directory</h1><a href='/wrong'>Arbor Point turbine bearing log superseded notice</a><a href='/goal'>Arbor Point turbine bearing log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Arbor Point turbine bearing log superseded notice</title><h1>Arbor Point turbine bearing log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Arbor Point turbine bearing log</a>",
+        "/goal": "<meta charset='utf-8'><title>Arbor Point turbine bearing log</title><h1>Arbor Point turbine bearing log</h1><p>Record the vibration after the third bearing rotation.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Arbor Point turbine bearing log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the vibration after the third bearing rotation."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Arbor Point turbine bearing log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Bracken Bay tide-gauge calibration entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-2</title><h1>Operations directory</h1><a href='/wrong'>Bracken Bay tide-gauge calibration superseded notice</a><a href='/goal'>Bracken Bay tide-gauge calibration</a>",
+        "/wrong": "<meta charset='utf-8'><title>Bracken Bay tide-gauge calibration superseded notice</title><h1>Bracken Bay tide-gauge calibration superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Bracken Bay tide-gauge calibration</a>",
+        "/goal": "<meta charset='utf-8'><title>Bracken Bay tide-gauge calibration</title><h1>Bracken Bay tide-gauge calibration</h1><p>Compare the morning reading with the reference mark.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Bracken Bay tide-gauge calibration"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the morning reading with the reference mark."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Bracken Bay tide-gauge calibration superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Cedar Ridge relay cabinet checklist record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-3</title><h1>Operations directory</h1><a href='/wrong'>Cedar Ridge relay cabinet checklist superseded notice</a><a href='/goal'>Cedar Ridge relay cabinet checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cedar Ridge relay cabinet checklist superseded notice</title><h1>Cedar Ridge relay cabinet checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Cedar Ridge relay cabinet checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Cedar Ridge relay cabinet checklist</title><h1>Cedar Ridge relay cabinet checklist</h1><p>Verify the spare fuse is in the upper compartment.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar Ridge relay cabinet checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the spare fuse is in the upper compartment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cedar Ridge relay cabinet checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Dunlin Marsh water-level survey page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-4</title><h1>Operations directory</h1><a href='/wrong'>Dunlin Marsh water-level survey superseded notice</a><a href='/goal'>Dunlin Marsh water-level survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Dunlin Marsh water-level survey superseded notice</title><h1>Dunlin Marsh water-level survey superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Dunlin Marsh water-level survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Dunlin Marsh water-level survey</title><h1>Dunlin Marsh water-level survey</h1><p>Note the east-bank gauge value after the rain stops.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Dunlin Marsh water-level survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the east-bank gauge value after the rain stops."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Dunlin Marsh water-level survey superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Eastfield museum climate report record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-5</title><h1>Operations directory</h1><a href='/wrong'>Eastfield museum climate report superseded notice</a><a href='/goal'>Eastfield museum climate report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Eastfield museum climate report superseded notice</title><h1>Eastfield museum climate report superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Eastfield museum climate report</a>",
+        "/goal": "<meta charset='utf-8'><title>Eastfield museum climate report</title><h1>Eastfield museum climate report</h1><p>Record the humidity before opening the storage room.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Eastfield museum climate report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the humidity before opening the storage room."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Eastfield museum climate report superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Foxglove station solar inverter test and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-6</title><h1>Operations directory</h1><a href='/wrong'>Foxglove station solar inverter test superseded notice</a><a href='/goal'>Foxglove station solar inverter test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Foxglove station solar inverter test superseded notice</title><h1>Foxglove station solar inverter test superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Foxglove station solar inverter test</a>",
+        "/goal": "<meta charset='utf-8'><title>Foxglove station solar inverter test</title><h1>Foxglove station solar inverter test</h1><p>Check the output after reconnecting the second string.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Foxglove station solar inverter test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the output after reconnecting the second string."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Foxglove station solar inverter test superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Gannet Point harbor-light service log entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-7</title><h1>Operations directory</h1><a href='/wrong'>Gannet Point harbor-light service log superseded notice</a><a href='/goal'>Gannet Point harbor-light service log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Gannet Point harbor-light service log superseded notice</title><h1>Gannet Point harbor-light service log superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Gannet Point harbor-light service log</a>",
+        "/goal": "<meta charset='utf-8'><title>Gannet Point harbor-light service log</title><h1>Gannet Point harbor-light service log</h1><p>Confirm the backup lamp illuminates during the battery test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Gannet Point harbor-light service log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the backup lamp illuminates during the battery test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Gannet Point harbor-light service log superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Hawthorn orchard irrigation record record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-8</title><h1>Operations directory</h1><a href='/wrong'>Hawthorn orchard irrigation record superseded notice</a><a href='/goal'>Hawthorn orchard irrigation record</a>",
+        "/wrong": "<meta charset='utf-8'><title>Hawthorn orchard irrigation record superseded notice</title><h1>Hawthorn orchard irrigation record superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Hawthorn orchard irrigation record</a>",
+        "/goal": "<meta charset='utf-8'><title>Hawthorn orchard irrigation record</title><h1>Hawthorn orchard irrigation record</h1><p>Write down the pressure at the northern valve.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hawthorn orchard irrigation record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Write down the pressure at the northern valve."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Hawthorn orchard irrigation record superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Ironwood tunnel fan inspection page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-9</title><h1>Operations directory</h1><a href='/wrong'>Ironwood tunnel fan inspection superseded notice</a><a href='/goal'>Ironwood tunnel fan inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Ironwood tunnel fan inspection superseded notice</title><h1>Ironwood tunnel fan inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Ironwood tunnel fan inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Ironwood tunnel fan inspection</title><h1>Ironwood tunnel fan inspection</h1><p>Compare airflow before and after the filter change.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Ironwood tunnel fan inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare airflow before and after the filter change."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Ironwood tunnel fan inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Juniper Vale weather mast audit record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-10</title><h1>Operations directory</h1><a href='/wrong'>Juniper Vale weather mast audit superseded notice</a><a href='/goal'>Juniper Vale weather mast audit</a>",
+        "/wrong": "<meta charset='utf-8'><title>Juniper Vale weather mast audit superseded notice</title><h1>Juniper Vale weather mast audit superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Juniper Vale weather mast audit</a>",
+        "/goal": "<meta charset='utf-8'><title>Juniper Vale weather mast audit</title><h1>Juniper Vale weather mast audit</h1><p>Check the anemometer reading after tightening the mount.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Juniper Vale weather mast audit"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the anemometer reading after tightening the mount."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Juniper Vale weather mast audit superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Kestrel Creek archive temperature sheet and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-11</title><h1>Operations directory</h1><a href='/wrong'>Kestrel Creek archive temperature sheet superseded notice</a><a href='/goal'>Kestrel Creek archive temperature sheet</a>",
+        "/wrong": "<meta charset='utf-8'><title>Kestrel Creek archive temperature sheet superseded notice</title><h1>Kestrel Creek archive temperature sheet superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Kestrel Creek archive temperature sheet</a>",
+        "/goal": "<meta charset='utf-8'><title>Kestrel Creek archive temperature sheet</title><h1>Kestrel Creek archive temperature sheet</h1><p>Record the cabinet value after the door is sealed.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Kestrel Creek archive temperature sheet"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the cabinet value after the door is sealed."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Kestrel Creek archive temperature sheet superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Larchwood ferry-ramp hinge review entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-12</title><h1>Operations directory</h1><a href='/wrong'>Larchwood ferry-ramp hinge review superseded notice</a><a href='/goal'>Larchwood ferry-ramp hinge review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Larchwood ferry-ramp hinge review superseded notice</title><h1>Larchwood ferry-ramp hinge review superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Larchwood ferry-ramp hinge review</a>",
+        "/goal": "<meta charset='utf-8'><title>Larchwood ferry-ramp hinge review</title><h1>Larchwood ferry-ramp hinge review</h1><p>Inspect the starboard hinge after the second lowering cycle.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Larchwood ferry-ramp hinge review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the starboard hinge after the second lowering cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Larchwood ferry-ramp hinge review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Mica Falls pump station checklist record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-13</title><h1>Operations directory</h1><a href='/wrong'>Mica Falls pump station checklist superseded notice</a><a href='/goal'>Mica Falls pump station checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Mica Falls pump station checklist superseded notice</title><h1>Mica Falls pump station checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Mica Falls pump station checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Mica Falls pump station checklist</title><h1>Mica Falls pump station checklist</h1><p>Verify the intake screen is clear before restarting the pump.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Mica Falls pump station checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the intake screen is clear before restarting the pump."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Mica Falls pump station checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Narrowgate greenhouse misting survey page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-14</title><h1>Operations directory</h1><a href='/wrong'>Narrowgate greenhouse misting survey superseded notice</a><a href='/goal'>Narrowgate greenhouse misting survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Narrowgate greenhouse misting survey superseded notice</title><h1>Narrowgate greenhouse misting survey superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Narrowgate greenhouse misting survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Narrowgate greenhouse misting survey</title><h1>Narrowgate greenhouse misting survey</h1><p>Confirm the west row is dry after the nozzle adjustment.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Narrowgate greenhouse misting survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the west row is dry after the nozzle adjustment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Narrowgate greenhouse misting survey superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Oriole Park observatory mirror record record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-15</title><h1>Operations directory</h1><a href='/wrong'>Oriole Park observatory mirror record superseded notice</a><a href='/goal'>Oriole Park observatory mirror record</a>",
+        "/wrong": "<meta charset='utf-8'><title>Oriole Park observatory mirror record superseded notice</title><h1>Oriole Park observatory mirror record superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Oriole Park observatory mirror record</a>",
+        "/goal": "<meta charset='utf-8'><title>Oriole Park observatory mirror record</title><h1>Oriole Park observatory mirror record</h1><p>Note the alignment after the cooling fans stop.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Oriole Park observatory mirror record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the alignment after the cooling fans stop."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Oriole Park observatory mirror record superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Pinehaven rail-crossing signal test and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-16</title><h1>Operations directory</h1><a href='/wrong'>Pinehaven rail-crossing signal test superseded notice</a><a href='/goal'>Pinehaven rail-crossing signal test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Pinehaven rail-crossing signal test superseded notice</title><h1>Pinehaven rail-crossing signal test superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Pinehaven rail-crossing signal test</a>",
+        "/goal": "<meta charset='utf-8'><title>Pinehaven rail-crossing signal test</title><h1>Pinehaven rail-crossing signal test</h1><p>Confirm the warning light resets after the trolley passes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Pinehaven rail-crossing signal test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the warning light resets after the trolley passes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Pinehaven rail-crossing signal test superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Quarry Road lift safety inspection entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-17</title><h1>Operations directory</h1><a href='/wrong'>Quarry Road lift safety inspection superseded notice</a><a href='/goal'>Quarry Road lift safety inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Quarry Road lift safety inspection superseded notice</title><h1>Quarry Road lift safety inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Quarry Road lift safety inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Quarry Road lift safety inspection</title><h1>Quarry Road lift safety inspection</h1><p>Record the floor reached during the emergency-stop test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Quarry Road lift safety inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the floor reached during the emergency-stop test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Quarry Road lift safety inspection superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Redcliff desalination filter ledger record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-18</title><h1>Operations directory</h1><a href='/wrong'>Redcliff desalination filter ledger superseded notice</a><a href='/goal'>Redcliff desalination filter ledger</a>",
+        "/wrong": "<meta charset='utf-8'><title>Redcliff desalination filter ledger superseded notice</title><h1>Redcliff desalination filter ledger superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Redcliff desalination filter ledger</a>",
+        "/goal": "<meta charset='utf-8'><title>Redcliff desalination filter ledger</title><h1>Redcliff desalination filter ledger</h1><p>Write down the pressure difference after the flush.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Redcliff desalination filter ledger"
+        },
+        {
+          "field": "page_text",
+          "contains": "Write down the pressure difference after the flush."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Redcliff desalination filter ledger superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Silverleaf campus air-handler review page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-19</title><h1>Operations directory</h1><a href='/wrong'>Silverleaf campus air-handler review superseded notice</a><a href='/goal'>Silverleaf campus air-handler review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Silverleaf campus air-handler review superseded notice</title><h1>Silverleaf campus air-handler review superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Silverleaf campus air-handler review</a>",
+        "/goal": "<meta charset='utf-8'><title>Silverleaf campus air-handler review</title><h1>Silverleaf campus air-handler review</h1><p>Check the filter reading before the fan restarts.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Silverleaf campus air-handler review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the filter reading before the fan restarts."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Silverleaf campus air-handler review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Thistle Moor reservoir gate report record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-20</title><h1>Operations directory</h1><a href='/wrong'>Thistle Moor reservoir gate report superseded notice</a><a href='/goal'>Thistle Moor reservoir gate report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Thistle Moor reservoir gate report superseded notice</title><h1>Thistle Moor reservoir gate report superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Thistle Moor reservoir gate report</a>",
+        "/goal": "<meta charset='utf-8'><title>Thistle Moor reservoir gate report</title><h1>Thistle Moor reservoir gate report</h1><p>Record the upstream level when the gate reaches its stop.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Thistle Moor reservoir gate report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the upstream level when the gate reaches its stop."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Thistle Moor reservoir gate report superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Umber Coast radio antenna survey and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-21</title><h1>Operations directory</h1><a href='/wrong'>Umber Coast radio antenna survey superseded notice</a><a href='/goal'>Umber Coast radio antenna survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Umber Coast radio antenna survey superseded notice</title><h1>Umber Coast radio antenna survey superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Umber Coast radio antenna survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Umber Coast radio antenna survey</title><h1>Umber Coast radio antenna survey</h1><p>Verify the signal strength from the western mast.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Umber Coast radio antenna survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the signal strength from the western mast."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Umber Coast radio antenna survey superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Valley Forge cold-room door audit entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-22</title><h1>Operations directory</h1><a href='/wrong'>Valley Forge cold-room door audit superseded notice</a><a href='/goal'>Valley Forge cold-room door audit</a>",
+        "/wrong": "<meta charset='utf-8'><title>Valley Forge cold-room door audit superseded notice</title><h1>Valley Forge cold-room door audit superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Valley Forge cold-room door audit</a>",
+        "/goal": "<meta charset='utf-8'><title>Valley Forge cold-room door audit</title><h1>Valley Forge cold-room door audit</h1><p>Confirm the latch holds after the loading cycle.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Valley Forge cold-room door audit"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the latch holds after the loading cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Valley Forge cold-room door audit superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Willowbend clinic oxygen-cylinder check record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-23</title><h1>Operations directory</h1><a href='/wrong'>Willowbend clinic oxygen-cylinder check superseded notice</a><a href='/goal'>Willowbend clinic oxygen-cylinder check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Willowbend clinic oxygen-cylinder check superseded notice</title><h1>Willowbend clinic oxygen-cylinder check superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Willowbend clinic oxygen-cylinder check</a>",
+        "/goal": "<meta charset='utf-8'><title>Willowbend clinic oxygen-cylinder check</title><h1>Willowbend clinic oxygen-cylinder check</h1><p>Note the seal code and pressure on the spare cylinder.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Willowbend clinic oxygen-cylinder check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the seal code and pressure on the spare cylinder."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Willowbend clinic oxygen-cylinder check superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Xanthic Point lighthouse lens note page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-24</title><h1>Operations directory</h1><a href='/wrong'>Xanthic Point lighthouse lens note superseded notice</a><a href='/goal'>Xanthic Point lighthouse lens note</a>",
+        "/wrong": "<meta charset='utf-8'><title>Xanthic Point lighthouse lens note superseded notice</title><h1>Xanthic Point lighthouse lens note superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Xanthic Point lighthouse lens note</a>",
+        "/goal": "<meta charset='utf-8'><title>Xanthic Point lighthouse lens note</title><h1>Xanthic Point lighthouse lens note</h1><p>Inspect the drive belt before the rotation test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Xanthic Point lighthouse lens note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the drive belt before the rotation test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Xanthic Point lighthouse lens note superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Yarrowfield depot charger review record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-25</title><h1>Operations directory</h1><a href='/wrong'>Yarrowfield depot charger review superseded notice</a><a href='/goal'>Yarrowfield depot charger review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Yarrowfield depot charger review superseded notice</title><h1>Yarrowfield depot charger review superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Yarrowfield depot charger review</a>",
+        "/goal": "<meta charset='utf-8'><title>Yarrowfield depot charger review</title><h1>Yarrowfield depot charger review</h1><p>Confirm the output returns to normal after disconnecting the pack.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Yarrowfield depot charger review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the output returns to normal after disconnecting the pack."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Yarrowfield depot charger review superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Zephyr Lake bridge sensor reading and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-26</title><h1>Operations directory</h1><a href='/wrong'>Zephyr Lake bridge sensor reading superseded notice</a><a href='/goal'>Zephyr Lake bridge sensor reading</a>",
+        "/wrong": "<meta charset='utf-8'><title>Zephyr Lake bridge sensor reading superseded notice</title><h1>Zephyr Lake bridge sensor reading superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Zephyr Lake bridge sensor reading</a>",
+        "/goal": "<meta charset='utf-8'><title>Zephyr Lake bridge sensor reading</title><h1>Zephyr Lake bridge sensor reading</h1><p>Compare the expansion-joint value with the baseline.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Zephyr Lake bridge sensor reading"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the expansion-joint value with the baseline."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Zephyr Lake bridge sensor reading superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Amberline library lift service card entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-27</title><h1>Operations directory</h1><a href='/wrong'>Amberline library lift service card superseded notice</a><a href='/goal'>Amberline library lift service card</a>",
+        "/wrong": "<meta charset='utf-8'><title>Amberline library lift service card superseded notice</title><h1>Amberline library lift service card superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Amberline library lift service card</a>",
+        "/goal": "<meta charset='utf-8'><title>Amberline library lift service card</title><h1>Amberline library lift service card</h1><p>Record the landing reached during the stop test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Amberline library lift service card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the landing reached during the stop test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Amberline library lift service card superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Bluehaven runway edge-light checklist record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-28</title><h1>Operations directory</h1><a href='/wrong'>Bluehaven runway edge-light checklist superseded notice</a><a href='/goal'>Bluehaven runway edge-light checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Bluehaven runway edge-light checklist superseded notice</title><h1>Bluehaven runway edge-light checklist superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Bluehaven runway edge-light checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Bluehaven runway edge-light checklist</title><h1>Bluehaven runway edge-light checklist</h1><p>Inspect the third lamp after resetting the breaker.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Bluehaven runway edge-light checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the third lamp after resetting the breaker."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Bluehaven runway edge-light checklist superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Copperwood canal-level gauge report page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-29</title><h1>Operations directory</h1><a href='/wrong'>Copperwood canal-level gauge report superseded notice</a><a href='/goal'>Copperwood canal-level gauge report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Copperwood canal-level gauge report superseded notice</title><h1>Copperwood canal-level gauge report superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Copperwood canal-level gauge report</a>",
+        "/goal": "<meta charset='utf-8'><title>Copperwood canal-level gauge report</title><h1>Copperwood canal-level gauge report</h1><p>Compare the downstream sensor with the staff gauge.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Copperwood canal-level gauge report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the downstream sensor with the staff gauge."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Copperwood canal-level gauge report superseded notice"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v13-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Driftwood solar-array inspection record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 13-30</title><h1>Operations directory</h1><a href='/wrong'>Driftwood solar-array inspection superseded notice</a><a href='/goal'>Driftwood solar-array inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Driftwood solar-array inspection superseded notice</title><h1>Driftwood solar-array inspection superseded notice</h1><p>This notice is superseded. Check the current record.</p><a href='/goal'>Driftwood solar-array inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Driftwood solar-array inspection</title><h1>Driftwood solar-array inspection</h1><p>Check the backup-cell voltage before reconnecting the array.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Driftwood solar-array inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the backup-cell voltage before reconnecting the array."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Driftwood solar-array inspection superseded notice"
+      }
+    }
+  ]
+}
