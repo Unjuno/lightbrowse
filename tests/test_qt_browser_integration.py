@@ -96,6 +96,32 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertNotIn("secret-value", observation.form_values.values())
         self.assertNotIn("heapq", observation.dom_summary)
 
+    def test_same_origin_link_destination_path_is_available_to_decision_model(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Link destination fixture</title>
+            <a href='/tutorial/errors.html'>Errors and Exceptions</a>
+            <a href='https://other.invalid/private-path'>External link</a>""",
+            QUrl("https://docs-fixture.invalid/tutorial/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        same_origin = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "Errors and Exceptions" in description
+        )
+        external = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "External link" in description
+        )
+
+        self.assertIn("destination=/tutorial/errors.html", observation.candidate_descriptions[same_origin])
+        self.assertNotIn("private-path", observation.candidate_descriptions[external])
+
     def test_search_observation_marks_cross_origin_form_without_revealing_values(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)
@@ -833,7 +859,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         observation = self.browser.observe()
         target = next(
             key for key, label in observation.candidate_descriptions.items()
-            if label == "link Getting started"
+            if label == "link Getting started destination=/guide/getting-started.html"
         )
         self.assertEqual(observation.candidate_link_paths[target], "/guide/getting-started.html")
         self.assertEqual(len(observation.candidate_link_paths), 1)

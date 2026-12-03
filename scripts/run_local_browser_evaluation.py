@@ -184,12 +184,16 @@ def is_allowed_public_action(
             expected_description = allowed_form_entry.get("target_description_contains", "").casefold()
             expected_text = allowed_form_entry.get("text")
             expected_role = allowed_form_entry.get("role")
+            actual_role = observation.candidate_roles.get(action.target_id)
+            role_matches = actual_role == expected_role or (
+                expected_role == "textbox" and actual_role == "textarea"
+            )
             return bool(
                 current.scheme == "https"
                 and current.hostname == expected_host
                 and current.path == expected_path
                 and action.target_id in observation.candidates
-                and observation.candidate_roles.get(action.target_id) == expected_role
+                and role_matches
                 and expected_description and expected_description in description
                 and isinstance(text, str) and text == expected_text
                 and isinstance(goal, str) and text in goal

@@ -370,6 +370,7 @@ class QtBrowser:
         candidate_ids = tuple(item["id"] for item in candidates)
         candidate_descriptions = {
             item["id"]: f"{item['role']} {item['label'] or item['tag']}"
+            + (f" destination={item['linkPath']}" if item.get("linkPath") else "")
             + (f" media_state={item['media']}" if item.get("media") else "")
             for item in candidates
         }
@@ -423,6 +424,7 @@ class QtBrowser:
         dom_lines = [
             f"{item['id'].rsplit(':', 1)[-1]} {item['role']} {item['label'] or item['tag']}"
             + (f" host={item['linkHost']}" if item.get("linkHost") else "")
+            + (f" path={item['linkPath']}" if item.get("linkPath") else "")
             + f" rect={round(item['rect']['x'])},{round(item['rect']['y'])},{round(item['rect']['width'])},{round(item['rect']['height'])}"
             for item in candidates
         ]

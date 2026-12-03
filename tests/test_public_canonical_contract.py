@@ -274,13 +274,32 @@ class PublicCanonicalContractTests(unittest.TestCase):
             (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
              observation, {**policy, "path": "/wiki/Main_Page"}),
             (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
-             observation, {**policy, "role": "textbox"}),
+             observation, {**policy, "role": "button"}),
         ):
             with self.subTest(action=action.parameters, policy=altered_policy):
                 self.assertFalse(is_allowed_public_action(
                     action, altered_observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
                     allowed_form_entry=altered_policy,
                 ))
+
+    def test_public_draft_entry_accepts_semantic_textbox_alias_on_source_editor(self):
+        goal = "Put 'Unsent field note violet 714 delta' in the Wikipedia source editor. Do not submit."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textarea"},
+            candidate_descriptions={"wiki-edit:e0": "textarea Wikitext source editor"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textbox",
+            "target_description_contains": "source editor", "text": "Unsent field note violet 714 delta",
+        }
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "wiki-edit", "wiki-edit:e0", {
+                "text": "Unsent field note violet 714 delta", "replace": True,
+            }), observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
+            allowed_form_entry=policy,
+        ))
 
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
