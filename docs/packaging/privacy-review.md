@@ -8,6 +8,8 @@ The exact CI `main.exe` (`60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d6
 
 This remains an idle no-microphone startup probe. It does not cover live mic use, ASR/D1 inference, model downloads, browsing or site resources, short-lived sockets, UDP remote destinations, TLS contents, other processes, or persistence outside monitored roots. Full privacy review on an exact signed candidate remains open.
 
+An independent local review downloaded artifact `15662344135`, verified the full ZIP SHA-256 `63faa17bcda4f2eae621527b181dfc6ce0f70dc0a7c8c20b3ded5c2c38a872bb`, and matched all **592/592** extracted files to the CI path/size/SHA-256 inventory, including the exact `main.exe` hash above. Re-running that executable for 20 seconds under isolated AppData/LocalAppData/model/temp roots produced the same no-microphone offline-startup result (normal exit 0; zero sampled TCP and UDP endpoints; zero monitored files after close). The local machine-readable report is [windows-package-privacy-46988305773-local.json](../evaluation/windows-package-privacy-46988305773-local.json). The probe's coverage limits remain unchanged.
+
 ## 2026-12-03 exact Windows candidate 46979785577
 
 The exact CI `main.exe` (`e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`) ran on `about:blank` for 20 seconds with `--no-microphone`, closed normally (exit 0), and sampled no process-owned established TCP connections, no local UDP endpoints, and no files in the isolated AppData/model/temp roots before, during, or after. The report is audit artifact `15659508038` and is locally available at `D:/CodexData/Lightbrowse/audit-46979785577/lightbrowse-package-privacy-probe.json`.
