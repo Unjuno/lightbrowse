@@ -474,6 +474,7 @@ def explicit_history_step(goal: str) -> int:
         r"直前に表示していたページへ戻(?:って|して)|"
         r"一つ前に開いていたページに戻(?:って|して)|"
         r"前に表示していたページに戻(?:って|して))(?:ください)?|"
+        r"(?:以前のウェブページへ戻って|この一つ前のページへ戻って|さっきのページに戻って)(?:ください)?|"
         r"(?:please )?(?:go back(?: to the previous page| to the page visited immediately before this one)?|"
         r"go to the previous page in my browsing history|go back one step in my browsing history|"
         r"step back one item in the browser history|"
@@ -491,7 +492,12 @@ def explicit_history_step(goal: str) -> int:
         r"take me back to the page i was on just before this one|"
         r"show the page i was on right before this one|"
         r"return to where i was just before this page|"
-        r"go back to where i was before this page)", prompt, re.I,
+        r"go back to where i was before this page|"
+        r"return to the page opened before the current one|"
+        r"please restore the page that preceded this one|"
+        r"take me back to the page open before i navigated here|"
+        r"show me the browser page that was active just before i arrived here|"
+        r"please take me back to the page i had open immediately before this one)", prompt, re.I,
     ):
         return -1
     if re.fullmatch(r"(?:ブラウザ[ー]?で)?次のページに進んで(?:ください)?|(?:please )?go forward(?: to the next page)?", prompt, re.I):

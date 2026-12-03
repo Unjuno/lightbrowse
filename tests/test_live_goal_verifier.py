@@ -208,6 +208,20 @@ class LiveGoalVerifierTests(unittest.TestCase):
             with self.subTest(goal=goal):
                 self.assertEqual(_history_step(goal), -1)
 
+    def test_fresh_history_holdout_phrasings_are_unambiguous(self):
+        for goal in (
+            "以前のウェブページへ戻ってください。",
+            "この一つ前のページへ戻ってください。",
+            "さっきのページに戻ってください。",
+            "Return to the page opened before the current one.",
+            "Please restore the page that preceded this one.",
+            "Take me back to the page open before I navigated here.",
+            "Show me the browser page that was active just before I arrived here.",
+            "Please take me back to the page I had open immediately before this one.",
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(_history_step(goal), -1)
+
     def test_playback_sampling_covers_search_then_play_goals(self):
         self.assertTrue(needs_playback_sample("On YouTube, find 'Me at the zoo' and play the video."))
         self.assertEqual(explicit_search_query("Search YouTube for 'Sintel' and play it."), "Sintel")
