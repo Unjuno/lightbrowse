@@ -301,6 +301,33 @@ class PublicCanonicalContractTests(unittest.TestCase):
             allowed_form_entry=policy,
         ))
 
+    def test_public_wikipedia_draft_allows_unique_unlabeled_editor_without_submit(self):
+        goal = "Put 'Unsent draft plum 825 theta' in the Wikipedia source editor. Do not submit."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textbox"},
+            candidate_descriptions={"wiki-edit:e0": "textbox div"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "target_description_contains": "source editor", "text": "Unsent draft plum 825 theta",
+        }
+        action = Action("type_text", "wiki-edit", "wiki-edit:e0", {
+            "text": "Unsent draft plum 825 theta", "replace": True,
+        })
+        self.assertTrue(is_allowed_public_action(
+            action, observation, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+        ambiguous = Observation(
+            observation.observation_id, observation.url, candidates=("wiki-edit:e0", "wiki-edit:e1"),
+            candidate_roles={"wiki-edit:e0": "textbox", "wiki-edit:e1": "textarea"},
+            candidate_descriptions={"wiki-edit:e0": "textbox div", "wiki-edit:e1": "textarea summary"},
+        )
+        self.assertFalse(is_allowed_public_action(
+            action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
         observation = Observation(

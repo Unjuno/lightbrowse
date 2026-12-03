@@ -185,8 +185,21 @@ def is_allowed_public_action(
             expected_text = allowed_form_entry.get("text")
             expected_role = allowed_form_entry.get("role")
             actual_role = observation.candidate_roles.get(action.target_id)
+            editable_targets = {
+                candidate_id for candidate_id, candidate_role in observation.candidate_roles.items()
+                if candidate_role in {"textbox", "textarea"}
+            }
+            exact_target_description = bool(expected_description and expected_description in description)
+            explicit_wikipedia_draft = bool(
+                isinstance(goal, str)
+                and "wikipedia" in goal.casefold()
+                and "source editor" in goal.casefold()
+                and "do not submit" in goal.casefold()
+                and len(editable_targets) == 1
+                and action.target_id in editable_targets
+            )
             role_matches = actual_role == expected_role or (
-                expected_role == "textbox" and actual_role == "textarea"
+                expected_role in {"textbox", "textarea"} and actual_role in {"textbox", "textarea"}
             )
             return bool(
                 current.scheme == "https"
@@ -194,7 +207,7 @@ def is_allowed_public_action(
                 and current.path == expected_path
                 and action.target_id in observation.candidates
                 and role_matches
-                and expected_description and expected_description in description
+                and (exact_target_description or explicit_wikipedia_draft)
                 and isinstance(text, str) and text == expected_text
                 and isinstance(goal, str) and text in goal
                 and action.parameters.get("replace") is True
