@@ -10,6 +10,8 @@ The same run downloaded and verified source archives for Qt WebEngine 6.140.0, P
 
 These results improve source availability and package evidence but do not clear distribution. The exact binary-to-component/source mapping, recipient relinking and replacement instructions, durable source-offer method/period, Microsoft Visual C++ redistribution eligibility, and final legal analysis remain open. D1 Omni 2B remains under the separate LFM Open License v1.0 with its commercial-use condition. Do not publish the unsigned package.
 
+Independent local archive verification for this run confirms the ZIP digest and matches all 592 packaged file hashes and sizes to the audit inventory. This substantiates the exact file set used by the package review; it does not close the applicable-license, binary-to-source, recipient-relink, runtime redistribution, or source-offer questions above.
+
 ## 2026-12-03 exact review package 46979785577
 
 The hosted Windows review run [46979785577](https://github.com/Unjuno/lightbrowse/actions/runs/46979785577) succeeded on `62dc57251e5ce25c0afde9bfa34540d82a2b6495`. Its audit indexes 91 license/source materials and reports 37 Python components with no missing license-file references or normalized SPDX identifiers. The package is 592 files / 588,640,853 bytes; `main.exe` SHA-256 is `e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`, Authenticode `NotSigned`. GitHub artifact `15659738070` reports 588,865,723 bytes and SHA-256 `9010e4b6a6129d6380534cd5ba9809a489610631db117bc1a4420afe3a0a296e`. The hosted package and clean-install checks passed.
