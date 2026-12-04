@@ -1,3 +1,11 @@
+## 2026-12-05 fresh browser v47 and recovery v25 acceptance
+
+On clean source `12caf33079d555f87e7acf353772d8a15cccde5`, froze two new manifests outside Git before model execution and ran the existing local D1 Omni 2B Q8_0 decision model through the production browser loop. Browser v47 contains 50 cases across 12 operation categories (36 local, 14 public), including new values, public destinations, YouTube search topics, and a new media task. The independent scorer verified **50/50**, local **36/36**, public **14/14**, all categories at **100%**, false completions **0**, and invalid model traces **0**. Manifest SHA-256 `dd32faf0d48b1254a2f8665c1dc8ba2f3abae0333c1f5b0769d8a2a5fbdb2fd6`; result SHA-256 `49cfd82198064e40761cb81e81a6045a4e083d9d73e1f201ebdf9ae53f0e9f7e`.
+
+Recovery v25 contains 30 unique wrong-link fault-injection tasks, frozen before execution. The independent scorer verified **30/30 recovered**, with **0 invalid faults, 0 repeated no-progress actions on the same observation, 0 invalid traces, and 0 false completions**. Manifest SHA-256 `50fa0c34143a736d6556e0aed9923e14af05ec6f01611d29aa502c73de77acbb`; result SHA-256 `7c8e422aed40ebf4bf7c747b0a5ba8c55640d38b77da1ff0c65d5c59bf456510`.
+
+The first recovery v24 draft was discarded before scoring because a generation bug produced duplicate case IDs; its 30/30 run is not counted. v25 was regenerated with an explicit unique-ID assertion before freezing. Both valid manifests and full traces are retained outside Git under `D:/CodexData/Lightbrowse/`; only this compact result record is committed. These results satisfy the numeric browser/recovery criteria for this bounded, local/public task suite. They do not establish arbitrary-site coverage or clear speech, active privacy, legal redistribution/source, clean release install, or trusted-signing gates. Release remains **NOT READY**.
+
 ## 2026-12-05 refreshed dependency audit and Windows toolchain check
 
 Re-ran `pip-audit` against the current locked Windows runtime after the query-evaluation fix: **35 distributions, 0 known advisories, 0 fixes**. JSON report is retained outside Git at `D:/CodexData/Lightbrowse/pip-audit-2026-12-05.json`, SHA-256 `8b788632fca81689a551464945cdc3c2edd81e0ca67d74935e2d26bb7e8c1a65`. This is a Python-lock-only audit; it does not clear Qt/Chromium/native, model, or legal redistribution review.
