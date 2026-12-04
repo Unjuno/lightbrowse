@@ -104,6 +104,14 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Package build process still running", script)
         self.assertIn("LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: \"1800\"", workflow)
 
+    def test_windows_build_fails_closed_when_supported_toolchain_is_unavailable(self):
+        script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("Visual Studio Installer locator (vswhere.exe) was not found", script)
+        self.assertIn("No Visual Studio installation with x64 C++ build tools was found", script)
+        self.assertIn("Visual Studio VsDevCmd.bat was not found", script)
+        self.assertIn("Use the supported Visual Studio 2022 MSVC 14.44 toolset or later", script)
+
     def test_windows_review_build_streams_build_progress_to_workflow_logs(self):
         workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
         build_script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")

@@ -69,30 +69,33 @@ if ($env:LIGHTBROWSE_BUILD_OUTPUT -or $VirtualEnvironment) {
 
 try {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    if (Test-Path -LiteralPath $vswhere) {
-        $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if ($installation) {
-            $developerCommand = Join-Path $installation 'Common7\Tools\VsDevCmd.bat'
-            if (Test-Path -LiteralPath $developerCommand) {
-                $developerEnvironment = & $env:ComSpec /d /s /c ('call "' + $developerCommand + '" -no_logo -arch=x64 -host_arch=x64 >nul && set')
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Could not load the Visual Studio developer environment (exit code $LASTEXITCODE)."
-                }
-                foreach ($entry in $developerEnvironment) {
-                    if ($entry -match '^([^=]+)=(.*)$') {
-                        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
-                    }
-                }
-                if (-not $env:WindowsSDKVersion) {
-                    throw 'Visual Studio did not expose a Windows SDK to the build process.'
-                }
-                if (-not $env:VCToolsVersion -or [version]$env:VCToolsVersion -lt [version]'14.44') {
-                    throw "Use the supported Visual Studio 2022 MSVC 14.44 toolset or later; found $($env:VCToolsVersion)."
-                }
-                Write-Output "Loaded Visual Studio developer environment: Windows SDK $($env:WindowsSDKVersion), MSVC $($env:VCToolsVersion)."
-            }
+    if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) {
+        throw 'Visual Studio Installer locator (vswhere.exe) was not found.'
+    }
+    $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $installation) {
+        throw 'No Visual Studio installation with x64 C++ build tools was found.'
+    }
+    $developerCommand = Join-Path $installation 'Common7\Tools\VsDevCmd.bat'
+    if (-not (Test-Path -LiteralPath $developerCommand -PathType Leaf)) {
+        throw 'Visual Studio VsDevCmd.bat was not found.'
+    }
+    $developerEnvironment = & $env:ComSpec /d /s /c ('call "' + $developerCommand + '" -no_logo -arch=x64 -host_arch=x64 >nul && set')
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not load the Visual Studio developer environment (exit code $LASTEXITCODE)."
+    }
+    foreach ($entry in $developerEnvironment) {
+        if ($entry -match '^([^=]+)=(.*)$') {
+            [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
         }
     }
+    if (-not $env:WindowsSDKVersion) {
+        throw 'Visual Studio did not expose a Windows SDK to the build process.'
+    }
+    if (-not $env:VCToolsVersion -or [version]$env:VCToolsVersion -lt [version]'14.44') {
+        throw "Use the supported Visual Studio 2022 MSVC 14.44 toolset or later; found $($env:VCToolsVersion)."
+    }
+    Write-Output "Loaded Visual Studio developer environment: Windows SDK $($env:WindowsSDKVersion), MSVC $($env:VCToolsVersion)."
 
     $pcmSource = Join-Path (Join-Path $outputDirectory '.models') ('asr-source-' + [guid]::NewGuid().ToString('N'))
     Write-Output "Staging PCM-only faster-whisper source at $pcmSource."
