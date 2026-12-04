@@ -462,16 +462,19 @@ def needs_form_values(goal: str) -> bool:
 
 
 def is_select_all_request(goal: str) -> bool:
-    return re.fullmatch(
+    focused_editable = r"(?:the )?focused(?: [a-z0-9-]+){0,5} (?:textbox|text field|field)(?: \d+)?"
+    pattern = (
         r"(?:please )?(?:(?:select|highlight) all(?: the)? text"
-        r"(?: in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))?"
-        r"|(?:select|highlight) every character"
-        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field)"
-        r"|(?:select|highlight) the (?:entire|complete|full) (?:value|text)"
-        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))"
-        r"|(?:(?:入力欄|入力ボックス|入力フィールド|テキスト欄|テキストボックス|テキストフィールド)"
-        r"(?:の(?:中の?)?|内(?:の)?)?)?"
-        r"(?:(?:文字|テキスト|中身|内容))?(?:を)?(?:すべて|全部|全て|全)選択(?:して|してください)?",
+        + r"(?: in " + focused_editable + r")?"
+        + r"|(?:select|highlight) every character in " + focused_editable
+        + r"|(?:select|highlight) the (?:entire|complete|full) (?:value|text) in "
+        + focused_editable + r")"
+        + r"|(?:(?:入力欄|入力ボックス|入力フィールド|テキスト欄|テキストボックス|テキストフィールド)"
+        + r"(?:の(?:中の?)?|内(?:の)?)?)?"
+        + r"(?:(?:文字|テキスト|中身|内容))?(?:を)?(?:すべて|全部|全て|全)選択(?:して|してください)?"
+    )
+    return re.fullmatch(
+        pattern,
         goal.strip().rstrip(".。!！"),
         re.I,
     ) is not None
@@ -511,7 +514,8 @@ def explicit_history_step(goal: str) -> int:
         r"please restore the page that preceded this one|"
         r"take me back to the page open before i navigated here|"
         r"show me the browser page that was active just before i arrived here|"
-        r"please take me back to the page i had open immediately before this one)", prompt, re.I,
+        r"please take me back to the page i had open immediately before this one|"
+        r"return to the page titled '.+'; it was open immediately before this one)", prompt, re.I,
     ):
         return -1
     if re.fullmatch(r"(?:ブラウザ[ー]?で)?次のページに進んで(?:ください)?|(?:please )?go forward(?: to the next page)?", prompt, re.I):

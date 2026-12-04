@@ -191,6 +191,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
     def test_select_all_recognizes_named_focused_field(self):
         self.assertTrue(is_select_all_request("Highlight all text in the focused note field."))
         self.assertTrue(is_select_all_request("Highlight the complete value in the focused field."))
+        self.assertTrue(is_select_all_request("Select all text in the focused batch 42 inventory field 2."))
 
     def test_distinct_natural_history_phrasings_map_to_back_navigation(self):
         for goal in (
@@ -226,6 +227,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
             "Take me back to the page open before I navigated here.",
             "Show me the browser page that was active just before I arrived here.",
             "Please take me back to the page I had open immediately before this one.",
+            "Return to the page titled 'Batch 42 prior page record 1'; it was open immediately before this one.",
         ):
             with self.subTest(goal=goal):
                 self.assertEqual(_history_step(goal), -1)
