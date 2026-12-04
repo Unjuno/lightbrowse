@@ -172,6 +172,8 @@ def build_systemone_request(
             for step in history[-3:]
         ],
     }
+    if observation.voice_text_approved and observation.voice_text_alternatives:
+        state["asr_alternative_transcripts"] = list(observation.voice_text_alternatives[:2])
     if observation.viewport_size is not None:
         state["viewport_size"] = [int(observation.viewport_size[0]), int(observation.viewport_size[1])]
     target_suffixes = set()
@@ -473,6 +475,7 @@ def _preflight_spoken_value_action(
     client: Any,
     audio_wav: bytes,
     input_language: str | None = None,
+    alternative_transcripts: tuple[str, ...] = (),
 ) -> tuple[bool, dict[str, Any]]:
     """Ask D1 to compare a proposed field value with speech before page mutation."""
     options = {
@@ -516,11 +519,26 @@ def _preflight_spoken_value_action(
             "Ignore ASR and translated text; do not guess the value from them. Choose mismatch for a different value, "
             "and uncertain when the audio is unclear."
         )
-    request = _attach_input_audio({
-        "state": {
+    state = {
             "proposed_text": proposed_text,
             "purpose": purpose,
-        },
+        }
+    if alternative_transcripts:
+        state["asr_alternative_transcripts"] = list(alternative_transcripts[:2])
+        if input_language == "ja":
+            instructions += (
+                " 別の音声認識候補も提示されています。候補同士を比較し、主候補だけに引きずられず、"
+                "元音声と周囲の意味に最も合う値を評価してください。日本語の同音語は文脈で判断し、"
+                "別候補の方が自然な意味なら提案値はmismatch、判別不能ならuncertainです。"
+            )
+        else:
+            instructions += (
+                " Independent ASR alternatives are provided. Compare the proposed value against the audio and alternatives; "
+                "do not default to the primary transcript. Choose mismatch when another candidate better preserves the spoken meaning, "
+                "and uncertain when the audio cannot resolve them."
+            )
+    request = _attach_input_audio({
+        "state": state,
         "questions": {
             "proposed_text_fidelity": {
                 "type": "choice",
@@ -1132,6 +1150,17 @@ class D1Planner:
                 f"Prioritize the original request (preserve exact user-provided text for typing): {goal}."
             )
         model_context = " ".join(model_context_parts) or None
+        if observation.voice_text_approved and observation.voice_text_alternatives:
+            alternative_context = (
+                "Independent ASR hypotheses disagree. The primary transcript is not guaranteed to be correct. "
+                "Compare each offered query with the attached original speech and the user's intended meaning. "
+                "For Japanese homophones, use the surrounding phrase to prefer the natural meaning; do not default to the primary transcript "
+                "or prefer a kanji spelling when another transcript better fits the spoken context. If the spoken target remains genuinely ambiguous, ask the user. "
+                "Alternate transcript candidates: "
+                + " | ".join(observation.voice_text_alternatives[:2])
+            )
+            model_context_parts.append(alternative_context)
+            model_context = " ".join(model_context_parts)
         intent_probability = None
         voice_intent_approved = prior_approval is not None
         offered = self._offer_actions(observation)
@@ -1338,10 +1367,19 @@ class D1Planner:
                     "現在のページや話題だけから操作依頼を推測しないでください。添付された元音声を優先し、"
                     "機械翻訳が不自然でも、明確な日本語の依頼を拒否しないでください。"
                 )
+            if observation.voice_text_alternatives:
+                alternatives = " | ".join(observation.voice_text_alternatives[:2])
+                intent_instructions += (
+                    " 独立した音声認識器による別候補がstate.asr_alternative_transcriptsにあります。"
+                    "文字起こし同士で一致するかではなく、元音声と発話の意味から操作対象を判断してください。"
+                    "候補が異なる内容語を示す場合、どちらも自動的に正しいと扱わず、音声で区別できなければunclearです。"
+                    f" 別候補: {alternatives}。"
+                )
             intent_request = {
                 "state": {
                     "original_utterance": goal,
                     "asr_transcript": goal,
+                    "asr_alternative_transcripts": list(observation.voice_text_alternatives[:2]),
                     "reference_translation": translated_goal,
                     "input_origin": "continuous microphone, editable transcript may have been corrected",
                 },
@@ -1379,6 +1417,15 @@ class D1Planner:
                         "mismatch": "The transcript changes or omits a relevant spoken word or value.",
                         "uncertain": "The speech or transcript comparison is unclear.",
                     }
+                if observation.voice_text_alternatives:
+                    alternatives = " | ".join(observation.voice_text_alternatives[:2])
+                    fidelity_instructions += (
+                        " Independent ASR alternative transcript(s): " + alternatives + ". "
+                        "Compare the primary transcript and each alternative with the attached original audio. "
+                        "If a content word or exact query is changed, do not mark the primary as matches merely because it sounds similar; "
+                        "for Japanese homophones, use the surrounding phrase to identify the most natural spoken meaning; "
+                        "choose uncertain when the audio and context cannot resolve it."
+                    )
                 fidelity_question = {
                     "type": "choice",
                     "instructions": fidelity_instructions,
@@ -1546,6 +1593,7 @@ class D1Planner:
                     choice_id: item
                     for choice_id, item in voice_text_actions.items()
                     if item[1].action_type == "type_text"
+                    or item[1].parameters.get("asr_alternative") is True
                 })
             model_context_parts.append(
                 "Prior D1 voice-intent check approved this as a browser request "
@@ -1608,9 +1656,19 @@ class D1Planner:
                     mode = action.parameters.get("mode")
                     if mode == "search":
                         dictated_query = explicit_search_query(goal)
-                        transcript_value_approved = dictated_query is not None and destination == dictated_query
+                        transcript_value_approved = (
+                            dictated_query is not None
+                            and destination == dictated_query
+                            and not observation.voice_text_alternatives
+                        )
+                        alternative_queries = {
+                            explicit_search_query(alternative)
+                            for alternative in observation.voice_text_alternatives[:2]
+                        }
                         transcript_value_mismatch = bool(
-                            dictated_query is not None and destination != dictated_query
+                            dictated_query is not None
+                            and destination != dictated_query
+                            and destination not in alternative_queries
                         )
                     else:
                         dictated_url = explicit_url(goal)
@@ -1640,7 +1698,8 @@ class D1Planner:
                 else:
                     try:
                         matches, evidence = _preflight_spoken_value_action(
-                            action, self._client, self._input_audio_wav, self._input_language
+                            action, self._client, self._input_audio_wav, self._input_language,
+                            tuple(observation.voice_text_alternatives),
                         )
                     except Exception:
                         matches, evidence = False, {"choice": "verification_error"}
@@ -2168,32 +2227,37 @@ class D1Planner:
                 and observation.candidate_roles.get(observation.focused_candidate)
                 in {"searchbox", "textbox"}
             )
-            if requested_search_site and requested_search_query and not focused_search_field:
+            requested_provider_host = {
+                "youtube": "www.youtube.com",
+                "google": "www.google.com",
+                "wikipedia": "ja.wikipedia.org",
+            }.get(requested_search_site)
+            focused_requested_site_search = (
+                focused_search_field
+                and (urlsplit(observation.url).hostname or "").casefold() == requested_provider_host
+            )
+            if requested_search_site and requested_search_query and not focused_requested_site_search:
+                accepted_search_queries = {requested_search_query}
+                for alternative in observation.voice_text_alternatives[:2]:
+                    alternative_site = explicit_search_site(alternative)
+                    alternative_query = explicit_search_query(alternative)
+                    if alternative_site == requested_search_site and alternative_query:
+                        accepted_search_queries.add(alternative_query)
                 exact_search_actions = {
                     action_id: description
                     for action_id, (description, action) in offered.items()
                     if action.action_type == "navigate"
                     and action.parameters.get("mode") == "search"
                     and action.parameters.get("search_site") == requested_search_site
-                    and action.parameters.get("destination") == requested_search_query
+                    and action.parameters.get("destination") in accepted_search_queries
                 }
-                if len(exact_search_actions) == 1:
+                if exact_search_actions:
                     # This grammar only matches an explicit search imperative with
                     # a concrete provider and query. The parser has already excluded
                     # generic conversation; don't let unrelated visible page links
                     # or an unnecessary clarification veto that exact operation.
                     # D1 still receives and selects the exact browser action.
-                    search_action_id = next(iter(exact_search_actions))
-                    provider_name = {
-                        "youtube": "YouTube",
-                        "google": "Google",
-                        "wikipedia": "Wikipedia",
-                    }.get(requested_search_site, requested_search_site.title())
-                    route_options = {
-                        search_action_id: (
-                            f"Search {provider_name} for {requested_search_query}"
-                        )
-                    }
+                    route_options = dict(exact_search_actions)
                     direct_route_actions.update({key: key for key in exact_search_actions})
             if len(form_conditions) == 1 and explicit_url(goal) is None:
                 requested_target, requested_value = form_conditions[0]

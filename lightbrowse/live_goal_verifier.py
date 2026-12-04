@@ -62,7 +62,20 @@ _EN_MEDIA_FIND = re.compile(
     re.IGNORECASE,
 )
 _JA_SEARCH = re.compile(r"(.+?)を(?:ウェブ)?検索(?:して(?:ください|下さい)?|する|ください)?[。.!！]?\s*$")
-_JA_SEARCH_SITE = re.compile(r"^(YouTube|Google|Wikipedia)(?:の検索で|で)", re.IGNORECASE)
+_JA_SEARCH_SITE = re.compile(
+    r"^\s*(YouTube|ユーチューブ|ゆーちゅーぶ|Google|グーグル|Wikipedia|ウィキペディア)"
+    r"\s*(?:の検索\s*で|で)",
+    re.IGNORECASE,
+)
+_JA_SEARCH_SITE_CANONICAL = {
+    "youtube": "youtube",
+    "ユーチューブ": "youtube",
+    "ゆーちゅーぶ": "youtube",
+    "google": "google",
+    "グーグル": "google",
+    "wikipedia": "wikipedia",
+    "ウィキペディア": "wikipedia",
+}
 _EN_SEARCH_SITE = re.compile(r"\bon\s+(youtube|google|wikipedia)[.!]?\s*$", re.IGNORECASE)
 SEARCH_HOSTS = {
     "youtube": "www.youtube.com",
@@ -355,7 +368,10 @@ def explicit_search_site(goal: str) -> str | None:
     if provider_match:
         return provider_match.group(1).casefold()
     match = _JA_SEARCH_SITE.match(text) or _EN_SEARCH_SITE.search(text)
-    return match.group(1).casefold() if match and explicit_search_query(text) else None
+    if not match or not explicit_search_query(text):
+        return None
+    site = match.group(1).casefold()
+    return _JA_SEARCH_SITE_CANONICAL.get(site, site)
 
 
 def named_open_target(goal: str) -> str | None:

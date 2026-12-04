@@ -6,6 +6,22 @@ from lightbrowse.browser_actions import offer_browser_actions
 
 
 class BrowserActionTests(unittest.TestCase):
+    def test_audio_approved_asr_alternative_is_an_explicit_search_choice(self):
+        observation = Observation(
+            "voice", "https://example.test/", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "youtubeで主話の挨拶を検索して",
+        )
+
+        alternative = offered["navigate-search-asr-alternative-0"][1]
+        self.assertEqual(alternative.action_type, "navigate")
+        self.assertEqual(alternative.parameters["search_site"], "youtube")
+        self.assertEqual(alternative.parameters["destination"], "手話のあいさつ")
+
     def test_named_page_search_does_not_use_a_cross_origin_search_form(self):
         observation = Observation(
             "docs", "https://docs.python.org/3/library/", title="Python Standard Library",

@@ -153,6 +153,24 @@ def offer_browser_actions(
             "navigate",
             parameters={"destination": search_query, "mode": "search", "search_site": search_site},
         )
+    if observation.input_origin == "continuous microphone" and observation.voice_text_approved:
+        primary_query = explicit_search_query(goal)
+        for index, alternative in enumerate(observation.voice_text_alternatives[:2]):
+            alternative_query = explicit_search_query(alternative)
+            if not alternative_query or alternative_query == primary_query:
+                continue
+            alternative_site = explicit_search_site(alternative)
+            add(
+                f"navigate-search-asr-alternative-{index}",
+                f"Search {alternative_site.title() if alternative_site else 'the web'} for {alternative_query!r} from an independent ASR transcript; compare its meaning with the primary query and original speech, including context-dependent homophones",
+                "navigate",
+                parameters={
+                    "destination": alternative_query,
+                    "mode": "search",
+                    "search_site": alternative_site,
+                    "asr_alternative": True,
+                },
+            )
     destination = explicit_url(goal)
     at_destination = bool(destination and matches_destination(observation.url, destination))
     youtube_watch_page = (

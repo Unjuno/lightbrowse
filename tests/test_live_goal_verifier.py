@@ -256,6 +256,11 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertEqual(explicit_search_site("Search YouTube for 'Sintel' and play it."), "youtube")
         self.assertTrue(needs_playback_sample("Search YouTube for 'Sintel' and play it."))
 
+    def test_japanese_asr_katakana_provider_name_is_normalized(self):
+        goal = "ユーチューブで手話のあいさつを検索して"
+        self.assertEqual(explicit_search_query(goal), "手話のあいさつ")
+        self.assertEqual(explicit_search_site(goal), "youtube")
+
     def test_media_discovery_extracts_quoted_topic_from_natural_goal(self):
         goal = "Find a Sintel video related to 'Sintel Blender Foundation open movie', open it, and start playback."
         self.assertEqual(explicit_search_query(goal), "Sintel Blender Foundation open movie")

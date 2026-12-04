@@ -166,6 +166,45 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.parameters["text"], "cat videos")
         self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat videos")
 
+    def test_d1_can_choose_and_audio_verify_an_alternate_spoken_search_query(self):
+        observation = Observation(
+            "voice-search-alternative", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search-asr-alternative-0")
+                self.checked_alternate_value = False
+                self.alternative_evidence_seen = False
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.checked_alternate_value = True
+                    self.alternative_evidence_seen = bool(
+                        request["state"].get("asr_alternative_transcripts")
+                    )
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "手話のあいさつ")
+        self.assertTrue(client.checked_alternate_value)
+        self.assertTrue(client.alternative_evidence_seen)
+
     def test_asr_disagreement_is_ignored_for_non_browser_speech(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.01, "click:downloads")
@@ -616,6 +655,77 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         route_options = client.requests[0][1]
         self.assertEqual(set(route_options), {"navigate-search"})
         self.assertEqual(route_options["navigate-search"], "Search YouTube for lofi hip hop radio")
+
+    def test_explicit_youtube_search_uses_provider_even_when_page_searchbox_is_focused(self):
+        observation = Observation(
+            "focused-search", "https://example.test/", title="Home",
+            candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+            focused_candidate="search",
+        )
+        client = FakeChoiceClient("navigate-search")
+        goal = "YouTubeで手話のあいさつを検索して"
+
+        def offer(obs):
+            return {
+                "navigate-search": (
+                    "Search YouTube for 手話のあいさつ",
+                    Action("navigate", obs.observation_id, parameters={
+                        "mode": "search", "destination": "手話のあいさつ", "search_site": "youtube",
+                    }),
+                ),
+                "type:search": (
+                    "Enter 手話のあいさつ into the page searchbox",
+                    Action("type_text", obs.observation_id, "search", parameters={
+                        "text": "手話のあいさつ", "replace": True,
+                    }),
+                ),
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+            }
+
+        selected = D1Planner(client, offer).decide(goal, observation, ())
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["search_site"], "youtube")
+        self.assertEqual(set(client.requests[0][1]), {"navigate-search"})
+
+    def test_katakana_youtube_search_routes_to_youtube_in_production_action_builder(self):
+        observation = Observation(
+            "focused-search", "https://example.test/", title="Home",
+            candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+            focused_candidate="search",
+        )
+        goal = "ユーチューブで手話のあいさつを検索して"
+        client = FakeChoiceClient("navigate-search")
+
+        selected = D1Planner(client, lambda obs: offer_browser_actions(obs, goal)).decide(
+            goal, observation, (),
+        )
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["search_site"], "youtube")
+        self.assertEqual(selected.parameters["destination"], "手話のあいさつ")
+        self.assertEqual(set(client.requests[0][1]), {"navigate-search"})
+
+    def test_d1_can_choose_an_audio_approved_alternate_search_transcript(self):
+        observation = Observation(
+            "voice", "https://example.test/", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+        client = FakeChoiceClient("navigate-search-asr-alternative-0")
+
+        selected = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+        ).decide(goal, observation, ())
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["destination"], "手話のあいさつ")
+        self.assertIn("navigate-search-asr-alternative-0", client.requests[0][1])
 
     def test_negative_youtube_mention_is_not_reduced_to_a_search_action(self):
         observation = Observation("start", "https://www.python.org/", title="Python.org")
