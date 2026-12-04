@@ -3,7 +3,7 @@ import unittest
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
     LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
-    needs_playback_sample, text_entry_postcondition, _history_step,
+    needs_playback_sample, requests_media_discovery, text_entry_postcondition, _history_step,
 )
 
 
@@ -241,6 +241,12 @@ class LiveGoalVerifierTests(unittest.TestCase):
         )
         self.assertEqual(explicit_search_site("Search YouTube for 'Sintel' and play it."), "youtube")
         self.assertTrue(needs_playback_sample("Search YouTube for 'Sintel' and play it."))
+
+    def test_media_discovery_extracts_quoted_topic_from_natural_goal(self):
+        goal = "Find a Sintel video related to 'Sintel Blender Foundation open movie', open it, and start playback."
+        self.assertEqual(explicit_search_query(goal), "Sintel Blender Foundation open movie")
+        self.assertTrue(requests_media_discovery(goal))
+        self.assertTrue(needs_playback_sample(goal))
 
     def test_incidental_search_word_is_not_parsed_as_a_search_request(self):
         self.assertIsNone(explicit_search_query("Select and replace this search text"))

@@ -55,6 +55,12 @@ _EN_FIND_PAGE = re.compile(
     r"^(?:please\s+)?find\s+(?:and\s+open\s+)?(.+?)(?:\s+(?:online|on\s+the\s+web))?[.!?]*$",
     re.IGNORECASE,
 )
+_EN_MEDIA_FIND = re.compile(
+    r"^(?:please\s+)?(?:find|look\s+for)\s+.+?\b(?:video|clip|song|track|audio|music)\b"
+    r".{0,60}?\b(?:related\s+to|about|featuring|of)\s+['\"“](.+?)['\"”]"
+    r"(?:\s*,?\s*(?:open|play|start)\b.*?)?[.!?]*$",
+    re.IGNORECASE,
+)
 _JA_SEARCH = re.compile(r"(.+?)を(?:ウェブ)?検索(?:して(?:ください|下さい)?|する|ください)?[。.!！]?\s*$")
 _JA_SEARCH_SITE = re.compile(r"^(YouTube|Google|Wikipedia)(?:の検索で|で)", re.IGNORECASE)
 _EN_SEARCH_SITE = re.compile(r"\bon\s+(youtube|google|wikipedia)[.!]?\s*$", re.IGNORECASE)
@@ -202,7 +208,7 @@ _JA_SUBMISSION_CONFIRMATION = re.compile(
 )
 _MEDIA_GOALS = (
     (re.compile(r"一時停止|止めて|停止して|\bpause\b|\bstop\s+(?:the\s+)?(?:video|audio|playback)\b", re.I), "paused", True),
-    (re.compile(r"再生して|再開して|\bplay\b|\bresume\b|(?:曲|音楽).{0,8}(?:かけて|流して)|(?:かけて|流して).{0,8}(?:曲|音楽)", re.I), "paused", False),
+    (re.compile(r"再生して|再開して|\bplay\b|\bresume\b|\bstart\s+playback\b|(?:曲|音楽).{0,8}(?:かけて|流して)|(?:かけて|流して).{0,8}(?:曲|音楽)", re.I), "paused", False),
     (re.compile(r"ミュート|消音|音を消して|\bmute\b", re.I), "muted", True),
     (re.compile(r"ミュート解除|音を出して|\bunmute\b", re.I), "muted", False),
 )
@@ -333,6 +339,7 @@ def explicit_search_query(goal: str) -> str | None:
         _JA_SEARCH.search(text)
         or _EN_SEARCH_FIELD_ENTRY.search(text)
         or _EN_SEARCH.search(text)
+        or _EN_MEDIA_FIND.search(text)
         or _EN_FIND_PAGE.search(text)
     )
     if not match:
