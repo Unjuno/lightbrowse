@@ -8,6 +8,8 @@ Windows review run [47383755279](https://github.com/Unjuno/lightbrowse/actions/r
 
 This inventory and integrity check does not decide which license applies to each shipped binary, validate recipient replacement/relink instructions or a durable source offer, or establish Microsoft runtime, D1/model, or inference-runtime redistribution eligibility. The package probe disabled the microphone and only covered idle startup; it is not active-use privacy clearance. The artifact is an unsigned review build and remains **not cleared for public distribution**.
 
+The package audit lists **115 native PE files**. Authenticode signer counts are: Qt Company **56**, Python Software Foundation **24**, Microsoft **9**, Intel **1**, and **25 unsigned**. The inventory is retained in `D:/CodexData/Temp/lightbrowse-review-47383755279-audit/lightbrowse-native-pe-inventory.csv`. These counts provide a publisher/provenance hint only; a valid signature does not identify the applicable license or prove redistribution rights. File-by-file license/source crosswalk, recipient relinking guidance, and durable source delivery remain open.
+
 ## 2026-12-04 current Windows package review 47247896016
 
 The review workflow passed on exact source commit `b362a3403cc5af9b6c578defc32f5d96a472d976`. It built the unsigned package, passed the locked suite, clean-folder launch, per-user install/launch/uninstall, WebEngine smoke, and package inventory checks. The package contains 592 files / 588,886,101 bytes; `main.exe` SHA-256 is `0cfe72f11fee83beceb33030d9dc41f9ca49f5429915acf6a395a6f87f3ba093`, Authenticode **NotSigned**. Audit materials are retained outside Git at `D:/CodexData/Lightbrowse/windows-audit-47247896016/`.
