@@ -633,7 +633,7 @@ class LightbrowseWindow(QMainWindow):
         self.hands_free_checkbox = QCheckBox("Hands-free voice control")
         self.hands_free_checkbox.setChecked(True)
         self.hands_free_checkbox.setToolTip(
-            "Automatically send clear Japanese or English speech to local D1. Low-confidence or unclear speech stays for review."
+            "Automatically run clear Japanese or English requests. Ambiguous speech is ignored; transcript mismatches for clear requests can be reviewed."
         )
         self.cancel_pending_button = QPushButton("Cancel request")
         self.setup_models_button = QPushButton("Install local AI models")
