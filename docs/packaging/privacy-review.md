@@ -2,6 +2,20 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## Current source data-flow review (2026-12-04, app code `0ccb8f6`)
+
+Reviewed the current audio, D1, model provisioning, and browser-profile code in `0ccb8f6ad16633a2038ebbd64981179530463856`. This is a source-level inventory; it supplements but does not replace active-mode capture on the exact Windows package.
+
+| Data or action | Observed path | Persistence / recipient |
+|---|---|---|
+| Microphone frames | `ContinuousVoiceListener` buffers bounded 30 ms frames in memory (queue capacity 1,000), applies VAD, and locally runs Whisper/Reazon ASR. | The application code keeps the waveform in memory for the segment; it makes an in-memory WAV only for D1 audio checks. No app-level audio file writer was found in `lightbrowse/`. |
+| Spoken request and page observation | D1 request is sent to a validated `http://127.0.0.1:<port>/v1/systemone` endpoint. The bundled local llama server is started with its host constrained to loopback. The HTTP opener disables proxy use and rejects redirects. | Local D1 process only, after model provisioning. The request includes the spoken text and relevant observed page state; audio may be attached for microphone-origin intent/fidelity/field verification. No hosted inference endpoint is configured in the default path. |
+| Browser session | `create_off_the_record_profile` sets `NoCache` and `NoPersistentCookies`. | Persistent browser cache and cookies are disabled. This does not prevent a visited website from receiving normal page/resource requests or user-initiated downloads. |
+| Model/runtime setup | Pinned ASR and D1 assets are downloaded from Hugging Face; the llama.cpp Windows runtime is downloaded from GitHub Releases and its license from `raw.githubusercontent.com`. | Files are deliberately stored under the configured model root, packaged Windows default `%LOCALAPPDATA%\Lightbrowse\models`. Downloads require external network access and are integrity/revision checked. The D1 license is shown before the D1 assets are downloaded. Hugging Face may redirect large files to its CDN; exact destinations require active network capture. |
+| User browsing | Navigation/search uses the user-requested page and search provider. | External sites receive ordinary browser traffic, including page requests and any user-chosen form submissions/downloads. That is distinct from D1 inference. |
+
+Source search found no application-level analytics/telemetry client or persistent transcript/audio logger. This statement is scoped to first-party `lightbrowse/` source inspection; it is not proof that every third-party runtime component is telemetry-free. The current exact-package Windows workflow's successful probe remains a 20-second default-page run with `--no-microphone`; it did not observe any of the active data paths above. Next technically available step is to run the exact package with deterministic local audio/model input and capture process-tree DNS/TCP/UDP plus isolated filesystem changes; until that exists, active-mode privacy remains **unverified**.
+
 ## 2026-12-04 latest Windows candidate 47160961789
 
 The exact Windows review workflow for source commit `94f0817657e1af8ea30eb38703bfd0ba07a71f56` built package executable `main.exe` SHA-256 `8c50bf3cca93b5ddc95f7f35eb3da452da7d1deb19ea1457f56a171f3109690e`. Its 20-second `--no-microphone` default-page probe exited normally with no sampled process-owned TCP endpoints, UDP local endpoints, or files in the isolated app/model/temp roots. The report is in audit artifact `15753588098`, downloaded to `D:/CodexData/Lightbrowse/windows-audit-47160961789/lightbrowse-package-privacy-probe.json`.
