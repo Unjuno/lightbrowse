@@ -2,9 +2,9 @@
 
 Status: **OPEN — not cleared for distribution**
 
-## 2026-12-05 current exact-source package audit
+## 2026-12-05 latest exact-source package audit
 
-Windows review run [47379696221](https://github.com/Unjuno/lightbrowse/actions/runs/47379696221) succeeded on source `1a52be7e58e84a75b4dc7b331c44431fedd71cee`. The unsigned package contains 592 files / 588,992,597 bytes; `main.exe` SHA-256 is `b894c445951bf953d72b801bee938070e43a276e31cf681ec616faa76de5ddea`, Authenticode **NotSigned**. The audit indexes 90 license/source-material files; I independently checked each file's recorded byte size and SHA-256 (zero mismatches). The workflow staged the pinned Qt WebEngine SDK, notices and Qt/PySide corresponding-source companions, and passed packaged smoke, clean-folder launch, isolated per-user install/launch/uninstall and uninstaller safeguards.
+Windows review run [47383755279](https://github.com/Unjuno/lightbrowse/actions/runs/47383755279) succeeded on source `bfe633641c9c34354ca577dd6d7c022ddfd0a44e`; intervening changes from product source `1a52be7` were documentation only. The unsigned package contains 592 files / 588,992,597 bytes; `main.exe` SHA-256 is `9a5be3cbd9f9de640d5023733ad43f4cc8109d830d0ae267729626353a871372`, Authenticode **NotSigned**. The audit indexes 90 license/source-material files; I independently checked each file's recorded byte size and SHA-256 (zero mismatches). The workflow staged the pinned Qt WebEngine SDK, notices and Qt/PySide corresponding-source companions, and passed packaged smoke, clean-folder launch, isolated per-user install/launch/uninstall and uninstaller safeguards.
 
 This inventory and integrity check does not decide which license applies to each shipped binary, validate recipient replacement/relink instructions or a durable source offer, or establish Microsoft runtime, D1/model, or inference-runtime redistribution eligibility. The package probe disabled the microphone and only covered idle startup; it is not active-use privacy clearance. The artifact is an unsigned review build and remains **not cleared for public distribution**.
 
