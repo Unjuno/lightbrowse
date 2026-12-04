@@ -17,6 +17,7 @@ from lightbrowse.app import LightbrowseWindow
 from lightbrowse.speech import ContinuousVoiceListener, LocalJapaneseASR, VoiceActivitySegmenter, input_frame_for_vad
 from lightbrowse.voice_evaluation import (
     idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
+    transcript_review_requested,
 )
 
 
@@ -147,10 +148,8 @@ def main() -> int:
     poll = QTimer()
     poll.setInterval(250)
     verified = "Goal independently verified from the observed browser state"
-    review_message = "Recognition is empty or low confidence; review the transcript and press Run request"
     def review_requested() -> bool:
-        status_message = window.statusBar().currentMessage()
-        return status_message == review_message or "review and submit" in status_message
+        return transcript_review_requested(window.statusBar().currentMessage())
 
     def outcome_ready() -> bool:
         text = window.activity_label.text()
@@ -173,7 +172,7 @@ def main() -> int:
                 )
             )
         if args.low_confidence:
-            return window.statusBar().currentMessage() == review_message
+            return review_requested()
         return text.startswith("Clarification needed:") if args.non_command else text == verified
 
     if not args.silent:

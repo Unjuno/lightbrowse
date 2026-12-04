@@ -10,6 +10,7 @@ from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
     idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
+    transcript_review_requested,
     is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
     microphone_input_level_sufficient, youtube_search_url_matches,
 )
@@ -107,7 +108,17 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertEqual(idle_voice_terminal_state("No browser request detected; listening continues", False), "ignored")
         self.assertEqual(idle_voice_terminal_state("Clarification needed: ambiguous", False), "clarification")
         self.assertEqual(idle_voice_terminal_state("Stopped without claiming success: no progress", False), "stopped")
+        self.assertEqual(idle_voice_terminal_state("Ready", False), "no_speech")
         self.assertEqual(idle_voice_terminal_state("Ready", True), "held_for_review")
+
+    def test_voice_review_prompt_recognizes_current_low_confidence_status_text(self):
+        self.assertTrue(transcript_review_requested(
+            "Recognition is empty or low confidence; correct it before submitting"
+        ))
+        self.assertTrue(transcript_review_requested(
+            "EN speech recognized (70% language probability); review and submit, or enable Hands-free voice control"
+        ))
+        self.assertFalse(transcript_review_requested("D1 decisions: 1; last observed page: Voice fixture"))
 
     def test_idle_voice_replay_waits_for_all_segments_and_decision(self):
         common = {

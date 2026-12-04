@@ -108,7 +108,20 @@ def idle_voice_terminal_state(activity_text: str, review_requested: bool) -> str
         return "stopped"
     if review_requested:
         return "held_for_review"
+    if activity_text == "Ready" or activity_text.startswith("Microphone error:"):
+        return "no_speech"
     return "pending"
+
+
+def transcript_review_requested(status_message: str) -> bool:
+    """Recognize visible ASR correction prompts without capturing their text."""
+    if not isinstance(status_message, str):
+        return False
+    normalized = " ".join(status_message.casefold().split())
+    return (
+        normalized.startswith("recognition is empty or low confidence;")
+        or "review and submit" in normalized
+    )
 
 
 def idle_voice_replay_ready(

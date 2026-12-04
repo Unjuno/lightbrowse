@@ -738,7 +738,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(pending.event.is_set())
         window.close()
 
-    def test_low_confidence_asr_is_visible_but_not_auto_submitted(self):
+    def test_low_confidence_hands_free_speech_is_silently_ignored(self):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
@@ -749,8 +749,16 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
         QTest.qWait(40)
-        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertEqual(window.transcript.text(), "")
+        self.assertEqual(window._pending_transcript, "")
+        self.assertIsNone(window._pending_audio_wav)
+        self.assertEqual(window.statusBar().currentMessage(), "")
         self.assertEqual(calls, [])
+
+        window.hands_free_checkbox.setChecked(False)
+        window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
+        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertIn("correct it before submitting", window.statusBar().currentMessage())
 
         window.transcript.setText("corrected request")
         window.transcript.textEdited.emit("corrected request")

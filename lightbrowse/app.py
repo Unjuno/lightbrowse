@@ -854,7 +854,11 @@ class LightbrowseWindow(QMainWindow):
     @Slot(object)
     def _on_transcript(self, result: ASRResult) -> None:
         worker = getattr(self, "_worker", None)
+        hands_free = self.hands_free_checkbox.isChecked()
+        auto_eligible = is_auto_submit_confident(result)
         if worker is not None and worker.isRunning():
+            if hands_free and not auto_eligible:
+                return
             # Keep the follow-up's own audio and eligibility separate from the
             # active request; it can only start after this worker finishes.
             self._queued_transcripts = [(
@@ -866,12 +870,20 @@ class LightbrowseWindow(QMainWindow):
                 "Speech queued until the current browser task finishes"
             )
             return
+        if hands_free and not auto_eligible:
+            self.transcript.clear()
+            self._pending_goal = ""
+            self._pending_transcript = ""
+            self._pending_audio_wav = None
+            self._pending_language = None
+            self.statusBar().clearMessage()
+            return
         self.transcript.setText(result.text)
         self._pending_goal = ""
         self._pending_transcript = result.text
         self._pending_audio_wav = result.audio_wav
         self._pending_language = result.language
-        if self.hands_free_checkbox.isChecked() and is_auto_submit_confident(result):
+        if hands_free and auto_eligible:
             self.statusBar().showMessage(
                 f"{result.language.upper()} speech accepted for local D1 intent and audio checks; no button needed"
             )
