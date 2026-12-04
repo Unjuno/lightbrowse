@@ -3092,3 +3092,9 @@ Scope is one synthetic English instruction on an inert local fixture, running th
 ## 2026-12-05 local Authenticode signing capability check
 
 Inspected only certificate counts/eligibility (no subjects or private key material were read or reported) in the current-user and local-machine personal certificate stores. Neither contains a currently valid certificate with a private key and the Code Signing EKU. The current Windows package is therefore unsigned; a trusted signing certificate must be provisioned before the requested signed-public-release gate can pass. No self-signed substitute was created.
+
+## 2026-12-05 Japanese active-audio path and privacy spot checks
+
+On source commit `21372fad96bb78b105068c08175c17dcc5911f9f`, routed the Japanese synthetic instruction `ダウンロードのページを開いて` from Windows SAPI over the physical speaker into the USB microphone, through production ASR and local D1, to the local navigation fixture. D1 selected one click and the independent verifier confirmed the Downloads URL. A Japanese conversational control (`こんにちは。今日はいい天気ですね。`) was ignored with zero selected/executed actions. Both processes exited normally; isolated app/temp file counts were 0/0/0, tracked ASR files were unchanged, and no transcript or waveform was saved. The positive run sampled one loopback connection to local D1 (`127.0.0.1:9932`); the negative run sampled none; neither had a sampled UDP local endpoint. Reports and hashes are recorded in `docs/packaging/privacy-review.md`.
+
+This adds one Japanese synthetic positive and one synthetic non-command spot check on the source tree. It does not count as human speech acceptance, a false-activation rate estimate, broad active-mode privacy clearance, or exact-package privacy verification. The latest fresh browser/recovery gates remain recorded above; Windows remains an unsigned review build.
