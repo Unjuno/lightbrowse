@@ -424,7 +424,7 @@ class _AgentWorker(QThread):
     def __init__(
         self, goal: str, client: D1SystemOneClient, translate_goal,
         decision_context: str | None = None, input_audio_wav: bytes | None = None,
-        input_language: str | None = None, parent=None,
+        input_language: str | None = None, input_requires_review: bool = False, parent=None,
     ) -> None:
         super().__init__(parent)
         self.goal = goal
@@ -433,6 +433,7 @@ class _AgentWorker(QThread):
         self.decision_context = decision_context
         self.input_audio_wav = input_audio_wav
         self.input_language = input_language
+        self.input_requires_review = input_requires_review
         self._cancel_requested = threading.Event()
         self._verify_spoken_fields = False
 
@@ -502,6 +503,7 @@ class _AgentWorker(QThread):
                 require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
                 input_audio_wav=self.input_audio_wav,
                 input_language=self.input_language,
+                input_requires_review=self.input_requires_review,
                 verify_visual_clicks=True,
             )
 
@@ -604,7 +606,7 @@ class LightbrowseWindow(QMainWindow):
         self._pending_audio_wav: bytes | None = None
         self._pending_transcript = ""
         self._pending_language: str | None = None
-        self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None]] = []
+        self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None, bool]] = []
 
         self.address = QLineEdit("about:blank")
         self.address.setPlaceholderText("URL or search request")
@@ -863,9 +865,10 @@ class LightbrowseWindow(QMainWindow):
             # active request; it can only start after this worker finishes.
             self._queued_transcripts = [(
                 result.text,
-                None if result.requires_review else result.audio_wav,
-                auto_eligible,
-                None if result.requires_review else result.language,
+                result.audio_wav if hands_free else None,
+                auto_eligible or (hands_free and result.requires_review),
+                result.language if hands_free else None,
+                result.requires_review and hands_free,
             )]
             self.run_button.setEnabled(False)
             self.cancel_pending_button.setEnabled(True)
@@ -881,7 +884,14 @@ class LightbrowseWindow(QMainWindow):
                 self._pending_audio_wav = None
                 self._pending_language = None
                 self.statusBar().showMessage(
-                    "Japanese speech recognizers disagreed; correct the text or repeat the request"
+                    "Checking whether this is a browser request before asking for transcript correction"
+                )
+                self._start_goal(
+                    result.text,
+                    automatic_microphone=True,
+                    input_audio_wav=result.audio_wav,
+                    input_language=result.language,
+                    input_requires_review=True,
                 )
                 return
             self.transcript.clear()
@@ -1077,6 +1087,7 @@ class LightbrowseWindow(QMainWindow):
     def _start_goal(
         self, goal: str, *, automatic_microphone: bool = False,
         input_audio_wav: bytes | None = None, input_language: str | None = None,
+        input_requires_review: bool = False,
     ) -> None:
         goal = goal.strip()
         if not goal:
@@ -1096,6 +1107,7 @@ class LightbrowseWindow(QMainWindow):
             decision_context=(AUTO_MICROPHONE_DECISION_CONTEXT if automatic_microphone else None),
             input_audio_wav=input_audio_wav,
             input_language=input_language,
+            input_requires_review=input_requires_review,
             parent=self,
         )
         self._worker.observation_requested.connect(self._service_observation)
@@ -1124,7 +1136,7 @@ class LightbrowseWindow(QMainWindow):
         queued = getattr(self, "_queued_transcripts", [])
         if not queued:
             return
-        text, audio_wav, auto_eligible, input_language = queued[-1]
+        text, audio_wav, auto_eligible, input_language, input_requires_review = queued[-1]
         self._queued_transcripts = []
         self.transcript.setText(text)
         self._pending_goal = ""
@@ -1140,6 +1152,7 @@ class LightbrowseWindow(QMainWindow):
                 automatic_microphone=True,
                 input_audio_wav=audio_wav,
                 input_language=input_language,
+                input_requires_review=input_requires_review,
             )
             return
         self.statusBar().showMessage(
@@ -1217,6 +1230,8 @@ class LightbrowseWindow(QMainWindow):
             self.activity_label.setText(f"Stopped without claiming success: {result.reason}")
         if result.status not in {LoopStatus.COMPLETED, LoopStatus.CANCELLED, LoopStatus.IGNORED} and result.final_observation.page_load_error:
             self.statusBar().showMessage(result.final_observation.page_load_error, 15000)
+        elif result.status == LoopStatus.NEEDS_USER and "speech recognizers disagreed" in result.reason.casefold():
+            self.statusBar().showMessage(result.reason, 15000)
         elif result.steps:
             self.statusBar().showMessage(
                 f"D1 decisions: {len(result.steps)}; last observed page: {result.final_observation.title}",

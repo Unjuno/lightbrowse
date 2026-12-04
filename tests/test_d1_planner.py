@@ -96,6 +96,36 @@ class CategorizedVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_asr_disagreement_is_ignored_for_non_browser_speech(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.01, "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("今日は晴れています", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(client.requests, [])
+
+    def test_asr_disagreement_requests_correction_only_after_command_intent(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.99, "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("検索欄に電気予報と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertIn("recognizers disagreed", action.parameters["question"].casefold())
+        self.assertTrue(action.parameters["asr_requires_review"])
+        self.assertEqual(client.requests, [])
+
     def test_microphone_gate_silently_ignores_model_classified_non_requests(self):
         observation = Observation("voice", "https://example.test/")
         client = CategorizedVoiceDecisionClient("not_browser_request")

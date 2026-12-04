@@ -209,7 +209,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         window.activity_label = type("Label", (), {"setText": lambda *_: None})()
         window.sender = lambda: window._worker
         window._pending_goal = "open downloads"
-        window._queued_transcripts = [("search cats", None, False, "en")]
+        window._queued_transcripts = [("search cats", None, False, "en", False)]
         window.transcript = type("Transcript", (), {"clear": lambda *_: None})()
         window._worker = FakeWorker()
 
@@ -264,7 +264,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker = FakeWorker()
         window = LightbrowseWindow.__new__(LightbrowseWindow)
         window._worker = worker
-        window._queued_transcripts = [("search cats", None, False, "en")]
+        window._queued_transcripts = [("search cats", None, False, "en", False)]
         window.run_button = FakeButton()
         window.run_button.enabled = False
         window.cancel_pending_button = FakeButton()
@@ -279,7 +279,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
         self.assertFalse(window.run_button.enabled)
         self.assertTrue(window.cancel_pending_button.enabled)
-        self.assertEqual(window._queued_transcripts, [("search cats", None, False, "en")])
+        self.assertEqual(window._queued_transcripts, [("search cats", None, False, "en", False)])
         self.assertEqual(window.transcript.value, "")
 
         worker.running = False
@@ -306,7 +306,7 @@ class LocalD1EndpointTests(unittest.TestCase):
                 pass
 
         window = LightbrowseWindow.__new__(LightbrowseWindow)
-        window._queued_transcripts = [("検索欄に猫の動画と入力して", b"audio", True, "ja")]
+        window._queued_transcripts = [("検索欄に猫の動画と入力して", b"audio", True, "ja", False)]
         window.transcript = FakeTranscript()
         window.statusBar = lambda: FakeStatusBar()
         window.hands_free_checkbox = type("Checkbox", (), {"isChecked": lambda _self: True})()

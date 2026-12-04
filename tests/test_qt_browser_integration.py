@@ -650,14 +650,14 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         window.close()
 
-    def test_conflicting_japanese_asr_is_shown_for_review_and_never_auto_dispatched(self):
+    def test_conflicting_japanese_asr_is_sent_through_d1_intent_gate_first(self):
         window = LightbrowseWindow(start_microphone=False)
         self.addCleanup(window.close)
         window._server.close = lambda: None
         window._server_ready = True
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
-            (goal, automatic_microphone, input_audio_wav, input_language)
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False: calls.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
         recognized = "検索欄に電気予報と入力して"
         window._on_transcript(ASRResult(
@@ -665,14 +665,13 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         ))
 
         self.assertEqual(window.transcript.text(), recognized)
-        self.assertIsNone(window._pending_audio_wav)
-        self.assertEqual(calls, [])
-        self.assertIn("recognizers disagreed", window.statusBar().currentMessage().casefold())
+        self.assertEqual(calls, [(recognized, True, b"RIFFaudioWAVE", "ja", True)])
+        self.assertIn("checking", window.statusBar().currentMessage().casefold())
 
         window.transcript.setText("検索欄に天気予報と入力して")
         window.transcript.textEdited.emit(window.transcript.text())
         window.run_button.click()
-        self.assertEqual(calls, [("検索欄に天気予報と入力して", False, None, None)])
+        self.assertEqual(calls[-1], ("検索欄に天気予報と入力して", False, None, None, False))
 
     def test_new_transcript_during_active_task_is_queued_until_task_finishes(self):
         class FakeWorker:
@@ -689,8 +688,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         worker = FakeWorker()
         window._worker = worker
         starts = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: starts.append(
-            (goal, automatic_microphone, input_audio_wav, input_language)
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False: starts.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
 
         self.assertEqual(window.transcript.text(), "")
@@ -700,7 +699,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "open downloads", "en", 0.99, 0.2, -0.2, 0.02, audio
         ))
         self.assertFalse(window.run_button.isEnabled())
-        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en")])
+        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en", False)])
         self.assertIn("current browser task", window.statusBar().currentMessage())
 
         worker.running = False
@@ -711,7 +710,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(window._queued_transcripts, [])
         self.assertEqual(window.transcript.text(), "open downloads")
         self.assertEqual(window._pending_audio_wav, audio)
-        self.assertEqual(starts, [("open downloads", True, audio, "en")])
+        self.assertEqual(starts, [("open downloads", True, audio, "en", False)])
 
     def test_cancel_request_signals_active_agent_worker(self):
         class FakeWorker:

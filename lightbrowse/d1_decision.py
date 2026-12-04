@@ -994,6 +994,7 @@ class D1Planner:
         require_intent_approval: bool = False,
         input_audio_wav: bytes | None = None,
         input_language: str | None = None,
+        input_requires_review: bool = False,
         strategy: Literal["hierarchical", "flat"] = "hierarchical",
         verify_visual_clicks: bool = False,
     ) -> None:
@@ -1008,6 +1009,7 @@ class D1Planner:
         self._require_intent_approval = require_intent_approval
         self._input_audio_wav = input_audio_wav
         self._input_language = input_language
+        self._input_requires_review = input_requires_review
         self._strategy = strategy
         self._verify_visual_clicks = verify_visual_clicks
 
@@ -1319,7 +1321,7 @@ class D1Planner:
             except RuntimeError as exc:
                 raise RuntimeError(f"D1 voice-intent inference failed: {exc}") from None
             transcript_fidelity: dict[str, Any] | None = None
-            transcript_needs_review = False
+            transcript_needs_review = self._input_requires_review
             if self._input_audio_wav is not None:
                 fidelity_options = intent_request["questions"]["transcript_fidelity"]["criteria"]
                 fidelity = parse_systemone_choice(
@@ -1336,7 +1338,7 @@ class D1Planner:
                     "match_probability": match_probability,
                     "margin": margin,
                 }
-                transcript_needs_review = (
+                transcript_needs_review = transcript_needs_review or (
                     fidelity.choice_id != "matches"
                     or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
                     or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
@@ -1417,12 +1419,19 @@ class D1Planner:
                 )
             if transcript_needs_review:
                 ask_action = offered["ask-user"][1]
+                question = (
+                    "Japanese speech recognizers disagreed; correct the text or repeat the request"
+                    if self._input_requires_review
+                    else str(ask_action.parameters.get("question", "Review the transcript"))
+                )
                 return replace(
                     ask_action,
                     parameters={
                         **ask_action.parameters,
                         "voice_transcript_fidelity": transcript_fidelity,
                         "intent_approval_probability": intent_probability,
+                        "asr_requires_review": self._input_requires_review,
+                        "question": question,
                     },
                 )
             model_context_parts.append(
