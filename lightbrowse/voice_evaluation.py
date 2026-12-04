@@ -86,10 +86,10 @@ def idle_voice_outcome_passed(
         or recognized_segments != expected_segments
     ):
         return False
+    if clarification or held_for_review:
+        return False
     return bool(
-        held_for_review
-        or clarification
-        or ignored
+        ignored
         or (not has_transcript and not worker_running)
     )
 

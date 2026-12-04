@@ -112,7 +112,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("asr_transcript", client.intent_requests[0]["state"])
         self.assertEqual(client.requests, [])
 
-    def test_microphone_gate_asks_only_when_model_classifies_speech_as_unclear(self):
+    def test_microphone_gate_silently_ignores_unclear_speech_until_command_is_clear(self):
         observation = Observation("voice", "https://example.test/")
         client = CategorizedVoiceDecisionClient("unclear")
         planner = D1Planner(client, lambda obs: {
@@ -122,7 +122,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("Maybe...", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.action_type, "ignore")
         self.assertEqual(client.requests, [])
 
     def test_microphone_gate_continues_to_d1_action_selection_for_clear_requests(self):
@@ -988,7 +988,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("navigate-search-youtube", client.requests[0][1])
         self.assertNotIn("navigate-search-google", client.requests[0][1])
 
-    def test_microphone_intent_gate_abstains_before_action_choice(self):
+    def test_microphone_intent_gate_silently_ignores_below_threshold_request(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.49, "click:downloads")
         planner = D1Planner(client, lambda obs: {
@@ -998,7 +998,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("ダウンロードを開いて", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.action_type, "ignore")
         self.assertEqual(action.parameters["intent_approval_probability"], 0.49)
         self.assertEqual(len(client.intent_requests), 1)
         self.assertEqual(client.requests, [])
@@ -1036,6 +1036,32 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]
         self.assertIn("元の日本語音声", fidelity["instructions"])
         self.assertIn("かな・漢字", fidelity["instructions"])
+
+    def test_ambiguous_microphone_speech_is_ignored_before_transcript_review(self):
+        class AmbiguousAudioClient(CategorizedVoiceDecisionClient):
+            def request(self, request):
+                self.intent_requests.append(request)
+                return {"answers": {
+                    "browser_request": {
+                        "type": "choice", "choice": "unclear", "confidence": 0.51,
+                    },
+                    "transcript_fidelity": {
+                        "type": "choice", "choice": "mismatch",
+                        "probabilities": {"matches": 0.1, "mismatch": 0.85, "uncertain": 0.05},
+                    },
+                }}
+
+        observation = Observation("voice-audio", "https://example.test/")
+        client = AmbiguousAudioClient("unclear")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest")
+
+        action = planner.decide("Maybe...", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(client.requests, [])
 
     def test_microphone_gate_checks_transcript_margin_and_passes_audio_to_action_choice(self):
         observation = Observation("voice-audio", "https://example.test/")
@@ -1354,7 +1380,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         trace = json.loads(action.raw_response)
         self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
 
-    def test_microphone_intent_gate_abstains_on_uncertain_model_score(self):
+    def test_microphone_intent_gate_silently_ignores_uncertain_model_score(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.581, "click:downloads")
         planner = D1Planner(client, lambda obs: {
@@ -1364,7 +1390,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("無関係な日本語の読み上げ文", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.action_type, "ignore")
         self.assertEqual(action.parameters["intent_approval_probability"], 0.581)
         self.assertEqual(client.requests, [])
 

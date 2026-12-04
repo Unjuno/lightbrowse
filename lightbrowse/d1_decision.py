@@ -1318,6 +1318,7 @@ class D1Planner:
             except RuntimeError as exc:
                 raise RuntimeError(f"D1 voice-intent inference failed: {exc}") from None
             transcript_fidelity: dict[str, Any] | None = None
+            transcript_needs_review = False
             if self._input_audio_wav is not None:
                 fidelity_options = intent_request["questions"]["transcript_fidelity"]["criteria"]
                 fidelity = parse_systemone_choice(
@@ -1334,20 +1335,11 @@ class D1Planner:
                     "match_probability": match_probability,
                     "margin": margin,
                 }
-                if (
+                transcript_needs_review = (
                     fidelity.choice_id != "matches"
                     or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
                     or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
-                ):
-                    ask_action = offered["ask-user"][1]
-                    return replace(
-                        ask_action,
-                        parameters={
-                            **ask_action.parameters,
-                            "voice_transcript_fidelity": transcript_fidelity,
-                            "intent_approval_probability": 0.0,
-                        },
-                    )
+                )
             intent_classification = parse_systemone_choice(
                 intent_response, intent_choices, "browser_request"
             )
@@ -1410,13 +1402,27 @@ class D1Planner:
                 intent_classification.choice_id != "browser_request"
                 or intent_probability < MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY
             ):
-                ask_action = offered["ask-user"][1]
+                # In hands-free mode, ordinary or ambiguous speech must not
+                # start a visible dialogue. The user can repeat the command;
+                # reserve clarification for a request that passed this gate.
                 return Action(
-                    action_type=ask_action.action_type,
-                    observation_id=ask_action.observation_id,
-                    target_id=ask_action.target_id,
-                    parameters={**ask_action.parameters, "intent_approval_probability": intent_probability},
+                    action_type="ignore",
+                    observation_id=observation.observation_id,
+                    parameters={
+                        "intent_classification": intent_classification.choice_id,
+                        "intent_approval_probability": intent_probability,
+                    },
                     raw_response=json.dumps({"intent_approval": intent_trace}, separators=(",", ":")),
+                )
+            if transcript_needs_review:
+                ask_action = offered["ask-user"][1]
+                return replace(
+                    ask_action,
+                    parameters={
+                        **ask_action.parameters,
+                        "voice_transcript_fidelity": transcript_fidelity,
+                        "intent_approval_probability": intent_probability,
+                    },
                 )
             model_context_parts.append(
                 "Prior D1 voice-intent check approved this as a browser request "

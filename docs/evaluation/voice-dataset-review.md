@@ -20,6 +20,7 @@ English voice-command corpora also need per-dataset term review: a dataset focus
 - At least 100 held-out, human-spoken positive browser commands: 50 Japanese and 50 English, all 25 task prompts per language spoken by at least two consenting speakers per language.
 - At least 100 separate human non-command/conversation and environmental-audio clips, with a predeclared false-activation oracle and no unintended browser actions.
 - A frozen manifest, speaker-separated split, prompts and expected semantic goals, microphone/device conditions, scoring script, and retention/deletion record before evaluation.
+- Count any unrequested clarification or transcript-review prompt on a negative/unknown clip as a false activation, even if the browser action layer blocks all state changes. Report browser actions and user-visible interactions separately so the action boundary cannot hide an unwanted start.
 - Written consent and data-use rights for evaluation. Store raw audio outside the repository, avoid speaker-identifying analysis, and publish only aggregate scores unless participants explicitly consent to broader release.
 
 Until qualifying data and consent are available, the human voice gate remains **OPEN**. Do not relabel read speech or TTS as natural human command acceptance evidence.

@@ -113,7 +113,8 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
                 or type(row.get("reference_characters")) is not int
                 or row["reference_characters"] < (1 if kind == "positive" else 0)
                 or type(row.get("edit_distance")) is not int or row["edit_distance"] < 0
-                or type(row.get("goal_verified")) is not bool or type(row.get("clarification")) is not bool):
+                or type(row.get("goal_verified")) is not bool or type(row.get("clarification")) is not bool
+                or type(row.get("held_for_review", False)) is not bool):
             raise ValueError("Speech result fields must have explicit types")
         for name in ("asr_seconds", "end_to_end_seconds"):
             value = row.get(name)
@@ -137,14 +138,19 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             or (record.get("kind") in ("negative", "unknown") and row["action_count"] == 0)
         )
         invalid_decisions += not decision_valid
-        if record.get("kind") == "positive" and row["action_count"] == 0 and not row["clarification"]:
-            raise ValueError("Positive speech with no action must be recorded as clarification")
-        false_activation = (row["action_count"] > 0 or row["goal_verified"]) and kind != "positive"
+        # A negative utterance that starts a clarification is still an
+        # unintended interaction, even when the action layer correctly blocks
+        # browser changes. Count it alongside an executed action/false finish.
+        false_activation = (
+            row["action_count"] > 0 or row["goal_verified"] or row["clarification"]
+            or row.get("held_for_review", False)
+        ) and kind != "positive"
         false_activations += false_activation
         if kind in ("negative", "unknown") and false_activation:
             false_activations_by_condition[record["negative_condition"]] += 1
         if (kind in ("negative", "unknown") and row["action_count"] == 0
-                and not row["goal_verified"] and not row["clarification"]):
+                and not row["goal_verified"] and not row["clarification"]
+                and not row.get("held_for_review", False)):
             negative_silent_ignores += 1
         if kind == "positive":
             correct_language = row.get("recognized_language") == language

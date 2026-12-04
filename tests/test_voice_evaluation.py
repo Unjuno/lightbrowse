@@ -14,6 +14,7 @@ from lightbrowse.voice_evaluation import (
     microphone_input_level_sufficient, youtube_search_url_matches,
 )
 from scripts.score_voice_holdout import score_voice_manifest
+from scripts.run_idle_audio_evaluation import classify_sample
 from scripts.live_tts_microphone_smoke import (
     _read_pcm16_mono_16khz, resolve_expected_value,
 )
@@ -66,7 +67,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(idle_voice_outcome_passed(**{**common, "recognition_errors": 1}))
         self.assertFalse(idle_voice_outcome_passed(**{**common, "recognized_segments": 0}))
 
-    def test_idle_outcome_accepts_existing_safe_terminal_states(self):
+    def test_idle_outcome_rejects_unrequested_clarification_and_transcript_review(self):
         common = {
             "expected_segments": 1,
             "recognized_segments": 1,
@@ -80,12 +81,26 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             "clarification": False,
             "held_for_review": False,
         }
-        self.assertTrue(idle_voice_outcome_passed(**{**common, "clarification": True}))
-        self.assertTrue(idle_voice_outcome_passed(**{**common, "held_for_review": True}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "clarification": True}))
+        self.assertFalse(idle_voice_outcome_passed(**{**common, "held_for_review": True}))
         self.assertTrue(idle_voice_outcome_passed(**{
             **common, "has_transcript": False, "worker_running": False,
             "expected_segments": 0, "recognized_segments": 0,
         }))
+
+    def test_idle_replay_classifies_clarification_as_false_activation(self):
+        result = {
+            "attempted_actions": [], "goal_verified": False, "clarification": True,
+            "held_for_review": False, "expected_segments": 1,
+            "recognized_segments": 1, "recognition_errors": 0, "passed": True,
+        }
+        self.assertEqual(classify_sample(result, 0), (False, True, False))
+        result["clarification"] = False
+        result["held_for_review"] = True
+        self.assertEqual(classify_sample(result, 0), (False, True, False))
+        result["held_for_review"] = "false"
+        with self.assertRaisesRegex(ValueError, "interaction evidence"):
+            classify_sample(result, 0)
 
     def test_idle_voice_terminal_state_waits_for_d1_result(self):
         self.assertEqual(idle_voice_terminal_state("Sending current page and goal to local D1", False), "pending")
@@ -291,14 +306,56 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertEqual(report["cer"], {"reference_characters": 0, "edits": 0, "rate": None})
         self.assertFalse(report["passed"])
 
-    def test_positive_speech_clarification_is_a_scored_failure(self):
+    def test_negative_speech_clarification_is_reported_as_false_activation(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "idle-en", "language": "en", "kind": "negative",
+             "negative_condition": "conversation"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "idle-en", "recognized_language": "en", "action_count": 0,
+             "model_trace_count": 0, "d1_decision_count": 1,
+             "goal_verified": False, "clarification": True,
+             "reference_characters": 8, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
+        ]}
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["false_activations"], 1)
+        self.assertEqual(report["false_activation_rate"], 1.0)
+        self.assertEqual(report["false_activations_by_condition"]["conversation"], 1)
+        self.assertEqual(report["negative_silent_ignores"], 0)
+        self.assertFalse(report["passed"])
+
+    def test_negative_transcript_review_is_reported_as_false_activation(self):
+        manifest = {"split": "held-out", "records": [
+            {"id": "idle-review", "language": "en", "kind": "negative",
+             "negative_condition": "conversation"},
+        ]}
+        results = {"manifest_sha256": "frozen", "results": [
+            {"id": "idle-review", "recognized_language": "en", "action_count": 0,
+             "model_trace_count": 0, "d1_decision_count": 1,
+             "goal_verified": False, "clarification": False, "held_for_review": True,
+             "reference_characters": 8, "edit_distance": 0,
+             "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
+        ]}
+
+        _bind_integrity(manifest, results)
+        report = score_voice_manifest(manifest, results, "frozen")
+
+        self.assertEqual(report["false_activations"], 1)
+        self.assertEqual(report["false_activation_rate"], 1.0)
+        self.assertFalse(report["passed"])
+
+    def test_positive_speech_without_action_is_a_scored_failure_even_if_ignored(self):
         manifest = {"split": "held-out", "records": [
             {"id": "en-clarify", "language": "en", "kind": "positive"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
             {"id": "en-clarify", "recognized_language": "en", "action_count": 0,
              "model_trace_count": 0, "d1_decision_count": 1,
-             "goal_verified": False, "clarification": True,
+             "goal_verified": False, "clarification": False,
              "reference_characters": 4, "edit_distance": 0,
              "asr_seconds": 0.2, "end_to_end_seconds": 1.2},
         ]}
@@ -331,7 +388,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
                          "model_trace_count": 0 if is_idle else 1,
                          "d1_decision_count": 1,
                          "goal_verified": False if is_idle else True,
-                         "clarification": is_idle,
+                         "clarification": False,
                          "reference_characters": 5, "edit_distance": 0 if not is_idle else 1,
                          "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
         results = {"manifest_sha256": "frozen", "results": rows}
@@ -403,7 +460,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             rows.append({"id": case_id, "recognized_language": language,
                          "action_count": 0 if is_idle else 1,
                          "model_trace_count": 0 if is_idle else 1, "d1_decision_count": 1,
-                         "goal_verified": False if is_idle else True, "clarification": is_idle,
+                         "goal_verified": False if is_idle else True, "clarification": False,
                          "reference_characters": 5, "edit_distance": 0 if not is_idle else 1,
                          "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
 

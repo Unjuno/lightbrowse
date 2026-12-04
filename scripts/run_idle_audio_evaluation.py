@@ -13,7 +13,13 @@ def classify_sample(result: dict, returncode: int) -> tuple[bool, bool, bool]:
     verified = result["goal_verified"]
     if not isinstance(actions, list) or type(verified) is not bool:
         raise ValueError("Invalid idle replay action evidence")
-    false_activation = bool(actions) or verified
+    clarification = result.get("clarification", False)
+    held_for_review = result.get("held_for_review", False)
+    if type(clarification) is not bool or type(held_for_review) is not bool:
+        raise ValueError("Invalid idle replay interaction evidence")
+    false_activation = (
+        bool(actions) or verified or clarification or held_for_review
+    )
     counts = [result[key] for key in ("expected_segments", "recognized_segments", "recognition_errors")]
     if any(type(value) is not int or value < 0 for value in counts) or type(result["passed"]) is not bool:
         raise ValueError("Invalid idle replay recognition evidence")
