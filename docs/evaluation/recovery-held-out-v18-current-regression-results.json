@@ -1,0 +1,9 @@
+{
+  "cases": 31,
+  "recovered": 30,
+  "invalid_faults": 0,
+  "identical_repeats_on_same_observation": 0,
+  "invalid_model_traces": 0,
+  "false_completions": 0,
+  "passed": true
+}
