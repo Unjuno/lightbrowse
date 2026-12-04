@@ -1439,6 +1439,38 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("明確な操作と対象があればbrowser_requestです", instructions)
         self.assertNotIn("Classify the original utterance", instructions)
 
+    def test_microphone_intent_prompt_includes_clear_english_form_entry_example(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.65, "type:search")
+        planner = D1Planner(client, lambda obs: {
+            "type:search": (
+                "Enter the supplied text in the visible Search field",
+                Action("type_text", obs.observation_id, "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="en")
+
+        planner.decide("Type cat video into the Search box", observation, ())
+
+        instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
+        self.assertIn("'Type cat video into the Search box' is browser_request", instructions)
+
+    def test_browser_request_choice_describes_explicit_english_field_entry(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.65, "type:search")
+        planner = D1Planner(client, lambda obs: {
+            "type:search": (
+                "Enter the supplied text in the visible Search field",
+                Action("type_text", obs.observation_id, "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="en")
+
+        planner.decide("Type cat video into the Search box", observation, ())
+
+        criteria = client.intent_requests[0]["questions"]["browser_request"]["criteria"]
+        self.assertIn("Type cat video into a Search box", criteria["browser_request"])
+
     def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.9, ["address_bar", "navigate-search"])

@@ -1214,7 +1214,7 @@ class D1Planner:
             if "ask-user" not in offered:
                 raise ValueError("microphone intent gate requires an ask-user action")
             intent_choices = {
-                "browser_request": "CLEAR COMMAND: the utterance asks the browser to do something. Examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end'.",
+                "browser_request": "CLEAR COMMAND: the utterance asks the browser to do something. Examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end', 'Type cat video into a Search box'.",
                 "not_browser_request": "NO COMMAND: a greeting, acknowledgement, question to the assistant, commentary, or statement that does not ask the browser to act.",
                 "unclear": "INCOMPLETE COMMAND: the speaker is trying to control the browser, but the requested action or its target is missing or ambiguous.",
             }
@@ -1234,7 +1234,8 @@ class D1Planner:
                 "Do not infer a request from the current webpage or topic keywords. "
                 "The speaker does not need to mention a browser or website: a clear imperative goal such as "
                 "finding a video, playing media, opening a page, searching for a topic, or entering text "
-                "is a browser request. In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
+                "is a browser request. For example, 'Type cat video into the Search box' is browser_request, not unclear. "
+                "In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
                 "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
                 "Filling a field, selecting an option, selecting or replacing text, pressing a key, and scrolling to a named part "
                 "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case', "
