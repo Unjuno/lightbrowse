@@ -217,6 +217,12 @@ Re-ran the exact `main.exe` from artifact `15345047678` visibly with `--no-micro
 
 Until those checks pass, describe the privacy properties as source-level design and current test evidence, not as a verified property of a released installer.
 
+## Exact current-source Windows package probe (2026-12-04, CI 47285156740)
+
+The package built from `3ea455aba2f70bc3349bb1febe83daaa8e670178` passed the 20-second default-page probe with the microphone disabled. It closed normally and the sampler observed zero process-owned established TCP endpoints, zero UDP local endpoints, and zero files in the isolated app-data, model-store, and temporary roots. The executable SHA-256 is `ad2f1b25bed4941f0d2977260f2f337566706fcdb4096d8f020326ca7814a797` and Authenticode is `NotSigned`.
+
+This adds exact-current-package startup evidence only. It does not observe active microphone listening, ASR/D1 inference, model provisioning, arbitrary page/resource requests, brief sockets, UDP remote destinations, TLS contents, other processes, or storage outside the monitored roots. The active-mode privacy gate remains open; repeat broader capture on a signed final candidate.
+
 ## 2026-12-04 exact Windows candidate idle probe (run 47168088865)
 
 Windows workflow [47168088865](https://github.com/Unjuno/lightbrowse/actions/runs/47168088865), source commit `88afbc8ca93a00a2d06c1e87812c4858631724c5`, passed the packaged startup/install review and a 20-second default-page probe with `--no-microphone`. The probe's application-window close path exited with code 0 without forced termination. It sampled zero process-owned established TCP endpoints and zero UDP local endpoints, and found zero files before, during, or after launch in the isolated app-data, model-store, and temporary roots. The compact report and package inventory were downloaded to `D:/CodexData/Lightbrowse/windows-audit-47168088865/`.
