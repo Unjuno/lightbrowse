@@ -4,6 +4,16 @@ from scripts.transcript_simulation_smoke import CASES, case_passed
 
 
 class TranscriptSimulationSmokeScoringTests(unittest.TestCase):
+    def test_natural_english_navigation_is_scored_as_verified_goal(self):
+        case = next(case for case in CASES if case.name == "natural_navigation_en")
+        self.assertEqual(case.transcript, "Please go to the Python downloads page.")
+        self.assertTrue(case_passed(case, {
+            "status": "completed",
+            "goal_verified": True,
+            "final_url_is_fixture": True,
+            "actions": [{"action": "click"}],
+        }))
+
     def test_positive_request_ignored_by_d1_is_a_failed_simulation(self):
         case = next(case for case in CASES if case.name == "local_navigation_ja")
         outcome = {

@@ -49,6 +49,15 @@ CASES = (
         frozenset({"click", "scroll", "wait", "finish", "ask_user"}),
     ),
     Case(
+        "natural_navigation_en", "en", "Please go to the Python downloads page.",
+        """<!doctype html><title>Python Home</title><main>
+          <h1>Python home</h1><a href=\"#downloads\">Python downloads</a>
+          <a href=\"#help\">Help</a></main><section id=downloads
+          style=\"margin-top:900px\"><h2>Python downloads</h2></section>
+          <section id=help><h2>Help</h2></section>""",
+        frozenset({"click", "scroll", "wait", "finish", "ask_user"}),
+    ),
+    Case(
         "form_entry_ja", "ja", "検索欄に「solar eclipse」を入力して",
         """<!doctype html><title>Fixture Search</title>
           <form onsubmit="event.preventDefault()"><label>Search query
