@@ -1,3 +1,9 @@
+## 2026-12-05 refreshed dependency audit and Windows toolchain check
+
+Re-ran `pip-audit` against the current locked Windows runtime after the query-evaluation fix: **35 distributions, 0 known advisories, 0 fixes**. JSON report is retained outside Git at `D:/CodexData/Lightbrowse/pip-audit-2026-12-05.json`, SHA-256 `8b788632fca81689a551464945cdc3c2edd81e0ca67d74935e2d26bb7e8c1a65`. This is a Python-lock-only audit; it does not clear Qt/Chromium/native, model, or legal redistribution review.
+
+Checked the local Visual Studio toolchain for an exact-source Windows package review. The installed MSVC is `14.43.34808`; the repository build script requires `14.44` or later. Microsoft's published component ID for MSVC 14.44 is `Microsoft.VisualStudio.Component.VC.14.44.17.14.x86.x64` ([Community component catalog](https://learn.microsoft.com/en-us/visualstudio/install/workload-component-id-vs-community?view=vs-2022)). Attempting the quiet Visual Studio Installer modification did not add that component; the toolchain remains 14.43, so no package build is claimed for commit `44789b922812215780bcd64afbe410eba8a649d9`. The build gate was not weakened. Exact-source Windows package review, clean install, active-mode privacy coverage, legal/source clearance, and trusted signing remain open. Release remains **NOT READY**.
+
 ## 2026-12-05 YouTube query routing diagnostic and exact-submit guard
 
 Expanded the exposed YouTube search diagnostic to 12 read-only goals with varied Japanese/English phrasing. The first run reached **6/12**. Failures identified a parser error (`Look up on YouTube '…'` retained the provider phrase as part of the query) and an evaluator gap: a search-only task could not submit its exact query unless it also requested a playback sample. The evaluator also omitted the form value needed to verify that the visible field held the frozen test query.
