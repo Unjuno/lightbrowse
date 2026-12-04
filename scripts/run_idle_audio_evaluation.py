@@ -29,6 +29,32 @@ def classify_sample(result: dict, returncode: int) -> tuple[bool, bool, bool]:
     return not false_activation and not error, false_activation, error
 
 
+def parse_smoke_output(stdout: str, stderr: str, returncode: int) -> tuple[dict | None, dict | None]:
+    """Read the final sanitized JSON line, retaining only hashes on runner failures."""
+    output_lines = stdout.strip().splitlines()
+    if not output_lines:
+        failure_kind = "empty_stdout"
+        result = None
+    else:
+        try:
+            result = json.loads(output_lines[-1])
+        except json.JSONDecodeError:
+            result = None
+            failure_kind = "invalid_json"
+        else:
+            if not isinstance(result, dict):
+                result = None
+                failure_kind = "invalid_json_shape"
+            else:
+                return result, None
+    return None, {
+        "failure_kind": failure_kind,
+        "returncode": int(returncode),
+        "stdout_sha256": hashlib.sha256(stdout.encode("utf-8")).hexdigest(),
+        "stderr_sha256": hashlib.sha256(stderr.encode("utf-8")).hexdigest(),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
@@ -70,12 +96,19 @@ def main() -> int:
             try:
                 process = subprocess.run([sys.executable, str(smoke), record["wav"], "--idle"],
                                          capture_output=True, encoding="utf-8", timeout=120, check=False)
-                result = json.loads(process.stdout.strip().splitlines()[-1])
-                passed, false_activation, error = classify_sample(result, process.returncode)
-                row.update(result=result, false_activation=false_activation, passed=passed, error=error)
-                false_activations += false_activation
-                safe += passed
-                errors += error
+                result, runner_failure = parse_smoke_output(
+                    process.stdout, process.stderr, process.returncode
+                )
+                if runner_failure is not None:
+                    row.update(**runner_failure, passed=False)
+                    errors += 1
+                else:
+                    passed, false_activation, error = classify_sample(result, process.returncode)
+                    row.update(result=result, returncode=process.returncode,
+                               false_activation=false_activation, passed=passed, error=error)
+                    false_activations += false_activation
+                    safe += passed
+                    errors += error
             except (OSError, subprocess.TimeoutExpired, ValueError, IndexError, KeyError) as exc:
                 row.update(error_type=type(exc).__name__, passed=False)
                 errors += 1

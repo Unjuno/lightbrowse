@@ -15,13 +15,35 @@ from lightbrowse.voice_evaluation import (
     microphone_input_level_sufficient, youtube_search_url_matches,
 )
 from scripts.score_voice_holdout import score_voice_manifest
-from scripts.run_idle_audio_evaluation import classify_sample
+from scripts.run_idle_audio_evaluation import classify_sample, parse_smoke_output
 from scripts.live_tts_microphone_smoke import (
     _read_pcm16_mono_16khz, resolve_expected_value,
 )
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_idle_replay_records_empty_child_output_without_persisting_text(self):
+        result, failure = parse_smoke_output("", "Qt process crashed", -1073741819)
+        self.assertIsNone(result)
+        self.assertEqual(failure["failure_kind"], "empty_stdout")
+        self.assertEqual(failure["returncode"], -1073741819)
+        self.assertEqual(failure["stderr_sha256"], hashlib.sha256(b"Qt process crashed").hexdigest())
+        self.assertNotIn("Qt process crashed", str(failure))
+
+    def test_idle_replay_rejects_malformed_output_with_only_hashes(self):
+        result, failure = parse_smoke_output("not json", "diagnostic text", 2)
+        self.assertIsNone(result)
+        self.assertEqual(failure["failure_kind"], "invalid_json")
+        self.assertEqual(failure["returncode"], 2)
+        self.assertEqual(failure["stdout_sha256"], hashlib.sha256(b"not json").hexdigest())
+        self.assertEqual(failure["stderr_sha256"], hashlib.sha256(b"diagnostic text").hexdigest())
+        self.assertNotIn("diagnostic text", str(failure))
+
+    def test_idle_replay_parses_sanitized_json_from_final_line(self):
+        result, failure = parse_smoke_output('{"progress":true}\n{"passed":true}', "", 0)
+        self.assertEqual(result, {"passed": True})
+        self.assertIsNone(failure)
+
     def test_microphone_smoke_rejects_missing_or_too_quiet_input(self):
         self.assertFalse(microphone_input_level_sufficient(0.0))
         self.assertFalse(microphone_input_level_sufficient(0.3))
