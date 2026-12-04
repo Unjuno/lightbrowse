@@ -1462,6 +1462,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
         self.assertIn("検索ボックスに猫の動画と入力して", instructions)
+        self.assertIn("ダウンロードのページを開いて", instructions)
         self.assertIn("明確な操作と対象があればbrowser_requestです", instructions)
         self.assertNotIn("Classify the original utterance", instructions)
 
