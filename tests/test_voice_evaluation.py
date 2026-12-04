@@ -140,6 +140,9 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertTrue(transcript_review_requested(
             "EN speech recognized (70% language probability); review and submit, or enable Hands-free voice control"
         ))
+        self.assertTrue(transcript_review_requested(
+            "Japanese speech recognizers disagreed; correct the text or repeat the request"
+        ))
         self.assertFalse(transcript_review_requested("D1 decisions: 1; last observed page: Voice fixture"))
 
     def test_idle_voice_replay_waits_for_all_segments_and_decision(self):

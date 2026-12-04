@@ -121,6 +121,7 @@ def transcript_review_requested(status_message: str) -> bool:
     return (
         normalized.startswith("recognition is empty or low confidence;")
         or "review and submit" in normalized
+        or "speech recognizers disagreed" in normalized
     )
 
 

@@ -857,12 +857,15 @@ class LightbrowseWindow(QMainWindow):
         hands_free = self.hands_free_checkbox.isChecked()
         auto_eligible = is_auto_submit_confident(result)
         if worker is not None and worker.isRunning():
-            if hands_free and not auto_eligible:
+            if hands_free and not auto_eligible and not result.requires_review:
                 return
             # Keep the follow-up's own audio and eligibility separate from the
             # active request; it can only start after this worker finishes.
             self._queued_transcripts = [(
-                result.text, result.audio_wav, is_auto_submit_confident(result), result.language
+                result.text,
+                None if result.requires_review else result.audio_wav,
+                auto_eligible,
+                None if result.requires_review else result.language,
             )]
             self.run_button.setEnabled(False)
             self.cancel_pending_button.setEnabled(True)
@@ -871,6 +874,16 @@ class LightbrowseWindow(QMainWindow):
             )
             return
         if hands_free and not auto_eligible:
+            if result.requires_review:
+                self.transcript.setText(result.text)
+                self._pending_goal = ""
+                self._pending_transcript = result.text
+                self._pending_audio_wav = None
+                self._pending_language = None
+                self.statusBar().showMessage(
+                    "Japanese speech recognizers disagreed; correct the text or repeat the request"
+                )
+                return
             self.transcript.clear()
             self._pending_goal = ""
             self._pending_transcript = ""
@@ -881,8 +894,8 @@ class LightbrowseWindow(QMainWindow):
         self.transcript.setText(result.text)
         self._pending_goal = ""
         self._pending_transcript = result.text
-        self._pending_audio_wav = result.audio_wav
-        self._pending_language = result.language
+        self._pending_audio_wav = None if result.requires_review else result.audio_wav
+        self._pending_language = None if result.requires_review else result.language
         if hands_free and auto_eligible:
             self.statusBar().showMessage(
                 f"{result.language.upper()} speech accepted for local D1 intent and audio checks; no button needed"
@@ -894,7 +907,11 @@ class LightbrowseWindow(QMainWindow):
                 input_language=result.language,
             )
             return
-        if is_auto_submit_confident(result):
+        if result.requires_review:
+            self.statusBar().showMessage(
+                "Japanese speech recognizers disagreed; correct the text or repeat the request"
+            )
+        elif is_auto_submit_confident(result):
             self.statusBar().showMessage(
                 f"{result.language.upper()} speech recognized ({result.language_probability:.0%} language probability); "
                 "review and submit, or enable Hands-free voice control"

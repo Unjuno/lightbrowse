@@ -650,6 +650,30 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         window.close()
 
+    def test_conflicting_japanese_asr_is_shown_for_review_and_never_auto_dispatched(self):
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        window._server.close = lambda: None
+        window._server_ready = True
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
+            (goal, automatic_microphone, input_audio_wav, input_language)
+        )
+        recognized = "検索欄に電気予報と入力して"
+        window._on_transcript(ASRResult(
+            recognized, "ja", 0.98, 0.7, -0.2, 0.01, b"RIFFaudioWAVE", True
+        ))
+
+        self.assertEqual(window.transcript.text(), recognized)
+        self.assertIsNone(window._pending_audio_wav)
+        self.assertEqual(calls, [])
+        self.assertIn("recognizers disagreed", window.statusBar().currentMessage().casefold())
+
+        window.transcript.setText("検索欄に天気予報と入力して")
+        window.transcript.textEdited.emit(window.transcript.text())
+        window.run_button.click()
+        self.assertEqual(calls, [("検索欄に天気予報と入力して", False, None, None)])
+
     def test_new_transcript_during_active_task_is_queued_until_task_finishes(self):
         class FakeWorker:
             def __init__(self):

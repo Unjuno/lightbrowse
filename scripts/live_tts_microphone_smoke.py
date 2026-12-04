@@ -40,7 +40,7 @@ from lightbrowse.speech import (
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
     is_allowed_youtube_search_smoke_action, microphone_input_level_sufficient,
-    spoken_fixture_passed,
+    spoken_fixture_passed, transcript_review_requested,
     youtube_search_url_matches,
 )
 
@@ -502,7 +502,7 @@ def main() -> int:
         value = window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
         activity = window.activity_label.text()
-        held = "correct it before submitting" in window.statusBar().currentMessage().casefold()
+        held = transcript_review_requested(window.statusBar().currentMessage())
         clarification = activity.startswith("Clarification needed:")
         verified = activity == "Goal independently verified from the observed browser state"
         ignored = activity == "No browser request detected; listening continues"

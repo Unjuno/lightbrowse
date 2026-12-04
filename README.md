@@ -41,9 +41,9 @@ The local multilingual speech recognizer detects Japanese or English. D1 receive
 
 The microphone selector lists available system inputs, including separate Windows MME, DirectSound, and WASAPI endpoints when exposed by PortAudio. Lightbrowse captures at the selected device's native rate and resamples in memory for VAD/ASR. Pause listening before changing the selected device; no audio or device choice is persisted.
 
-The setup command downloads pinned faster-whisper-small and ReazonSpeech Japanese ASR weights into the model store's `asr/` directory. Whisper detects the language and handles English; Japanese speech is routed to ReazonSpeech K2 v2. Both run locally on CPU. When the microphone starts, Lightbrowse opens only the locally provisioned files. Run model setup before the first launch. Captured audio is transcribed locally.
+The setup command downloads pinned faster-whisper-small and ReazonSpeech Japanese ASR weights into the model store's `asr/` directory. Whisper detects the language and handles English. Japanese speech is transcribed by Whisper and cross-checked with ReazonSpeech K2 v2; if the transcripts differ (or the cross-check fails), Lightbrowse leaves the text editable and does not auto-dispatch it. Both run locally on CPU. When the microphone starts, Lightbrowse opens only the locally provisioned files. Run model setup before the first launch. Captured audio is transcribed locally.
 
-To use the smaller, faster base model for language detection and English transcription, set `LIGHTBROWSE_ASR_MODEL=base` in the same PowerShell session used for setup and launch. Japanese still routes to ReazonSpeech. For an existing model store, rerun the ASR download steps:
+To use the smaller, faster base model for language detection and English transcription, set `LIGHTBROWSE_ASR_MODEL=base` in the same PowerShell session used for setup and launch. Japanese still uses Whisper plus the ReazonSpeech cross-check. For an existing model store, rerun the ASR download steps:
 
 ```powershell
 $env:LIGHTBROWSE_ASR_MODEL = 'base'
