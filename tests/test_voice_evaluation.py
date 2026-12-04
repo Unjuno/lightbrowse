@@ -10,9 +10,10 @@ from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
     idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
-    transcript_review_requested,
+    transcript_review_requested, transcript_review_pending,
     is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
     microphone_input_level_sufficient, youtube_search_url_matches,
+    is_allowed_navigation_smoke_action, navigation_fixture_passed,
 )
 from scripts.score_voice_holdout import score_voice_manifest
 from scripts.run_idle_audio_evaluation import classify_sample, parse_smoke_output
@@ -22,6 +23,56 @@ from scripts.live_tts_microphone_smoke import (
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_navigation_smoke_allows_only_unique_current_named_fixture_link(self):
+        observation = Observation(
+            observation_id="obs-1", url="https://fixture.lightbrowse.test/",
+            candidates=("downloads", "help"),
+            candidate_descriptions={
+                "downloads": "link Python downloads destination=/",
+                "help": "link Help destination=/",
+            },
+            candidate_roles={"downloads": "link", "help": "link"},
+        )
+        action = Action("click", observation_id="obs-1", target_id="downloads")
+        self.assertTrue(is_allowed_navigation_smoke_action(action, observation, "Python downloads"))
+        self.assertTrue(is_allowed_navigation_smoke_action(action, observation, "python downloads"))
+        self.assertFalse(is_allowed_navigation_smoke_action(action, observation, "Python help"))
+        self.assertFalse(is_allowed_navigation_smoke_action(
+            Action("click", observation_id="stale", target_id="downloads"), observation,
+            "Python downloads",
+        ))
+        self.assertFalse(is_allowed_navigation_smoke_action(
+            Action("navigate", observation_id="obs-1", parameters={"destination": "https://example.org"}),
+            observation, "Python downloads",
+        ))
+        ambiguous = Observation(
+            observation_id="obs-1", url=observation.url,
+            candidates=("downloads", "downloads2"),
+            candidate_descriptions={
+                "downloads": "link Python downloads destination=/",
+                "downloads2": "link Python downloads mirror destination=/mirror",
+            },
+            candidate_roles={"downloads": "link", "downloads2": "link"},
+        )
+        self.assertFalse(is_allowed_navigation_smoke_action(action, ambiguous, "Python downloads"))
+
+    def test_navigation_fixture_requires_successful_click_goal_and_local_fragment(self):
+        common = {
+            "expected_fragment": "downloads",
+            "observed_url": "https://fixture.lightbrowse.test/#downloads",
+            "recognized_goal_verified": True,
+            "successful_actions": ("click",),
+        }
+        self.assertTrue(navigation_fixture_passed(**common))
+        self.assertFalse(navigation_fixture_passed(**{**common, "recognized_goal_verified": False}))
+        self.assertFalse(navigation_fixture_passed(**{**common, "successful_actions": ()}))
+        self.assertFalse(navigation_fixture_passed(**{
+            **common, "observed_url": "https://attacker.example/#downloads",
+        }))
+        self.assertFalse(navigation_fixture_passed(**{
+            **common, "observed_url": "https://fixture.lightbrowse.test/#help",
+        }))
+
     def test_idle_replay_records_empty_child_output_without_persisting_text(self):
         result, failure = parse_smoke_output("", "Qt process crashed", -1073741819)
         self.assertIsNone(result)
@@ -144,6 +195,11 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             "Japanese speech recognizers disagreed; correct the text or repeat the request"
         ))
         self.assertFalse(transcript_review_requested("D1 decisions: 1; last observed page: Voice fixture"))
+
+    def test_voice_smoke_review_prompt_is_not_terminal_after_submit(self):
+        prompt = "EN speech recognized; review and submit, or enable Hands-free voice control"
+        self.assertTrue(transcript_review_pending(prompt, submitted=False))
+        self.assertFalse(transcript_review_pending(prompt, submitted=True))
 
     def test_idle_voice_replay_waits_for_all_segments_and_decision(self):
         common = {

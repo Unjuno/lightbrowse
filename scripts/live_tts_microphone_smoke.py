@@ -40,8 +40,9 @@ from lightbrowse.speech import (
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
     is_allowed_youtube_search_smoke_action, microphone_input_level_sufficient,
-    spoken_fixture_passed, transcript_review_requested,
-    youtube_search_url_matches,
+    spoken_fixture_passed,
+    youtube_search_url_matches, is_allowed_navigation_smoke_action,
+    navigation_fixture_passed, transcript_review_pending,
 )
 
 
@@ -209,6 +210,10 @@ def main() -> int:
         "--youtube-search", action="store_true",
         help="Run the actual microphone-to-D1-to-YouTube-search path instead of the local form fixture",
     )
+    parser.add_argument(
+        "--navigation-fixture", action="store_true",
+        help="Run a spoken link-navigation task on a local fixture; only the named fixture link can be clicked",
+    )
     parser.add_argument("--asr-backend", choices=("whisper", "reazon-ja", "routed"), default="routed",
                         help="Use Whisper only, Reazon Japanese only, or the production language router")
     parser.add_argument("--auto-dispatch", action="store_true",
@@ -235,10 +240,18 @@ def main() -> int:
         )
     except ValueError as exc:
         parser.error(str(exc))
-    if args.youtube_search and args.kind != "positive":
-        parser.error("--youtube-search requires --kind positive")
+    if (args.youtube_search or args.navigation_fixture) and args.kind != "positive":
+        parser.error("navigation and YouTube smoke tasks require --kind positive")
+    if args.youtube_search and args.navigation_fixture:
+        parser.error("--youtube-search and --navigation-fixture are mutually exclusive")
     if args.youtube_search and (args.prompt is None or args.expected_value is None):
         parser.error("--youtube-search requires an explicit --prompt and --expected-value")
+    if args.navigation_fixture:
+        if args.prompt is None or args.expected_value is None:
+            parser.error("--navigation-fixture requires an explicit --prompt and --expected-value")
+        allowed_target = "ダウンロード" if args.language == "ja" else "python downloads"
+        if args.expected_value.casefold().strip() != allowed_target.casefold():
+            parser.error(f"--navigation-fixture target for {args.language} must be {allowed_target!r}")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
 
@@ -371,7 +384,15 @@ def main() -> int:
         window._asr = LocalSpeechRecognizer(
             model_id=str(model_path), model_cache=str(model_cache), local_files_only=True,
         )
-    load_fixture(window.browser.view, '<title>Voice fixture</title><input type="search" aria-label="Search">')
+    if args.navigation_fixture:
+        fixture_html = '''<!doctype html><title>Python home fixture</title>
+          <main><h1>Python home</h1><a href="#downloads">ダウンロード / Python downloads</a>
+          <a href="#help">Help</a></main>
+          <section id="downloads" style="margin-top:900px"><h2>Python downloads</h2></section>
+          <section id="help"><h2>Help</h2></section>'''
+    else:
+        fixture_html = '<title>Voice fixture</title><input type="search" aria-label="Search">'
+    load_fixture(window.browser.view, fixture_html)
     selected_actions: list[str] = []
     executed_actions: list[str] = []
     successful_actions: list[str] = []
@@ -382,7 +403,9 @@ def main() -> int:
     def restricted_execute(action, observation):
         selected_actions.append(action.action_type)
         allowed = (
-            is_allowed_youtube_search_smoke_action(action, observation, expected_value)
+            is_allowed_navigation_smoke_action(action, observation, expected_value)
+            if args.navigation_fixture
+            else is_allowed_youtube_search_smoke_action(action, observation, expected_value)
             if args.youtube_search
             else is_allowed_local_search_smoke_action(action, observation)
         )
@@ -506,10 +529,17 @@ def main() -> int:
                 window.run_button.click()
             else:
                 transcript_rejected = True
-        value = window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        value = (
+            None
+            if args.navigation_fixture
+            else window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        )
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
         activity = window.activity_label.text()
-        held = transcript_review_requested(window.statusBar().currentMessage())
+        held = transcript_review_pending(
+            window.statusBar().currentMessage(),
+            submitted=manual_submit or auto_task_started,
+        )
         clarification = activity.startswith("Clarification needed:")
         verified = activity == "Goal independently verified from the observed browser state"
         ignored = activity == "No browser request detected; listening continues"
@@ -518,6 +548,13 @@ def main() -> int:
             fixture_success = (
                 bool(successful_actions)
                 and youtube_search_url_matches(current_url, expected_value)
+            )
+        elif args.navigation_fixture:
+            fixture_success = navigation_fixture_passed(
+                expected_fragment="downloads",
+                observed_url=current_url,
+                recognized_goal_verified=verified,
+                successful_actions=successful_actions,
             )
         else:
             fixture_success = spoken_fixture_passed(
@@ -562,6 +599,15 @@ def main() -> int:
                 "youtube_search_url_verified": (
                     youtube_search_url_matches(current_url, expected_value)
                     if args.youtube_search else None
+                ),
+                "navigation_fixture_url_verified": (
+                    navigation_fixture_passed(
+                        expected_fragment="downloads",
+                        observed_url=current_url,
+                        recognized_goal_verified=verified,
+                        successful_actions=successful_actions,
+                    )
+                    if args.navigation_fixture else None
                 ),
                 "youtube_search_url_host": (
                     urlsplit(current_url).hostname

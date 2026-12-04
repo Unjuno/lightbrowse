@@ -132,6 +132,11 @@ def transcript_review_requested(status_message: str) -> bool:
     )
 
 
+def transcript_review_pending(status_message: str, *, submitted: bool) -> bool:
+    """A review banner is terminal only while the transcript awaits submission."""
+    return not submitted and transcript_review_requested(status_message)
+
+
 def idle_voice_replay_ready(
     *,
     terminal_state: str,
@@ -160,6 +165,50 @@ def is_allowed_local_search_smoke_action(action: Action, observation: Observatio
         return False
     description = observation.candidate_descriptions.get(target_id, "").casefold()
     return "search" in description
+
+
+def is_allowed_navigation_smoke_action(
+    action: Action, observation: Observation, expected_target: str
+) -> bool:
+    """Allow one unique, current, named link in the local navigation fixture."""
+    expected = " ".join(expected_target.casefold().split())
+    if (
+        action.action_type != "click"
+        or not expected
+        or not action.target_id
+        or action.observation_id != observation.observation_id
+        or action.target_id not in observation.candidates
+        or observation.candidate_roles.get(action.target_id) != "link"
+    ):
+        return False
+    matching_ids = [
+        candidate_id
+        for candidate_id in observation.candidates
+        if observation.candidate_roles.get(candidate_id) == "link"
+        and expected in " ".join(
+            observation.candidate_descriptions.get(candidate_id, "").casefold().split()
+        )
+    ]
+    return len(matching_ids) == 1 and matching_ids[0] == action.target_id
+
+
+def navigation_fixture_passed(
+    *,
+    expected_fragment: str,
+    observed_url: str,
+    recognized_goal_verified: bool,
+    successful_actions: Sequence[str],
+) -> bool:
+    """Require the page verifier and exact local fixture destination after a click."""
+    parsed = urlsplit(observed_url)
+    return (
+        recognized_goal_verified
+        and "click" in successful_actions
+        and parsed.scheme == "https"
+        and parsed.hostname == "fixture.lightbrowse.test"
+        and parsed.path == "/"
+        and parsed.fragment == expected_fragment
+    )
 
 
 def is_allowed_youtube_search_smoke_action(

@@ -3065,3 +3065,16 @@ Windows review [47356504572](https://github.com/Unjuno/lightbrowse/actions/runs/
 ## 2026-12-04 Windows review for per-clip evaluation commit
 
 Windows source/package review [47350227543](https://github.com/Unjuno/lightbrowse/actions/runs/47350227543) completed successfully on exact commit `cb248a09f2d7d08165307d151ed5ac8a79dbf39b`. Locked dependencies, the full Windows source suite, unsigned package build, pinned Qt WebEngine staging and source preparation, package startup/install checks, and the isolated no-microphone storage/network probe all passed. The package inventory has **592 files / 588,950,101 bytes**; `main.exe` SHA-256 is `b7396930154cf4f47b70f51f9c509532da89360fdc9f75e2d93010a98e2dc1dc`, Authenticode **NotSigned**. An independent local check verified the matching 592-path inventory with 0 missing, extra, or hash-mismatched files; the license-material checker verified 90 indexed files, 37 Python components, and 60 license-file references. The CI privacy probe is explicitly no-microphone; active listening/inference and site browsing remain unmeasured for this exact executable. The review artifact is unsigned and is not a public release candidate. Human bilingual browser-goal speech, complete active-mode privacy, legal redistribution/source/relink clearance, clean model provisioning, and trusted signing remain open; release remains **NOT READY**.
+
+## 2026-12-05 bilingual synthetic navigation voice regression
+
+Extended `scripts/live_tts_microphone_smoke.py` with a local-only navigation fixture. Its action guard permits only a unique current link whose label matches the requested fixture target; the independent oracle requires both the browser goal verifier and the exact `https://fixture.lightbrowse.test/#downloads` destination. It cannot navigate outside the local fixture. The same pass found and fixed a smoke-harness timing bug: the transcript-review status message remains visible after a transcript is submitted, so the harness had treated that stale banner as terminal and stopped while the D1 worker was still running. Review is now terminal only before submission/automatic dispatch. Regression tests cover the unique-link guard, exact local-fragment oracle, and post-submit timing.
+
+Using Windows SAPI through the physical speaker into the selected USB condenser microphone (input 1), the current source's production ASR router, local D1, Qt browser, and independent verifier produced:
+
+- English positive: “Please go to the Python downloads page.” → **passed**, one click, 9.0 s, input peak 10.4% RMS.
+- Japanese positive: “ダウンロードのページを開いて” → **passed**, one click, 10.3 s, input peak 35.9% RMS.
+- English conversational negative → **ignored**, zero selected/executed actions, 5.8 s.
+- Japanese conversational negative → **ignored**, zero selected/executed actions, 6.2 s.
+
+No waveform or recognized transcript was saved. These four SAPI samples establish a targeted bilingual acoustic-path regression on a local fixture only; they are synthetic, not human speech, and are not held-out accuracy/false-start evidence. The complete source suite passes **665 tests and 130 subtests**. This does not close the human voice acceptance, full active-mode privacy, legal redistribution/source/relink, clean model provisioning, or trusted-signing gates. Public release remains **NOT READY**.
