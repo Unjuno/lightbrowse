@@ -3,9 +3,31 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+import math
 from urllib.parse import parse_qs, urlsplit
 
 from .agent_loop import Action, Observation
+
+
+def microphone_input_level_sufficient(level_percent: float, minimum_percent: float = 1.0) -> bool:
+    """Reject microphone smoke results when essentially no input was captured."""
+    if (
+        isinstance(level_percent, bool)
+        or not isinstance(level_percent, (int, float))
+        or not math.isfinite(level_percent)
+        or level_percent < 0
+        or level_percent > 100
+    ):
+        return False
+    if (
+        isinstance(minimum_percent, bool)
+        or not isinstance(minimum_percent, (int, float))
+        or not math.isfinite(minimum_percent)
+        or minimum_percent < 0
+        or minimum_percent > 100
+    ):
+        raise ValueError("minimum microphone input level must be between 0 and 100 percent")
+    return level_percent >= minimum_percent
 
 
 def asr_backend_label(backend: str, *, custom_model: bool = False) -> str:

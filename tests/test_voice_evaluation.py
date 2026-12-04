@@ -11,7 +11,7 @@ from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
     idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
     is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
-    youtube_search_url_matches,
+    microphone_input_level_sufficient, youtube_search_url_matches,
 )
 from scripts.score_voice_holdout import score_voice_manifest
 from scripts.live_tts_microphone_smoke import (
@@ -20,6 +20,17 @@ from scripts.live_tts_microphone_smoke import (
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_microphone_smoke_rejects_missing_or_too_quiet_input(self):
+        self.assertFalse(microphone_input_level_sufficient(0.0))
+        self.assertFalse(microphone_input_level_sufficient(0.3))
+        self.assertFalse(microphone_input_level_sufficient(0.99))
+        self.assertTrue(microphone_input_level_sufficient(1.0))
+        self.assertTrue(microphone_input_level_sufficient(5.1))
+        self.assertFalse(microphone_input_level_sufficient(float("nan")))
+        self.assertFalse(microphone_input_level_sufficient(101.0))
+        with self.assertRaises(ValueError):
+            microphone_input_level_sufficient(2.0, minimum_percent=101.0)
+
     def test_idle_outcome_accepts_silent_ignore_without_any_browser_effect(self):
         self.assertTrue(idle_voice_outcome_passed(
             expected_segments=1,

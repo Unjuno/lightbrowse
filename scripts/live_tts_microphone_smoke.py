@@ -39,7 +39,8 @@ from lightbrowse.speech import (
 )
 from lightbrowse.voice_evaluation import (
     asr_backend_label, is_allowed_local_search_smoke_action,
-    is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
+    is_allowed_youtube_search_smoke_action, microphone_input_level_sufficient,
+    spoken_fixture_passed,
     youtube_search_url_matches,
 )
 
@@ -507,6 +508,10 @@ def main() -> int:
                 clarification=clarification,
                 selected_actions=selected_actions,
             )
+        # A quiet/disconnected input path must not turn "no action" into a
+        # passing negative sample or a passing positive smoke.
+        input_level_sufficient = microphone_input_level_sufficient(input_peak_percent)
+        fixture_success = fixture_success and input_level_sufficient
         worker_idle = worker is None or not worker.isRunning()
         idle_complete = (
             args.kind == "negative"
@@ -548,6 +553,8 @@ def main() -> int:
                 "activity": activity,
                 "input_level_status": f"Input peak observed (smoke): {input_peak_percent:.1f}% RMS",
                 "input_peak_percent_observed": input_peak_percent,
+                "input_level_sufficient": input_level_sufficient,
+                "input_level_minimum_percent": 1.0,
                 "status_message": window.statusBar().currentMessage(),
                 "worker_running": bool(window._worker and window._worker.isRunning()),
                 "elapsed_seconds": round(time.monotonic() - started_at, 1),
