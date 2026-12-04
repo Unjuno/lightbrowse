@@ -41,7 +41,7 @@ _EN_SEARCH = re.compile(
 )
 _EN_SEARCH_PROVIDER = re.compile(
     r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:(?:on|in)\s+)?"
-    r"(youtube|google|wikipedia)\s+for\s+(.+?)"
+    r"(youtube|google|wikipedia)\s+(?:for\s+)?(.+?)"
     r"(?:\s+and\s+(?:open\s+(?:that(?:\s+page)?|it|the\s+page)|"
     r"play\s+(?:it|the\s+video|a\s+matching\s+video)))?\s*$",
     re.IGNORECASE,
@@ -367,6 +367,8 @@ def explicit_search_site(goal: str) -> str | None:
     provider_match = _EN_SEARCH_PROVIDER.search(text)
     if provider_match:
         return provider_match.group(1).casefold()
+    if _EN_MEDIA_FIND.search(text) and re.search(r"\byoutube\b", text, re.IGNORECASE):
+        return "youtube"
     match = _JA_SEARCH_SITE.match(text) or _EN_SEARCH_SITE.search(text)
     if not match or not explicit_search_query(text):
         return None

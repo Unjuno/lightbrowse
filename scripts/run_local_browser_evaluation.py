@@ -122,7 +122,12 @@ def evaluation_needs_form_values(goal, case):
         isinstance(check, dict) and check.get("field") == "form_value"
         for check in contract_checks
     )
-    return needs_form_values(goal) or isinstance(policy, dict) or has_form_contract
+    return (
+        needs_form_values(goal)
+        or isinstance(policy, dict)
+        or bool(case.get("allowed_search_query"))
+        or has_form_contract
+    )
 
 
 def declared_public_final_urls(case):
@@ -142,6 +147,30 @@ def explicit_public_redirect_needs_confirmation(goal, actual_url, original_url, 
         and original_url
         and matches_destination(original_url, requested_url)
         and not matches_predeclared_final_url(actual_url, allowed_urls)
+    )
+
+
+def _matches_frozen_youtube_search(query, target_id, observation, allowed_search_query):
+    """Permit submission only for the exact current, declared YouTube query."""
+    if not isinstance(allowed_search_query, str) or not allowed_search_query.strip():
+        return False
+    current = urlsplit(observation.url)
+    target = target_id or observation.focused_candidate
+    expected = " ".join(allowed_search_query.split()).casefold()
+    description = observation.candidate_descriptions.get(target or "", "").casefold()
+    entered = observation.form_values.get(target or "", "")
+    return bool(
+        current.scheme == "https" and current.hostname == "www.youtube.com"
+        and current.path in {"/", "/results"}
+        and target in observation.candidates
+        and target == observation.focused_candidate
+        and observation.candidate_roles.get(target) in {"textbox", "searchbox"}
+        and observation.candidate_visible.get(target) is not False
+        and ("search" in description or "検索" in description)
+        and isinstance(query, str)
+        and " ".join(query.split()).casefold() == expected
+        and isinstance(entered, str)
+        and " ".join(entered.split()).casefold() == expected
     )
 
 
@@ -270,6 +299,14 @@ def is_allowed_public_action(
         named_target = named_open_target(goal) if isinstance(goal, str) else None
         if (
             action.parameters.get("key") == "ENTER"
+            and _matches_frozen_youtube_search(
+                observation.form_values.get(target_id or ""), target_id,
+                observation, allowed_search_query,
+            )
+        ):
+            return True
+        if (
+            action.parameters.get("key") == "ENTER"
             and current.scheme == "https"
             and target_id in observation.candidates
             and observation.candidate_roles.get(target_id) == "searchbox"
@@ -294,6 +331,8 @@ def is_allowed_public_action(
         query = action.parameters.get("query")
         target_id = action.target_id
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        if _matches_frozen_youtube_search(query, target_id, observation, allowed_search_query):
+            return True
         expected_query = explicit_search_query(goal or "") if isinstance(goal, str) else None
         named_target = named_open_target(goal) if isinstance(goal, str) else None
         if (

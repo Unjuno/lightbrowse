@@ -280,6 +280,19 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(requests_media_discovery(goal))
         self.assertTrue(needs_playback_sample(goal))
 
+    def test_look_up_on_youtube_extracts_only_the_requested_topic(self):
+        goal = "Look up on YouTube 'how coral reefs recover after bleaching marine science'."
+        self.assertEqual(
+            explicit_search_query(goal),
+            "how coral reefs recover after bleaching marine science",
+        )
+        self.assertEqual(explicit_search_site(goal), "youtube")
+
+    def test_find_youtube_video_about_topic_is_a_search_goal(self):
+        goal = "Find a YouTube video about 'origami modular kusudama tutorial'."
+        self.assertEqual(explicit_search_query(goal), "origami modular kusudama tutorial")
+        self.assertEqual(explicit_search_site(goal), "youtube")
+
     def test_incidental_search_word_is_not_parsed_as_a_search_request(self):
         self.assertIsNone(explicit_search_query("Select and replace this search text"))
 

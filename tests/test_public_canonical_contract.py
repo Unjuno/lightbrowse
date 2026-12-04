@@ -34,6 +34,12 @@ class PublicCanonicalContractTests(unittest.TestCase):
             {"checks": [{"field": "form_value", "target_description": "combobox service interval", "equals": "Every 9 months"}]},
         ))
 
+    def test_frozen_youtube_query_enables_exact_search_value_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Find a YouTube video about 'origami modular kusudama tutorial'.",
+            {"allowed_search_query": "origami modular kusudama tutorial"},
+        ))
+
     def test_non_form_contract_does_not_enable_form_observation(self):
         self.assertFalse(evaluation_needs_form_values(
             "Open the next page.", {"checks": [{"field": "title", "equals": "Next page"}]},
@@ -423,6 +429,41 @@ class PublicCanonicalContractTests(unittest.TestCase):
         self.assertTrue(is_allowed_public_action(
             Action("type_text", "yt-home", "yt-home:e0", {"text": "Sintel", "replace": True}),
             home_observation, [], goal=goal,
+        ))
+
+    def test_public_youtube_search_only_allows_exact_frozen_query_submission(self):
+        query = "origami modular kusudama tutorial"
+        target = "yt-search:e0"
+        goal = "Find a YouTube video about 'origami modular kusudama tutorial'."
+        observation = Observation(
+            "yt-search", "https://www.youtube.com/", candidates=(target,),
+            candidate_roles={target: "searchbox"},
+            candidate_descriptions={target: "textbox 検索"},
+            candidate_visible={target: True},
+            form_values={target: query}, focused_candidate=target,
+        )
+
+        self.assertTrue(is_allowed_public_action(
+            Action("submit_search", "yt-search", target, {"query": query}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("press_key", "yt-search", parameters={"key": "ENTER"}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("submit_search", "yt-search", target, {"query": "unfrozen query"}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("press_key", "yt-search", parameters={"key": "ENTER"}),
+            Observation(
+                "yt-search-elsewhere", observation.url, candidates=(target,),
+                candidate_roles={target: "searchbox"},
+                candidate_descriptions={target: "textbox 検索"},
+                candidate_visible={target: True},
+                form_values={target: "unfrozen query"}, focused_candidate=target,
+            ), [], goal=goal, allowed_search_query=query,
         ))
 
     def test_public_scope_allows_only_safe_media_controls_on_visible_media(self):

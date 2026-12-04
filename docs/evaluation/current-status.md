@@ -1,3 +1,11 @@
+## 2026-12-05 YouTube query routing diagnostic and exact-submit guard
+
+Expanded the exposed YouTube search diagnostic to 12 read-only goals with varied Japanese/English phrasing. The first run reached **6/12**. Failures identified a parser error (`Look up on YouTube '…'` retained the provider phrase as part of the query) and an evaluator gap: a search-only task could not submit its exact query unless it also requested a playback sample. The evaluator also omitted the form value needed to verify that the visible field held the frozen test query.
+
+Added a constrained English parser correction and a search submission gate that permits submission only on YouTube search pages when the focused visible field and action parameter both match the case's explicitly frozen `allowed_search_query`. The manifest's explicit opt-in now enables the narrow form-value observation needed for this check. Added regressions for parser output, exact query observation, and rejection of any non-frozen submission.
+
+The post-fix diagnostic completed **12/12**, with **0 false completions** and **0 invalid traces** (result SHA-256 `BFF5B5C43E7909B4C92C030250F7A56385AEB40E972DDBB2904FE069D1E6EB76`; frozen diagnostic manifest SHA-256 `3f2c1021dc0ba8c7d0ecf5e2ae30dd103918933e9a2c53eb3e40332e21941b08`). These cases were exposed and used to tune the implementation, so they are diagnostic regression evidence, **not held-out acceptance**. The full source suite passes **678 tests and 130 subtests**; `git diff --check` passes. Exact-source Windows packaging review has not yet been run for these changes. Release remains **NOT READY**; the independent fresh acceptance, positive bilingual human speech, full active-mode privacy, redistribution/source clearance, clean Windows release install, and trusted signature gates remain open.
+
 ## 2026-12-04 Japanese ASR disagreement safety gate
 
 A production-routed synthetic TTS smoke exposed a consequential Japanese homophone error. The expected phrase `検索欄に天気予報と入力して` was transcribed by the Whisper primary route as `検索欄に電気予報と入力して`; the previous route sent that wrong value to D1, and the local smoke's independent expected-value check marked the task as failed. On the same prompt, Reazon-only transcription produced the expected value. This was a synthetic diagnostic, not human-speech acceptance.
