@@ -171,6 +171,20 @@ def _read_pcm16_mono_16khz(path: Path) -> np.ndarray:
     return resample_pcm(samples, source_rate, 16000)
 
 
+def run_voice_test_app(app, window, replay_samples, file_input_stream) -> None:
+    """Start listening under the correct physical or injected input source."""
+    if replay_samples is None:
+        window._start_microphone()
+        app.exec()
+        return
+    with (
+        patch("sounddevice.query_devices", return_value={"default_samplerate": 16000}),
+        patch("sounddevice.InputStream", file_input_stream),
+    ):
+        window._start_microphone()
+        app.exec()
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -419,7 +433,6 @@ def main() -> int:
 
     window._report_microphone_level = capture_level
     window.show()
-    window._start_microphone()
     result: dict[str, object] = {
         "language": args.language, "kind": args.kind, "tts_voice": voice,
         "input_device_id": args.input_device,
@@ -598,14 +611,7 @@ def main() -> int:
     timer.setInterval(250)
     timer.timeout.connect(poll)
     timer.start()
-    if replay_samples is None:
-        app.exec()
-    else:
-        with (
-            patch("sounddevice.query_devices", return_value={"default_samplerate": 16000}),
-            patch("sounddevice.InputStream", _FileInputStream),
-        ):
-            app.exec()
+    run_voice_test_app(app, window, replay_samples, _FileInputStream)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     if not result.get("listening_started"):
         return 2
