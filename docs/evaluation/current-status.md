@@ -1,3 +1,20 @@
+## 2026-12-04 English ASR development comparison
+
+Added `--whisper-model-path` to `scripts/evaluate_routed_asr_manifest.py` so alternate local CTranslate2 snapshots can be compared through the same metric code without changing the shipped model selection. The evaluator rejects incomplete snapshots. Two regression tests cover valid and incomplete explicit snapshots; the full local suite passes **618 pytest tests and 129 subtests**.
+
+Compared the current multilingual Whisper small and base models with English-only `Systran/faster-whisper-small.en` and `Systran/faster-whisper-base.en` on the same development-only 100-sample MInDS-14 English speech subset (34 en-US, 33 en-GB, 33 en-AU). Manifest SHA-256: `635412379dcb83f299074cc7a7719de4f80a929e3263a8cdf55667aedd9dbec8`. Human audio and references were kept outside Git; result files store hashes and metrics, not audio or transcript text. Results:
+
+| Model | Character error rate | Mean transcription time | p95 | Locale CER (US / GB / AU) |
+|---|---:|---:|---:|---:|
+| Current multilingual small | 20.73% | 4.46 s | 6.00 s | 23.75% / 33.77% / 7.06% |
+| Current multilingual base | 21.69% | 1.82 s | 2.45 s | 24.79% / 33.85% / 8.59% |
+| English-only small.en | 19.68% | 2.15 s | 2.56 s | 22.49% / 29.77% / 8.52% |
+| English-only base.en | 20.48% | 0.75 s | 0.92 s | 23.70% / 30.12% / 9.19% |
+
+This corpus is banking-domain English read speech, not browser commands, not held out, and not semantic intent accuracy. It only supports choosing which English recognizers merit a fresh command-speech evaluation. The English-only small model improved this diagnostic corpus by about 1.05 percentage points versus multilingual small; base.en was much faster but improved CER by only 0.25 points. Keep the shipped bilingual routing unchanged until fresh Japanese and English browser-command evidence shows an end-to-end benefit.
+
+The English-only candidates were downloaded outside the repository and pinned for repeatability: `Systran/faster-whisper-small.en` revision `d1d751a5f8271d482d14ca55d9e2deeebbae577f` (MIT per [model card](https://huggingface.co/Systran/faster-whisper-small.en), model.bin SHA-256 `62b2a45b05ee59acb4a5341b33ee35e041395d378d418a18acfe4c9e768ee37a`), and `Systran/faster-whisper-base.en` revision `3d3d5dee26484f91867d81cb899cfcf72b96be6c` (MIT per [model card](https://huggingface.co/Systran/faster-whisper-base.en)). MInDS-14 dataset attribution and license are recorded by [PolyAI's dataset card](https://huggingface.co/datasets/PolyAI/minds14); the samples remain local-only. Machine-readable results are outside Git under `D:/CodexData/Lightbrowse/minds14-en-asr-dev-20261204-*-results.json`.
+
 ## 2026-12-04 D1 English field-entry calibration and physical microphone smokes
 
 The synthetic English command `Type cat video into the Search box` was repeatedly classified as unclear even though the available action was unambiguous. Adding a concrete example to the long intent instructions alone did not fix it. Adding the same example to the D1 `browser_request` choice criteria did: the production routed microphone path selected `type_text`, and an independent check confirmed the search field contained the requested text. The focused regression tests assert both prompt locations. After this prompt change, the English YouTube search smoke was repeated through Windows SAPI speaker → physical USB microphone → production ASR → D1 → browser; D1 selected `navigate` and the exact YouTube search URL was verified. The English field-entry smoke completed in 8.6 s; the repeated English YouTube search completed in 15.0 s.

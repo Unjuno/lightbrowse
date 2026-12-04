@@ -9,7 +9,9 @@ from scripts.evaluate_hf_asr_manifest import (
     normalize_for_cer,
     resolve_evaluation_model,
 )
-from scripts.evaluate_routed_asr_manifest import load_records, prepare_audio, resolve_audio_path
+from scripts.evaluate_routed_asr_manifest import (
+    load_records, prepare_audio, resolve_audio_path, resolve_whisper_model,
+)
 import numpy as np
 
 
@@ -95,6 +97,25 @@ class JapaneseAsrMetricsTests(unittest.TestCase):
             wav.touch()
 
             self.assertEqual(resolve_audio_path(root, "one.wav"), wav.resolve())
+
+    def test_routed_evaluation_accepts_an_explicit_local_whisper_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = Path(directory) / "snapshot"
+            model.mkdir()
+            for name in ("model.bin", "config.json", "tokenizer.json", "vocabulary.txt"):
+                (model / name).touch()
+
+            model_id, cache = resolve_whisper_model(Path(directory), model)
+
+        self.assertEqual(model_id, str(model.resolve()))
+        self.assertEqual(cache, model.parent.resolve())
+
+    def test_routed_evaluation_rejects_incomplete_local_whisper_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            model = Path(directory) / "snapshot"
+            model.mkdir()
+            with self.assertRaisesRegex(ValueError, "missing required files"):
+                resolve_whisper_model(Path(directory), model)
 
     def test_routed_eval_can_apply_the_same_speech_level_normalization_as_live_audio(self):
         quiet = np.full(1600, 0.004, dtype=np.float32)
