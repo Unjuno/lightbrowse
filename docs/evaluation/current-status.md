@@ -1,3 +1,11 @@
+## 2026-12-04 latest Windows release review (source `9d0a18a`)
+
+Windows review workflow [47244650315](https://github.com/Unjuno/lightbrowse/actions/runs/47244650315) completed successfully on source commit `9d0a18a96dbcf91abbc0c7f86ea7433330a558ef`. The locked source suite, package build, clean-folder launch, per-user install/launch/uninstall, WebEngine smoke, source-companion staging, and package inventory checks passed. The unsigned review package contains **592 files / 588,886,101 bytes**; `main.exe` SHA-256 is `3356e434a326d580a80a03716b333c1dcf5c07559ad095f4240d22bd5c779e11`, Authenticode **NotSigned**. The review artifact is not a public release.
+
+The package audit indexed **90 license/source material files**. All **37 Python components** have a license expression and staged license material. The workflow also staged corresponding-source archives for Qt WebEngine, PySide6, and related Qt modules and verified their hashes. These checks establish that the review package contains the tracked materials; they do not decide the applicable LGPL/GPL choice, validate every binary-to-license mapping, or establish legal sufficiency of source/relink offers or Microsoft runtime redistribution.
+
+The exact-package privacy probe used an isolated data root and ran 20 seconds with the microphone explicitly disabled. It closed normally (exit code 0), sampled no established TCP or local UDP endpoints, and found no files under the monitored application/model/temp roots. This is startup/default-page evidence only. It does not cover active listening, ASR, D1 inference, model download, page browsing, short-lived/remote UDP traffic, TLS contents, or storage outside those roots. Audit files and reports are retained outside Git at `D:/CodexData/Lightbrowse/windows-audit-47244650315/`.
+
 ## 2026-12-04 English ASR development comparison
 
 Added `--whisper-model-path` to `scripts/evaluate_routed_asr_manifest.py` so alternate local CTranslate2 snapshots can be compared through the same metric code without changing the shipped model selection. The evaluator rejects incomplete snapshots. Two regression tests cover valid and incomplete explicit snapshots; the full local suite passes **618 pytest tests and 129 subtests**.
