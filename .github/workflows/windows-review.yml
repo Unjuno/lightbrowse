@@ -263,6 +263,11 @@ jobs:
               throw "Package privacy probe field '$field' must be an explicit JSON array."
             }
           }
+          foreach ($endpoint in $privacyReport.endpoints) {
+            $dnsNames = @($endpoint.matching_dns_cache_names -join ',')
+            Write-Output ("Observed endpoint: process={0}; port={1}; protocol={2}; dns={3}; samples={4}" -f `
+              $endpoint.process_name, $endpoint.remote_port, $endpoint.protocol, $dnsNames, $endpoint.samples)
+          }
           if ($privacyReport.files_before.Count -ne 0 -or
               $privacyReport.files_during.Count -ne 0 -or
               $privacyReport.files_after.Count -ne 0 -or
