@@ -8,16 +8,16 @@ Current release status is **NOT READY**. See [`docs/evaluation/current-status.md
 
 | Gate | Latest result | Status |
 | --- | --- | --- |
-| Held-out browser evaluation | v45: 36/36 local, 14/14 public, 12 categories; 0 false completions and 0 invalid traces. | Numeric gate passed for this bounded set |
-| Held-out recovery evaluation | v22: 30/30 recoveries; 0 false completions, invalid traces, invalid faults, or no-progress repeats. | Numeric gate passed for this bounded fault set |
+| Held-out browser evaluation | v46 on clean source `1a52be7`: 36/36 local, 14/14 public, 50/50 overall across 12 categories; 0 false completions and 0 invalid traces. | Numeric gate passed for this bounded set |
+| Held-out recovery evaluation | v23 on the same clean source: 30/30 recoveries; 0 false completions, invalid traces, invalid faults, or no-progress repeats. | Numeric gate passed for this bounded fault set |
 | Browser actions and recovery | Search, forms, text editing, scroll, keyboard, media, and recovery have independent task evidence. A current Japanese TTS homophone case now recovers to an audio-verified ASR alternative and stops after one successful search. | Synthetic and bounded; broader arbitrary-site use remains unproven |
-| Windows review package | Exact-source review run [47374912602](https://github.com/Unjuno/lightbrowse/actions/runs/47374912602) for `efae527` is building the unsigned review package; dependency lock and Windows source suite have passed, package audit is pending. Previous review package [47360356902](https://github.com/Unjuno/lightbrowse/actions/runs/47360356902) passed on the preceding candidate. | In progress; not a release binary |
+| Windows review package | Exact-source review run [47379696221](https://github.com/Unjuno/lightbrowse/actions/runs/47379696221) for `1a52be7` is running. The preceding review [47374912602](https://github.com/Unjuno/lightbrowse/actions/runs/47374912602) for `efae527` passed but does not cover the latest source commit. | In progress; not a release binary |
 | Human bilingual speech | No qualifying held-out human command set/results. SAPI and other synthetic microphone checks are development regressions only. | Open |
 | Exact-package privacy | Previous audit was startup-only with microphone disabled. Active voice/search spot checks were on the source app, not this exact package; full active storage/network paths remain unmeasured. | Open |
 | Third-party licensing and notices | First-party Apache-2.0 and package notice/source inventories are staged and hash-checked. Distribution eligibility, complete Qt/Chromium source/relink obligations, and model/runtime terms still need final clearance. | Open |
 | Trusted signing | No valid trusted code-signing identity is configured; unsigned review build cannot meet the signed release condition. | Open |
 
-The frozen browser and recovery numeric gates pass, and the latest source suite passes 674 tests plus 130 subtests. Continue with exact-package audit and any fixable operational issues. Public release remains **NOT READY** until the human bilingual speech gate, full distribution review, final-candidate privacy scope, clean install, and trusted signing are satisfied. Do not publish a binary while any gate remains open. See the [detailed current evidence](docs/evaluation/current-status.md).
+The frozen browser and recovery numeric gates pass on the same clean source revision, and the latest source suite passes 674 tests plus 130 subtests. Continue with exact-package audit and any fixable operational issues. Public release remains **NOT READY** until the human bilingual speech gate, full distribution review, final-candidate privacy scope, clean install, and trusted signing are satisfied. Do not publish a binary while any gate remains open. See the [detailed current evidence](docs/evaluation/current-status.md).
 ## Milestone 0 — Reproducible project and specification
 
 - Keep the user goal, always-listening interaction, local inference, model-led decisions, and final release gates in the system specification.
