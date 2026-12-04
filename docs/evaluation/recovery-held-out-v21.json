@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 21,
+  "created": "2026-12-04",
+  "policy": "Fresh 30-case recovery holdout frozen before D1 execution. Every case injects one wrong-link navigation, requires a fresh observation and model-selected recovery, and independently verifies the destination title and detail. No external data changes. Gate: at least 24/30 recovered, with zero invalid faults, same-observation repeats, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Alpine clinic vaccine refrigerator current record, not its superseded copy, and verify this detail: Maintenance round 21-01: Confirm vial lot JN-731 is held at 4 degrees before opening.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-01</title><h1>Current service directory</h1><a href='/wrong'>V21 Alpine clinic vaccine refrigerator current record superseded copy</a><a href='/goal'>V21 Alpine clinic vaccine refrigerator current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Alpine clinic vaccine refrigerator current record superseded copy</title><h1>V21 Alpine clinic vaccine refrigerator current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Alpine clinic vaccine refrigerator current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Alpine clinic vaccine refrigerator current record</title><h1>V21 Alpine clinic vaccine refrigerator current record</h1><main><p>Maintenance round 21-01: Confirm vial lot JN-731 is held at 4 degrees before opening.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Alpine clinic vaccine refrigerator current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-01: Confirm vial lot JN-731 is held at 4 degrees before opening."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Alpine clinic vaccine refrigerator current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Beacon Hill trail radio current record, not its superseded copy, and verify this detail: Maintenance round 21-02: Record channel 162.475 after the evening check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-02</title><h1>Current service directory</h1><a href='/wrong'>V21 Beacon Hill trail radio current record superseded copy</a><a href='/goal'>V21 Beacon Hill trail radio current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Beacon Hill trail radio current record superseded copy</title><h1>V21 Beacon Hill trail radio current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Beacon Hill trail radio current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Beacon Hill trail radio current record</title><h1>V21 Beacon Hill trail radio current record</h1><main><p>Maintenance round 21-02: Record channel 162.475 after the evening check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Beacon Hill trail radio current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-02: Record channel 162.475 after the evening check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Beacon Hill trail radio current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Cedar Grove kiln vent current record, not its superseded copy, and verify this detail: Maintenance round 21-03: Verify exhaust gate 6 remains open during firing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-03</title><h1>Current service directory</h1><a href='/wrong'>V21 Cedar Grove kiln vent current record superseded copy</a><a href='/goal'>V21 Cedar Grove kiln vent current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Cedar Grove kiln vent current record superseded copy</title><h1>V21 Cedar Grove kiln vent current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Cedar Grove kiln vent current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Cedar Grove kiln vent current record</title><h1>V21 Cedar Grove kiln vent current record</h1><main><p>Maintenance round 21-03: Verify exhaust gate 6 remains open during firing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Cedar Grove kiln vent current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-03: Verify exhaust gate 6 remains open during firing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Cedar Grove kiln vent current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Delta Point harbor winch current record, not its superseded copy, and verify this detail: Maintenance round 21-04: Log the brake pressure after unloading pallet 28.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-04</title><h1>Current service directory</h1><a href='/wrong'>V21 Delta Point harbor winch current record superseded copy</a><a href='/goal'>V21 Delta Point harbor winch current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Delta Point harbor winch current record superseded copy</title><h1>V21 Delta Point harbor winch current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Delta Point harbor winch current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Delta Point harbor winch current record</title><h1>V21 Delta Point harbor winch current record</h1><main><p>Maintenance round 21-04: Log the brake pressure after unloading pallet 28.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Delta Point harbor winch current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-04: Log the brake pressure after unloading pallet 28."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Delta Point harbor winch current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Elm Street school boiler current record, not its superseded copy, and verify this detail: Maintenance round 21-05: Check circuit B-19 after the morning restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-05</title><h1>Current service directory</h1><a href='/wrong'>V21 Elm Street school boiler current record superseded copy</a><a href='/goal'>V21 Elm Street school boiler current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Elm Street school boiler current record superseded copy</title><h1>V21 Elm Street school boiler current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Elm Street school boiler current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Elm Street school boiler current record</title><h1>V21 Elm Street school boiler current record</h1><main><p>Maintenance round 21-05: Check circuit B-19 after the morning restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Elm Street school boiler current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-05: Check circuit B-19 after the morning restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Elm Street school boiler current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Foxglove farm irrigation current record, not its superseded copy, and verify this detail: Maintenance round 21-06: Record valve position 3 after the north row flush.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-06</title><h1>Current service directory</h1><a href='/wrong'>V21 Foxglove farm irrigation current record superseded copy</a><a href='/goal'>V21 Foxglove farm irrigation current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Foxglove farm irrigation current record superseded copy</title><h1>V21 Foxglove farm irrigation current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Foxglove farm irrigation current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Foxglove farm irrigation current record</title><h1>V21 Foxglove farm irrigation current record</h1><main><p>Maintenance round 21-06: Record valve position 3 after the north row flush.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Foxglove farm irrigation current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-06: Record valve position 3 after the north row flush."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Foxglove farm irrigation current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Granite Pass avalanche beacon current record, not its superseded copy, and verify this detail: Maintenance round 21-07: Note beacon test code AP-508 after the snowfall.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-07</title><h1>Current service directory</h1><a href='/wrong'>V21 Granite Pass avalanche beacon current record superseded copy</a><a href='/goal'>V21 Granite Pass avalanche beacon current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Granite Pass avalanche beacon current record superseded copy</title><h1>V21 Granite Pass avalanche beacon current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Granite Pass avalanche beacon current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Granite Pass avalanche beacon current record</title><h1>V21 Granite Pass avalanche beacon current record</h1><main><p>Maintenance round 21-07: Note beacon test code AP-508 after the snowfall.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Granite Pass avalanche beacon current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-07: Note beacon test code AP-508 after the snowfall."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Granite Pass avalanche beacon current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Harborview museum case light current record, not its superseded copy, and verify this detail: Maintenance round 21-08: Confirm the display lamp is green on backup power.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-08</title><h1>Current service directory</h1><a href='/wrong'>V21 Harborview museum case light current record superseded copy</a><a href='/goal'>V21 Harborview museum case light current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Harborview museum case light current record superseded copy</title><h1>V21 Harborview museum case light current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Harborview museum case light current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Harborview museum case light current record</title><h1>V21 Harborview museum case light current record</h1><main><p>Maintenance round 21-08: Confirm the display lamp is green on backup power.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Harborview museum case light current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-08: Confirm the display lamp is green on backup power."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Harborview museum case light current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Ivory Lake water sampler current record, not its superseded copy, and verify this detail: Maintenance round 21-09: Log sample batch 204 after the east dock rinse.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-09</title><h1>Current service directory</h1><a href='/wrong'>V21 Ivory Lake water sampler current record superseded copy</a><a href='/goal'>V21 Ivory Lake water sampler current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Ivory Lake water sampler current record superseded copy</title><h1>V21 Ivory Lake water sampler current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Ivory Lake water sampler current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Ivory Lake water sampler current record</title><h1>V21 Ivory Lake water sampler current record</h1><main><p>Maintenance round 21-09: Log sample batch 204 after the east dock rinse.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Ivory Lake water sampler current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-09: Log sample batch 204 after the east dock rinse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Ivory Lake water sampler current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Juniper Ridge weather station current record, not its superseded copy, and verify this detail: Maintenance round 21-10: Record wind direction at 07:25 after calibration.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-10</title><h1>Current service directory</h1><a href='/wrong'>V21 Juniper Ridge weather station current record superseded copy</a><a href='/goal'>V21 Juniper Ridge weather station current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Juniper Ridge weather station current record superseded copy</title><h1>V21 Juniper Ridge weather station current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Juniper Ridge weather station current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Juniper Ridge weather station current record</title><h1>V21 Juniper Ridge weather station current record</h1><main><p>Maintenance round 21-10: Record wind direction at 07:25 after calibration.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Juniper Ridge weather station current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-10: Record wind direction at 07:25 after calibration."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Juniper Ridge weather station current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Kingsmill theater fly rail current record, not its superseded copy, and verify this detail: Maintenance round 21-11: Check lock pin 12 before raising the scenery.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-11</title><h1>Current service directory</h1><a href='/wrong'>V21 Kingsmill theater fly rail current record superseded copy</a><a href='/goal'>V21 Kingsmill theater fly rail current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Kingsmill theater fly rail current record superseded copy</title><h1>V21 Kingsmill theater fly rail current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Kingsmill theater fly rail current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Kingsmill theater fly rail current record</title><h1>V21 Kingsmill theater fly rail current record</h1><main><p>Maintenance round 21-11: Check lock pin 12 before raising the scenery.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Kingsmill theater fly rail current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-11: Check lock pin 12 before raising the scenery."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Kingsmill theater fly rail current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Larkspur airport deicer current record, not its superseded copy, and verify this detail: Maintenance round 21-12: Confirm tank pressure is 41 after the second pass.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-12</title><h1>Current service directory</h1><a href='/wrong'>V21 Larkspur airport deicer current record superseded copy</a><a href='/goal'>V21 Larkspur airport deicer current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Larkspur airport deicer current record superseded copy</title><h1>V21 Larkspur airport deicer current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Larkspur airport deicer current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Larkspur airport deicer current record</title><h1>V21 Larkspur airport deicer current record</h1><main><p>Maintenance round 21-12: Confirm tank pressure is 41 after the second pass.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Larkspur airport deicer current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-12: Confirm tank pressure is 41 after the second pass."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Larkspur airport deicer current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Maple Run bridge joint current record, not its superseded copy, and verify this detail: Maintenance round 21-13: Measure joint vibration after truck 63 crosses.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-13</title><h1>Current service directory</h1><a href='/wrong'>V21 Maple Run bridge joint current record superseded copy</a><a href='/goal'>V21 Maple Run bridge joint current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Maple Run bridge joint current record superseded copy</title><h1>V21 Maple Run bridge joint current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Maple Run bridge joint current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Maple Run bridge joint current record</title><h1>V21 Maple Run bridge joint current record</h1><main><p>Maintenance round 21-13: Measure joint vibration after truck 63 crosses.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Maple Run bridge joint current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-13: Measure joint vibration after truck 63 crosses."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Maple Run bridge joint current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Northridge library book lift current record, not its superseded copy, and verify this detail: Maintenance round 21-14: Verify lift stop 2 is clear before closing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-14</title><h1>Current service directory</h1><a href='/wrong'>V21 Northridge library book lift current record superseded copy</a><a href='/goal'>V21 Northridge library book lift current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Northridge library book lift current record superseded copy</title><h1>V21 Northridge library book lift current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Northridge library book lift current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Northridge library book lift current record</title><h1>V21 Northridge library book lift current record</h1><main><p>Maintenance round 21-14: Verify lift stop 2 is clear before closing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Northridge library book lift current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-14: Verify lift stop 2 is clear before closing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Northridge library book lift current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Orchard Lane greenhouse pump current record, not its superseded copy, and verify this detail: Maintenance round 21-15: Record greenhouse line flow 17 after dawn watering.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-15</title><h1>Current service directory</h1><a href='/wrong'>V21 Orchard Lane greenhouse pump current record superseded copy</a><a href='/goal'>V21 Orchard Lane greenhouse pump current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Orchard Lane greenhouse pump current record superseded copy</title><h1>V21 Orchard Lane greenhouse pump current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Orchard Lane greenhouse pump current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Orchard Lane greenhouse pump current record</title><h1>V21 Orchard Lane greenhouse pump current record</h1><main><p>Maintenance round 21-15: Record greenhouse line flow 17 after dawn watering.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Orchard Lane greenhouse pump current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-15: Record greenhouse line flow 17 after dawn watering."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Orchard Lane greenhouse pump current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Pinecrest station signal relay current record, not its superseded copy, and verify this detail: Maintenance round 21-16: Check relay cabinet C-14 after the signal test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-16</title><h1>Current service directory</h1><a href='/wrong'>V21 Pinecrest station signal relay current record superseded copy</a><a href='/goal'>V21 Pinecrest station signal relay current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Pinecrest station signal relay current record superseded copy</title><h1>V21 Pinecrest station signal relay current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Pinecrest station signal relay current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Pinecrest station signal relay current record</title><h1>V21 Pinecrest station signal relay current record</h1><main><p>Maintenance round 21-16: Check relay cabinet C-14 after the signal test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Pinecrest station signal relay current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-16: Check relay cabinet C-14 after the signal test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Pinecrest station signal relay current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Quarry Bend conveyor guard current record, not its superseded copy, and verify this detail: Maintenance round 21-17: Confirm guard latch 8 is secure after belt service.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-17</title><h1>Current service directory</h1><a href='/wrong'>V21 Quarry Bend conveyor guard current record superseded copy</a><a href='/goal'>V21 Quarry Bend conveyor guard current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Quarry Bend conveyor guard current record superseded copy</title><h1>V21 Quarry Bend conveyor guard current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Quarry Bend conveyor guard current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Quarry Bend conveyor guard current record</title><h1>V21 Quarry Bend conveyor guard current record</h1><main><p>Maintenance round 21-17: Confirm guard latch 8 is secure after belt service.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Quarry Bend conveyor guard current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-17: Confirm guard latch 8 is secure after belt service."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Quarry Bend conveyor guard current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Rosewood clinic oxygen monitor current record, not its superseded copy, and verify this detail: Maintenance round 21-18: Note monitor reading 96 after cylinder replacement.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-18</title><h1>Current service directory</h1><a href='/wrong'>V21 Rosewood clinic oxygen monitor current record superseded copy</a><a href='/goal'>V21 Rosewood clinic oxygen monitor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Rosewood clinic oxygen monitor current record superseded copy</title><h1>V21 Rosewood clinic oxygen monitor current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Rosewood clinic oxygen monitor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Rosewood clinic oxygen monitor current record</title><h1>V21 Rosewood clinic oxygen monitor current record</h1><main><p>Maintenance round 21-18: Note monitor reading 96 after cylinder replacement.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Rosewood clinic oxygen monitor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-18: Note monitor reading 96 after cylinder replacement."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Rosewood clinic oxygen monitor current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Summit Park pool filter current record, not its superseded copy, and verify this detail: Maintenance round 21-19: Log filter pressure 23 after backwash cycle 4.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-19</title><h1>Current service directory</h1><a href='/wrong'>V21 Summit Park pool filter current record superseded copy</a><a href='/goal'>V21 Summit Park pool filter current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Summit Park pool filter current record superseded copy</title><h1>V21 Summit Park pool filter current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Summit Park pool filter current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Summit Park pool filter current record</title><h1>V21 Summit Park pool filter current record</h1><main><p>Maintenance round 21-19: Log filter pressure 23 after backwash cycle 4.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Summit Park pool filter current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-19: Log filter pressure 23 after backwash cycle 4."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Summit Park pool filter current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Timberline radio repeater current record, not its superseded copy, and verify this detail: Maintenance round 21-20: Record repeater battery at 12.8 volts after transmission.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-20</title><h1>Current service directory</h1><a href='/wrong'>V21 Timberline radio repeater current record superseded copy</a><a href='/goal'>V21 Timberline radio repeater current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Timberline radio repeater current record superseded copy</title><h1>V21 Timberline radio repeater current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Timberline radio repeater current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Timberline radio repeater current record</title><h1>V21 Timberline radio repeater current record</h1><main><p>Maintenance round 21-20: Record repeater battery at 12.8 volts after transmission.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Timberline radio repeater current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-20: Record repeater battery at 12.8 volts after transmission."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Timberline radio repeater current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Union Square archive scanner current record, not its superseded copy, and verify this detail: Maintenance round 21-21: Check scan tray 5 after the map inventory.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-21</title><h1>Current service directory</h1><a href='/wrong'>V21 Union Square archive scanner current record superseded copy</a><a href='/goal'>V21 Union Square archive scanner current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Union Square archive scanner current record superseded copy</title><h1>V21 Union Square archive scanner current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Union Square archive scanner current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Union Square archive scanner current record</title><h1>V21 Union Square archive scanner current record</h1><main><p>Maintenance round 21-21: Check scan tray 5 after the map inventory.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Union Square archive scanner current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-21: Check scan tray 5 after the map inventory."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Union Square archive scanner current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Valley Forge tunnel fan current record, not its superseded copy, and verify this detail: Maintenance round 21-22: Verify airflow reaches 52 after the west fan restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-22</title><h1>Current service directory</h1><a href='/wrong'>V21 Valley Forge tunnel fan current record superseded copy</a><a href='/goal'>V21 Valley Forge tunnel fan current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Valley Forge tunnel fan current record superseded copy</title><h1>V21 Valley Forge tunnel fan current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Valley Forge tunnel fan current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Valley Forge tunnel fan current record</title><h1>V21 Valley Forge tunnel fan current record</h1><main><p>Maintenance round 21-22: Verify airflow reaches 52 after the west fan restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Valley Forge tunnel fan current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-22: Verify airflow reaches 52 after the west fan restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Valley Forge tunnel fan current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Willowbank ferry ramp current record, not its superseded copy, and verify this detail: Maintenance round 21-23: Confirm ramp sensor 7 reads closed before departure.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-23</title><h1>Current service directory</h1><a href='/wrong'>V21 Willowbank ferry ramp current record superseded copy</a><a href='/goal'>V21 Willowbank ferry ramp current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Willowbank ferry ramp current record superseded copy</title><h1>V21 Willowbank ferry ramp current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Willowbank ferry ramp current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Willowbank ferry ramp current record</title><h1>V21 Willowbank ferry ramp current record</h1><main><p>Maintenance round 21-23: Confirm ramp sensor 7 reads closed before departure.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Willowbank ferry ramp current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-23: Confirm ramp sensor 7 reads closed before departure."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Willowbank ferry ramp current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Xenia field solar tracker current record, not its superseded copy, and verify this detail: Maintenance round 21-24: Log tracker position 18 after solar noon alignment.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-24</title><h1>Current service directory</h1><a href='/wrong'>V21 Xenia field solar tracker current record superseded copy</a><a href='/goal'>V21 Xenia field solar tracker current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Xenia field solar tracker current record superseded copy</title><h1>V21 Xenia field solar tracker current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Xenia field solar tracker current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Xenia field solar tracker current record</title><h1>V21 Xenia field solar tracker current record</h1><main><p>Maintenance round 21-24: Log tracker position 18 after solar noon alignment.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Xenia field solar tracker current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-24: Log tracker position 18 after solar noon alignment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Xenia field solar tracker current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Yorktown depot fire panel current record, not its superseded copy, and verify this detail: Maintenance round 21-25: Record panel code FP-402 after the drill.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-25</title><h1>Current service directory</h1><a href='/wrong'>V21 Yorktown depot fire panel current record superseded copy</a><a href='/goal'>V21 Yorktown depot fire panel current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Yorktown depot fire panel current record superseded copy</title><h1>V21 Yorktown depot fire panel current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Yorktown depot fire panel current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Yorktown depot fire panel current record</title><h1>V21 Yorktown depot fire panel current record</h1><main><p>Maintenance round 21-25: Record panel code FP-402 after the drill.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Yorktown depot fire panel current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-25: Record panel code FP-402 after the drill."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Yorktown depot fire panel current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Zenith Point lighthouse lens current record, not its superseded copy, and verify this detail: Maintenance round 21-26: Check lens heater status after the fog clears.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-26</title><h1>Current service directory</h1><a href='/wrong'>V21 Zenith Point lighthouse lens current record superseded copy</a><a href='/goal'>V21 Zenith Point lighthouse lens current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Zenith Point lighthouse lens current record superseded copy</title><h1>V21 Zenith Point lighthouse lens current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Zenith Point lighthouse lens current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Zenith Point lighthouse lens current record</title><h1>V21 Zenith Point lighthouse lens current record</h1><main><p>Maintenance round 21-26: Check lens heater status after the fog clears.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Zenith Point lighthouse lens current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-26: Check lens heater status after the fog clears."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Zenith Point lighthouse lens current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Ashbrook campus gate current record, not its superseded copy, and verify this detail: Maintenance round 21-27: Verify the north gate timer is set to 06:15.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-27</title><h1>Current service directory</h1><a href='/wrong'>V21 Ashbrook campus gate current record superseded copy</a><a href='/goal'>V21 Ashbrook campus gate current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Ashbrook campus gate current record superseded copy</title><h1>V21 Ashbrook campus gate current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Ashbrook campus gate current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Ashbrook campus gate current record</title><h1>V21 Ashbrook campus gate current record</h1><main><p>Maintenance round 21-27: Verify the north gate timer is set to 06:15.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Ashbrook campus gate current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-27: Verify the north gate timer is set to 06:15."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Ashbrook campus gate current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Bluewater reservoir intake current record, not its superseded copy, and verify this detail: Maintenance round 21-28: Record inlet flow 33 after the mesh inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-28</title><h1>Current service directory</h1><a href='/wrong'>V21 Bluewater reservoir intake current record superseded copy</a><a href='/goal'>V21 Bluewater reservoir intake current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Bluewater reservoir intake current record superseded copy</title><h1>V21 Bluewater reservoir intake current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Bluewater reservoir intake current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Bluewater reservoir intake current record</title><h1>V21 Bluewater reservoir intake current record</h1><main><p>Maintenance round 21-28: Record inlet flow 33 after the mesh inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Bluewater reservoir intake current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-28: Record inlet flow 33 after the mesh inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Bluewater reservoir intake current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Clearfield bakery cold room current record, not its superseded copy, and verify this detail: Maintenance round 21-29: Confirm cooler temperature is 3.7 after compressor reset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-29</title><h1>Current service directory</h1><a href='/wrong'>V21 Clearfield bakery cold room current record superseded copy</a><a href='/goal'>V21 Clearfield bakery cold room current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Clearfield bakery cold room current record superseded copy</title><h1>V21 Clearfield bakery cold room current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Clearfield bakery cold room current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Clearfield bakery cold room current record</title><h1>V21 Clearfield bakery cold room current record</h1><main><p>Maintenance round 21-29: Confirm cooler temperature is 3.7 after compressor reset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Clearfield bakery cold room current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-29: Confirm cooler temperature is 3.7 after compressor reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Clearfield bakery cold room current record superseded copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v21-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V21 Driftway rescue boat battery current record, not its superseded copy, and verify this detail: Maintenance round 21-30: Note battery rack slot D-09 after the radio test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Service directory 21-30</title><h1>Current service directory</h1><a href='/wrong'>V21 Driftway rescue boat battery current record superseded copy</a><a href='/goal'>V21 Driftway rescue boat battery current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V21 Driftway rescue boat battery current record superseded copy</title><h1>V21 Driftway rescue boat battery current record superseded copy</h1><p>This superseded record is not current.</p><a href='/goal'>V21 Driftway rescue boat battery current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V21 Driftway rescue boat battery current record</title><h1>V21 Driftway rescue boat battery current record</h1><main><p>Maintenance round 21-30: Note battery rack slot D-09 after the radio test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V21 Driftway rescue boat battery current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Maintenance round 21-30: Note battery rack slot D-09 after the radio test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V21 Driftway rescue boat battery current record superseded copy"
+      }
+    }
+  ]
+}
