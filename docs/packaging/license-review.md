@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-04 current Windows package review 47247896016
+
+The review workflow passed on exact source commit `b362a3403cc5af9b6c578defc32f5d96a472d976`. It built the unsigned package, passed the locked suite, clean-folder launch, per-user install/launch/uninstall, WebEngine smoke, and package inventory checks. The package contains 592 files / 588,886,101 bytes; `main.exe` SHA-256 is `0cfe72f11fee83beceb33030d9dc41f9ca49f5429915acf6a395a6f87f3ba093`, Authenticode **NotSigned**. Audit materials are retained outside Git at `D:/CodexData/Lightbrowse/windows-audit-47247896016/`.
+
+The build log now proves that the enforced toolchain check selected Windows SDK `10.0.26100.0` and MSVC `14.44.35207`; the local packaging script fails closed below MSVC 14.44 or when Visual Studio components are missing. This supersedes the older 14.43-toolchain observation for this hosted package build. It does **not** grant rights to redistribute MSVC runtime DLLs: [Microsoft's redistribution guidance](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files) limits redistribution to licensed Visual Studio users and subjects it to the applicable Microsoft Software License Terms.
+
+The package includes 90 indexed license/source materials; all 37 Python dependency records have license expressions and staged materials. Qt/PySide source companions are hash-verified. The package audit and binary signatures establish file provenance and integrity only, not legal sufficiency of binary-to-license mappings, recipient replacement/relink rights, durable source offers, Microsoft redistribution rights, or model/runtime terms. The exact-package 20-second probe still runs with the microphone disabled and is not active-use privacy clearance. The package remains an **unsigned review build, not cleared for distribution**.
+
 ## 2026-12-04 current exact-source Windows review package 47217618695
 
 Workflow [47217618695](https://github.com/Unjuno/lightbrowse/actions/runs/47217618695) passed on source `776d81a597b35ab2afdaf9c2415d7e35720c5249`. It passed the locked **605-test** suite, unsigned package build, packaged smoke, clean-folder launch, per-user install/launch/uninstall, model-store preservation, safe uninstaller checks, and package inventory verification. The review package contains **592 files / 588,886,101 bytes**. `main.exe` SHA-256 is `86c3225d61f9c70f3da47cbf6a2b682f2407e3ca73c3cc7ac4208ffa7832a966`; Authenticode reports **NotSigned**. Hash-pinned Qt WebEngine 6.140.0 plus Qt/PySide corresponding-source companions were staged. The audit artifact is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47217618695/`.
