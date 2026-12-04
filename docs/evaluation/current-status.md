@@ -2963,3 +2963,15 @@ Remaining release gates are unchanged: a qualifying held-out human Japanese/Engl
 ## 2026-12-04 model setup consent-boundary smoke
 
 Ran the real Windows model setup entry point against a newly created empty model-store directory and declined the D1 terms. The setup returned its documented refusal code (`2`) before invoking any download scripts; the directory remained empty (0 files, 0 bytes). This confirms the clean-start consent path is safe when terms are declined. It does not verify first-time model provisioning after acceptance, runtime startup from a fresh store, or acceptance of the LFM Open License; no model terms were accepted in this run.
+
+## 2026-12-04 follow-up: public positive-command speech dataset eligibility
+
+Rechecked public dataset leads against the release requirement (human recorded positive browser-like instructions in both Japanese and English, usable for product testing/benchmarking, with sufficiently clear terms):
+
+- Fluent.ai's Fluent Speech Commands has 30,043 English human-recorded smart-home commands, but its publisher says the corpus is strictly for academic research and is not authorized for commercial testing, benchmarking, or product development. It is therefore excluded from Lightbrowse's product release gate.
+- Magic Data's NLP-JapComC provides 100 Japanese command/query sentences, but its own catalog identifies it as a TXT text corpus with no speech/audio and labels it CC BY-NC-ND 4.0. It cannot be used as human audio evidence and its terms are not a suitable unrestricted product benchmark.
+- Mozilla Common Voice is CC0, with a speaker re-identification restriction, and records read sentences; it remains useful for ASR/non-command diagnostics, not labeled browser-command intent accuracy.
+
+No newly discovered candidate closes the bilingual positive-command gate. No restricted dataset was downloaded or used. Existing Common Voice diagnostics remain non-command evidence. A separately consented human recording set or a corpus whose publisher explicitly clears product testing remains necessary for that specific acceptance criterion.
+
+Sources: [Fluent.ai's official dataset terms and corpus description](https://fluent.ai/fluent-speech-commands-a-dataset-for-spoken-language-understanding-research/), [Magic Data NLP-JapComC dataset details and license](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/), [Mozilla Common Voice dataset documentation](https://common-voice.github.io/common-voice-docs/en/datasets/).
