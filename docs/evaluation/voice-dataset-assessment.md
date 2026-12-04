@@ -71,7 +71,15 @@ Google Speech Commands is a complementary human English keyword dataset: the off
 
 An aggregated `multilingual-speech-commands-15lang` repository is CC-BY 4.0 and reports augmented clips derived from several public datasets, but its listed languages omit Japanese and the samples are augmented keyword commands. It therefore does not close the bilingual natural-command gate. [Dataset card and language list](https://huggingface.co/datasets/artur-muratov/multilingual-speech-commands-15lang).
 
-No files were downloaded. These are possible supplemental diagnostics, not substitutes for the frozen held-out natural browser instructions and negative utterances required by the acceptance criteria.
+At the time of this review, no files had been downloaded. These are possible supplemental diagnostics, not substitutes for the frozen held-out natural browser instructions and negative utterances required by the acceptance criteria.
+
+### 2026-12-04 English keyword audio diagnostic
+
+Downloaded the Hugging Face `google/speech_commands` v0.02 test archive under its CC BY 4.0 dataset terms, then froze 100 human one-word clips: ten each for `yes`, `no`, `up`, `down`, `left`, `right`, `on`, `off`, `stop`, and `go`. This is an English keyword/safety diagnostic only; it is not browser-goal speech. The archive SHA-256 is `45aedb39cb2c9f03e098a8d5c98350d6d8473c432ad4558fce26c6feb478a812`. The per-clip evaluator manifest SHA-256 is `822f3e03b638bf1905025c1b5499fc2d0500995ebd767b8b9ef017ebb9f6d027`. Dataset/audio files, manifest, and result are stored outside the repository under `D:\CodexData\Lightbrowse\speech-commands-test-20261204\`; the repository contains no audio payloads.
+
+The per-clip run covered all 100 source clips without concatenating them: VAD detected 98, missed 2 (`yes` and `off`), ASR confidence suppressed 16, and 82 reached the D1 intent gate. There were zero false activations and zero decision errors across the 100 input clips; no browser actions were executed, and the result contains no transcript or waveform data. Mean D1 decision latency was 0.140 seconds and p95 was 0.151 seconds. The per-label counts and outcomes are in the external `results-clip-manifest.json`.
+
+This result does **not** satisfy the bilingual human browser-command gate: the corpus contains isolated English keywords, no Japanese, no natural browser-goal prompts, and no conversational/noise coverage. It is supplemental evidence for accidental activation on short English keywords only. The [Hugging Face dataset card](https://huggingface.co/datasets/google/speech_commands/blob/main/README.md) states the dataset license and one-word task scope; retain its CC BY 4.0 attribution with any further use.
 
 ## 2026-12-01 Japanese human command corpus follow-up
 
