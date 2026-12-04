@@ -382,6 +382,81 @@ class D1DecisionTests(unittest.TestCase):
         self.assertTrue(check.achieved)
         self.assertIn("D1-approved", check.evidence)
 
+    def test_audio_field_verifier_uses_d1_approved_alternative_to_mistranscribed_value(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("prior audio approval should be sufficient")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "cat videos"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "cat videos",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
+        ).check("Type cat video in the search box", observation, approved)
+
+        self.assertTrue(check.achieved)
+        self.assertIn("D1-approved", check.evidence)
+
+    def test_audio_field_verifier_checks_d1_approved_live_field_when_asr_goal_is_unparseable(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("the spoken value was already approved before typing")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "北海道の観光地"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "北海道の観光地",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
+        ).check("検索ボックス2北海道の観光地と入力して", observation, approved)
+
+        self.assertTrue(check.achieved)
+        self.assertIn("D1-approved", check.evidence)
+
+    def test_audio_field_verifier_rejects_unparseable_goal_when_live_value_differs_from_audio_approval(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("a page mismatch must fail without another model call")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "北海道の観光地2"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "北海道の観光地",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
+        ).check("検索ボックス2北海道の観光地と入力して", observation, approved)
+
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+
     def test_audio_field_verifier_rejects_page_value_different_from_prior_d1_approval(self):
         class Client:
             def request(self, _payload):

@@ -101,6 +101,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
 
         self.assertEqual(result.text, "検索欄に電気予報と入力して")
         self.assertTrue(result.requires_review)
+        self.assertEqual(result.alternative_transcript, "検索欄に天気予報と入力して")
         self.assertAlmostEqual(result.inference_seconds, 0.7)
         self.assertFalse(is_auto_submit_confident(result))
 

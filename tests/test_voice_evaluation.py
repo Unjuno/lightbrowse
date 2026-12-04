@@ -686,6 +686,28 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             selected_actions=["type_text"],
         ))
 
+    def test_search_fixture_ignores_english_case_only_variation(self):
+        self.assertTrue(spoken_fixture_passed(
+            kind="positive",
+            recognized_goal_verified=True,
+            expected_field_value="northern lights",
+            observed_field_value="Northern Lights",
+            clarification=False,
+            selected_actions=["type_text"],
+            case_sensitive=False,
+        ))
+
+    def test_search_fixture_still_rejects_changed_words_when_case_is_ignored(self):
+        self.assertFalse(spoken_fixture_passed(
+            kind="positive",
+            recognized_goal_verified=True,
+            expected_field_value="northern lights",
+            observed_field_value="northern light",
+            clarification=False,
+            selected_actions=["type_text"],
+            case_sensitive=False,
+        ))
+
     def test_positive_voice_smoke_cannot_pass_without_an_executed_action(self):
         self.assertFalse(spoken_fixture_passed(
             kind="positive",

@@ -40,8 +40,10 @@ class ASRResult:
     # to disk; D1 Omni can compare the original waveform with the ASR transcript.
     audio_wav: bytes | None = field(default=None, repr=False, compare=False)
     # If independent Japanese recognizers disagree, the transcript remains
-    # editable but must not dispatch automatically.
+    # editable but must not dispatch automatically. Preserve the second
+    # hypothesis only in memory so the decision model can compare it with audio.
     requires_review: bool = False
+    alternative_transcript: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -409,6 +411,7 @@ class LanguageRoutedSpeechRecognizer:
                 language="ja",
                 inference_seconds=primary.inference_seconds + japanese.inference_seconds,
                 requires_review=conflict,
+                alternative_transcript=japanese.text if conflict else None,
             )
         try:
             japanese = self.japanese.transcribe(samples, sample_rate)

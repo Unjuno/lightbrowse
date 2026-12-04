@@ -11,7 +11,7 @@ import tempfile
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -45,7 +45,7 @@ from .d1_decision import (
     D1SystemOneClient,
     local_d1_opener,
 )
-from .live_goal_verifier import LiveGoalVerifier, named_open_target, needs_form_values, needs_playback_sample, normalized_target_terms
+from .live_goal_verifier import LiveGoalVerifier, is_form_entry_only_goal, named_open_target, needs_form_values, needs_playback_sample, normalized_target_terms
 from .model_assets import resolve_d1_model_assets
 from .provisioning import provision_local_assets
 from .qt_browser import QtBrowser, create_off_the_record_profile
@@ -424,7 +424,8 @@ class _AgentWorker(QThread):
     def __init__(
         self, goal: str, client: D1SystemOneClient, translate_goal,
         decision_context: str | None = None, input_audio_wav: bytes | None = None,
-        input_language: str | None = None, input_requires_review: bool = False, parent=None,
+        input_language: str | None = None, input_requires_review: bool = False,
+        input_alternative_transcript: str | None = None, parent=None,
     ) -> None:
         super().__init__(parent)
         self.goal = goal
@@ -434,6 +435,7 @@ class _AgentWorker(QThread):
         self.input_audio_wav = input_audio_wav
         self.input_language = input_language
         self.input_requires_review = input_requires_review
+        self.input_alternative_transcript = input_alternative_transcript
         self._cancel_requested = threading.Event()
         self._verify_spoken_fields = False
 
@@ -472,15 +474,31 @@ class _AgentWorker(QThread):
                 nonlocal last_goal_check
                 check = live_verifier.check(goal, observation)
                 verified = check
+                form_entry_only = is_form_entry_only_goal(goal)
                 if (
-                    check.achieved
-                    and audio_field_verifier is not None
+                    audio_field_verifier is not None
                     and (needs_form_values(goal) or spoken_text_was_entered)
                 ):
+                    # Before D1 has typed anything, an empty/unmet field is
+                    # normal. Do not turn that intermediate observation into
+                    # a clarification; the audio check becomes a gate once a
+                    # candidate value exists or the live goal already passes.
+                    if not spoken_text_was_entered and not check.achieved:
+                        last_goal_check = check
+                        return check
                     try:
-                        verified = audio_field_verifier.check(
-                            goal, observation, tuple(approved_spoken_values)
+                        audio_check = audio_field_verifier.check(
+                            goal,
+                            observation,
+                            tuple(approved_spoken_values) if spoken_text_was_entered else None,
                         )
+                        if form_entry_only or check.achieved or not audio_check.achieved:
+                            # ASR text may have been corrected by D1 against
+                            # the original audio. For dictated forms, the
+                            # approved audio value plus the live field state is
+                            # the completion contract; the ASR-derived value
+                            # must not veto or falsely certify it.
+                            verified = audio_check
                     except Exception:
                         # Do not report dictation complete unless the current
                         # field state matches a value D1 approved against audio.
@@ -869,6 +887,7 @@ class LightbrowseWindow(QMainWindow):
                 auto_eligible or (hands_free and result.requires_review),
                 result.language if hands_free else None,
                 result.requires_review and hands_free,
+                result.alternative_transcript if hands_free else None,
             )]
             self.run_button.setEnabled(False)
             self.cancel_pending_button.setEnabled(True)
@@ -892,6 +911,7 @@ class LightbrowseWindow(QMainWindow):
                     input_audio_wav=result.audio_wav,
                     input_language=result.language,
                     input_requires_review=True,
+                    input_alternative_transcript=result.alternative_transcript,
                 )
                 return
             self.transcript.clear()
@@ -915,6 +935,7 @@ class LightbrowseWindow(QMainWindow):
                 automatic_microphone=True,
                 input_audio_wav=result.audio_wav,
                 input_language=result.language,
+                input_alternative_transcript=result.alternative_transcript,
             )
             return
         if result.requires_review:
@@ -1088,6 +1109,7 @@ class LightbrowseWindow(QMainWindow):
         self, goal: str, *, automatic_microphone: bool = False,
         input_audio_wav: bytes | None = None, input_language: str | None = None,
         input_requires_review: bool = False,
+        input_alternative_transcript: str | None = None,
     ) -> None:
         goal = goal.strip()
         if not goal:
@@ -1108,6 +1130,7 @@ class LightbrowseWindow(QMainWindow):
             input_audio_wav=input_audio_wav,
             input_language=input_language,
             input_requires_review=input_requires_review,
+            input_alternative_transcript=input_alternative_transcript,
             parent=self,
         )
         self._worker.observation_requested.connect(self._service_observation)
@@ -1136,7 +1159,10 @@ class LightbrowseWindow(QMainWindow):
         queued = getattr(self, "_queued_transcripts", [])
         if not queued:
             return
-        text, audio_wav, auto_eligible, input_language, input_requires_review = queued[-1]
+        (
+            text, audio_wav, auto_eligible, input_language,
+            input_requires_review, input_alternative_transcript,
+        ) = queued[-1]
         self._queued_transcripts = []
         self.transcript.setText(text)
         self._pending_goal = ""
@@ -1153,6 +1179,7 @@ class LightbrowseWindow(QMainWindow):
                 input_audio_wav=audio_wav,
                 input_language=input_language,
                 input_requires_review=input_requires_review,
+                input_alternative_transcript=input_alternative_transcript,
             )
             return
         self.statusBar().showMessage(
@@ -1177,17 +1204,28 @@ class LightbrowseWindow(QMainWindow):
     @Slot(object)
     def _service_observation(self, pending: _BridgeRequest) -> None:
         try:
-            goal = self._worker.goal if self._worker is not None else ""
-            pending.result = self.browser.observe(
+            worker = self._worker
+            goal = worker.goal if worker is not None else ""
+            observation = self.browser.observe(
                 include_form_values=(
                     needs_form_values(goal)
-                    or bool(self._worker and self._worker._verify_spoken_fields)
+                    or bool(worker and worker._verify_spoken_fields)
                 ),
                 include_search_values=bool(named_open_target(goal)),
                 matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                 mark_visual_grid=True,
                 sample_playback=needs_playback_sample(goal),
             )
+            if worker is not None and worker.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT:
+                observation = replace(
+                    observation,
+                    input_origin="continuous microphone",
+                    voice_text_alternatives=(
+                        (worker.input_alternative_transcript,)
+                        if worker.input_alternative_transcript else ()
+                    ),
+                )
+            pending.result = observation
         except Exception as exc:
             pending.error = exc
         finally:

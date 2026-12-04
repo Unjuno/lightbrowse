@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 
 from lightbrowse.agent_loop import Observation
 from lightbrowse.browser_actions import offer_browser_actions
@@ -492,6 +493,50 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "検索欄に猫の動画と入力して")
         self.assertEqual(offered["type:search-field:dictated"][1].parameters["text"], "猫の動画")
         self.assertNotIn("type:search-field:request", offered)
+
+    def test_asr_text_is_not_offered_until_microphone_audio_is_approved(self):
+        observation = Observation(
+            "voice-unverified", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+            input_origin="continuous microphone",
+        )
+
+        unverified = offer_browser_actions(observation, "Type cat video in the search box.")
+        approved = offer_browser_actions(
+            replace(observation, voice_text_approved=True),
+            "Type cat video in the search box.",
+        )
+
+        self.assertFalse(any(key.startswith("type:") for key in unverified))
+        self.assertEqual(
+            approved["type:search-field:dictated"][1].parameters["text"],
+            "cat video",
+        )
+
+    def test_audio_approved_microphone_offers_alternative_asr_value_to_d1(self):
+        observation = Observation(
+            "voice-alternative", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+            input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("Type red fox videos in the search box.",),
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Type red fox video in the search box.",
+        )
+
+        alternatives = [
+            action for choice, (_description, action) in offered.items()
+            if choice.startswith("type:search-field:alternative-")
+        ]
+        self.assertEqual(len(alternatives), 1)
+        self.assertEqual(alternatives[0].parameters["text"], "red fox videos")
 
     def test_unquoted_english_dictation_offers_exact_value_to_d1(self):
         observation = Observation(

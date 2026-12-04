@@ -461,6 +461,34 @@ def needs_form_values(goal: str) -> bool:
     )
 
 
+def is_form_entry_only_goal(goal: str) -> bool:
+    """Whether an audio-approved current field value alone can satisfy the goal."""
+    text = goal.strip()
+    if not text:
+        return False
+    has_entry = bool(
+        re.search(r"\b(?:type|enter|fill|write)\b", text, re.I)
+        or re.search(r"(?:入力|記入|書き込|書き入)", text)
+    )
+    has_target = bool(
+        re.search(r"\b(?:search\s+(?:query\s+)?(?:box|field|bar)|text\s+(?:box|field)|"
+                  r"message\s+(?:box|field)|input\s+(?:box|field)|editor|textbox|field|box)\b", text, re.I)
+        or re.search(r"(?:欄|ボックス|フィールド|エディター|エリア)", text)
+    )
+    if not (has_entry and has_target):
+        return False
+    # A dictated value is only a sufficient postcondition for a simple entry
+    # request. Composite tasks still need the full live goal verifier to pass.
+    compound = re.search(
+        r"\b(?:then|after\s+that|and\s+then|submit|send|post|publish|save|open|click|"
+        r"play|pause|navigate|scroll|go\s+back)\b|"
+        r"(?:その後|してから|次に|再生|送信|投稿|公開|保存|クリック|押して|開いて|移動|スクロール|戻って)",
+        text,
+        re.I,
+    )
+    return compound is None
+
+
 def is_select_all_request(goal: str) -> bool:
     focused_editable = r"(?:the )?focused(?: [a-z0-9-]+){0,5} (?:textbox|text field|field)(?: \d+)?"
     pattern = (

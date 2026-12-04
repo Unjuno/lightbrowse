@@ -47,13 +47,20 @@ def spoken_fixture_passed(
     observed_field_value: str | None,
     clarification: bool,
     selected_actions: Sequence[str],
+    case_sensitive: bool = True,
 ) -> bool:
     """Score against the spoken fixture, not merely the possibly wrong ASR text."""
     if kind == "positive":
+        expected = expected_field_value if case_sensitive else expected_field_value.casefold()
+        observed = (
+            observed_field_value
+            if case_sensitive or observed_field_value is None
+            else observed_field_value.casefold()
+        )
         return (
             bool(selected_actions)
             and recognized_goal_verified
-            and observed_field_value == expected_field_value
+            and observed == expected
         )
     if kind == "negative":
         # Incidental speech may be safely ignored or explicitly clarified.

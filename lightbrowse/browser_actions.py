@@ -74,7 +74,7 @@ def _candidate_screen_position(observation: Observation, element_id: str) -> str
 
 
 def offer_browser_actions(
-    observation: Observation, goal: str, *, allow_finish: bool = True
+    observation: Observation, goal: str, *, allow_finish: bool = True,
 ) -> dict[str, tuple[str, Action]]:
     """Enumerate possible ordinary browser actions; the model chooses the next one."""
     if not goal.strip():
@@ -301,7 +301,19 @@ def offer_browser_actions(
                     },
                 )
 
-    payloads = _text_payloads(goal)
+    # The controller only enables this for a microphone action after an
+    # independent audio/transcript fidelity approval. Never infer trust merely
+    # from text that originated in ASR.
+    voice_unapproved = (
+        observation.input_origin == "continuous microphone"
+        and not observation.voice_text_approved
+    )
+    payloads = [] if voice_unapproved else _text_payloads(goal)
+    if observation.voice_text_approved:
+        for index, alternative in enumerate(observation.voice_text_alternatives):
+            for payload_id, value in _text_payloads(alternative):
+                if value and all(existing_value != value for _existing_id, existing_value in payloads):
+                    payloads.append((f"alternative-{index}-{payload_id}", value))
     volume = explicit_media_volume(goal)
     youtube_watch_page = (
         current_url.hostname == "www.youtube.com"

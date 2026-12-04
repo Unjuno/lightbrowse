@@ -2,12 +2,24 @@ import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
+    LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_form_entry_only_goal, is_select_all_request, named_open_target, needs_form_values,
     needs_playback_sample, requests_media_discovery, text_entry_postcondition, _history_step,
 )
 
 
 class LiveGoalVerifierTests(unittest.TestCase):
+    def test_voice_entry_only_tasks_can_use_audio_approved_field_postcondition(self):
+        self.assertTrue(is_form_entry_only_goal("Type cat video in the search box"))
+        self.assertTrue(is_form_entry_only_goal("検索欄に猫の動画を入力して"))
+        # ASR may damage a Japanese boundary while preserving the task intent.
+        self.assertTrue(is_form_entry_only_goal("検索ボックス2北海道の観光地と入力して"))
+
+    def test_composite_tasks_still_require_the_full_goal_postcondition(self):
+        self.assertFalse(is_form_entry_only_goal(
+            "Type cat video in the search box, then open a result and start playback"
+        ))
+        self.assertFalse(is_form_entry_only_goal("検索欄に猫の動画を入力して再生して"))
+
     def setUp(self):
         self.verifier = LiveGoalVerifier()
 

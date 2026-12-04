@@ -635,7 +635,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         window._server_ready = True
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_alternative_transcript=None: calls.append(
             (goal, automatic_microphone, input_audio_wav, input_language)
         )
 
@@ -656,7 +656,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         window._server_ready = True
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: calls.append(
             (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
         recognized = "検索欄に電気予報と入力して"
@@ -688,7 +688,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         worker = FakeWorker()
         window._worker = worker
         starts = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False: starts.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: starts.append(
             (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
 
@@ -699,7 +699,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "open downloads", "en", 0.99, 0.2, -0.2, 0.02, audio
         ))
         self.assertFalse(window.run_button.isEnabled())
-        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en", False)])
+        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en", False, None)])
         self.assertIn("current browser task", window.statusBar().currentMessage())
 
         worker.running = False

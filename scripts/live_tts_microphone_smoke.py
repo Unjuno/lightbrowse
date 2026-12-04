@@ -400,6 +400,13 @@ def main() -> int:
                 "mode": action.parameters.get("mode"),
                 "search_site": action.parameters.get("search_site"),
                 "text": action.parameters.get("text"),
+                # Diagnostic only: keep this boolean rather than the value or
+                # transcript so reports can detect a lost audio preflight.
+                "spoken_text_preflight_approved": (
+                    action.parameters.get("spoken_value_preflight_approved")
+                    == action.parameters.get("text")
+                    and isinstance(action.parameters.get("text"), str)
+                ),
                 "replace": action.parameters.get("replace"),
                 "success": execution.success,
                 "message": execution.message,
@@ -520,6 +527,9 @@ def main() -> int:
                 observed_field_value=value,
                 clarification=clarification,
                 selected_actions=selected_actions,
+            # Case is not distinguishable in audio and search providers treat
+            # query capitalization as equivalent. Content words remain exact.
+            case_sensitive=False,
             )
         # A quiet/disconnected input path must not turn "no action" into a
         # passing negative sample or a passing positive smoke.

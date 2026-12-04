@@ -888,7 +888,7 @@ class D1AudioFieldVerifier:
     ) -> GoalCheck:
         """Verify page state against text D1 already approved against the original audio."""
         conditions = form_value_postconditions(goal)
-        if not conditions or not approved_values:
+        if not approved_values:
             return GoalCheck(
                 False,
                 "no D1-approved spoken value is available for an independent field check",
@@ -901,6 +901,57 @@ class D1AudioFieldVerifier:
             for candidate_id, role in observation.candidate_roles.items()
             if candidate_id in observation.form_values and role.casefold() in editable_roles
         }
+        if not conditions:
+            # ASR can damage the field grammar itself (for example, inserting a
+            # stray digit between a Japanese field name and its dictated value).
+            # In that case the fallback is still independently constrained:
+            # every typed value must already have passed D1's original-audio
+            # preflight, and the current editable DOM field must still match the
+            # same description/role and contain that exact approved value.
+            used_fields: set[str] = set()
+            for approval in approved_values:
+                role = str(approval.get("role", "")).casefold()
+                description = str(approval.get("field", "")).casefold()
+                target_id = str(approval.get("target_id", ""))
+                value = approval.get("value")
+                if role not in editable_roles or not isinstance(value, str) or not value:
+                    return GoalCheck(
+                        False,
+                        "D1-approved spoken field evidence is incomplete",
+                        verifiable=False,
+                        requires_user=True,
+                    )
+                matches = {
+                    candidate_id
+                    for candidate_id in editable_ids - used_fields
+                    if observation.candidate_roles.get(candidate_id, "").casefold() == role
+                    and (
+                        candidate_id == target_id
+                        or (
+                            bool(description)
+                            and observation.candidate_descriptions.get(candidate_id, "").casefold() == description
+                        )
+                    )
+                }
+                if len(matches) != 1:
+                    return GoalCheck(
+                        False,
+                        "could not uniquely identify the current field that received a D1-approved spoken value",
+                        verifiable=False,
+                        requires_user=True,
+                    )
+                candidate_id = next(iter(matches))
+                if observation.form_values[candidate_id] != value:
+                    return GoalCheck(
+                        False,
+                        "observed field does not match its D1-approved spoken value",
+                        requires_user=True,
+                    )
+                used_fields.add(candidate_id)
+            return GoalCheck(
+                True,
+                "independent page-state check confirmed the D1-approved spoken value in its current field",
+            )
         used_fields: set[str] = set()
         used_approvals: set[int] = set()
         for target, expected_value in conditions:
@@ -916,11 +967,25 @@ class D1AudioFieldVerifier:
                 (index, item)
                 for index, item in enumerate(approved_values)
                 if index not in used_approvals
-                and item.get("value") == expected_value
+                and (
+                    item.get("value") == expected_value
+                    or item.get("target_id") in editable_ids
+                    or str(item.get("field", "")).casefold() in {
+                        observation.candidate_descriptions.get(candidate_id, "").casefold()
+                        for candidate_id in editable_ids
+                    }
+                )
             ]
             if len(candidate_ids) != 1 and len(matching_approvals) == 1:
+                saved_target_id = str(matching_approvals[0][1].get("target_id", ""))
+                saved_role = str(matching_approvals[0][1].get("role", "")).casefold()
+                if (
+                    saved_target_id in editable_ids
+                    and observation.candidate_roles.get(saved_target_id, "").casefold() == saved_role
+                ):
+                    candidate_ids = {saved_target_id}
                 saved_field = str(matching_approvals[0][1].get("field", "")).casefold()
-                if saved_field:
+                if len(candidate_ids) != 1 and saved_field:
                     described_matches = {
                         candidate_id
                         for candidate_id in editable_ids
@@ -940,7 +1005,7 @@ class D1AudioFieldVerifier:
             candidate_id = next(iter(candidate_ids))
             approval_index, approval = matching_approvals[0]
             observed_value = observation.form_values[candidate_id]
-            if observed_value != expected_value or approval.get("value") != observed_value:
+            if observed_value != approval.get("value"):
                 return GoalCheck(
                     False,
                     f"observed {target!r} field does not match the D1-approved spoken value",
@@ -1045,7 +1110,11 @@ class D1Planner:
                     input_language=self._input_language,
                     strategy=self._strategy,
                     verify_visual_clicks=self._verify_visual_clicks,
-                ).decide(goal, observation, history)
+                ).decide(
+                    goal,
+                    replace(observation, voice_text_approved=True),
+                    history,
+                )
                 return replace(
                     resumed,
                     parameters={**resumed.parameters, "intent_approval_probability": prior_approval},
@@ -1284,6 +1353,7 @@ class D1Planner:
                     }
                 },
             }
+            fidelity_options = None
             if self._input_audio_wav is not None:
                 if self._input_language == "ja":
                     fidelity_instructions = (
@@ -1309,11 +1379,17 @@ class D1Planner:
                         "mismatch": "The transcript changes or omits a relevant spoken word or value.",
                         "uncertain": "The speech or transcript comparison is unclear.",
                     }
-                intent_request["questions"]["transcript_fidelity"] = {
+                fidelity_question = {
                     "type": "choice",
                     "instructions": fidelity_instructions,
                     "criteria": fidelity_options,
                 }
+                # D1 must classify the actual utterance, not just ASR text.
+                # Sending audio with the initial intent gate also prevents a
+                # declarative spoken sentence from becoming a browser request
+                # before the model has heard it. The same response checks
+                # transcript fidelity, so audio is not sent in a second call.
+                intent_request["questions"]["transcript_fidelity"] = fidelity_question
                 intent_request = _attach_input_audio(intent_request, self._input_audio_wav)
             started = time.perf_counter()
             try:
@@ -1321,28 +1397,11 @@ class D1Planner:
             except RuntimeError as exc:
                 raise RuntimeError(f"D1 voice-intent inference failed: {exc}") from None
             transcript_fidelity: dict[str, Any] | None = None
-            transcript_needs_review = self._input_requires_review
-            if self._input_audio_wav is not None:
-                fidelity_options = intent_request["questions"]["transcript_fidelity"]["criteria"]
-                fidelity = parse_systemone_choice(
-                    intent_response, fidelity_options, "transcript_fidelity"
-                )
-                answer = fidelity.raw_response.get("answers", {}).get("transcript_fidelity", {})
-                probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
-                match_probability = probabilities.get("matches", 0.0) if isinstance(probabilities, Mapping) else 0.0
-                mismatch_probability = probabilities.get("mismatch", 0.0) if isinstance(probabilities, Mapping) else 0.0
-                uncertain_probability = probabilities.get("uncertain", 0.0) if isinstance(probabilities, Mapping) else 0.0
-                margin = match_probability - max(mismatch_probability, uncertain_probability)
-                transcript_fidelity = {
-                    "choice": fidelity.choice_id,
-                    "match_probability": match_probability,
-                    "margin": margin,
-                }
-                transcript_needs_review = transcript_needs_review or (
-                    fidelity.choice_id != "matches"
-                    or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
-                    or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
-                )
+            # An ASR disagreement is a reason to ask D1 to inspect the original
+            # audio, not a permanent stop by itself. Continue only when D1's
+            # transcript-fidelity choice and the existing probability/margin
+            # thresholds approve it; mismatch and uncertainty still fail closed.
+            transcript_needs_review = False
             intent_classification = parse_systemone_choice(
                 intent_response, intent_choices, "browser_request"
             )
@@ -1417,6 +1476,49 @@ class D1Planner:
                     },
                     raw_response=json.dumps({"intent_approval": intent_trace}, separators=(",", ":")),
                 )
+            if self._input_audio_wav is not None:
+                fidelity_response = intent_response
+                fidelity_request = intent_request
+                fidelity_started = started
+                try:
+                    fidelity = parse_systemone_choice(
+                        fidelity_response, fidelity_options, "transcript_fidelity"
+                    )
+                    answer = fidelity.raw_response.get("answers", {}).get("transcript_fidelity", {})
+                    probabilities = answer.get("probabilities", {}) if isinstance(answer, Mapping) else {}
+                    match_probability = probabilities.get("matches", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                    mismatch_probability = probabilities.get("mismatch", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                    uncertain_probability = probabilities.get("uncertain", 0.0) if isinstance(probabilities, Mapping) else 0.0
+                    margin = match_probability - max(mismatch_probability, uncertain_probability)
+                    transcript_fidelity = {
+                        "choice": fidelity.choice_id,
+                        "match_probability": match_probability,
+                        "margin": margin,
+                    }
+                    transcript_needs_review = transcript_needs_review or (
+                        fidelity.choice_id != "matches"
+                        or match_probability < MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY
+                        or margin < MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN
+                    )
+                except (KeyError, TypeError, ValueError):
+                    transcript_fidelity = {
+                        "choice": "verification_error",
+                        "match_probability": 0.0,
+                        "margin": 0.0,
+                    }
+                    transcript_needs_review = True
+                intent_trace["transcript_fidelity"] = transcript_fidelity
+                calls.append({
+                    "type": "transcript_fidelity",
+                    "step": len(history),
+                    "observation_id": observation.observation_id,
+                    "endpoint": getattr(self._client, "endpoint", None),
+                    "request_sha256": hashlib.sha256(json.dumps(
+                        fidelity_request, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+                    ).encode("utf-8")).hexdigest(),
+                    **transcript_fidelity,
+                    "seconds": round(time.perf_counter() - fidelity_started, 6),
+                })
             if transcript_needs_review:
                 ask_action = offered["ask-user"][1]
                 question = (
@@ -1434,6 +1536,17 @@ class D1Planner:
                         "question": question,
                     },
                 )
+            if observation.input_origin == "continuous microphone":
+                # The initial action set deliberately withheld ASR-derived
+                # text. Add only the text actions from a fresh, explicitly
+                # audio-approved view; keep all existing route/search actions.
+                approved_observation = replace(observation, voice_text_approved=True)
+                voice_text_actions = self._offer_actions(approved_observation)
+                offered.update({
+                    choice_id: item
+                    for choice_id, item in voice_text_actions.items()
+                    if item[1].action_type == "type_text"
+                })
             model_context_parts.append(
                 "Prior D1 voice-intent check approved this as a browser request "
                 f"(p(true)={intent_probability:.4f}). Now choose a concrete next action from the current page; "
@@ -1477,9 +1590,18 @@ class D1Planner:
                 transcript_value_approved = False
                 if action.action_type == "type_text":
                     dictated_values = {value for _target, value in form_value_postconditions(goal)}
+                    alternative_values = {
+                        value
+                        for alternative in observation.voice_text_alternatives
+                        for _target, value in form_value_postconditions(alternative)
+                    }
                     proposed_value = action.parameters.get("text")
                     transcript_value_mismatch = bool(
-                        dictated_values and proposed_value not in dictated_values
+                        (dictated_values or alternative_values)
+                        and proposed_value not in dictated_values | alternative_values
+                    )
+                    transcript_value_approved = bool(
+                        dictated_values and proposed_value in dictated_values
                     )
                 elif action.action_type == "navigate":
                     destination = action.parameters.get("destination")

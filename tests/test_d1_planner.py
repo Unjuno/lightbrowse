@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import unittest
@@ -5,7 +6,10 @@ from dataclasses import replace
 
 from lightbrowse.agent_loop import Action, ActionResult, AgentStep, GoalCheck, Observation
 from lightbrowse.browser_actions import offer_browser_actions
-from lightbrowse.d1_decision import D1Choice, D1Planner, _bound_target_action_choices, build_systemone_request
+from lightbrowse.d1_decision import (
+    MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
+    D1Choice, D1Planner, _bound_target_action_choices, build_systemone_request,
+)
 
 
 class FakeChoiceClient:
@@ -96,6 +100,72 @@ class CategorizedVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_microphone_type_candidate_is_added_only_after_intent_and_audio_approval(self):
+        goal = "Type cat video in the search box."
+        observation = Observation(
+            "voice-form-gated", "https://example.test/", candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+            candidate_descriptions={"search-field": "searchbox Search"},
+            input_origin="continuous microphone",
+        )
+        offered_by_observation = []
+
+        def offer(obs):
+            from lightbrowse.browser_actions import offer_browser_actions
+            result = offer_browser_actions(obs, goal)
+            offered_by_observation.append((obs.voice_text_approved, tuple(result)))
+            return result
+
+        client = FakeVoiceDecisionClient(0.99, "type:search-field:dictated")
+        action = D1Planner(
+            client, offer, require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en",
+            strategy="flat",
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "cat video")
+        self.assertTrue(offered_by_observation)
+        self.assertFalse(offered_by_observation[0][0])
+        self.assertFalse(any(key.startswith("type:") for key in offered_by_observation[0][1]))
+        approved_offers = [offers for approved, offers in offered_by_observation if approved]
+        self.assertEqual(len(approved_offers), 1)
+        self.assertIn("type:search-field:dictated", approved_offers[0])
+
+    def test_d1_can_choose_an_alternative_asr_value_after_original_audio_checks(self):
+        goal = "Type cat video in the search box."
+        observation = Observation(
+            "voice-form-alternative", "https://example.test/", candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+            candidate_descriptions={"search-field": "searchbox Search"},
+            input_origin="continuous microphone",
+            voice_text_alternatives=("Type cat videos in the search box.",),
+        )
+
+        def offer(obs):
+            from lightbrowse.browser_actions import offer_browser_actions
+            return offer_browser_actions(obs, goal)
+
+        class Client(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03},
+                    }}}
+                return super().request(request)
+
+        client = Client(0.99, "type:search-field:alternative-0-dictated")
+        action = D1Planner(
+            client, offer, require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en",
+            strategy="flat",
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "cat videos")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat videos")
+
     def test_asr_disagreement_is_ignored_for_non_browser_speech(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.01, "click:downloads")
@@ -110,7 +180,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "ignore")
         self.assertEqual(client.requests, [])
 
-    def test_asr_disagreement_requests_correction_only_after_command_intent(self):
+    def test_asr_disagreement_can_proceed_after_d1_approves_command_and_audio(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.99, "click:downloads")
         planner = D1Planner(client, lambda obs: {
@@ -121,9 +191,49 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("検索欄に電気予報と入力して", observation, ())
 
+        self.assertEqual(action.action_type, "click")
+        self.assertEqual(action.parameters["intent_approval_probability"], 0.99)
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn("messages", client.requests[0][0]["state"])
+
+    def test_d1_audio_match_can_resolve_asr_disagreement_without_weakening_thresholds(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99, "click:downloads",
+            transcript_fidelity=("matches", {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03}),
+        )
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("ダウンロードページを開いて", observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        self.assertGreaterEqual(
+            action.parameters["intent_approval_probability"],
+            MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
+        )
+        self.assertEqual(len(client.intent_requests), 1)
+        self.assertIn("transcript_fidelity", client.intent_requests[0]["questions"])
+
+    def test_asr_disagreement_with_d1_audio_mismatch_still_requires_review(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99, "click:downloads",
+            transcript_fidelity=("mismatch", {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}),
+        )
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("ダウンロードページを開いて", observation, ())
+
         self.assertEqual(action.action_type, "ask_user")
-        self.assertIn("recognizers disagreed", action.parameters["question"].casefold())
-        self.assertTrue(action.parameters["asr_requires_review"])
+        self.assertEqual(action.parameters["voice_transcript_fidelity"]["choice"], "mismatch")
         self.assertEqual(client.requests, [])
 
     def test_microphone_gate_silently_ignores_model_classified_non_requests(self):
@@ -141,6 +251,83 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(client.intent_requests[0]["state"]["asr_transcript"], "Hello, how are you?")
         self.assertIn("asr_transcript", client.intent_requests[0]["state"])
         self.assertEqual(client.requests, [])
+
+    def test_non_command_microphone_intent_check_uses_original_audio_to_reject_read_speech(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.01, "click:downloads")
+        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=audio, input_language="en")
+
+        action = planner.decide("Hello, how are you?", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(len(client.intent_requests), 1)
+        request = client.intent_requests[0]
+        self.assertEqual(set(request["questions"]), {"browser_request", "transcript_fidelity"})
+        content = request["state"]["messages"][0]["content"]
+        self.assertEqual(content[1]["type"], "input_audio")
+        self.assertEqual(base64.b64decode(content[1]["input_audio"]["data"].split(",", 1)[1]), audio)
+
+    def test_clear_microphone_intent_and_audio_fidelity_share_original_audio_request(self):
+        class CombinedClient(FakeChoiceClient):
+            def __init__(self):
+                super().__init__("type:search")
+                self.intent_requests = []
+                self.action_request = None
+
+            def request(self, request):
+                self.intent_requests.append(request)
+                if set(request["questions"]) == {"browser_request", "transcript_fidelity"}:
+                    return {"answers": {
+                        "browser_request": {
+                            "type": "choice", "choice": "browser_request", "confidence": 0.99,
+                            "probabilities": {
+                                "browser_request": 0.99, "not_browser_request": 0.005, "unclear": 0.005,
+                            },
+                        },
+                        "transcript_fidelity": {
+                            "type": "choice", "choice": "matches", "confidence": 0.95,
+                            "probabilities": {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03},
+                        },
+                    }}
+                raise AssertionError("microphone intent must be checked with original audio")
+
+            def decide(self, request, offered_options):
+                self.action_request = request
+                return super().decide(request, offered_options)
+
+        observation = Observation(
+            "voice-form", "https://example.test/", candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+        )
+        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
+        client = CombinedClient()
+        offered = {
+            "type:search": (
+                "Replace text in Search",
+                Action("type_text", "voice-form", "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form")),
+        }
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True, input_audio_wav=audio, input_language="en",
+        ).decide("Type cat video into the Search box", observation, ())
+
+        self.assertEqual(action.action_type, "type_text", action.raw_response)
+        self.assertEqual(len(client.intent_requests), 1)
+        intent_request = client.intent_requests[0]
+        self.assertEqual(set(intent_request["questions"]), {"browser_request", "transcript_fidelity"})
+        content = intent_request["state"]["messages"][0]["content"]
+        self.assertEqual(content[1]["type"], "input_audio")
+        self.assertEqual(base64.b64decode(content[1]["input_audio"]["data"].split(",", 1)[1]), audio)
+        self.assertIsNotNone(client.action_request)
+        self.assertIn("messages", client.action_request["state"])
 
     def test_microphone_gate_silently_ignores_unclear_speech_until_command_is_clear(self):
         observation = Observation("voice", "https://example.test/")
@@ -1061,9 +1248,11 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "ask_user")
         self.assertEqual(action.parameters["voice_transcript_fidelity"]["choice"], "mismatch")
         self.assertEqual(client.requests, [])
-        audio_part = client.intent_requests[0]["state"]["messages"][0]["content"][1]
+        self.assertEqual(set(client.intent_requests[0]["questions"]), {"browser_request", "transcript_fidelity"})
+        fidelity_request = client.intent_requests[0]
+        audio_part = fidelity_request["state"]["messages"][0]["content"][1]
         self.assertEqual(audio_part["type"], "input_audio")
-        fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]
+        fidelity = fidelity_request["questions"]["transcript_fidelity"]
         self.assertIn("元の日本語音声", fidelity["instructions"])
         self.assertIn("かな・漢字", fidelity["instructions"])
 
@@ -1133,6 +1322,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         planner.decide("Search YouTube for cats.", observation, ())
 
+        self.assertEqual(set(client.intent_requests[0]["questions"]), {"browser_request", "transcript_fidelity"})
         fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]["instructions"]
         self.assertIn("Do not judge whether the request is actionable", fidelity)
         self.assertIn("Search YouTube for cats", fidelity)
@@ -1205,7 +1395,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         trace = json.loads(action.raw_response)
         self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
 
-    def test_microphone_audio_preflight_compares_only_a_matching_transcript_value(self):
+    def test_approved_transcript_value_skips_a_redundant_second_audio_check(self):
         class Client(FakeVoiceDecisionClient):
             def __init__(self):
                 super().__init__(0.99, "type:search")
@@ -1240,29 +1430,13 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             input_language="ja",
         ).decide("検索欄に猫の動画と入力して", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(len(client.preflight_requests), 1)
-        request = client.preflight_requests[0]
-        self.assertEqual(request["state"]["proposed_text"], "猫の動画")
-        self.assertNotIn("recognized_transcript", request["state"])
-        self.assertIn(
-            "元の音声を直接聞いて",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "入力値だけ",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "候補全体",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "単語の途中で切れた候補",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn("日本語の音声", request["state"]["purpose"])
-        self.assertNotIn("speech-derived", request["state"]["purpose"])
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "猫の動画")
+        self.assertEqual(client.preflight_requests, [])
+        self.assertEqual(len(client.intent_requests), 1)
+        fidelity_request = client.intent_requests[0]
+        self.assertEqual(set(fidelity_request["questions"]), {"browser_request", "transcript_fidelity"})
+        self.assertIn("messages", fidelity_request["state"])
         self.assertIn("type:search", client.requests[0][1])
 
     def test_microphone_type_action_carries_only_a_d1_audio_approved_value(self):
