@@ -205,6 +205,87 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertTrue(client.checked_alternate_value)
         self.assertTrue(client.alternative_evidence_seen)
 
+    def test_d1_retries_alternate_search_only_after_primary_fails_audio_preflight(self):
+        observation = Observation(
+            "voice-search-recovery", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search")
+                self.preflight_values = []
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    value = request["state"]["proposed_text"]
+                    self.preflight_values.append(value)
+                    if value == "主話の挨拶":
+                        choice = "mismatch"
+                        probabilities = {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}
+                    else:
+                        choice = "matches"
+                        probabilities = {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02}
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": choice, "probabilities": probabilities,
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "手話のあいさつ")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "手話のあいさつ")
+        self.assertEqual(client.preflight_values, ["主話の挨拶", "手話のあいさつ"])
+        trace = json.loads(action.raw_response)
+        self.assertEqual(trace["voice_alternative_recovery"]["result"], "approved_alternative")
+        self.assertEqual(trace["voice_alternative_recovery"]["rejected_choice_id"], "navigate-search")
+        self.assertEqual(
+            trace["voice_alternative_recovery"]["selected_choice_id"],
+            "navigate-search-asr-alternative-0",
+        )
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "matches")
+
+    def test_d1_does_not_run_an_alternate_search_when_its_audio_preflight_fails(self):
+        observation = Observation(
+            "voice-search-recovery-rejected", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "mismatch",
+                        "probabilities": {"matches": 0.08, "mismatch": 0.87, "uncertain": 0.05},
+                    }}}
+                return super().request(request)
+
+        action = D1Planner(
+            Client(0.99, "navigate-search"),
+            lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        trace = json.loads(action.raw_response)
+        self.assertEqual(
+            trace["voice_alternative_recovery"]["result"],
+            "no_approved_alternative",
+        )
+
     def test_asr_disagreement_is_ignored_for_non_browser_speech(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.01, "click:downloads")

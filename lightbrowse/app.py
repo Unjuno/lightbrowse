@@ -45,7 +45,17 @@ from .d1_decision import (
     D1SystemOneClient,
     local_d1_opener,
 )
-from .live_goal_verifier import LiveGoalVerifier, is_form_entry_only_goal, named_open_target, needs_form_values, needs_playback_sample, normalized_target_terms
+from .live_goal_verifier import (
+    LiveGoalVerifier,
+    explicit_search_query,
+    explicit_search_site,
+    is_form_entry_only_goal,
+    named_open_target,
+    needs_form_values,
+    needs_playback_sample,
+    normalized_target_terms,
+    with_approved_search_query,
+)
 from .model_assets import resolve_d1_model_assets
 from .provisioning import provision_local_assets
 from .qt_browser import QtBrowser, create_off_the_record_profile
@@ -468,16 +478,23 @@ class _AgentWorker(QThread):
             )
             spoken_text_was_entered = False
             approved_spoken_values: list[dict[str, str | None]] = []
+            approved_spoken_search: tuple[str, str] | None = None
             last_goal_check: GoalCheck | None = None
 
             def verify(goal: str, observation: Observation) -> GoalCheck:
                 nonlocal last_goal_check
-                check = live_verifier.check(goal, observation)
+                verification_goal = goal
+                if approved_spoken_search is not None:
+                    search_site, approved_query = approved_spoken_search
+                    verification_goal = with_approved_search_query(
+                        goal, search_site, approved_query
+                    )
+                check = live_verifier.check(verification_goal, observation)
                 verified = check
-                form_entry_only = is_form_entry_only_goal(goal)
+                form_entry_only = is_form_entry_only_goal(verification_goal)
                 if (
                     audio_field_verifier is not None
-                    and (needs_form_values(goal) or spoken_text_was_entered)
+                    and (needs_form_values(verification_goal) or spoken_text_was_entered)
                 ):
                     # Before D1 has typed anything, an empty/unmet field is
                     # normal. Do not turn that intermediate observation into
@@ -488,7 +505,7 @@ class _AgentWorker(QThread):
                         return check
                     try:
                         audio_check = audio_field_verifier.check(
-                            goal,
+                            verification_goal,
                             observation,
                             tuple(approved_spoken_values) if spoken_text_was_entered else None,
                         )
@@ -530,9 +547,21 @@ class _AgentWorker(QThread):
                 return self._request(self.observation_requested)
 
             def execute(action: Action, observation: Observation) -> ActionResult:
-                nonlocal spoken_text_was_entered
+                nonlocal spoken_text_was_entered, approved_spoken_search
                 self.progress.emit(f"D1 selected: {action.action_type}")
                 result = self._request(self.action_requested, action, observation)
+                if (
+                    result.success
+                    and action.action_type == "navigate"
+                    and action.parameters.get("mode") == "search"
+                    and isinstance(action.parameters.get("search_site"), str)
+                    and action.parameters.get("spoken_value_preflight_approved")
+                    == action.parameters.get("destination")
+                ):
+                    approved_spoken_search = (
+                        action.parameters["search_site"],
+                        action.parameters["destination"],
+                    )
                 if action.action_type == "type_text" and result.success:
                     spoken_text_was_entered = True
                     self._verify_spoken_fields = True

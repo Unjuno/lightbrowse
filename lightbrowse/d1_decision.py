@@ -1695,6 +1695,8 @@ class D1Planner:
                     # verified value due only to a lower independent confidence score.
                     if action.action_type == "type_text":
                         spoken_value_approved = action.parameters["text"]
+                    elif action.action_type == "navigate" and action.parameters.get("mode") == "search":
+                        spoken_value_approved = action.parameters["destination"]
                 else:
                     try:
                         matches, evidence = _preflight_spoken_value_action(
@@ -1705,15 +1707,83 @@ class D1Planner:
                         matches, evidence = False, {"choice": "verification_error"}
                     calls.append({"type": "spoken_text_preflight", **evidence})
                     if not matches:
-                        ask_action = offered["ask-user"][1]
-                        trace = {**trace, "calls": calls, "spoken_text_preflight": evidence}
-                        return _action_with_decision(
-                            ask_action,
-                            D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
-                            trace,
-                        )
+                        recovery_attempts: list[dict[str, Any]] = []
+                        rejected_choice_id = selected_choice.choice_id
+                        if action.action_type == "navigate" and action.parameters.get("mode") == "search":
+                            selected_site = action.parameters.get("search_site")
+                            selected_query = action.parameters.get("destination")
+                            for alternate_id, (alternate_description, alternate_action) in offered.items():
+                                if (
+                                    alternate_action.action_type != "navigate"
+                                    or alternate_action.parameters.get("mode") != "search"
+                                    or alternate_action.parameters.get("asr_alternative") is not True
+                                    or alternate_action.parameters.get("search_site") != selected_site
+                                    or alternate_action.parameters.get("destination") == selected_query
+                                ):
+                                    continue
+                                try:
+                                    alternate_matches, alternate_evidence = _preflight_spoken_value_action(
+                                        alternate_action, self._client, self._input_audio_wav,
+                                        self._input_language, tuple(observation.voice_text_alternatives),
+                                    )
+                                except Exception:
+                                    alternate_matches = False
+                                    alternate_evidence = {"choice": "verification_error"}
+                                attempt = {
+                                    "choice_id": alternate_id,
+                                    **alternate_evidence,
+                                }
+                                recovery_attempts.append(attempt)
+                                calls.append({
+                                    "type": "spoken_text_preflight",
+                                    "asr_alternative": True,
+                                    **attempt,
+                                })
+                                if not alternate_matches:
+                                    continue
+
+                                action = alternate_action
+                                choice_description = alternate_description
+                                selected_choice = D1Choice(
+                                    alternate_id,
+                                    alternate_evidence.get("match_probability"),
+                                    0,
+                                    {"answers": {"next_action": {"choice": alternate_id}}},
+                                )
+                                evidence = alternate_evidence
+                                matches = True
+                                trace = {
+                                    **trace,
+                                    "calls": calls,
+                                    "spoken_text_preflight": evidence,
+                                    "voice_alternative_recovery": {
+                                        "result": "approved_alternative",
+                                        "rejected_choice_id": rejected_choice_id,
+                                        "selected_choice_id": alternate_id,
+                                        "attempts": recovery_attempts,
+                                    },
+                                }
+                                break
+                        if not matches:
+                            ask_action = offered["ask-user"][1]
+                            trace = {
+                                **trace,
+                                "calls": calls,
+                                "spoken_text_preflight": evidence,
+                                **({"voice_alternative_recovery": {
+                                    "result": "no_approved_alternative",
+                                    "attempts": recovery_attempts,
+                                }} if recovery_attempts else {}),
+                            }
+                            return _action_with_decision(
+                                ask_action,
+                                D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
+                                trace,
+                            )
                     if action.action_type == "type_text":
                         spoken_value_approved = action.parameters["text"]
+                    elif action.action_type == "navigate" and action.parameters.get("mode") == "search":
+                        spoken_value_approved = action.parameters["destination"]
             if (
                 self._verify_visual_clicks
                 and action.action_type == "click"

@@ -3,7 +3,8 @@ import unittest
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
     LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_form_entry_only_goal, is_select_all_request, named_open_target, needs_form_values,
-    needs_playback_sample, requests_media_discovery, text_entry_postcondition, _history_step,
+    needs_playback_sample, requests_media_discovery, text_entry_postcondition,
+    with_approved_search_query, _history_step,
 )
 
 
@@ -260,6 +261,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
         goal = "ユーチューブで手話のあいさつを検索して"
         self.assertEqual(explicit_search_query(goal), "手話のあいさつ")
         self.assertEqual(explicit_search_site(goal), "youtube")
+
+    def test_approved_search_candidate_replaces_only_same_provider_query(self):
+        goal = "youtubeで主話の挨拶を検索して"
+        self.assertEqual(
+            with_approved_search_query(goal, "youtube", "手話のあいさつ"),
+            "youtubeで手話のあいさつを検索して",
+        )
+        self.assertEqual(
+            with_approved_search_query(goal, "google", "手話のあいさつ"),
+            goal,
+        )
+        self.assertEqual(with_approved_search_query("YouTubeを見せて", "youtube", "cats"), "YouTubeを見せて")
 
     def test_media_discovery_extracts_quoted_topic_from_natural_goal(self):
         goal = "Find a Sintel video related to 'Sintel Blender Foundation open movie', open it, and start playback."

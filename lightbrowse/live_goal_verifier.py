@@ -374,6 +374,16 @@ def explicit_search_site(goal: str) -> str | None:
     return _JA_SEARCH_SITE_CANONICAL.get(site, site)
 
 
+def with_approved_search_query(goal: str, search_site: str, approved_query: str) -> str:
+    """Use an audio-approved ASR value only for the explicitly requested provider search."""
+    if not search_site or not approved_query or explicit_search_site(goal) != search_site:
+        return goal
+    current_query = explicit_search_query(goal)
+    if not current_query:
+        return goal
+    return goal.replace(current_query, approved_query, 1)
+
+
 def named_open_target(goal: str) -> str | None:
     text = goal.strip()
     match = _EN_TITLED_LINK_OPEN.fullmatch(text) or _EN_OPEN.search(text)
