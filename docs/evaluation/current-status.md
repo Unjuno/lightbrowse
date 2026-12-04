@@ -4,6 +4,8 @@ Windows review workflow [47244650315](https://github.com/Unjuno/lightbrowse/acti
 
 The package audit indexed **90 license/source material files**. All **37 Python components** have a license expression and staged license material. The workflow also staged corresponding-source archives for Qt WebEngine, PySide6, and related Qt modules and verified their hashes. These checks establish that the review package contains the tracked materials; they do not decide the applicable LGPL/GPL choice, validate every binary-to-license mapping, or establish legal sufficiency of source/relink offers or Microsoft runtime redistribution.
 
+The native inventory contains **115 PE files**: 90 have valid Authenticode signatures and 25 are unsigned. The bundled `msvcp140*.dll` and `vcruntime140*.dll` files were present and Microsoft-signed in this review package. Signature verification establishes publisher integrity, not redistribution eligibility; that runtime clearance remains open.
+
 The exact-package privacy probe used an isolated data root and ran 20 seconds with the microphone explicitly disabled. It closed normally (exit code 0), sampled no established TCP or local UDP endpoints, and found no files under the monitored application/model/temp roots. This is startup/default-page evidence only. It does not cover active listening, ASR, D1 inference, model download, page browsing, short-lived/remote UDP traffic, TLS contents, or storage outside those roots. Audit files and reports are retained outside Git at `D:/CodexData/Lightbrowse/windows-audit-47244650315/`.
 
 ## 2026-12-04 English ASR development comparison
