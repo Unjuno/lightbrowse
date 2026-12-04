@@ -4,20 +4,20 @@ The normative requirements and release gates are in [`docs/specification.md`](do
 
 Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) and the live gate table in [`docs/specification.md`](docs/specification.md#10-evaluation-requirements) for evidence and open gates.
 
-### Release work status — 2026-12-01
+### Release work status — 2026-12-05
 
 | Gate | Latest result | Status |
 | --- | --- | --- |
-| Held-out browser evaluation | v16: 36/36 local (100%), 13/14 public (92.9%), 8 categories; zero false completion and invalid model traces. One public page was blocked by Cloudflare and counts as a failure. | Pass for this bounded set |
-| Held-out recovery evaluation | v6: 30/30 (100%); zero false completion, invalid traces, invalid faults, or no-progress repeats. | Pass for this bounded fault set |
-| Browser actions beyond link selection | Live development smokes: YouTube playback/retry, five local form/editor/media fixtures, and public-page scrolling passed. These are exposed cases and do not add held-out benchmark trials. | Partial; broaden held-out task classes |
-| Windows review package | CI run 46490993233 for `55b262b`: 483 source tests; 597 files / 638,871,183 bytes; clean-folder and per-user install/launch/uninstall passed. Exact package opened offline on `about:blank`; 20-second no-microphone probe saw zero established TCP sockets and zero files in monitored isolated paths. `main.exe` is unsigned. | Review build pass; release open |
-| Human bilingual speech | No qualifying held-out human command recordings or results. TTS and synthetic microphone regressions are development-only. | Open |
-| Exact-package privacy | The startup-only probe is bounded; microphone, ASR/D1, model setup, arbitrary browsing/downloads, transient/UDP connections and complete persistence paths remain unmeasured. | Open |
-| Third-party licensing and notices | First-party Apache-2.0 is documented; Qt/Chromium corresponding source, relinking/installation information, binary crosswalk, native notices and model/runtime distribution terms have not been cleared. | Open |
-| Trusted signing | Current candidate reports `NotSigned`; no trusted signing identity/service is configured. | Open |
+| Held-out browser evaluation | v45: 36/36 local, 14/14 public, 12 categories; 0 false completions and 0 invalid traces. | Numeric gate passed for this bounded set |
+| Held-out recovery evaluation | v22: 30/30 recoveries; 0 false completions, invalid traces, invalid faults, or no-progress repeats. | Numeric gate passed for this bounded fault set |
+| Browser actions and recovery | Search, forms, text editing, scroll, keyboard, media, and recovery have independent task evidence. A current Japanese TTS homophone case now recovers to an audio-verified ASR alternative and stops after one successful search. | Synthetic and bounded; broader arbitrary-site use remains unproven |
+| Windows review package | Exact-source review run [47374912602](https://github.com/Unjuno/lightbrowse/actions/runs/47374912602) for `efae527` is building the unsigned review package; dependency lock and Windows source suite have passed, package audit is pending. Previous review package [47360356902](https://github.com/Unjuno/lightbrowse/actions/runs/47360356902) passed on the preceding candidate. | In progress; not a release binary |
+| Human bilingual speech | No qualifying held-out human command set/results. SAPI and other synthetic microphone checks are development regressions only. | Open |
+| Exact-package privacy | Previous audit was startup-only with microphone disabled. Active voice/search spot checks were on the source app, not this exact package; full active storage/network paths remain unmeasured. | Open |
+| Third-party licensing and notices | First-party Apache-2.0 and package notice/source inventories are staged and hash-checked. Distribution eligibility, complete Qt/Chromium source/relink obligations, and model/runtime terms still need final clearance. | Open |
+| Trusted signing | No valid trusted code-signing identity is configured; unsigned review build cannot meet the signed release condition. | Open |
 
-The next engineering work is to preserve the frozen browser/recovery scores, expand independent representative task coverage, and complete repeatable exact-package privacy/install checks. Public release still requires the human bilingual speech gate, full distribution review, final-candidate privacy scope, and trusted signing. Do not publish a binary while any gate remains open.
+The frozen browser and recovery numeric gates pass, and the latest source suite passes 674 tests plus 130 subtests. Continue with exact-package audit and any fixable operational issues. Public release remains **NOT READY** until the human bilingual speech gate, full distribution review, final-candidate privacy scope, clean install, and trusted signing are satisfied. Do not publish a binary while any gate remains open. See the [detailed current evidence](docs/evaluation/current-status.md).
 ## Milestone 0 — Reproducible project and specification
 
 - Keep the user goal, always-listening interaction, local inference, model-led decisions, and final release gates in the system specification.
