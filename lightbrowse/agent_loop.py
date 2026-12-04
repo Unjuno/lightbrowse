@@ -267,6 +267,18 @@ def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
     except ValueError:
         page = observation.url
     page_text = observation.dom_summary.partition("\nVisible actionable elements (")[0]
+    # Search result pages often contain changing timestamps, live counts, or
+    # rotating recommendation text. Those changes must not make a return to
+    # the same result set look like a new state to the cycle/recovery guard.
+    try:
+        host = (urlsplit(observation.url).hostname or "").casefold()
+        path = urlsplit(observation.url).path.rstrip("/").casefold()
+    except ValueError:
+        host, path = "", ""
+    if (host == "www.youtube.com" and path == "/results") or (
+        host in {"www.google.com", "html.duckduckgo.com"} and path == "/search"
+    ):
+        page_text = ""
     targets = tuple(sorted(
         (
             observation.candidate_roles.get(candidate_id, ""),

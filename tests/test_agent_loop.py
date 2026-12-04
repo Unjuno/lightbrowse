@@ -152,6 +152,77 @@ class AgentLoopTests(unittest.TestCase):
         self.assertTrue(any(state.recovery_context for state in planner.seen))
         self.assertIn("recovery context", result.reason)
 
+    def test_repeated_youtube_search_result_cycle_ignores_dynamic_page_text(self):
+        page = "search"
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            token = f"cycle-{observation_number}"
+            if page == "search":
+                url = "https://www.youtube.com/results?search_query=Elephants+Dream"
+                title = "Elephants Dream - YouTube"
+                candidate = f"{token}:e0"
+                role = "link"
+                description = "link Elephants Dream - open movie destination=/watch"
+                text = f"Results refreshed {observation_number} seconds ago"
+            else:
+                url = "https://www.youtube.com/watch?v=example"
+                title = "Elephants Dream - YouTube"
+                candidate = f"{token}:e0"
+                role = "video"
+                description = "video video media_state={'paused': True, 'currentTime': 0}"
+                text = f"Player status refreshed {observation_number} seconds ago"
+            return Observation(
+                token,
+                url,
+                title=title,
+                candidates=(candidate,),
+                candidate_roles={candidate: role},
+                candidate_descriptions={candidate: description},
+                dom_summary=(
+                    f"Page text (untrusted content):\n{text}\n"
+                    "Visible actionable elements (1; omitted=0):\n"
+                    f"e0 {role} {description.removeprefix(role + ' ')} rect=0,0,240,60"
+                ),
+            )
+
+        class CyclePlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                if observation.recovery_context:
+                    return Action("ask_user", observation.observation_id)
+                if page == "search":
+                    return click(observation.observation_id, observation.candidates[0])
+                return Action(
+                    "navigate",
+                    observation.observation_id,
+                    parameters={"mode": "search", "destination": "Elephants Dream"},
+                )
+
+        planner = CyclePlanner()
+
+        def execute(_action, _observation):
+            nonlocal page
+            page = "watch" if page == "search" else "search"
+            return ActionResult(True, True, "navigation completed")
+
+        result = AgentLoop(
+            observe,
+            planner,
+            execute,
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=10,
+        ).run("Search YouTube for Elephants Dream and play it")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 3)
+        self.assertIn("Do not repeat a navigation/click cycle", planner.seen[-1].recovery_context)
+
     def test_late_d1_decision_is_discarded_at_task_time_budget(self):
         browser = FakeBrowser()
         planner = FakePlanner([click("obs-1", "download-link")])
