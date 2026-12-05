@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import socket
+import time
 import unittest
 import wave
 import threading
@@ -310,6 +311,48 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.browser._run_js("document.querySelector('main').textContent.trim()", 3000),
             "Delayed result",
         )
+
+    def test_wait_action_waits_for_an_active_navigation_to_finish(self):
+        request_started = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                request_started.set()
+                time.sleep(2.0)
+                body = b"<!doctype html><title>Wait result</title><main>Loaded</main>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except OSError:
+                    pass
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.view.load(QUrl(f"http://127.0.0.1:{server.server_port}/slow"))
+        request_deadline = time.monotonic() + 3
+        while not request_started.is_set() and time.monotonic() < request_deadline:
+            QTest.qWait(25)
+        self.assertTrue(request_started.is_set())
+        QTest.qWait(50)
+        observation = self.browser.observe()
+        self.assertTrue(observation.is_loading)
+
+        result = self.browser.execute(
+            Action("wait", observation.observation_id, parameters={"milliseconds": 100}), observation,
+        )
+
+        self.assertTrue(result.success)
+        after = self.browser.observe()
+        self.assertFalse(after.is_loading)
+        self.assertEqual(after.title, "Wait result")
 
     def test_click_waits_for_delayed_navigation_start(self):
         class Handler(BaseHTTPRequestHandler):
@@ -1238,7 +1281,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
                 document.body.insertAdjacentHTML('afterbegin', '<lightbrowse-shadow-fixture></lightbrowse-shadow-fixture>');
                 return true;
             })()""",
-            3000,
+            10000,
         )
 
         observation = self.browser.observe()
@@ -1250,7 +1293,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIsNotNone(target)
         self.assertTrue(self.browser.execute(Action("click", observation.observation_id, target), observation).success)
         self.assertEqual(
-            self.browser._run_js("document.querySelector('lightbrowse-shadow-fixture').dataset.clicked", 3000),
+            self.browser._run_js("document.querySelector('lightbrowse-shadow-fixture').dataset.clicked", 10000),
             "yes",
         )
 

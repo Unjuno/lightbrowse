@@ -740,7 +740,11 @@ class QtBrowser:
                     return ActionResult(False, False, "media element is no longer available")
         elif action_type == "wait":
             milliseconds = min(5000, max(100, int(action.parameters.get("milliseconds", 700))))
-            self._wait(milliseconds)
+            if observation.is_loading and self.view.page().isLoading():
+                self._wait_for_navigation(timeout_ms)
+                navigation_waited = True
+            else:
+                self._wait(milliseconds)
         elif action_type in {"ask_user", "finish"}:
             return ActionResult(False, False, "control actions are not browser actions")
         else:
@@ -751,7 +755,7 @@ class QtBrowser:
         if action_type in {
             "navigate", "browser_back", "browser_forward", "reload", "click",
             "type_text", "submit_search", "press_key", "select_option", "scroll",
-        }:
+        } or (action_type == "wait" and navigation_waited):
             self._wait_for_page_stability(timeout_ms)
         after_url = self.view.url().toString()
         return ActionResult(True, after_url != before_url or action_type in {"type_text", "scroll", "select_option", "media"}, f"{action_type} executed")
