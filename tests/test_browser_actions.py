@@ -148,6 +148,28 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("click:search-filter", offered)
         self.assertNotIn("click:all-tab", offered)
 
+    def test_youtube_matching_watch_title_remains_clickable_when_link_is_compact(self):
+        goal = "Search YouTube for 'Charge Blender Studio open movie animation' and play a matching video."
+        observation = Observation(
+            "compact-result", "https://www.youtube.com/results?search_query=Charge+Blender+Studio+open+movie+animation",
+            candidates=("charge-title", "channel-link"),
+            candidate_descriptions={
+                "charge-title": "link CHARGE - Blender Open Movie",
+                "channel-link": "link Blender Studio",
+            },
+            candidate_roles={"charge-title": "link", "channel-link": "link"},
+            candidate_bounds={
+                "charge-title": (340, 260, 420, 24),
+                "channel-link": (340, 290, 90, 24),
+            },
+            candidate_link_paths={"charge-title": "/watch?v=charge123", "channel-link": "/@BlenderStudio"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:charge-title", offered)
+        self.assertNotIn("click:channel-link", offered)
+
     def test_full_video_request_filters_youtube_shorts_when_a_matching_watch_result_exists(self):
         goal = "Search YouTube for 'Spring Blender movie' and play it."
         observation = Observation(

@@ -421,9 +421,11 @@ def offer_browser_actions(
                 continue
             if current_youtube_results_match and role == "link":
                 bounds = observation.candidate_bounds.get(element_id)
-                if bounds is not None and (bounds[3] < 38 or bounds[2] < 180):
+                direct_watch_link = observation.candidate_link_paths.get(element_id, "").startswith("/watch")
+                if not direct_watch_link and bounds is not None and (bounds[3] < 38 or bounds[2] < 180):
                     # Narrow/small links in result cards are typically channel,
-                    # menu, or metadata links; keep D1's choice on video cards.
+                    # menu, or metadata links. Preserve compact video-title links
+                    # when the page identifies them as direct watch destinations.
                     continue
         if current_youtube_results_match and needs_playback_sample(goal) and role in {"video", "audio"}:
             # A search-results preview is not proof that the requested result was
