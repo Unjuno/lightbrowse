@@ -64,6 +64,21 @@ def click(observation_id, target_id):
 
 
 class AgentLoopTests(unittest.TestCase):
+    def test_ignore_action_ends_without_executing_or_claiming_goal_completion(self):
+        browser = FakeBrowser()
+        observation = browser.observe()
+        planner = FakePlanner([Action("ignore", observation.observation_id)])
+        loop = AgentLoop(
+            browser.observe, planner, browser.execute, FakeVerifier().check,
+        )
+
+        result = loop.run("Hello, how are you?")
+
+        self.assertEqual(result.status, LoopStatus.IGNORED)
+        self.assertFalse(result.goal_check.achieved)
+        self.assertEqual(browser.actions, [])
+        self.assertEqual(len(result.steps), 1)
+
     def test_unsupported_key_is_rejected_before_browser_execution(self):
         browser = FakeBrowser()
         observation = browser.observe()
@@ -136,6 +151,157 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(result.steps), 4)
         self.assertTrue(any(state.recovery_context for state in planner.seen))
         self.assertIn("recovery context", result.reason)
+
+    def test_repeated_youtube_search_result_cycle_ignores_dynamic_page_text(self):
+        page = "search"
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            token = f"cycle-{observation_number}"
+            if page == "search":
+                url = "https://www.youtube.com/results?search_query=Elephants+Dream"
+                title = "Elephants Dream - YouTube"
+                candidate = f"{token}:e0"
+                role = "link"
+                description = "link Elephants Dream - open movie destination=/watch"
+                text = f"Results refreshed {observation_number} seconds ago"
+            else:
+                url = "https://www.youtube.com/watch?v=example"
+                title = "Elephants Dream - YouTube"
+                candidate = f"{token}:e0"
+                role = "video"
+                description = "video video media_state={'paused': True, 'currentTime': 0}"
+                text = f"Player status refreshed {observation_number} seconds ago"
+            return Observation(
+                token,
+                url,
+                title=title,
+                candidates=(candidate,),
+                candidate_roles={candidate: role},
+                candidate_descriptions={candidate: description},
+                dom_summary=(
+                    f"Page text (untrusted content):\n{text}\n"
+                    "Visible actionable elements (1; omitted=0):\n"
+                    f"e0 {role} {description.removeprefix(role + ' ')} rect=0,0,240,60"
+                ),
+            )
+
+        class CyclePlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                if observation.recovery_context:
+                    return Action("ask_user", observation.observation_id)
+                if page == "search":
+                    return click(observation.observation_id, observation.candidates[0])
+                return Action(
+                    "navigate",
+                    observation.observation_id,
+                    parameters={"mode": "search", "destination": "Elephants Dream"},
+                )
+
+        planner = CyclePlanner()
+
+        def execute(_action, _observation):
+            nonlocal page
+            page = "watch" if page == "search" else "search"
+            return ActionResult(True, True, "navigation completed")
+
+        result = AgentLoop(
+            observe,
+            planner,
+            execute,
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=10,
+        ).run("Search YouTube for Elephants Dream and play it")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 3)
+        self.assertIn("Do not repeat a navigation/click cycle", planner.seen[-1].recovery_context)
+
+    def test_repeated_navigation_cycle_stops_when_dynamic_dom_changes_at_same_urls(self):
+        page = "search"
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            token = f"dynamic-{observation_number}"
+            if page == "search":
+                url = "https://www.youtube.com/results?search_query=Elephants+Dream"
+                candidate = f"{token}:result"
+                role = "link"
+                description = "link Elephants Dream open movie destination=/watch"
+                text = f"Rotating search decoration {observation_number}"
+                candidates = (candidate, f"{token}:decorative")
+                descriptions = {
+                    candidate: description,
+                    candidates[1]: f"link recommended clip {observation_number} destination=/watch",
+                }
+                roles = {candidate: role, candidates[1]: "link"}
+                controls = "\n".join(
+                    f"e{index} link {descriptions[item]} rect=0,0,240,60"
+                    for index, item in enumerate(candidates)
+                )
+            else:
+                url = "https://www.youtube.com/watch?v=elephants-dream"
+                candidate = f"{token}:video"
+                candidates = (candidate, f"{token}:ad")
+                descriptions = {
+                    candidate: "video video media_state={'paused': True, 'currentTime': 0}",
+                    candidates[1]: f"link sponsored suggestion {observation_number}",
+                }
+                roles = {candidate: "video", candidates[1]: "link"}
+                text = f"Rotating player decoration {observation_number}"
+                controls = "\n".join(
+                    f"e{index} {roles[item]} {descriptions[item]} rect=0,0,240,60"
+                    for index, item in enumerate(candidates)
+                )
+            return Observation(
+                token,
+                url,
+                title="Elephants Dream - YouTube",
+                candidates=candidates,
+                candidate_roles=roles,
+                candidate_descriptions=descriptions,
+                dom_summary=f"Page text (untrusted content):\n{text}\nVisible actionable elements (2; omitted=0):\n{controls}",
+            )
+
+        class CyclingPlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                if page == "search":
+                    return click(observation.observation_id, observation.candidates[0])
+                return Action(
+                    "navigate",
+                    observation.observation_id,
+                    parameters={"mode": "search", "destination": "Elephants Dream"},
+                )
+
+        def execute(_action, _observation):
+            nonlocal page
+            page = "watch" if page == "search" else "search"
+            return ActionResult(True, True, "navigated")
+
+        planner = CyclingPlanner()
+        result = AgentLoop(
+            observe,
+            planner,
+            execute,
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=10,
+        ).run("Search for Elephants Dream and play a matching video")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 6)
+        self.assertTrue(any("already visited" in (state.recovery_context or "") for state in planner.seen))
 
     def test_late_d1_decision_is_discarded_at_task_time_budget(self):
         browser = FakeBrowser()
@@ -660,6 +826,55 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.status, LoopStatus.COMPLETED)
         self.assertEqual([step.action.action_type for step in result.steps], ["type_text", "type_text", "click"])
 
+    def test_disappearing_text_control_prompts_model_to_reassess_replacement_field(self):
+        value = ""
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            number = observation_number
+            token = f"obs-{number}"
+            target = f"{token}:e0"
+            description = "textarea Wikitext source editor" if number == 1 else "textbox div"
+            return Observation(
+                token, "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+                candidates=(target,), candidate_descriptions={target: description},
+                candidate_roles={target: "textarea" if number == 1 else "textbox"},
+                form_values={target: value}, dom_summary="Wikitext source editor",
+            )
+
+        def execute(action, observation):
+            nonlocal value
+            if observation.observation_id == "obs-1":
+                return ActionResult(False, False, "text field is no longer available")
+            value = action.parameters["text"]
+            return ActionResult(True, True)
+
+        class RecordingPlanner(FakePlanner):
+            def __init__(self, actions):
+                super().__init__(actions)
+                self.observations = []
+
+            def decide(self, goal, observation, history):
+                self.observations.append(observation)
+                return super().decide(goal, observation, history)
+
+        planner = RecordingPlanner([
+            Action("type_text", "obs-1", "obs-1:e0", {"text": "draft marker"}),
+            Action("type_text", "obs-2", "obs-2:e0", {"text": "draft marker"}),
+        ])
+        result = AgentLoop(
+            observe, planner, execute,
+            lambda _goal, _observation: GoalCheck(value == "draft marker"),
+            max_actions=2,
+        ).run("Put 'draft marker' in the Wikipedia source editor. Do not submit.")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual([step.action.action_type for step in result.steps], ["type_text", "type_text"])
+        recovery_context = planner.observations[1].recovery_context
+        self.assertIn("replacement editable control", recovery_context)
+
     def test_repeated_dom_target_is_detected_across_fresh_ephemeral_ids(self):
         observations = []
 
@@ -743,6 +958,48 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(executor.calls, 2)
         self.assertEqual(len(result.steps), 2)
         self.assertIn("no observable progress", result.reason)
+
+    def test_unsupported_video_sets_recovery_context_for_next_decision(self):
+        observed = 0
+
+        def observe():
+            nonlocal observed
+            observed += 1
+            if observed == 1:
+                return Observation(
+                    "search", "https://www.youtube.com/results?search_query=film",
+                    candidates=("search:result",),
+                    candidate_descriptions={"search:result": "link matching film"},
+                    candidate_roles={"search:result": "link"},
+                    dom_summary="matching video results",
+                )
+            return Observation(
+                "watch", "https://www.youtube.com/watch?v=unsupported",
+                candidate_media_state={"player": {"primary": True, "playbackUnsupported": True}},
+                dom_summary="Your browser can't play this video.",
+            )
+
+        class RecordingPlanner(FakePlanner):
+            def __init__(self, actions):
+                super().__init__(actions)
+                self.observations = []
+
+            def decide(self, goal, observation, history):
+                self.observations.append(observation)
+                return super().decide(goal, observation, history)
+
+        planner = RecordingPlanner([
+            click("search", "search:result"),
+            Action("ask_user", "watch", parameters={"question": "No playable result"}),
+        ])
+        result = AgentLoop(
+            observe, planner,
+            lambda _action, _observation: ActionResult(True, True),
+            lambda _goal, _observation: GoalCheck(False, "video has not played"),
+        ).run("Search YouTube for 'film' and play it.")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertIn("unsupported", planner.observations[1].recovery_context.casefold())
 
 
 if __name__ == "__main__":

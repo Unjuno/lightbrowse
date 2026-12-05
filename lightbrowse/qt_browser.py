@@ -69,6 +69,23 @@ function findTarget(id) {
   return null;
 }
 
+function findSameOriginLinkTarget(id) {
+  for (const {doc, root, x, y} of visibleDocuments()) {
+    for (const element of root.querySelectorAll('a[href][data-lightbrowse-id]')) {
+      if (element.getAttribute('data-lightbrowse-id') !== id) continue;
+      let target;
+      try { target = new URL(element.href); } catch (_) { return null; }
+      if (target.origin !== doc.location.origin || !['http:', 'https:'].includes(target.protocol)) return null;
+      if (!element.isConnected || element.getAttribute('aria-disabled') === 'true') return null;
+      const style = doc.defaultView.getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) return null;
+      return {element, x, y, visible: rect.bottom > 0 && rect.right > 0 && rect.top < doc.defaultView.innerHeight && rect.left < doc.defaultView.innerWidth};
+    }
+  }
+  return null;
+}
+
 function isEmptySearchSubmit(element) {
   if (!element) return false;
   const tag = element.tagName?.toLowerCase();
@@ -102,6 +119,7 @@ function isEmptySearchSubmit(element) {
 _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
   const token = __TOKEN__;
   const includeFormValues = __INCLUDE_FORM_VALUES__;
+  const includeSearchValues = __INCLUDE_SEARCH_VALUES__;
   const selector = 'a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true],video,audio';
   const candidates = [];
   let omitted = 0;
@@ -141,7 +159,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const id = `${token}:e${candidates.length}`;
     el.setAttribute('data-lightbrowse-id', id);
     const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
-    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, muted: el.muted, volume: el.volume} : null;
+    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, readyState: el.readyState, errorCode: el.error?.code ?? null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
     let linkHost = '';
     let linkPath = '';
     if (tag === 'a' && el.href) {
@@ -154,14 +172,58 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       } catch (_) {}
     }
     let formValue = null;
+    let searchSameOrigin = null;
+    if (role === 'searchbox' && el.form) {
+      try { searchSameOrigin = new URL(el.form.action || location.href, location.href).origin === location.origin; }
+      catch (_) { searchSameOrigin = false; }
+    }
     const isPassword = tag === 'input' && (el.getAttribute('type') || '').toLowerCase() === 'password';
-    if (includeFormValues && !isPassword && (['input','textarea','select'].includes(tag) || el.isContentEditable)) {
+    if ((includeFormValues || (includeSearchValues && role === 'searchbox')) && !isPassword && (['input','textarea','select'].includes(tag) || el.isContentEditable)) {
       if (tag === 'select') formValue = el.selectedOptions?.[0]?.textContent?.trim() || '';
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
   }
+  }
+  const matchedOffscreenLinks = [];
+  const targetTerms = __TARGET_TERMS__;
+  if (targetTerms.length) {
+    const normalize = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const terms = [...new Set(targetTerms.map(normalize).filter(term => term.length > 1))].slice(0, 8);
+    const visibleLabels = new Set(candidates.filter(item => item.tag === 'a').map(item => normalize(item.label)));
+    let scannedLinks = 0;
+    for (const {doc, root} of contexts) {
+      for (const el of root.querySelectorAll('a[href]')) {
+        if (++scannedLinks > 12000) break;
+        const existingId = el.getAttribute('data-lightbrowse-id') || '';
+        if (existingId.startsWith(`${token}:`)) continue;
+        let destination;
+        try { destination = new URL(el.href); } catch (_) { continue; }
+        if (destination.origin !== doc.location.origin || !['http:', 'https:'].includes(destination.protocol)) continue;
+        const style = doc.defaultView.getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) continue;
+        const label = (el.innerText || el.getAttribute('aria-label') || el.title || '').trim().replace(/\s+/g, ' ').slice(0, 140);
+        if (!label || visibleLabels.has(normalize(label))) continue;
+        const searchable = normalize(`${label} ${destination.pathname.split('/').pop().replace(/[-_.]/g, ' ')}`);
+        const searchableText = searchable.split(/\s+/);
+        const score = terms.reduce((total, term) => total + (searchable.includes(term) ? 1 : 0), 0);
+        if (!score) continue;
+        matchedOffscreenLinks.push({el, label, destination, rect, score,
+          wordMatches: terms.reduce((total, term) => total + (searchableText.includes(term) ? 1 : 0), 0)});
+      }
+      if (scannedLinks > 12000) break;
+    }
+    matchedOffscreenLinks.sort((a, b) => b.score - a.score || b.wordMatches - a.wordMatches);
+    for (const [index, match] of matchedOffscreenLinks.slice(0, 8).entries()) {
+      const {el, label, destination, rect} = match;
+      const id = `${token}:o${index}`;
+      el.setAttribute('data-lightbrowse-id', id);
+      candidates.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
+        linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
+        rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
+    }
   }
   let focused = document.activeElement;
   while (focused?.shadowRoot?.activeElement) focused = focused.shadowRoot.activeElement;
@@ -223,6 +285,9 @@ class QtBrowser:
         self.address_bar = None
         self._last_media_seek: MediaSeek | None = None
         page = QWebEnginePage(profile, view)
+        # A page must not outlive its profile. Making the profile a page child
+        # keeps QObject destruction order valid when the window closes.
+        profile.setParent(page)
         view.setPage(page)
         # Keep the browser single-tab while honoring links and script-created
         # windows: open their destination in the current isolated page.
@@ -275,11 +340,16 @@ class QtBrowser:
 
     def observe(
         self, timeout_ms: int = 8000, *, include_form_values: bool = False, mark_visual_grid: bool = False,
-        sample_playback: bool = False,
+        sample_playback: bool = False, include_search_values: bool = False,
+        matched_link_terms: tuple[str, ...] = (),
     ) -> Observation:
         observation_id = __import__("uuid").uuid4().hex
         script = _OBSERVE_JS.replace("__TOKEN__", json.dumps(observation_id)).replace(
             "__INCLUDE_FORM_VALUES__", "true" if include_form_values else "false"
+        ).replace(
+            "__INCLUDE_SEARCH_VALUES__", "true" if include_search_values else "false"
+        ).replace(
+            "__TARGET_TERMS__", json.dumps(list(matched_link_terms), ensure_ascii=False)
         )
         payload = self._run_js(script, timeout_ms)
         if not isinstance(payload, dict):
@@ -307,14 +377,24 @@ class QtBrowser:
         candidate_ids = tuple(item["id"] for item in candidates)
         candidate_descriptions = {
             item["id"]: f"{item['role']} {item['label'] or item['tag']}"
+            + (f" destination={item['linkPath']}" if item.get("linkPath") else "")
             + (f" media_state={item['media']}" if item.get("media") else "")
             for item in candidates
         }
         candidate_roles = {item["id"]: item["role"] for item in candidates}
+        candidate_search_same_origin = {
+            item["id"]: item["searchSameOrigin"]
+            for item in candidates
+            if type(item.get("searchSameOrigin")) is bool
+        }
         candidate_link_paths = {
             item["id"]: item["linkPath"]
             for item in candidates
             if item.get("linkPath")
+        }
+        candidate_visible = {
+            item["id"]: item.get("visible", True) is True
+            for item in candidates
         }
         candidate_bounds = {
             item["id"]: (
@@ -337,6 +417,23 @@ class QtBrowser:
             for item in candidates
             if isinstance(item.get("media"), dict)
         }
+        current_url = urlsplit(str(payload.get("url", self.view.url().toString())))
+        page_text = str(payload.get("text", "")).casefold()
+        unsupported_media_notice = any(
+            marker in page_text for marker in (
+                "your browser can't play this video",
+                "your browser cannot play this video",
+                "your browser does not support this video",
+                "ご利用のブラウザではこの動画を再生できません",
+                "このブラウザではこの動画を再生できません",
+            )
+        )
+        if (current_url.hostname == "www.youtube.com" and current_url.path == "/watch"
+                and unsupported_media_notice):
+            for state in candidate_media_state.values():
+                if (state.get("primary") is True and state.get("readyState") == 0
+                        and state.get("errorCode") in {None, 4}):
+                    state["playbackUnsupported"] = True
         if sample_playback:
             for candidate_id, state in candidate_media_state.items():
                 start = state.get("currentTime")
@@ -351,6 +448,7 @@ class QtBrowser:
         dom_lines = [
             f"{item['id'].rsplit(':', 1)[-1]} {item['role']} {item['label'] or item['tag']}"
             + (f" host={item['linkHost']}" if item.get("linkHost") else "")
+            + (f" path={item['linkPath']}" if item.get("linkPath") else "")
             + f" rect={round(item['rect']['x'])},{round(item['rect']['y'])},{round(item['rect']['width'])},{round(item['rect']['height'])}"
             for item in candidates
         ]
@@ -358,6 +456,10 @@ class QtBrowser:
             f"Page text (untrusted content):\n{payload.get('text', '')}\n"
             f"Visible actionable elements ({len(candidates)}; omitted={payload.get('omitted', 0)}):\n"
             + "\n".join(dom_lines)
+            + ("\nMatched offscreen same-origin links (D1 may select one; selection scrolls it into view before a fresh observation):\n"
+               + "\n".join(f"{item['id'].rsplit(':', 1)[-1]} link {item['label']} host={item['linkHost']} path={item['linkPath']}"
+                            for item in candidates if item.get("visible") is False)
+               if any(item.get("visible") is False for item in candidates) else "")
             + ("\nOpen shadow DOM scan reached its 20000-element limit; some controls may be missing."
                if payload.get("shadowScanLimited") else "")
         )
@@ -372,8 +474,10 @@ class QtBrowser:
             viewport_size=(int(payload.get("width", self.view.width())), int(payload.get("height", self.view.height()))),
             candidate_descriptions=candidate_descriptions,
             candidate_roles=candidate_roles,
+            candidate_search_same_origin=candidate_search_same_origin,
             candidate_bounds=candidate_bounds,
             candidate_link_paths=candidate_link_paths,
+            candidate_visible=candidate_visible,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
             media_seek=self._last_media_seek,
@@ -410,22 +514,30 @@ class QtBrowser:
         before_url = self.view.url().toString()
         self._last_media_seek = None
         action_type = action.action_type
+        navigation_waited = False
         if action_type == "navigate":
-            self.navigate(
-                str(action.parameters.get("destination", "")),
-                str(action.parameters.get("mode", "url")),
-                search_site=action.parameters.get("search_site"),
+            self._perform_and_wait_for_navigation(
+                lambda: self.navigate(
+                    str(action.parameters.get("destination", "")),
+                    str(action.parameters.get("mode", "url")),
+                    search_site=action.parameters.get("search_site"),
+                ),
+                timeout_ms,
             )
+            navigation_waited = True
         elif action_type == "browser_back":
             if not self.view.history().canGoBack():
                 return ActionResult(False, False, "no previous page")
-            self.view.back()
+            self._perform_and_wait_for_navigation(self.view.back, timeout_ms)
+            navigation_waited = True
         elif action_type == "browser_forward":
             if not self.view.history().canGoForward():
                 return ActionResult(False, False, "no next page")
-            self.view.forward()
+            self._perform_and_wait_for_navigation(self.view.forward, timeout_ms)
+            navigation_waited = True
         elif action_type == "reload":
-            self.view.reload()
+            self._perform_and_wait_for_navigation(self.view.reload, timeout_ms)
+            navigation_waited = True
         elif action_type == "stop_loading":
             if (not observation.is_loading or not self.view.page().isLoading()
                     or observation.load_attempt != self._load_attempt):
@@ -450,6 +562,15 @@ class QtBrowser:
                 if action.target_id not in observation.candidates:
                     return ActionResult(False, False, "target was not in this observation")
                 encoded_id = json.dumps(action.target_id)
+                if observation.candidate_visible.get(action.target_id) is False:
+                    scrolled = self._run_target_js(
+                        f"(() => {{ const target=findSameOriginLinkTarget({encoded_id}); if(!target||target.visible!==false)return false; target.element.scrollIntoView({{block:'center',inline:'nearest',behavior:'instant'}}); return true; }})()",
+                        timeout_ms,
+                    )
+                    if scrolled is not True:
+                        return ActionResult(False, False, "offscreen link is no longer a safe same-origin target")
+                    self._wait_for_page_stability(timeout_ms)
+                    return ActionResult(True, True, "scrolled selected same-origin link into view; observe again before clicking")
                 empty_search = self._run_target_js(
                     f"(() => {{ const element=findTarget({encoded_id})?.element; return isEmptySearchSubmit(element); }})()",
                     timeout_ms,
@@ -479,7 +600,13 @@ class QtBrowser:
                 )
                 if empty_search is True:
                     return ActionResult(False, False, "search query is empty; enter a query before submitting")
-                self._mouse_click(float(point["x"]), float(point["y"]))
+                description = observation.candidate_descriptions.get(action.target_id or "", "")
+                self._perform_and_wait_for_navigation(
+                    lambda: self._mouse_click(float(point["x"]), float(point["y"])),
+                    timeout_ms,
+                    start_grace_ms=400 if description.startswith("link ") else 150,
+                )
+                navigation_waited = True
         elif action_type == "type_text":
             element_id = self._require_target(action, observation)
             text = str(action.parameters.get("text", ""))
@@ -581,7 +708,7 @@ class QtBrowser:
         else:
             return ActionResult(False, False, f"unsupported browser action: {action_type}")
 
-        if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"}:
+        if action_type in {"navigate", "browser_back", "browser_forward", "reload", "click"} and not navigation_waited:
             self._wait_for_navigation(timeout_ms)
         if action_type in {
             "navigate", "browser_back", "browser_forward", "reload", "click",
@@ -782,6 +909,55 @@ class QtBrowser:
             self.view.loadFinished.disconnect(on_finished)
         except RuntimeError:
             pass
+
+    def _perform_and_wait_for_navigation(self, operation, timeout_ms: int, *, start_grace_ms: int = 400) -> None:
+        """Observe navigation signals before triggering an action.
+
+        Connecting after a click can miss fast or delayed navigation starts and
+        return an observation from the old page. Keep a short start grace period
+        for client-side navigation, then wait for loadFinished if it starts.
+        """
+        loop = QEventLoop()
+        state = {"started": False, "finished": False}
+        start_timer = QTimer()
+        start_timer.setSingleShot(True)
+        start_timer.timeout.connect(loop.quit)
+        timeout_timer = QTimer()
+        timeout_timer.setSingleShot(True)
+        timeout_timer.timeout.connect(loop.quit)
+
+        def on_started():
+            state["started"] = True
+            start_timer.stop()
+
+        def on_loading_changed(info):
+            status = info.status()
+            terminal_statuses = {
+                QWebEngineLoadingInfo.LoadStatus.LoadSucceededStatus,
+                QWebEngineLoadingInfo.LoadStatus.LoadFailedStatus,
+                QWebEngineLoadingInfo.LoadStatus.LoadStoppedStatus,
+            }
+            if state["started"] and status in terminal_statuses:
+                state["finished"] = True
+                loop.quit()
+
+        self.view.loadStarted.connect(on_started)
+        self.view.page().loadingChanged.connect(on_loading_changed)
+        try:
+            operation()
+            if not state["started"]:
+                start_timer.start(start_grace_ms)
+            timeout_timer.start(timeout_ms)
+            if not state["finished"]:
+                loop.exec()
+        finally:
+            start_timer.stop()
+            timeout_timer.stop()
+            try:
+                self.view.loadStarted.disconnect(on_started)
+                self.view.page().loadingChanged.disconnect(on_loading_changed)
+            except RuntimeError:
+                pass
 
     def _wait_for_page_stability(self, timeout_ms: int) -> None:
         """Wait briefly for a dynamic page to stop changing before re-observation."""

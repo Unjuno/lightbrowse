@@ -4,7 +4,7 @@ Lightbrowse is being built as a local, single-window browser operated through or
 
 This repository is currently under active implementation. See [the system specification](docs/specification.md) and [current evidence](docs/evaluation/current-status.md); the release gates are not yet met.
 
-Unless a file says otherwise, Lightbrowse's first-party source code is licensed under [Apache-2.0](LICENSE). This license does not replace the separate terms for Qt, Chromium, model weights, or other third-party components. The current Windows executable is not cleared for distribution; see the [license and notice review](docs/packaging/license-review.md).
+Unless a file says otherwise, Lightbrowse's first-party source code is licensed under [Apache-2.0](LICENSE). This license does not replace the separate terms for Qt, Chromium, model weights, or other third-party components. The current Windows executable is not cleared for distribution; see the [license and notice review](docs/packaging/license-review.md) and [Windows code-signing policy](docs/packaging/code-signing-policy.md).
 
 ## Development setup
 
@@ -41,9 +41,9 @@ The local multilingual speech recognizer detects Japanese or English. D1 receive
 
 The microphone selector lists available system inputs, including separate Windows MME, DirectSound, and WASAPI endpoints when exposed by PortAudio. Lightbrowse captures at the selected device's native rate and resamples in memory for VAD/ASR. Pause listening before changing the selected device; no audio or device choice is persisted.
 
-The setup command downloads pinned faster-whisper-small and ReazonSpeech Japanese ASR weights into the model store's `asr/` directory. Whisper detects the language and handles English; Japanese speech is routed to ReazonSpeech K2 v2. Both run locally on CPU. When the microphone starts, Lightbrowse opens only the locally provisioned files. Run model setup before the first launch. Captured audio is transcribed locally.
+The setup command downloads pinned faster-whisper-small and ReazonSpeech Japanese ASR weights into the model store's `asr/` directory. Whisper detects the language and handles English. Japanese speech is transcribed by Whisper and cross-checked with ReazonSpeech K2 v2. If the Japanese transcripts differ, hands-free mode sends both hypotheses and the in-memory audio to local D1 for a separate intent and value check. D1 may use a candidate only after comparing the exact proposed value with the original audio; if it cannot validate one, Lightbrowse asks the user and performs no page change. If the cross-check itself fails, the transcript stays editable and is not automatically submitted. Both recognizers run locally on CPU. When the microphone starts, Lightbrowse opens only the locally provisioned files. Run model setup before the first launch. Captured audio is transcribed locally.
 
-To use the smaller, faster base model for language detection and English transcription, set `LIGHTBROWSE_ASR_MODEL=base` in the same PowerShell session used for setup and launch. Japanese still routes to ReazonSpeech. For an existing model store, rerun the ASR download steps:
+To use the smaller, faster base model for language detection and English transcription, set `LIGHTBROWSE_ASR_MODEL=base` in the same PowerShell session used for setup and launch. Japanese still uses Whisper plus the ReazonSpeech cross-check. For an existing model store, rerun the ASR download steps:
 
 ```powershell
 $env:LIGHTBROWSE_ASR_MODEL = 'base'

@@ -2,12 +2,25 @@ import unittest
 
 from lightbrowse.agent_loop import MediaSeek, Observation
 from lightbrowse.live_goal_verifier import (
-    LiveGoalVerifier, explicit_search_query, explicit_search_site, form_value_postconditions, is_select_all_request, named_open_target, needs_form_values,
-    needs_playback_sample, text_entry_postcondition, _history_step,
+    LiveGoalVerifier, explicit_search_query, explicit_search_site, explicit_url, form_value_postconditions, is_form_entry_only_goal, is_select_all_request, named_open_target, needs_form_values,
+    needs_playback_sample, requests_media_discovery, text_entry_postcondition,
+    with_approved_search_query, _history_step,
 )
 
 
 class LiveGoalVerifierTests(unittest.TestCase):
+    def test_voice_entry_only_tasks_can_use_audio_approved_field_postcondition(self):
+        self.assertTrue(is_form_entry_only_goal("Type cat video in the search box"))
+        self.assertTrue(is_form_entry_only_goal("検索欄に猫の動画を入力して"))
+        # ASR may damage a Japanese boundary while preserving the task intent.
+        self.assertTrue(is_form_entry_only_goal("検索ボックス2北海道の観光地と入力して"))
+
+    def test_composite_tasks_still_require_the_full_goal_postcondition(self):
+        self.assertFalse(is_form_entry_only_goal(
+            "Type cat video in the search box, then open a result and start playback"
+        ))
+        self.assertFalse(is_form_entry_only_goal("検索欄に猫の動画を入力して再生して"))
+
     def setUp(self):
         self.verifier = LiveGoalVerifier()
 
@@ -15,6 +28,14 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertEqual(
             named_open_target("Open the Downloads page on the official Python website."),
             "Downloads",
+        )
+
+    def test_named_open_target_extracts_a_quoted_link_title(self):
+        self.assertEqual(
+            named_open_target(
+                "Open the Python documentation link titled 'urllib.parse — Parse URLs into components'."
+            ),
+            "urllib.parse — Parse URLs into components",
         )
         self.assertEqual(
             named_open_target("Open the official Python website."),
@@ -66,6 +87,19 @@ class LiveGoalVerifierTests(unittest.TestCase):
         result = self.verifier.check(goal, observation)
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
+
+    def test_explicit_spoken_url_is_normalized_before_d1_destination_selection(self):
+        self.assertEqual(
+            explicit_url("Go to python.org slash downloads."),
+            "https://python.org/downloads",
+        )
+        self.assertEqual(
+            explicit_url("python dot org slash downloads を開いて"),
+            "https://python.org/downloads",
+        )
+
+    def test_ordinary_named_page_request_is_not_guessed_as_a_spoken_url(self):
+        self.assertIsNone(explicit_url("Open the downloads page on the official Python website."))
 
     def test_explicit_url_evidence_does_not_reveal_either_url(self):
         result = self.verifier.check(
@@ -170,6 +204,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
     def test_select_all_recognizes_named_focused_field(self):
         self.assertTrue(is_select_all_request("Highlight all text in the focused note field."))
         self.assertTrue(is_select_all_request("Highlight the complete value in the focused field."))
+        self.assertTrue(is_select_all_request("Select all text in the focused batch 42 inventory field 2."))
 
     def test_distinct_natural_history_phrasings_map_to_back_navigation(self):
         for goal in (
@@ -195,6 +230,21 @@ class LiveGoalVerifierTests(unittest.TestCase):
             with self.subTest(goal=goal):
                 self.assertEqual(_history_step(goal), -1)
 
+    def test_fresh_history_holdout_phrasings_are_unambiguous(self):
+        for goal in (
+            "以前のウェブページへ戻ってください。",
+            "この一つ前のページへ戻ってください。",
+            "さっきのページに戻ってください。",
+            "Return to the page opened before the current one.",
+            "Please restore the page that preceded this one.",
+            "Take me back to the page open before I navigated here.",
+            "Show me the browser page that was active just before I arrived here.",
+            "Please take me back to the page I had open immediately before this one.",
+            "Return to the page titled 'Batch 42 prior page record 1'; it was open immediately before this one.",
+        ):
+            with self.subTest(goal=goal):
+                self.assertEqual(_history_step(goal), -1)
+
     def test_playback_sampling_covers_search_then_play_goals(self):
         self.assertTrue(needs_playback_sample("On YouTube, find 'Me at the zoo' and play the video."))
         self.assertEqual(explicit_search_query("Search YouTube for 'Sintel' and play it."), "Sintel")
@@ -206,6 +256,42 @@ class LiveGoalVerifierTests(unittest.TestCase):
         )
         self.assertEqual(explicit_search_site("Search YouTube for 'Sintel' and play it."), "youtube")
         self.assertTrue(needs_playback_sample("Search YouTube for 'Sintel' and play it."))
+
+    def test_japanese_asr_katakana_provider_name_is_normalized(self):
+        goal = "ユーチューブで手話のあいさつを検索して"
+        self.assertEqual(explicit_search_query(goal), "手話のあいさつ")
+        self.assertEqual(explicit_search_site(goal), "youtube")
+
+    def test_approved_search_candidate_replaces_only_same_provider_query(self):
+        goal = "youtubeで主話の挨拶を検索して"
+        self.assertEqual(
+            with_approved_search_query(goal, "youtube", "手話のあいさつ"),
+            "youtubeで手話のあいさつを検索して",
+        )
+        self.assertEqual(
+            with_approved_search_query(goal, "google", "手話のあいさつ"),
+            goal,
+        )
+        self.assertEqual(with_approved_search_query("YouTubeを見せて", "youtube", "cats"), "YouTubeを見せて")
+
+    def test_media_discovery_extracts_quoted_topic_from_natural_goal(self):
+        goal = "Find a Sintel video related to 'Sintel Blender Foundation open movie', open it, and start playback."
+        self.assertEqual(explicit_search_query(goal), "Sintel Blender Foundation open movie")
+        self.assertTrue(requests_media_discovery(goal))
+        self.assertTrue(needs_playback_sample(goal))
+
+    def test_look_up_on_youtube_extracts_only_the_requested_topic(self):
+        goal = "Look up on YouTube 'how coral reefs recover after bleaching marine science'."
+        self.assertEqual(
+            explicit_search_query(goal),
+            "how coral reefs recover after bleaching marine science",
+        )
+        self.assertEqual(explicit_search_site(goal), "youtube")
+
+    def test_find_youtube_video_about_topic_is_a_search_goal(self):
+        goal = "Find a YouTube video about 'origami modular kusudama tutorial'."
+        self.assertEqual(explicit_search_query(goal), "origami modular kusudama tutorial")
+        self.assertEqual(explicit_search_site(goal), "youtube")
 
     def test_incidental_search_word_is_not_parsed_as_a_search_request(self):
         self.assertIsNone(explicit_search_query("Select and replace this search text"))
@@ -337,6 +423,12 @@ class LiveGoalVerifierTests(unittest.TestCase):
         goal = "Please search for ocean sounds in the search box."
         self.assertEqual(text_entry_postcondition(goal), ("ocean sounds", "search box"))
         self.assertEqual(explicit_search_query(goal), "ocean sounds")
+
+    def test_search_the_web_for_phrase_excludes_provider_preamble(self):
+        self.assertEqual(
+            explicit_search_query("Search the web for the latest Python release."),
+            "the latest Python release",
+        )
 
     def test_find_and_open_page_extracts_descriptive_web_search_query(self):
         self.assertEqual(
@@ -532,7 +624,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
         )
         self.assertFalse(result.achieved)
         self.assertTrue(result.verifiable)
-        self.assertIn("no new success status", result.evidence)
+        self.assertIn("no new explicit or visible success evidence", result.evidence)
 
     def test_submission_requires_new_explicit_status_confirmation(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
@@ -587,6 +679,23 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
         self.assertIn("navigation", result.evidence)
+
+    def test_submission_redirect_without_success_evidence_is_not_verified(self):
+        goal = 'Type "Hello world" into the message field and send'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        verifier.check(goal, Observation("before", "https://example.test/contact"))
+        result = verifier.check(
+            goal,
+            Observation(
+                "redirected", "https://example.test/contact/error",
+                title="Request error", dom_summary="Please correct the highlighted fields and try again.",
+                is_loading=False, page_load_failed=False,
+            ),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+        self.assertIn("success evidence", result.evidence)
 
     def test_submission_navigation_must_finish_successfully(self):
         goal = 'Type "Hello world" into the message field and send'
@@ -754,6 +863,18 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(result.achieved)
         self.assertTrue(result.verifiable)
 
+    def test_search_results_cannot_verify_opening_the_named_destination(self):
+        result = self.verifier.check(
+            "Open the downloads page on the official Python website",
+            Observation(
+                "search-results",
+                "https://www.google.com/search?q=Open+the+downloads+page+on+the+Python+website",
+                title="Open the downloads page on the Python website - Google Search",
+            ),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+
     def test_verifies_explicit_japanese_web_search_query_from_current_url(self):
         result = self.verifier.check(
             "猫 動画を検索して",
@@ -879,6 +1000,23 @@ class LiveGoalVerifierTests(unittest.TestCase):
         result = self.verifier.check("動画を一時停止して", observation)
         self.assertFalse(result.achieved)
         self.assertFalse(result.verifiable)
+
+    def test_youtube_primary_player_can_verify_among_multiple_visible_videos(self):
+        observation = Observation(
+            "o1", "https://www.youtube.com/watch?v=movie123",
+            candidate_roles={"main": "video", "preview": "video"},
+            candidate_media_state={
+                "main": {"paused": False, "clockAdvanced": True, "primary": True},
+                "preview": {"paused": False, "clockAdvanced": False, "primary": False},
+            },
+        )
+
+        result = self.verifier.check(
+            "https://www.youtube.com/watch?v=movie123 を開いて動画を再生して", observation
+        )
+
+        self.assertTrue(result.achieved)
+        self.assertTrue(result.verifiable)
 
     def test_quoted_media_label_distinguishes_players(self):
         observation = Observation(

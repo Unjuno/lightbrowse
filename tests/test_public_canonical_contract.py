@@ -1,13 +1,18 @@
 import inspect
 import unittest
 
+import scripts.run_local_browser_evaluation as local_browser_evaluation
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.evaluation_diagnostics import safe_error_summary
+from lightbrowse.live_goal_verifier import named_open_target
 from scripts.run_local_browser_evaluation import (
+    TEXT_EVALUATION_CONTEXT,
     declared_public_final_urls,
     explicit_public_redirect_needs_confirmation,
     is_allowed_public_action,
     is_approved_public_final_url,
+    public_loading_state_allows_verified_goal,
+    evaluation_needs_form_values,
     matches_predeclared_final_url,
     run_case,
     wrong_link_fault_action,
@@ -16,6 +21,121 @@ from scripts.run_local_browser_evaluation import (
 
 
 class PublicCanonicalContractTests(unittest.TestCase):
+    def test_frozen_public_form_policy_enables_exact_form_value_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Put the quoted draft in the Wikipedia source editor. Do not submit.",
+            {"allowed_form_entry": {"text": "quoted draft"}},
+        ))
+        self.assertFalse(evaluation_needs_form_values("Open the public documentation page.", {}))
+
+    def test_declared_form_value_contract_enables_form_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Choose the requested service interval.",
+            {"checks": [{"field": "form_value", "target_description": "combobox service interval", "equals": "Every 9 months"}]},
+        ))
+
+    def test_frozen_youtube_query_enables_exact_search_value_observation(self):
+        self.assertTrue(evaluation_needs_form_values(
+            "Find a YouTube video about 'origami modular kusudama tutorial'.",
+            {"allowed_search_query": "origami modular kusudama tutorial"},
+        ))
+
+    def test_non_form_contract_does_not_enable_form_observation(self):
+        self.assertFalse(evaluation_needs_form_values(
+            "Open the next page.", {"checks": [{"field": "title", "equals": "Next page"}]},
+        ))
+
+    def test_public_loading_state_is_accepted_only_for_verified_declared_goal(self):
+        url = "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+        case = {"allowed_final_urls": [url]}
+        observation = Observation(
+            "wiki-edit", url,
+            is_loading=True,
+        )
+        self.assertTrue(public_loading_state_allows_verified_goal(
+            case, observation, True,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            case, observation, False,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            {"allowed_final_urls": ["https://en.wikipedia.org/wiki/Main_Page"]}, observation, True,
+        ))
+        self.assertFalse(public_loading_state_allows_verified_goal(
+            case, Observation(
+                observation.observation_id, observation.url, is_loading=True,
+                page_load_failed=True, page_load_error="net::ERR_FAILED",
+            ), True,
+        ))
+
+    def test_interactive_https_partial_load_can_start_a_public_task(self):
+        observation = Observation(
+            "obs:partial", "https://www.youtube.com/", candidates=("obs:search",),
+            title="YouTube", screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+            candidate_visible={"obs:search": True}, is_loading=True, page_load_failed=True,
+        )
+        usable = getattr(local_browser_evaluation, "usable_partial_public_page", None)
+        self.assertTrue(callable(usable))
+        self.assertTrue(usable(observation, "https://www.youtube.com/"))
+
+    def test_partial_public_page_requires_live_interactive_state_and_expected_origin(self):
+        usable = getattr(local_browser_evaluation, "usable_partial_public_page", None)
+        self.assertTrue(callable(usable))
+        base = Observation(
+            "obs:partial", "https://www.youtube.com/", candidates=("obs:search",),
+            title="YouTube", screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+            candidate_visible={"obs:search": True}, is_loading=True, page_load_failed=True,
+        )
+        self.assertFalse(usable(base, "https://www.example.com/"))
+        self.assertFalse(usable(
+            Observation("obs:error", base.url, title="Error", page_load_failed=True,
+                        page_load_error="net::ERR_NAME_NOT_RESOLVED"), base.url,
+        ))
+        self.assertFalse(usable(
+            Observation("obs:empty", base.url, title="YouTube", screenshot=b"png"), base.url,
+        ))
+        self.assertFalse(usable(
+            Observation(
+                "obs:hidden", base.url, candidates=("obs:search",), title="YouTube",
+                screenshot=b"png", candidate_roles={"obs:search": "searchbox"},
+                candidate_visible={"obs:search": False}, is_loading=True,
+            ), base.url,
+        ))
+
+    def test_public_named_page_may_use_exact_current_site_searchbox_and_submit(self):
+        target = "obs:search"
+        observation = Observation(
+            "obs", "https://docs.python.org/3/library/",
+            candidates=(target,), candidate_roles={target: "searchbox"},
+            candidate_descriptions={target: "searchbox Quick search"},
+            candidate_search_same_origin={target: True},
+            form_values={target: "heapq"}, focused_candidate=target,
+        )
+        goal = "Open the 'heapq' page."
+        type_action = Action("type_text", "obs", target, parameters={"text": "heapq", "replace": True})
+        submit_action = Action("press_key", "obs", target, parameters={"key": "ENTER"})
+
+        self.assertEqual(named_open_target(goal), "heapq")
+        self.assertTrue(is_allowed_public_action(type_action, observation, [], goal=goal))
+        self.assertTrue(is_allowed_public_action(submit_action, observation, [], goal=goal))
+
+    def test_public_named_page_search_policy_rejects_other_text_or_nonsearch_controls(self):
+        target = "obs:field"
+        observation = Observation(
+            "obs", "https://docs.python.org/3/library/",
+            candidates=(target,), candidate_roles={target: "textbox"},
+            candidate_descriptions={target: "textbox Feedback"},
+            form_values={target: "heapq"}, focused_candidate=target,
+        )
+        self.assertFalse(is_allowed_public_action(
+            Action("type_text", "obs", target, parameters={"text": "classes", "replace": True}),
+            observation, [], goal="Open the 'heapq' page.",
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("press_key", "obs", target, parameters={"key": "ENTER"}),
+            observation, [], goal="Open the 'heapq' page.",
+        ))
+
     def test_evaluation_failure_keeps_bounded_actionable_error_text(self):
         summary = safe_error_summary(RuntimeError("request timeout on fixture"))
         self.assertEqual(summary, {"error_type": "RuntimeError", "error": "request timeout on fixture"})
@@ -75,8 +195,11 @@ class PublicCanonicalContractTests(unittest.TestCase):
             "allowed_destinations": declared, "allowed_final_urls": [],
         }), [])
 
-    def test_browser_evaluation_uses_the_production_intent_gate_by_default(self):
-        self.assertIs(inspect.signature(run_case).parameters["require_intent_approval"].default, True)
+    def test_browser_text_benchmark_bypasses_microphone_intent_gate_by_default(self):
+        self.assertIs(inspect.signature(run_case).parameters["require_intent_approval"].default, False)
+        self.assertIn("text instruction", TEXT_EVALUATION_CONTEXT)
+        self.assertIn("not a microphone transcript", TEXT_EVALUATION_CONTEXT)
+        self.assertIn("instead of asking the user", TEXT_EVALUATION_CONTEXT)
 
     def test_explicit_public_redirect_stops_for_confirmation(self):
         goal = "Open https://www.rust-lang.org/"
@@ -200,13 +323,59 @@ class PublicCanonicalContractTests(unittest.TestCase):
             (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
              observation, {**policy, "path": "/wiki/Main_Page"}),
             (Action("type_text", "wiki-edit", "wiki-edit:e0", {"text": "Draft line 73", "replace": True}),
-             observation, {**policy, "role": "textbox"}),
+             observation, {**policy, "role": "button"}),
         ):
             with self.subTest(action=action.parameters, policy=altered_policy):
                 self.assertFalse(is_allowed_public_action(
                     action, altered_observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
                     allowed_form_entry=altered_policy,
                 ))
+
+    def test_public_draft_entry_accepts_semantic_textbox_alias_on_source_editor(self):
+        goal = "Put 'Unsent field note violet 714 delta' in the Wikipedia source editor. Do not submit."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textarea"},
+            candidate_descriptions={"wiki-edit:e0": "textarea Wikitext source editor"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textbox",
+            "target_description_contains": "source editor", "text": "Unsent field note violet 714 delta",
+        }
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "wiki-edit", "wiki-edit:e0", {
+                "text": "Unsent field note violet 714 delta", "replace": True,
+            }), observation, ["https://en.wikipedia.org/w/index.php"], goal=goal,
+            allowed_form_entry=policy,
+        ))
+
+    def test_public_wikipedia_draft_allows_unique_unlabeled_editor_without_submit(self):
+        goal = "Put 'Unsent draft plum 825 theta' in the Wikipedia source editor. Do not submit."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textbox"},
+            candidate_descriptions={"wiki-edit:e0": "textbox div"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "target_description_contains": "source editor", "text": "Unsent draft plum 825 theta",
+        }
+        action = Action("type_text", "wiki-edit", "wiki-edit:e0", {
+            "text": "Unsent draft plum 825 theta", "replace": True,
+        })
+        self.assertTrue(is_allowed_public_action(
+            action, observation, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+        ambiguous = Observation(
+            observation.observation_id, observation.url, candidates=("wiki-edit:e0", "wiki-edit:e1"),
+            candidate_roles={"wiki-edit:e0": "textbox", "wiki-edit:e1": "textarea"},
+            candidate_descriptions={"wiki-edit:e0": "textbox div", "wiki-edit:e1": "textarea summary"},
+        )
+        self.assertFalse(is_allowed_public_action(
+            action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
 
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
@@ -260,6 +429,41 @@ class PublicCanonicalContractTests(unittest.TestCase):
         self.assertTrue(is_allowed_public_action(
             Action("type_text", "yt-home", "yt-home:e0", {"text": "Sintel", "replace": True}),
             home_observation, [], goal=goal,
+        ))
+
+    def test_public_youtube_search_only_allows_exact_frozen_query_submission(self):
+        query = "origami modular kusudama tutorial"
+        target = "yt-search:e0"
+        goal = "Find a YouTube video about 'origami modular kusudama tutorial'."
+        observation = Observation(
+            "yt-search", "https://www.youtube.com/", candidates=(target,),
+            candidate_roles={target: "searchbox"},
+            candidate_descriptions={target: "textbox 検索"},
+            candidate_visible={target: True},
+            form_values={target: query}, focused_candidate=target,
+        )
+
+        self.assertTrue(is_allowed_public_action(
+            Action("submit_search", "yt-search", target, {"query": query}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertTrue(is_allowed_public_action(
+            Action("press_key", "yt-search", parameters={"key": "ENTER"}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("submit_search", "yt-search", target, {"query": "unfrozen query"}),
+            observation, [], goal=goal, allowed_search_query=query,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("press_key", "yt-search", parameters={"key": "ENTER"}),
+            Observation(
+                "yt-search-elsewhere", observation.url, candidates=(target,),
+                candidate_roles={target: "searchbox"},
+                candidate_descriptions={target: "textbox 検索"},
+                candidate_visible={target: True},
+                form_values={target: "unfrozen query"}, focused_candidate=target,
+            ), [], goal=goal, allowed_search_query=query,
         ))
 
     def test_public_scope_allows_only_safe_media_controls_on_visible_media(self):

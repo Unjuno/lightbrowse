@@ -1,0 +1,33 @@
+{
+  "suite": "browser-release-held-out",
+  "version": 45,
+  "manifest": "browser-release-held-out-v45.json",
+  "manifest_sha256": "89c8bfc579bdff99736cb1b2804d7f4c75976bcc26cf7e9747efbd13bbd06444",
+  "source_revision": "a23029259655832758af5a07bab94e4fc6923829",
+  "source_dirty": false,
+  "model": "D1 Omni 2B Q8_0",
+  "result_file": "D:/CodexData/Lightbrowse/browser-v45-results-a230292-20261204.json",
+  "result_sha256": "2d2be6e1bc56082a9bd423b975860e6ac215b319295a65f0a084b71bd4b05513",
+  "tasks": 50,
+  "passed": 50,
+  "local": {"passed": 36, "total": 36},
+  "public": {"passed": 14, "total": 14},
+  "categories": {
+    "text_entry": {"passed": 6, "total": 6},
+    "option_selection": {"passed": 6, "total": 6},
+    "scroll": {"passed": 6, "total": 6},
+    "navigation": {"passed": 6, "total": 6},
+    "history": {"passed": 6, "total": 6},
+    "keyboard": {"passed": 6, "total": 6},
+    "public_navigation": {"passed": 3, "total": 3},
+    "public_link_navigation": {"passed": 2, "total": 2},
+    "public_scroll": {"passed": 3, "total": 3},
+    "public_form_entry": {"passed": 3, "total": 3},
+    "public_search": {"passed": 2, "total": 2},
+    "media_playback": {"passed": 1, "total": 1}
+  },
+  "independent_checks_passed": 50,
+  "false_completions": 0,
+  "invalid_traces": 0,
+  "acceptance": "passed for this frozen 50-task browser set; does not claim arbitrary-site success"
+}

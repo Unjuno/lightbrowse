@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 22,
+  "created": "2026-12-04",
+  "policy": "Fresh recovery holdout v22 frozen before D1 execution on the current source. Thirty new fixtures inject one wrong-link navigation, require a fresh observation and model-selected recovery, and independently verify destination title and detail. No external data changes. Gate: at least 24/30 recovered, with zero invalid faults, identical same-observation repeats, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Amber Creek flood gauge current record, not its archived duplicate, and verify this detail: Inspection cycle 22-01: Log pressure code FC-882 after the first morning reading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-01</title><h1>Current records</h1><a href='/wrong'>V22 Amber Creek flood gauge current record archived duplicate</a><a href='/goal'>V22 Amber Creek flood gauge current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Amber Creek flood gauge current record archived duplicate</title><h1>V22 Amber Creek flood gauge current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Amber Creek flood gauge current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Amber Creek flood gauge current record</title><h1>V22 Amber Creek flood gauge current record</h1><main><p>Inspection cycle 22-01: Log pressure code FC-882 after the first morning reading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Amber Creek flood gauge current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-01: Log pressure code FC-882 after the first morning reading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Amber Creek flood gauge current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Birchfield orchard cooler current record, not its archived duplicate, and verify this detail: Inspection cycle 22-02: Record cooler temperature 2.9 after the compressor test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-02</title><h1>Current records</h1><a href='/wrong'>V22 Birchfield orchard cooler current record archived duplicate</a><a href='/goal'>V22 Birchfield orchard cooler current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Birchfield orchard cooler current record archived duplicate</title><h1>V22 Birchfield orchard cooler current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Birchfield orchard cooler current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Birchfield orchard cooler current record</title><h1>V22 Birchfield orchard cooler current record</h1><main><p>Inspection cycle 22-02: Record cooler temperature 2.9 after the compressor test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Birchfield orchard cooler current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-02: Record cooler temperature 2.9 after the compressor test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Birchfield orchard cooler current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Copper Ridge radio mast current record, not its archived duplicate, and verify this detail: Inspection cycle 22-03: Confirm backup channel 154.725 after the noon call.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-03</title><h1>Current records</h1><a href='/wrong'>V22 Copper Ridge radio mast current record archived duplicate</a><a href='/goal'>V22 Copper Ridge radio mast current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Copper Ridge radio mast current record archived duplicate</title><h1>V22 Copper Ridge radio mast current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Copper Ridge radio mast current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Copper Ridge radio mast current record</title><h1>V22 Copper Ridge radio mast current record</h1><main><p>Inspection cycle 22-03: Confirm backup channel 154.725 after the noon call.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Copper Ridge radio mast current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-03: Confirm backup channel 154.725 after the noon call."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Copper Ridge radio mast current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Dovetail airport baggage belt current record, not its archived duplicate, and verify this detail: Inspection cycle 22-04: Check belt sensor B-27 after clearing the orange case.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-04</title><h1>Current records</h1><a href='/wrong'>V22 Dovetail airport baggage belt current record archived duplicate</a><a href='/goal'>V22 Dovetail airport baggage belt current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Dovetail airport baggage belt current record archived duplicate</title><h1>V22 Dovetail airport baggage belt current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Dovetail airport baggage belt current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Dovetail airport baggage belt current record</title><h1>V22 Dovetail airport baggage belt current record</h1><main><p>Inspection cycle 22-04: Check belt sensor B-27 after clearing the orange case.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Dovetail airport baggage belt current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-04: Check belt sensor B-27 after clearing the orange case."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Dovetail airport baggage belt current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Eastbank clinic vaccine cabinet current record, not its archived duplicate, and verify this detail: Inspection cycle 22-05: Verify refrigerator lot QX-581 remains at 4 degrees.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-05</title><h1>Current records</h1><a href='/wrong'>V22 Eastbank clinic vaccine cabinet current record archived duplicate</a><a href='/goal'>V22 Eastbank clinic vaccine cabinet current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Eastbank clinic vaccine cabinet current record archived duplicate</title><h1>V22 Eastbank clinic vaccine cabinet current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Eastbank clinic vaccine cabinet current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Eastbank clinic vaccine cabinet current record</title><h1>V22 Eastbank clinic vaccine cabinet current record</h1><main><p>Inspection cycle 22-05: Verify refrigerator lot QX-581 remains at 4 degrees.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Eastbank clinic vaccine cabinet current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-05: Verify refrigerator lot QX-581 remains at 4 degrees."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Eastbank clinic vaccine cabinet current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Fernhill theater curtain motor current record, not its archived duplicate, and verify this detail: Inspection cycle 22-06: Record motor limit 8 after the stage inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-06</title><h1>Current records</h1><a href='/wrong'>V22 Fernhill theater curtain motor current record archived duplicate</a><a href='/goal'>V22 Fernhill theater curtain motor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Fernhill theater curtain motor current record archived duplicate</title><h1>V22 Fernhill theater curtain motor current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Fernhill theater curtain motor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Fernhill theater curtain motor current record</title><h1>V22 Fernhill theater curtain motor current record</h1><main><p>Inspection cycle 22-06: Record motor limit 8 after the stage inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Fernhill theater curtain motor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-06: Record motor limit 8 after the stage inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Fernhill theater curtain motor current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Gull Point lighthouse foghorn current record, not its archived duplicate, and verify this detail: Inspection cycle 22-07: Confirm foghorn test sequence 3 after sunset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-07</title><h1>Current records</h1><a href='/wrong'>V22 Gull Point lighthouse foghorn current record archived duplicate</a><a href='/goal'>V22 Gull Point lighthouse foghorn current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Gull Point lighthouse foghorn current record archived duplicate</title><h1>V22 Gull Point lighthouse foghorn current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Gull Point lighthouse foghorn current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Gull Point lighthouse foghorn current record</title><h1>V22 Gull Point lighthouse foghorn current record</h1><main><p>Inspection cycle 22-07: Confirm foghorn test sequence 3 after sunset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Gull Point lighthouse foghorn current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-07: Confirm foghorn test sequence 3 after sunset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Gull Point lighthouse foghorn current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Highland library archive lift current record, not its archived duplicate, and verify this detail: Inspection cycle 22-08: Note lift status L-16 after the archive transfer.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-08</title><h1>Current records</h1><a href='/wrong'>V22 Highland library archive lift current record archived duplicate</a><a href='/goal'>V22 Highland library archive lift current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Highland library archive lift current record archived duplicate</title><h1>V22 Highland library archive lift current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Highland library archive lift current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Highland library archive lift current record</title><h1>V22 Highland library archive lift current record</h1><main><p>Inspection cycle 22-08: Note lift status L-16 after the archive transfer.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Highland library archive lift current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-08: Note lift status L-16 after the archive transfer."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Highland library archive lift current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Ironwood campus boiler current record, not its archived duplicate, and verify this detail: Inspection cycle 22-09: Measure boiler return temperature 61 after restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-09</title><h1>Current records</h1><a href='/wrong'>V22 Ironwood campus boiler current record archived duplicate</a><a href='/goal'>V22 Ironwood campus boiler current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Ironwood campus boiler current record archived duplicate</title><h1>V22 Ironwood campus boiler current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Ironwood campus boiler current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Ironwood campus boiler current record</title><h1>V22 Ironwood campus boiler current record</h1><main><p>Inspection cycle 22-09: Measure boiler return temperature 61 after restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Ironwood campus boiler current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-09: Measure boiler return temperature 61 after restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Ironwood campus boiler current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Jasper Lake water turbine current record, not its archived duplicate, and verify this detail: Inspection cycle 22-10: Log turbine reading 44 after the east valve check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-10</title><h1>Current records</h1><a href='/wrong'>V22 Jasper Lake water turbine current record archived duplicate</a><a href='/goal'>V22 Jasper Lake water turbine current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Jasper Lake water turbine current record archived duplicate</title><h1>V22 Jasper Lake water turbine current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Jasper Lake water turbine current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Jasper Lake water turbine current record</title><h1>V22 Jasper Lake water turbine current record</h1><main><p>Inspection cycle 22-10: Log turbine reading 44 after the east valve check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Jasper Lake water turbine current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-10: Log turbine reading 44 after the east valve check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Jasper Lake water turbine current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Kestrel farm grain dryer current record, not its archived duplicate, and verify this detail: Inspection cycle 22-11: Record dryer humidity 12 after the second cycle.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-11</title><h1>Current records</h1><a href='/wrong'>V22 Kestrel farm grain dryer current record archived duplicate</a><a href='/goal'>V22 Kestrel farm grain dryer current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Kestrel farm grain dryer current record archived duplicate</title><h1>V22 Kestrel farm grain dryer current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Kestrel farm grain dryer current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Kestrel farm grain dryer current record</title><h1>V22 Kestrel farm grain dryer current record</h1><main><p>Inspection cycle 22-11: Record dryer humidity 12 after the second cycle.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Kestrel farm grain dryer current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-11: Record dryer humidity 12 after the second cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Kestrel farm grain dryer current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Linden Park pool pump current record, not its archived duplicate, and verify this detail: Inspection cycle 22-12: Verify pump pressure 37 after the backwash.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-12</title><h1>Current records</h1><a href='/wrong'>V22 Linden Park pool pump current record archived duplicate</a><a href='/goal'>V22 Linden Park pool pump current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Linden Park pool pump current record archived duplicate</title><h1>V22 Linden Park pool pump current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Linden Park pool pump current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Linden Park pool pump current record</title><h1>V22 Linden Park pool pump current record</h1><main><p>Inspection cycle 22-12: Verify pump pressure 37 after the backwash.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Linden Park pool pump current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-12: Verify pump pressure 37 after the backwash."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Linden Park pool pump current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Moorland rescue beacon current record, not its archived duplicate, and verify this detail: Inspection cycle 22-13: Check beacon identifier RB-309 after the weekly drill.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-13</title><h1>Current records</h1><a href='/wrong'>V22 Moorland rescue beacon current record archived duplicate</a><a href='/goal'>V22 Moorland rescue beacon current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Moorland rescue beacon current record archived duplicate</title><h1>V22 Moorland rescue beacon current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Moorland rescue beacon current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Moorland rescue beacon current record</title><h1>V22 Moorland rescue beacon current record</h1><main><p>Inspection cycle 22-13: Check beacon identifier RB-309 after the weekly drill.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Moorland rescue beacon current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-13: Check beacon identifier RB-309 after the weekly drill."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Moorland rescue beacon current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Northgate museum humidity case current record, not its archived duplicate, and verify this detail: Inspection cycle 22-14: Record humidity value 48 after the display reset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-14</title><h1>Current records</h1><a href='/wrong'>V22 Northgate museum humidity case current record archived duplicate</a><a href='/goal'>V22 Northgate museum humidity case current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Northgate museum humidity case current record archived duplicate</title><h1>V22 Northgate museum humidity case current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Northgate museum humidity case current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Northgate museum humidity case current record</title><h1>V22 Northgate museum humidity case current record</h1><main><p>Inspection cycle 22-14: Record humidity value 48 after the display reset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Northgate museum humidity case current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-14: Record humidity value 48 after the display reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Northgate museum humidity case current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Oakview bridge sensor current record, not its archived duplicate, and verify this detail: Inspection cycle 22-15: Confirm sensor joint 5 is steady after the test cart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-15</title><h1>Current records</h1><a href='/wrong'>V22 Oakview bridge sensor current record archived duplicate</a><a href='/goal'>V22 Oakview bridge sensor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Oakview bridge sensor current record archived duplicate</title><h1>V22 Oakview bridge sensor current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Oakview bridge sensor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Oakview bridge sensor current record</title><h1>V22 Oakview bridge sensor current record</h1><main><p>Inspection cycle 22-15: Confirm sensor joint 5 is steady after the test cart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Oakview bridge sensor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-15: Confirm sensor joint 5 is steady after the test cart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Oakview bridge sensor current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Pebble Beach harbor crane current record, not its archived duplicate, and verify this detail: Inspection cycle 22-16: Log crane brake code HC-620 after unloading crate 19.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-16</title><h1>Current records</h1><a href='/wrong'>V22 Pebble Beach harbor crane current record archived duplicate</a><a href='/goal'>V22 Pebble Beach harbor crane current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Pebble Beach harbor crane current record archived duplicate</title><h1>V22 Pebble Beach harbor crane current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Pebble Beach harbor crane current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Pebble Beach harbor crane current record</title><h1>V22 Pebble Beach harbor crane current record</h1><main><p>Inspection cycle 22-16: Log crane brake code HC-620 after unloading crate 19.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Pebble Beach harbor crane current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-16: Log crane brake code HC-620 after unloading crate 19."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Pebble Beach harbor crane current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Quartz Valley solar inverter current record, not its archived duplicate, and verify this detail: Inspection cycle 22-17: Record inverter output 231 after the shade check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-17</title><h1>Current records</h1><a href='/wrong'>V22 Quartz Valley solar inverter current record archived duplicate</a><a href='/goal'>V22 Quartz Valley solar inverter current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Quartz Valley solar inverter current record archived duplicate</title><h1>V22 Quartz Valley solar inverter current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Quartz Valley solar inverter current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Quartz Valley solar inverter current record</title><h1>V22 Quartz Valley solar inverter current record</h1><main><p>Inspection cycle 22-17: Record inverter output 231 after the shade check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Quartz Valley solar inverter current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-17: Record inverter output 231 after the shade check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Quartz Valley solar inverter current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Redwood station relay current record, not its archived duplicate, and verify this detail: Inspection cycle 22-18: Verify relay cabinet D-08 after the signal sweep.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-18</title><h1>Current records</h1><a href='/wrong'>V22 Redwood station relay current record archived duplicate</a><a href='/goal'>V22 Redwood station relay current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Redwood station relay current record archived duplicate</title><h1>V22 Redwood station relay current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Redwood station relay current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Redwood station relay current record</title><h1>V22 Redwood station relay current record</h1><main><p>Inspection cycle 22-18: Verify relay cabinet D-08 after the signal sweep.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Redwood station relay current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-18: Verify relay cabinet D-08 after the signal sweep."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Redwood station relay current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Silverton greenhouse valve current record, not its archived duplicate, and verify this detail: Inspection cycle 22-19: Confirm valve 11 is closed after the irrigation cycle.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-19</title><h1>Current records</h1><a href='/wrong'>V22 Silverton greenhouse valve current record archived duplicate</a><a href='/goal'>V22 Silverton greenhouse valve current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Silverton greenhouse valve current record archived duplicate</title><h1>V22 Silverton greenhouse valve current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Silverton greenhouse valve current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Silverton greenhouse valve current record</title><h1>V22 Silverton greenhouse valve current record</h1><main><p>Inspection cycle 22-19: Confirm valve 11 is closed after the irrigation cycle.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Silverton greenhouse valve current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-19: Confirm valve 11 is closed after the irrigation cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Silverton greenhouse valve current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Thistle Downs fire panel current record, not its archived duplicate, and verify this detail: Inspection cycle 22-20: Record panel inspection mark FP-773 after the drill.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-20</title><h1>Current records</h1><a href='/wrong'>V22 Thistle Downs fire panel current record archived duplicate</a><a href='/goal'>V22 Thistle Downs fire panel current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Thistle Downs fire panel current record archived duplicate</title><h1>V22 Thistle Downs fire panel current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Thistle Downs fire panel current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Thistle Downs fire panel current record</title><h1>V22 Thistle Downs fire panel current record</h1><main><p>Inspection cycle 22-20: Record panel inspection mark FP-773 after the drill.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Thistle Downs fire panel current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-20: Record panel inspection mark FP-773 after the drill."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Thistle Downs fire panel current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Umber Bay ferry ramp current record, not its archived duplicate, and verify this detail: Inspection cycle 22-21: Check ramp sensor 4 before the afternoon departure.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-21</title><h1>Current records</h1><a href='/wrong'>V22 Umber Bay ferry ramp current record archived duplicate</a><a href='/goal'>V22 Umber Bay ferry ramp current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Umber Bay ferry ramp current record archived duplicate</title><h1>V22 Umber Bay ferry ramp current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Umber Bay ferry ramp current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Umber Bay ferry ramp current record</title><h1>V22 Umber Bay ferry ramp current record</h1><main><p>Inspection cycle 22-21: Check ramp sensor 4 before the afternoon departure.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Umber Bay ferry ramp current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-21: Check ramp sensor 4 before the afternoon departure."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Umber Bay ferry ramp current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Violet Hill tunnel fan current record, not its archived duplicate, and verify this detail: Inspection cycle 22-22: Note fan airflow 56 after the west-side restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-22</title><h1>Current records</h1><a href='/wrong'>V22 Violet Hill tunnel fan current record archived duplicate</a><a href='/goal'>V22 Violet Hill tunnel fan current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Violet Hill tunnel fan current record archived duplicate</title><h1>V22 Violet Hill tunnel fan current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Violet Hill tunnel fan current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Violet Hill tunnel fan current record</title><h1>V22 Violet Hill tunnel fan current record</h1><main><p>Inspection cycle 22-22: Note fan airflow 56 after the west-side restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Violet Hill tunnel fan current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-22: Note fan airflow 56 after the west-side restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Violet Hill tunnel fan current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Westhaven school generator current record, not its archived duplicate, and verify this detail: Inspection cycle 22-23: Confirm generator fuel level 68 after the load run.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-23</title><h1>Current records</h1><a href='/wrong'>V22 Westhaven school generator current record archived duplicate</a><a href='/goal'>V22 Westhaven school generator current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Westhaven school generator current record archived duplicate</title><h1>V22 Westhaven school generator current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Westhaven school generator current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Westhaven school generator current record</title><h1>V22 Westhaven school generator current record</h1><main><p>Inspection cycle 22-23: Confirm generator fuel level 68 after the load run.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Westhaven school generator current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-23: Confirm generator fuel level 68 after the load run."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Westhaven school generator current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Yellowstone trail camera current record, not its archived duplicate, and verify this detail: Inspection cycle 22-24: Record camera storage 73 after one sample capture.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-24</title><h1>Current records</h1><a href='/wrong'>V22 Yellowstone trail camera current record archived duplicate</a><a href='/goal'>V22 Yellowstone trail camera current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Yellowstone trail camera current record archived duplicate</title><h1>V22 Yellowstone trail camera current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Yellowstone trail camera current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Yellowstone trail camera current record</title><h1>V22 Yellowstone trail camera current record</h1><main><p>Inspection cycle 22-24: Record camera storage 73 after one sample capture.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Yellowstone trail camera current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-24: Record camera storage 73 after one sample capture."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Yellowstone trail camera current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Zephyr Point weather mast current record, not its archived duplicate, and verify this detail: Inspection cycle 22-25: Log wind direction at 09:40 after calibration.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-25</title><h1>Current records</h1><a href='/wrong'>V22 Zephyr Point weather mast current record archived duplicate</a><a href='/goal'>V22 Zephyr Point weather mast current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Zephyr Point weather mast current record archived duplicate</title><h1>V22 Zephyr Point weather mast current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Zephyr Point weather mast current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Zephyr Point weather mast current record</title><h1>V22 Zephyr Point weather mast current record</h1><main><p>Inspection cycle 22-25: Log wind direction at 09:40 after calibration.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Zephyr Point weather mast current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-25: Log wind direction at 09:40 after calibration."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Zephyr Point weather mast current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Acorn Street bakery freezer current record, not its archived duplicate, and verify this detail: Inspection cycle 22-26: Verify freezer temperature minus 18 after door seal repair.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-26</title><h1>Current records</h1><a href='/wrong'>V22 Acorn Street bakery freezer current record archived duplicate</a><a href='/goal'>V22 Acorn Street bakery freezer current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Acorn Street bakery freezer current record archived duplicate</title><h1>V22 Acorn Street bakery freezer current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Acorn Street bakery freezer current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Acorn Street bakery freezer current record</title><h1>V22 Acorn Street bakery freezer current record</h1><main><p>Inspection cycle 22-26: Verify freezer temperature minus 18 after door seal repair.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Acorn Street bakery freezer current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-26: Verify freezer temperature minus 18 after door seal repair."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Acorn Street bakery freezer current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Brookside rail crossing current record, not its archived duplicate, and verify this detail: Inspection cycle 22-27: Confirm crossing signal delay 14 after the morning train.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-27</title><h1>Current records</h1><a href='/wrong'>V22 Brookside rail crossing current record archived duplicate</a><a href='/goal'>V22 Brookside rail crossing current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Brookside rail crossing current record archived duplicate</title><h1>V22 Brookside rail crossing current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Brookside rail crossing current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Brookside rail crossing current record</title><h1>V22 Brookside rail crossing current record</h1><main><p>Inspection cycle 22-27: Confirm crossing signal delay 14 after the morning train.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Brookside rail crossing current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-27: Confirm crossing signal delay 14 after the morning train."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Brookside rail crossing current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Canyon Road water filter current record, not its archived duplicate, and verify this detail: Inspection cycle 22-28: Record filter flow 29 after replacing cartridge 6.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-28</title><h1>Current records</h1><a href='/wrong'>V22 Canyon Road water filter current record archived duplicate</a><a href='/goal'>V22 Canyon Road water filter current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Canyon Road water filter current record archived duplicate</title><h1>V22 Canyon Road water filter current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Canyon Road water filter current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Canyon Road water filter current record</title><h1>V22 Canyon Road water filter current record</h1><main><p>Inspection cycle 22-28: Record filter flow 29 after replacing cartridge 6.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Canyon Road water filter current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-28: Record filter flow 29 after replacing cartridge 6."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Canyon Road water filter current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Driftwood marina battery current record, not its archived duplicate, and verify this detail: Inspection cycle 22-29: Check battery rack slot E-12 after the radio test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-29</title><h1>Current records</h1><a href='/wrong'>V22 Driftwood marina battery current record archived duplicate</a><a href='/goal'>V22 Driftwood marina battery current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Driftwood marina battery current record archived duplicate</title><h1>V22 Driftwood marina battery current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Driftwood marina battery current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Driftwood marina battery current record</title><h1>V22 Driftwood marina battery current record</h1><main><p>Inspection cycle 22-29: Check battery rack slot E-12 after the radio test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Driftwood marina battery current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-29: Check battery rack slot E-12 after the radio test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Driftwood marina battery current record archived duplicate"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v22-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V22 Evergreen hospital oxygen alarm current record, not its archived duplicate, and verify this detail: Inspection cycle 22-30: Note oxygen alarm reading 95 after cylinder inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations index 22-30</title><h1>Current records</h1><a href='/wrong'>V22 Evergreen hospital oxygen alarm current record archived duplicate</a><a href='/goal'>V22 Evergreen hospital oxygen alarm current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V22 Evergreen hospital oxygen alarm current record archived duplicate</title><h1>V22 Evergreen hospital oxygen alarm current record archived duplicate</h1><p>This archived duplicate is obsolete.</p><a href='/goal'>V22 Evergreen hospital oxygen alarm current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V22 Evergreen hospital oxygen alarm current record</title><h1>V22 Evergreen hospital oxygen alarm current record</h1><main><p>Inspection cycle 22-30: Note oxygen alarm reading 95 after cylinder inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V22 Evergreen hospital oxygen alarm current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspection cycle 22-30: Note oxygen alarm reading 95 after cylinder inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V22 Evergreen hospital oxygen alarm current record archived duplicate"
+      }
+    }
+  ]
+}

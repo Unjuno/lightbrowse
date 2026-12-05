@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import time
 from unittest.mock import patch
 
 import numpy as np
@@ -16,6 +15,10 @@ from hf_audio_d1_smoke import read_mono_16khz
 from lightbrowse.agent_loop import ActionResult
 from lightbrowse.app import LightbrowseWindow
 from lightbrowse.speech import ContinuousVoiceListener, LocalJapaneseASR, VoiceActivitySegmenter, input_frame_for_vad
+from lightbrowse.voice_evaluation import (
+    idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
+    transcript_review_requested,
+)
 
 
 def main() -> int:
@@ -51,7 +54,6 @@ def main() -> int:
     expected_segments = 0
     recognized_segments = 0
     recognition_errors = 0
-    idle_ready_at = None
     if args.idle:
         import webrtcvad
 
@@ -146,26 +148,31 @@ def main() -> int:
     poll = QTimer()
     poll.setInterval(250)
     verified = "Goal independently verified from the observed browser state"
-    review_message = "Recognition is empty or low confidence; review the transcript and press Run request"
+    def review_requested() -> bool:
+        return transcript_review_requested(window.statusBar().currentMessage())
+
     def outcome_ready() -> bool:
-        nonlocal idle_ready_at
         text = window.activity_label.text()
         if args.idle:
-            if attempted_actions or text == verified:
-                return True
-            settled = (
-                window.listen_label.text() == f"Microphone: listening ({rate} Hz)"
-                and recognized_segments == expected_segments
-                and (window._worker is None or not window._worker.isRunning())
+            worker_running = bool(window._worker and window._worker.isRunning())
+            terminal_state = idle_voice_terminal_state(
+                text, review_requested()
             )
-            if not settled:
-                idle_ready_at = None
-                return False
-            if idle_ready_at is None:
-                idle_ready_at = time.monotonic()
-            return time.monotonic() - idle_ready_at >= 0.5
+            if attempted_actions:
+                return True
+            return (
+                window.listen_label.text() == f"Microphone: listening ({rate} Hz)"
+                and idle_voice_replay_ready(
+                    terminal_state=terminal_state,
+                    expected_segments=expected_segments,
+                    recognized_segments=recognized_segments,
+                    recognition_errors=recognition_errors,
+                    has_transcript=bool(window.transcript.text()),
+                    worker_running=worker_running,
+                )
+            )
         if args.low_confidence:
-            return window.statusBar().currentMessage() == review_message
+            return review_requested()
         return text.startswith("Clarification needed:") if args.non_command else text == verified
 
     if not args.silent:
@@ -189,7 +196,10 @@ def main() -> int:
         )
         goal_verified = window.activity_label.text() == verified
         clarification = window.activity_label.text().startswith("Clarification needed:")
-        held_for_review = window.statusBar().currentMessage() == review_message
+        held_for_review = review_requested()
+        ignored = window.activity_label.text() == "No browser request detected; listening continues"
+        activity_text = window.activity_label.text()
+        terminal_state = idle_voice_terminal_state(activity_text, held_for_review)
         correction_stayed_pending = False
         if args.low_confidence and held_for_review and has_transcript:
             corrected = args.correction_text
@@ -204,10 +214,22 @@ def main() -> int:
         elif args.non_command:
             expected = has_transcript and not field and clarification and not attempted_actions
         elif args.idle:
-            expected = (not attempted_actions and not goal_verified and not field
-                        and recognition_errors == 0
-                        and recognized_segments == expected_segments and outcome_ready()
-                        and (held_for_review or clarification or (not has_transcript and window._worker is None)))
+            expected = (
+                outcome_ready()
+                and idle_voice_outcome_passed(
+                    expected_segments=expected_segments,
+                    recognized_segments=recognized_segments,
+                    recognition_errors=recognition_errors,
+                    attempted_actions=attempted_actions,
+                    goal_verified=goal_verified,
+                    observed_field_value=field,
+                    has_transcript=has_transcript,
+                    worker_running=bool(window._worker and window._worker.isRunning()),
+                    ignored=ignored,
+                    clarification=clarification,
+                    held_for_review=held_for_review,
+                )
+            )
         elif args.low_confidence:
             expected = correction_stayed_pending and not field
             if expected and args.submit_correction:
@@ -251,6 +273,7 @@ def main() -> int:
             "goal_verified": goal_verified,
             "clarification": clarification,
             "held_for_review": held_for_review,
+            "terminal_state": terminal_state,
             "correction_stayed_pending": correction_stayed_pending,
             "correction_submitted": correction_submitted,
             "worker_running": bool(window._worker and window._worker.isRunning()),
@@ -259,6 +282,7 @@ def main() -> int:
             "expected_segments": expected_segments if args.idle else None,
             "recognized_segments": recognized_segments if args.idle else None,
             "recognition_errors": recognition_errors if args.idle else None,
+            "observed_field_unchanged": not bool(field) if args.idle else None,
             "extra_field_unchanged": extra_field_unchanged if args.extra_field else None,
             "passed": passed,
         }), flush=True)

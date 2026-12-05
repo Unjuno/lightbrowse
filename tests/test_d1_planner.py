@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import unittest
@@ -5,7 +6,10 @@ from dataclasses import replace
 
 from lightbrowse.agent_loop import Action, ActionResult, AgentStep, GoalCheck, Observation
 from lightbrowse.browser_actions import offer_browser_actions
-from lightbrowse.d1_decision import D1Choice, D1Planner, _bound_target_action_choices, build_systemone_request
+from lightbrowse.d1_decision import (
+    MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
+    D1Choice, D1Planner, _bound_target_action_choices, _scroll_only_link_followup, build_systemone_request,
+)
 
 
 class FakeChoiceClient:
@@ -52,7 +56,22 @@ class FakeVoiceDecisionClient(FakeChoiceClient):
 
     def request(self, request):
         self.intent_requests.append(request)
-        answers = {"browser_request": {"type": "noul", "noul": self.intent_probability}}
+        if self.intent_probability >= 0.65:
+            intent_choice = "browser_request"
+        elif self.intent_probability <= 0.15:
+            intent_choice = "not_browser_request"
+        else:
+            intent_choice = "unclear"
+        answers = {"browser_request": {
+            "type": "choice",
+            "choice": intent_choice,
+            "confidence": max(self.intent_probability, 1 - self.intent_probability),
+            "probabilities": {
+                "browser_request": self.intent_probability,
+                "not_browser_request": 1 - self.intent_probability,
+                "unclear": 0.0,
+            },
+        }}
         if "transcript_fidelity" in request["questions"]:
             choice, probabilities = self.transcript_fidelity or (
                 "matches", {"matches": 0.9, "mismatch": 0.05, "uncertain": 0.05}
@@ -64,7 +83,531 @@ class FakeVoiceDecisionClient(FakeChoiceClient):
         return {"answers": answers}
 
 
+class CategorizedVoiceDecisionClient(FakeChoiceClient):
+    def __init__(self, intent_choice, next_choice="click:downloads", confidence=0.95):
+        super().__init__(next_choice)
+        self.intent_choice = intent_choice
+        self.intent_confidence = confidence
+        self.intent_requests = []
+
+    def request(self, request):
+        self.intent_requests.append(request)
+        return {"answers": {"browser_request": {
+            "type": "choice",
+            "choice": self.intent_choice,
+            "confidence": self.intent_confidence,
+        }}}
+
+
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_microphone_type_candidate_is_added_only_after_intent_and_audio_approval(self):
+        goal = "Type cat video in the search box."
+        observation = Observation(
+            "voice-form-gated", "https://example.test/", candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+            candidate_descriptions={"search-field": "searchbox Search"},
+            input_origin="continuous microphone",
+        )
+        offered_by_observation = []
+
+        def offer(obs):
+            from lightbrowse.browser_actions import offer_browser_actions
+            result = offer_browser_actions(obs, goal)
+            offered_by_observation.append((obs.voice_text_approved, tuple(result)))
+            return result
+
+        client = FakeVoiceDecisionClient(0.99, "type:search-field:dictated")
+        action = D1Planner(
+            client, offer, require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en",
+            strategy="flat",
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "cat video")
+        self.assertTrue(offered_by_observation)
+        self.assertFalse(offered_by_observation[0][0])
+        self.assertFalse(any(key.startswith("type:") for key in offered_by_observation[0][1]))
+        approved_offers = [offers for approved, offers in offered_by_observation if approved]
+        self.assertEqual(len(approved_offers), 1)
+        self.assertIn("type:search-field:dictated", approved_offers[0])
+
+    def test_d1_can_choose_an_alternative_asr_value_after_original_audio_checks(self):
+        goal = "Type cat video in the search box."
+        observation = Observation(
+            "voice-form-alternative", "https://example.test/", candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+            candidate_descriptions={"search-field": "searchbox Search"},
+            input_origin="continuous microphone",
+            voice_text_alternatives=("Type cat videos in the search box.",),
+        )
+
+        def offer(obs):
+            from lightbrowse.browser_actions import offer_browser_actions
+            return offer_browser_actions(obs, goal)
+
+        class Client(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03},
+                    }}}
+                return super().request(request)
+
+        client = Client(0.99, "type:search-field:alternative-0-dictated")
+        action = D1Planner(
+            client, offer, require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en",
+            strategy="flat",
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "cat videos")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat videos")
+
+    def test_d1_can_choose_and_audio_verify_an_alternate_spoken_search_query(self):
+        observation = Observation(
+            "voice-search-alternative", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search-asr-alternative-0")
+                self.checked_alternate_value = False
+                self.alternative_evidence_seen = False
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.checked_alternate_value = True
+                    self.alternative_evidence_seen = bool(
+                        request["state"].get("asr_alternative_transcripts")
+                    )
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "手話のあいさつ")
+        self.assertTrue(client.checked_alternate_value)
+        self.assertTrue(client.alternative_evidence_seen)
+
+    def test_d1_retries_alternate_search_only_after_primary_fails_audio_preflight(self):
+        observation = Observation(
+            "voice-search-recovery", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search")
+                self.preflight_values = []
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    value = request["state"]["proposed_text"]
+                    self.preflight_values.append(value)
+                    if value == "主話の挨拶":
+                        choice = "mismatch"
+                        probabilities = {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}
+                    else:
+                        choice = "matches"
+                        probabilities = {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02}
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": choice, "probabilities": probabilities,
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "手話のあいさつ")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "手話のあいさつ")
+        self.assertEqual(client.preflight_values, ["主話の挨拶", "手話のあいさつ"])
+        trace = json.loads(action.raw_response)
+        self.assertEqual(trace["voice_alternative_recovery"]["result"], "approved_alternative")
+        self.assertEqual(trace["voice_alternative_recovery"]["rejected_choice_id"], "navigate-search")
+        self.assertEqual(
+            trace["voice_alternative_recovery"]["selected_choice_id"],
+            "navigate-search-asr-alternative-0",
+        )
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "matches")
+
+    def test_d1_does_not_run_an_alternate_search_when_its_audio_preflight_fails(self):
+        observation = Observation(
+            "voice-search-recovery-rejected", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+
+        class Client(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "mismatch",
+                        "probabilities": {"matches": 0.08, "mismatch": 0.87, "uncertain": 0.05},
+                    }}}
+                return super().request(request)
+
+        action = D1Planner(
+            Client(0.99, "navigate-search"),
+            lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        trace = json.loads(action.raw_response)
+        self.assertEqual(
+            trace["voice_alternative_recovery"]["result"],
+            "no_approved_alternative",
+        )
+
+    def test_asr_disagreement_is_ignored_for_non_browser_speech(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.01, "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("今日は晴れています", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(client.requests, [])
+
+    def test_asr_disagreement_can_proceed_after_d1_approves_command_and_audio(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.99, "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("検索欄に電気予報と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        self.assertEqual(action.parameters["intent_approval_probability"], 0.99)
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn("messages", client.requests[0][0]["state"])
+
+    def test_d1_audio_match_can_resolve_asr_disagreement_without_weakening_thresholds(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99, "click:downloads",
+            transcript_fidelity=("matches", {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03}),
+        )
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("ダウンロードページを開いて", observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        self.assertGreaterEqual(
+            action.parameters["intent_approval_probability"],
+            MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
+        )
+        self.assertEqual(len(client.intent_requests), 1)
+        self.assertIn("transcript_fidelity", client.intent_requests[0]["questions"])
+
+    def test_asr_disagreement_with_d1_audio_mismatch_still_requires_review(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99, "click:downloads",
+            transcript_fidelity=("mismatch", {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}),
+        )
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFFaudioWAVE",
+            input_language="ja", input_requires_review=True)
+
+        action = planner.decide("ダウンロードページを開いて", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.parameters["voice_transcript_fidelity"]["choice"], "mismatch")
+        self.assertEqual(client.requests, [])
+
+    def test_microphone_gate_silently_ignores_model_classified_non_requests(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("not_browser_request")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Hello, how are you?", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertIn("not_browser_request", client.intent_requests[0]["questions"]["browser_request"]["criteria"])
+        self.assertEqual(client.intent_requests[0]["state"]["asr_transcript"], "Hello, how are you?")
+        self.assertIn("asr_transcript", client.intent_requests[0]["state"])
+        self.assertEqual(client.requests, [])
+
+    def test_microphone_intent_prompt_treats_information_questions_as_search_goals(self):
+        observation = Observation("voice", "about:blank")
+        cases = (
+            ("en", "When did finishing schools originate?", "information-seeking question", "research an answer"),
+            ("ja", "フィニッシングスクールの起源はいつ？", "質問文", "質問形だけを理由に"),
+        )
+        for language, goal, expected_criterion, expected_instruction in cases:
+            with self.subTest(language=language):
+                client = CategorizedVoiceDecisionClient("not_browser_request")
+                planner = D1Planner(
+                    client,
+                    lambda obs: {
+                        "ask-user": ("Ask", Action("ask_user", obs.observation_id)),
+                    },
+                    require_intent_approval=True,
+                    input_language=language,
+                )
+
+                planner.decide(goal, observation, ())
+
+                intent = client.intent_requests[0]["questions"]["browser_request"]
+                self.assertIn(expected_criterion, intent["criteria"]["browser_request"])
+                self.assertIn(expected_instruction, intent["instructions"])
+
+    def test_approved_information_question_is_routed_to_web_search(self):
+        goal = "フィニッシングスクールの起源はいつ？"
+        observation = Observation(
+            "voice-information-question", "about:blank",
+            input_origin="continuous microphone",
+        )
+        client = CategorizedVoiceDecisionClient(
+            "browser_request", ("address_bar", "navigate-search-google")
+        )
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_language="ja",
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        route_request = client.requests[0][0]
+        self.assertIn(
+            "factual question seeking information from the web",
+            route_request["state"]["decision_context"],
+        )
+        self.assertIn(
+            "question itself is a sufficient search query",
+            route_request["questions"]["next_action"]["instructions"],
+        )
+        self.assertIn(
+            "complete question as the search goal",
+            client.requests[1][0]["questions"]["next_action"]["instructions"],
+        )
+
+    def test_first_approved_microphone_step_lets_d1_select_the_exact_search_action(self):
+        class SearchAudioClient(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice",
+                        "choice": "matches",
+                        "confidence": 0.95,
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        goal = "フィニッシングスクールの起源はいつ？"
+        observation = Observation(
+            "voice-information-question-flat", "about:blank",
+            input_origin="continuous microphone",
+        )
+        client = SearchAudioClient(0.99, "navigate-search-google")
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        self.assertEqual(len(client.requests), 1)
+        offered = client.requests[0][1]
+        self.assertIn("navigate-search-google", offered)
+        self.assertIn("ask-user", offered)
+
+    def test_d1_can_select_and_validate_an_alternate_information_question_transcript(self):
+        class AlternativeSearchClient(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice",
+                        "choice": "matches",
+                        "confidence": 0.96,
+                        "probabilities": {"matches": 0.96, "mismatch": 0.02, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        goal = "京都の清水寺はいつ建てられた？"
+        alternative = "清水寺は何年に創建された？"
+        observation = Observation(
+            "voice-question-asr-disagreement", "about:blank",
+            input_origin="continuous microphone",
+            voice_text_alternatives=(alternative,),
+        )
+        client = AlternativeSearchClient(
+            0.99,
+            "navigate-search-asr-alternative-0",
+            transcript_fidelity=("mismatch", {"matches": 0.04, "mismatch": 0.92, "uncertain": 0.04}),
+        )
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+            input_requires_review=True,
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        self.assertEqual(action.parameters["destination"], alternative)
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], alternative)
+
+    def test_non_command_microphone_intent_check_uses_original_audio_to_reject_read_speech(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.01, "click:downloads")
+        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=audio, input_language="en")
+
+        action = planner.decide("Hello, how are you?", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(len(client.intent_requests), 1)
+        request = client.intent_requests[0]
+        self.assertEqual(set(request["questions"]), {"browser_request", "transcript_fidelity"})
+        content = request["state"]["messages"][0]["content"]
+        self.assertEqual(content[1]["type"], "input_audio")
+        self.assertEqual(base64.b64decode(content[1]["input_audio"]["data"].split(",", 1)[1]), audio)
+
+    def test_clear_microphone_intent_and_audio_fidelity_share_original_audio_request(self):
+        class CombinedClient(FakeChoiceClient):
+            def __init__(self):
+                super().__init__("type:search")
+                self.intent_requests = []
+                self.action_request = None
+
+            def request(self, request):
+                self.intent_requests.append(request)
+                if set(request["questions"]) == {"browser_request", "transcript_fidelity"}:
+                    return {"answers": {
+                        "browser_request": {
+                            "type": "choice", "choice": "browser_request", "confidence": 0.99,
+                            "probabilities": {
+                                "browser_request": 0.99, "not_browser_request": 0.005, "unclear": 0.005,
+                            },
+                        },
+                        "transcript_fidelity": {
+                            "type": "choice", "choice": "matches", "confidence": 0.95,
+                            "probabilities": {"matches": 0.95, "mismatch": 0.02, "uncertain": 0.03},
+                        },
+                    }}
+                raise AssertionError("microphone intent must be checked with original audio")
+
+            def decide(self, request, offered_options):
+                self.action_request = request
+                return super().decide(request, offered_options)
+
+        observation = Observation(
+            "voice-form", "https://example.test/", candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+        )
+        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
+        client = CombinedClient()
+        offered = {
+            "type:search": (
+                "Replace text in Search",
+                Action("type_text", "voice-form", "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form")),
+        }
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True, input_audio_wav=audio, input_language="en",
+        ).decide("Type cat video into the Search box", observation, ())
+
+        self.assertEqual(action.action_type, "type_text", action.raw_response)
+        self.assertEqual(len(client.intent_requests), 1)
+        intent_request = client.intent_requests[0]
+        self.assertEqual(set(intent_request["questions"]), {"browser_request", "transcript_fidelity"})
+        content = intent_request["state"]["messages"][0]["content"]
+        self.assertEqual(content[1]["type"], "input_audio")
+        self.assertEqual(base64.b64decode(content[1]["input_audio"]["data"].split(",", 1)[1]), audio)
+        self.assertIsNotNone(client.action_request)
+        self.assertIn("messages", client.action_request["state"])
+
+    def test_microphone_gate_silently_ignores_unclear_speech_until_command_is_clear(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("unclear")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Maybe...", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(client.requests, [])
+
+    def test_microphone_gate_continues_to_d1_action_selection_for_clear_requests(self):
+        observation = Observation("voice", "https://example.test/")
+        client = CategorizedVoiceDecisionClient("browser_request", "click:downloads")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True)
+
+        action = planner.decide("Open Downloads", observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "downloads"))
+        self.assertEqual(len(client.requests), 1)
+
     def test_successful_query_entry_is_not_offered_again_when_submission_is_available(self):
         goal = "Search YouTube for 'Agent 327 Operation Barbershop Blender Studio' and play a matching video."
         current = Observation(
@@ -326,6 +869,77 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         route_options = client.requests[0][1]
         self.assertEqual(set(route_options), {"navigate-search"})
         self.assertEqual(route_options["navigate-search"], "Search YouTube for lofi hip hop radio")
+
+    def test_explicit_youtube_search_uses_provider_even_when_page_searchbox_is_focused(self):
+        observation = Observation(
+            "focused-search", "https://example.test/", title="Home",
+            candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+            focused_candidate="search",
+        )
+        client = FakeChoiceClient("navigate-search")
+        goal = "YouTubeで手話のあいさつを検索して"
+
+        def offer(obs):
+            return {
+                "navigate-search": (
+                    "Search YouTube for 手話のあいさつ",
+                    Action("navigate", obs.observation_id, parameters={
+                        "mode": "search", "destination": "手話のあいさつ", "search_site": "youtube",
+                    }),
+                ),
+                "type:search": (
+                    "Enter 手話のあいさつ into the page searchbox",
+                    Action("type_text", obs.observation_id, "search", parameters={
+                        "text": "手話のあいさつ", "replace": True,
+                    }),
+                ),
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+            }
+
+        selected = D1Planner(client, offer).decide(goal, observation, ())
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["search_site"], "youtube")
+        self.assertEqual(set(client.requests[0][1]), {"navigate-search"})
+
+    def test_katakana_youtube_search_routes_to_youtube_in_production_action_builder(self):
+        observation = Observation(
+            "focused-search", "https://example.test/", title="Home",
+            candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+            focused_candidate="search",
+        )
+        goal = "ユーチューブで手話のあいさつを検索して"
+        client = FakeChoiceClient("navigate-search")
+
+        selected = D1Planner(client, lambda obs: offer_browser_actions(obs, goal)).decide(
+            goal, observation, (),
+        )
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["search_site"], "youtube")
+        self.assertEqual(selected.parameters["destination"], "手話のあいさつ")
+        self.assertEqual(set(client.requests[0][1]), {"navigate-search"})
+
+    def test_d1_can_choose_an_audio_approved_alternate_search_transcript(self):
+        observation = Observation(
+            "voice", "https://example.test/", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+        goal = "youtubeで主話の挨拶を検索して"
+        client = FakeChoiceClient("navigate-search-asr-alternative-0")
+
+        selected = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+        ).decide(goal, observation, ())
+
+        self.assertEqual(selected.action_type, "navigate")
+        self.assertEqual(selected.parameters["destination"], "手話のあいさつ")
+        self.assertIn("navigate-search-asr-alternative-0", client.requests[0][1])
 
     def test_negative_youtube_mention_is_not_reduced_to_a_search_action(self):
         observation = Observation("start", "https://www.python.org/", title="Python.org")
@@ -829,6 +1443,88 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertNotIn("navigate-search", client.requests[0][1])
         self.assertIn("still loading", client.requests[0][0]["state"]["decision_context"])
 
+    def test_explicit_new_search_cancels_an_obsolete_inflight_page_load(self):
+        current = Observation(
+            "slow-page", "https://www.youtube.com/", title="YouTube",
+            candidates=("search",), candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"}, is_loading=True,
+        )
+        client = FakeChoiceClient("stop-loading")
+        planner = D1Planner(client, lambda observation: {
+            "stop-loading": ("Cancel obsolete navigation", Action("stop_loading", observation.observation_id)),
+            "wait-load": ("Wait for current navigation", Action("wait", observation.observation_id)),
+            "navigate-search-youtube": (
+                "Search YouTube for coastal glacier footage",
+                Action("navigate", observation.observation_id, parameters={
+                    "mode": "search", "search_site": "youtube",
+                    "destination": "coastal glacier footage",
+                }),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        })
+
+        action = planner.decide(
+            "Search YouTube for 'coastal glacier footage'.", current, ()
+        )
+
+        self.assertEqual(action.action_type, "stop_loading")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"stop-loading"},
+        )
+
+    def test_explicit_search_waits_when_its_requested_results_are_already_loading(self):
+        current = Observation(
+            "search-page", "https://www.youtube.com/results?search_query=coastal+glacier+footage",
+            title="YouTube", is_loading=True,
+        )
+        client = FakeChoiceClient("wait-load")
+        planner = D1Planner(client, lambda observation: {
+            "stop-loading": ("Cancel current navigation", Action("stop_loading", observation.observation_id)),
+            "wait-load": ("Wait for current results", Action("wait", observation.observation_id)),
+            "navigate-search-youtube": (
+                "Repeat the YouTube search",
+                Action("navigate", observation.observation_id, parameters={
+                    "mode": "search", "search_site": "youtube",
+                    "destination": "coastal glacier footage",
+                }),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        })
+
+        action = planner.decide(
+            "Search YouTube for 'coastal glacier footage'.", current, ()
+        )
+
+        self.assertEqual(action.action_type, "wait")
+        self.assertIn("wait-load", client.requests[0][0]["questions"]["next_action"]["criteria"])
+
+    def test_loading_youtube_results_still_allow_matching_visible_video(self):
+        goal = "Search YouTube for 'Glass Half Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "youtube-results-loading",
+            "https://www.youtube.com/results?search_query=Glass+Half+Blender+Studio+open+movie",
+            candidates=("video",),
+            candidate_descriptions={"video": "link Glass Half Blender Open Movie destination=/watch"},
+            candidate_roles={"video": "link"},
+            candidate_link_paths={"video": "/watch"},
+            is_loading=True,
+        )
+        client = FakeChoiceClient("click:video")
+        planner = D1Planner(client, lambda current: {
+            "click:video": ("Open Glass Half Blender Open Movie", Action("click", current.observation_id, "video")),
+            "wait-load": ("Wait for current results", Action("wait", current.observation_id)),
+            "stop-loading": ("Stop loading", Action("stop_loading", current.observation_id)),
+            "ask-user": ("Ask the user", Action("ask_user", current.observation_id)),
+        })
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        self.assertEqual(action.target_id, "video")
+        self.assertIn("click:video", client.requests[0][1])
+        self.assertNotIn("wait-load", client.requests[0][1])
+
     def test_d1_is_offered_one_untried_provider_after_sparse_google_recovery(self):
         before = Observation("before", "https://example.test/", title="Home")
         ddg_page = Observation("ddg", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo")
@@ -859,7 +1555,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("navigate-search-youtube", client.requests[0][1])
         self.assertNotIn("navigate-search-google", client.requests[0][1])
 
-    def test_microphone_intent_gate_abstains_before_action_choice(self):
+    def test_microphone_intent_gate_silently_ignores_below_threshold_request(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.49, "click:downloads")
         planner = D1Planner(client, lambda obs: {
@@ -869,7 +1565,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("ダウンロードを開いて", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.action_type, "ignore")
         self.assertEqual(action.parameters["intent_approval_probability"], 0.49)
         self.assertEqual(len(client.intent_requests), 1)
         self.assertEqual(client.requests, [])
@@ -902,11 +1598,39 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "ask_user")
         self.assertEqual(action.parameters["voice_transcript_fidelity"]["choice"], "mismatch")
         self.assertEqual(client.requests, [])
-        audio_part = client.intent_requests[0]["state"]["messages"][0]["content"][1]
+        self.assertEqual(set(client.intent_requests[0]["questions"]), {"browser_request", "transcript_fidelity"})
+        fidelity_request = client.intent_requests[0]
+        audio_part = fidelity_request["state"]["messages"][0]["content"][1]
         self.assertEqual(audio_part["type"], "input_audio")
-        fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]
+        fidelity = fidelity_request["questions"]["transcript_fidelity"]
         self.assertIn("元の日本語音声", fidelity["instructions"])
         self.assertIn("かな・漢字", fidelity["instructions"])
+
+    def test_ambiguous_microphone_speech_is_ignored_before_transcript_review(self):
+        class AmbiguousAudioClient(CategorizedVoiceDecisionClient):
+            def request(self, request):
+                self.intent_requests.append(request)
+                return {"answers": {
+                    "browser_request": {
+                        "type": "choice", "choice": "unclear", "confidence": 0.51,
+                    },
+                    "transcript_fidelity": {
+                        "type": "choice", "choice": "mismatch",
+                        "probabilities": {"matches": 0.1, "mismatch": 0.85, "uncertain": 0.05},
+                    },
+                }}
+
+        observation = Observation("voice-audio", "https://example.test/")
+        client = AmbiguousAudioClient("unclear")
+        planner = D1Planner(client, lambda obs: {
+            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+            "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest")
+
+        action = planner.decide("Maybe...", observation, ())
+
+        self.assertEqual(action.action_type, "ignore")
+        self.assertEqual(client.requests, [])
 
     def test_microphone_gate_checks_transcript_margin_and_passes_audio_to_action_choice(self):
         observation = Observation("voice-audio", "https://example.test/")
@@ -932,6 +1656,50 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(len(client.requests), 1)
         content = client.requests[0][0]["state"]["messages"][0]["content"]
         self.assertEqual(content[1]["type"], "input_audio")
+
+    def test_microphone_gate_holds_low_confidence_transcript_match_for_review(self):
+        observation = Observation("voice-audio-low-match", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99,
+            "click:downloads",
+            transcript_fidelity=("matches", {"matches": 0.653, "mismatch": 0.342, "uncertain": 0.005}),
+        )
+        planner = D1Planner(
+            client,
+            lambda obs: {
+                "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+                "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+            },
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        )
+
+        action = planner.decide("検索欄に東京と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.parameters["voice_transcript_fidelity"]["match_probability"], 0.653)
+        self.assertEqual(client.requests, [])
+
+    def test_english_audio_fidelity_prompt_separates_command_meaning_from_transcript_match(self):
+        observation = Observation("voice-search", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.99, "ask-user")
+        planner = D1Planner(
+            client,
+            lambda obs: {
+                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+            },
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en",
+        )
+
+        planner.decide("Search YouTube for cats.", observation, ())
+
+        self.assertEqual(set(client.intent_requests[0]["questions"]), {"browser_request", "transcript_fidelity"})
+        fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]["instructions"]
+        self.assertIn("Do not judge whether the request is actionable", fidelity)
+        self.assertIn("Search YouTube for cats", fidelity)
 
     def test_microphone_text_is_rejected_when_d1_proposal_disagrees_with_parsed_value(self):
         class Client(FakeVoiceDecisionClient):
@@ -1001,7 +1769,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         trace = json.loads(action.raw_response)
         self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
 
-    def test_microphone_audio_preflight_compares_only_a_matching_transcript_value(self):
+    def test_approved_transcript_value_skips_a_redundant_second_audio_check(self):
         class Client(FakeVoiceDecisionClient):
             def __init__(self):
                 super().__init__(0.99, "type:search")
@@ -1036,29 +1804,13 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             input_language="ja",
         ).decide("検索欄に猫の動画と入力して", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(len(client.preflight_requests), 1)
-        request = client.preflight_requests[0]
-        self.assertEqual(request["state"]["proposed_text"], "猫の動画")
-        self.assertNotIn("recognized_transcript", request["state"])
-        self.assertIn(
-            "元の音声を直接聞いて",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "入力値だけ",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "候補全体",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "単語の途中で切れた候補",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn("日本語の音声", request["state"]["purpose"])
-        self.assertNotIn("speech-derived", request["state"]["purpose"])
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "猫の動画")
+        self.assertEqual(client.preflight_requests, [])
+        self.assertEqual(len(client.intent_requests), 1)
+        fidelity_request = client.intent_requests[0]
+        self.assertEqual(set(fidelity_request["questions"]), {"browser_request", "transcript_fidelity"})
+        self.assertIn("messages", fidelity_request["state"])
         self.assertIn("type:search", client.requests[0][1])
 
     def test_microphone_type_action_carries_only_a_d1_audio_approved_value(self):
@@ -1092,19 +1844,10 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat video")
 
     def test_microphone_search_query_is_checked_against_audio_before_navigation(self):
-        class Client(FakeVoiceDecisionClient):
-            def __init__(self):
-                super().__init__(0.99, "navigate-search")
-                self.preflight_requests = []
-
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    self.preflight_requests.append(request)
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "mismatch",
-                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
-                    }}}
-                return super().request(request)
+        client = FakeVoiceDecisionClient(
+            0.99, "navigate-search",
+            transcript_fidelity=("mismatch", {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05}),
+        )
 
         observation = Observation("voice-search", "https://example.test/", screenshot=b"fixture")
         offered = {
@@ -1114,7 +1857,6 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             ),
             "ask-user": ("Review the request", Action("ask_user", "voice-search")),
         }
-        client = Client()
         action = D1Planner(
             client, lambda _observation: offered,
             require_intent_approval=True,
@@ -1123,7 +1865,44 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         ).decide("Search for cats", observation, ())
 
         self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(client.preflight_requests[0]["state"]["proposed_text"], "cats")
+        self.assertEqual(client.requests, [])
+
+    def test_approved_exact_transcript_value_does_not_get_blocked_by_redundant_second_audio_check(self):
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search")
+                self.preflight_calls = 0
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.preflight_calls += 1
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.58, "mismatch": 0.22, "uncertain": 0.20},
+                    }}}
+                return super().request(request)
+
+        observation = Observation("voice-search-exact", "https://example.test/", screenshot=b"fixture")
+        offered = {
+            "navigate-search": (
+                "Search for cats",
+                Action("navigate", "voice-search-exact", parameters={"mode": "search", "destination": "cats"}),
+            ),
+            "ask-user": ("Review the request", Action("ask_user", "voice-search-exact")),
+        }
+        client = Client()
+
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en",
+            strategy="flat",
+        ).decide("Search for cats", observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "cats")
+        self.assertEqual(client.preflight_calls, 0)
 
     def test_microphone_search_query_cannot_be_truncated_from_parsed_request(self):
         observation = Observation("voice-search-truncated", "https://example.test/", screenshot=b"fixture")
@@ -1179,7 +1958,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         trace = json.loads(action.raw_response)
         self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
 
-    def test_microphone_intent_gate_abstains_on_uncertain_model_score(self):
+    def test_microphone_intent_gate_silently_ignores_uncertain_model_score(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.581, "click:downloads")
         planner = D1Planner(client, lambda obs: {
@@ -1189,7 +1968,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         action = planner.decide("無関係な日本語の読み上げ文", observation, ())
 
-        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.action_type, "ignore")
         self.assertEqual(action.parameters["intent_approval_probability"], 0.581)
         self.assertEqual(client.requests, [])
 
@@ -1255,14 +2034,47 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         planner = D1Planner(client, lambda obs: {
             "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
             "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
+        }, require_intent_approval=True, input_language="ja")
 
         planner.decide("曲を再生して", observation, ())
 
         instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
-        self.assertIn("The speaker does not need to mention a browser", instructions)
-        self.assertIn("playing media", instructions)
-        self.assertIn("Machine translation may mistranslate short Japanese action verbs", instructions)
+        self.assertIn("検索ボックスに猫の動画と入力して", instructions)
+        self.assertIn("ダウンロードのページを開いて", instructions)
+        self.assertIn("明確な操作と対象があればbrowser_requestです", instructions)
+        self.assertNotIn("Classify the original utterance", instructions)
+
+    def test_microphone_intent_prompt_includes_clear_english_form_entry_example(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.65, "type:search")
+        planner = D1Planner(client, lambda obs: {
+            "type:search": (
+                "Enter the supplied text in the visible Search field",
+                Action("type_text", obs.observation_id, "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="en")
+
+        planner.decide("Type cat video into the Search box", observation, ())
+
+        instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
+        self.assertIn("'Type cat video into the Search box' is browser_request", instructions)
+
+    def test_browser_request_choice_describes_explicit_english_field_entry(self):
+        observation = Observation("voice", "https://example.test/")
+        client = FakeVoiceDecisionClient(0.65, "type:search")
+        planner = D1Planner(client, lambda obs: {
+            "type:search": (
+                "Enter the supplied text in the visible Search field",
+                Action("type_text", obs.observation_id, "search", {"text": "cat video"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="en")
+
+        planner.decide("Type cat video into the Search box", observation, ())
+
+        criteria = client.intent_requests[0]["questions"]["browser_request"]["criteria"]
+        self.assertIn("Type cat video into a Search box", criteria["browser_request"])
 
     def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
         observation = Observation("voice", "https://example.test/")
@@ -1342,7 +2154,12 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("failed independent verification", request["state"]["decision_context"])
 
     def test_media_route_keeps_play_and_pause_separate(self):
-        observation = Observation("watch", "https://example.test/watch", candidates=("video",))
+        observation = Observation(
+            "watch", "https://example.test/watch", candidates=("video",),
+            candidate_roles={"video": "video"},
+            candidate_descriptions={"video": "video Elephants Dream animation"},
+            candidate_media_state={"video": {"paused": True, "currentTime": 0}},
+        )
         client = FakeChoiceClient(["media_player", "media:video:play"])
         planner = D1Planner(client, lambda obs: {
             "click:video": ("Click video", Action("click", obs.observation_id, "video")),
@@ -1350,8 +2167,9 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             "media:video:pause": ("Pause video", Action("media", obs.observation_id, "video", {"command": "pause"})),
             "ask-user": ("Clarify", Action("ask_user", obs.observation_id)),
         })
-        action = planner.decide("Play the video", observation, ())
+        action = planner.decide("Search YouTube for Elephants Dream and play a matching video", observation, ())
         self.assertEqual(action.parameters["command"], "play")
+        self.assertIn("already open", str(client.requests[0][0]))
         self.assertEqual(set(client.requests[1][1]), {"media:video:play", "media:video:pause", "ask-user"})
         direct_client = FakeChoiceClient("media:video:pause")
         direct_planner = D1Planner(direct_client, planner._offer_actions)
@@ -1375,6 +2193,90 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
 
 class D1PlannerTests(unittest.TestCase):
+    def test_named_offscreen_same_origin_link_is_promoted_before_search_routes(self):
+        target = "docs:o0"
+        search = "docs:e9"
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=(target, search), candidate_roles={target: "link", search: "searchbox"},
+            candidate_descriptions={target: "link heapq — Heap queue algorithm", search: "searchbox Quick search"},
+            candidate_link_paths={target: "/3/library/heapq.html"},
+            candidate_visible={target: False},
+            candidate_search_same_origin={search: True},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("click:docs:o0", offered)
+        client = FakeChoiceClient("click:docs:o0")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        route_choices = client.requests[0][1]
+        self.assertIn("click:docs:o0", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+        self.assertNotIn("type:e9:named-destination", route_choices)
+
+    def test_named_page_lookup_offers_current_site_search_as_a_d1_selected_route(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",),
+            candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("type:e9:quoted-0")
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "heapq")
+        self.assertIn("type:e9:quoted-0", client.requests[0][1])
+        self.assertNotIn("address_bar", client.requests[0][1])
+
+        populated = replace(
+            observation, observation_id="docs-after-type", focused_candidate="docs:e9",
+            form_values={"docs:e9": "heapq"},
+        )
+        follow_up_offers = offer_browser_actions(populated, goal)
+        self.assertIn("submit-named-search:e9", follow_up_offers)
+        submit_client = FakeChoiceClient("submit-named-search:e9")
+        submit = D1Planner(submit_client, lambda _observation: follow_up_offers).decide(
+            goal, populated, ()
+        )
+        self.assertEqual(submit.action_type, "submit_search")
+        self.assertEqual(submit.parameters["query"], "heapq")
+        self.assertIn("submit-named-search:e9", submit_client.requests[0][1])
+
+    def test_named_page_lookup_does_not_type_into_non_search_fields(self):
+        observation = Observation(
+            "form", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("form:e0",), candidate_roles={"form:e0": "textbox"},
+            candidate_descriptions={"form:e0": "textbox Feedback"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        route_options = client.requests[0][1]
+        self.assertNotIn("type:e0:quoted-0", route_options)
+        self.assertIn("address_bar", route_options)
+
+    def test_named_page_lookup_can_offer_unquoted_destination_to_site_searchbox(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",), candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the heapq page."
+        offered = offer_browser_actions(observation, goal)
+        action = offered.get("type:e9:named-destination")
+
+        self.assertIsNotNone(action)
+        self.assertEqual(action[1].action_type, "type_text")
+        self.assertEqual(action[1].parameters["text"], "heapq")
+
     def test_unreviewed_voice_origin_is_context_for_d1_not_a_rule_selected_action(self):
         observation = Observation("voice-page", "https://example.test/")
         context = "Unreviewed automatic microphone transcript; ask_user if intent is unclear."
@@ -1442,6 +2344,29 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(action.parameters["text"], "Draft a short summary")
         self.assertEqual(set(client.requests[0][1]), {text_action_id})
 
+    def test_d1_uses_semantic_editor_match_when_site_context_differs_from_field_label(self):
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_descriptions={"wiki-edit:e0": "textarea Wikitext source editor"},
+            candidate_roles={"wiki-edit:e0": "textarea"},
+            candidate_visible={"wiki-edit:e0": True},
+            is_loading=True,
+        )
+        goal = "Put 'Cycle 52 draft text' in the Wikipedia sandbox source editor and leave it unsent."
+        offered = offer_browser_actions(observation, goal)
+        type_action_id = "type:e0:quoted-0"
+        self.assertIn(type_action_id, offered)
+        client = FakeChoiceClient(type_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki-edit:e0"))
+        self.assertEqual(action.parameters["text"], "Cycle 52 draft text")
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("compare offered editable controls by meaning", instructions)
+        self.assertIn("the rest of the page may still be loading", instructions)
+
     def test_explicit_typing_offers_a_single_action_directly_and_routes_multiple_fields(self):
         goal = "検索欄に猫の動画と入力して"
         for fields in (("search",), ("search", "nickname")):
@@ -1466,7 +2391,7 @@ class D1PlannerTests(unittest.TestCase):
                 if len(fields) > 1:
                     self.assertIn("contenteditable area", client.requests[0][1]["use_current_page"])
                     self.assertIn(
-                        "exactly one offered type_text action",
+                        "prefer it over scrolling or waiting",
                         client.requests[0][0]["questions"]["next_action"]["instructions"],
                     )
 
@@ -1515,6 +2440,112 @@ class D1PlannerTests(unittest.TestCase):
         )
         self.assertEqual(request["state"]["recent_actions"][0]["target_description"], "link Documentation")
 
+    def test_scroll_only_link_click_tells_d1_to_reselect_same_link(self):
+        before = Observation(
+            "before-scroll-link", "https://docs.python.org/3/library/",
+            candidates=("before-scroll-link:o1",),
+            candidate_descriptions={"before-scroll-link:o1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"before-scroll-link:o1": "link"},
+            candidate_link_paths={"before-scroll-link:o1": "/3/library/collections.html"},
+        )
+        after = Observation(
+            "after-scroll-link", before.url,
+            candidates=("after-scroll-link:e1",),
+            candidate_descriptions={"after-scroll-link:e1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"after-scroll-link:e1": "link"},
+            candidate_visible={"after-scroll-link:e1": False},
+            candidate_link_paths={"after-scroll-link:e1": "/3/library/collections.html"},
+            candidate_bounds={"after-scroll-link:e1": (100, 900, 220, 35)},
+            viewport_size=(1280, 720),
+        )
+        step = AgentStep(
+            Action("click", before.observation_id, before.candidates[0]), before,
+            result=ActionResult(
+                True, True, "scrolled selected same-origin link into view; observe again before clicking"
+            ),
+            observation_after=after,
+            goal_check_after=GoalCheck(False, "Final URL did not match a predeclared destination."),
+        )
+        request = build_systemone_request(
+            "From the Python standard library contents, open the collections documentation section.",
+            after,
+            {
+                "click:e1": "Click collections",
+                "scroll-down": "Scroll down to reveal more of the page",
+                "ask-user": "Ask for clarification",
+            },
+            (step,),
+        )
+        instructions = request["questions"]["next_action"]["instructions"]
+        recent = request["state"]["recent_actions"][0]
+        self.assertEqual(recent["result"], step.result.message)
+        self.assertEqual(recent["target_visibility_after_scroll"], "still_offscreen")
+        self.assertIn("if it is 'still_offscreen', scroll further", instructions)
+
+    def test_scroll_only_link_followup_keeps_d1_in_charge_with_only_relevant_choices(self):
+        before = Observation(
+            "before-followup", "https://docs.python.org/3/library/",
+            candidates=("before-followup:o1",),
+            candidate_descriptions={"before-followup:o1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"before-followup:o1": "link"},
+            candidate_link_paths={"before-followup:o1": "/3/library/collections.html"},
+        )
+        after = Observation(
+            "after-followup", before.url,
+            candidates=("after-followup:o1", "after-followup:o2"),
+            candidate_descriptions={
+                "after-followup:o1": "link collections destination=/3/library/collections.html",
+                "after-followup:o2": "link 3.15 documentation destination=/3/index.html",
+            },
+            candidate_roles={"after-followup:o1": "link", "after-followup:o2": "link"},
+            candidate_visible={"after-followup:o1": False, "after-followup:o2": False},
+            candidate_link_paths={
+                "after-followup:o1": "/3/library/collections.html",
+                "after-followup:o2": "/3/index.html",
+            },
+            candidate_bounds={
+                "after-followup:o1": (100, 900, 220, 35),
+                "after-followup:o2": (200, 1100, 180, 35),
+            },
+            viewport_size=(1280, 720),
+        )
+        step = AgentStep(
+            Action("click", before.observation_id, before.candidates[0]), before,
+            result=ActionResult(
+                True, True, "scrolled selected same-origin link into view; observe again before clicking"
+            ),
+            observation_after=after,
+            goal_check_after=GoalCheck(False, "Final URL did not match a predeclared destination."),
+        )
+        offered = {
+            "click:after-followup:o1": ("Click collections", Action("click", after.observation_id, "after-followup:o1")),
+            "click:after-followup:o2": ("Click version documentation", Action("click", after.observation_id, "after-followup:o2")),
+            "scroll-down": ("Scroll down", Action("scroll", after.observation_id, parameters={"direction": "down"})),
+            "scroll-up": ("Scroll up", Action("scroll", after.observation_id, parameters={"direction": "up"})),
+            "ask-user": ("Ask the user", Action("ask_user", after.observation_id)),
+            "finish": ("Propose completion", Action("finish", after.observation_id)),
+        }
+        followup = _scroll_only_link_followup(offered, after, (step,))
+        self.assertIsNotNone(followup)
+        choices, context = followup
+        self.assertEqual(set(choices), {"click:after-followup:o1", "scroll-down", "scroll-up", "ask-user"})
+        self.assertIn("same link remains the target", context)
+
+        client = FakeChoiceClient("scroll-down")
+        planner = D1Planner(client, lambda _observation: offered)
+        action = planner.decide(
+            "From the Python standard library contents, open the 'collections' documentation section.",
+            after,
+            (step,),
+        )
+        self.assertEqual(action.action_type, "scroll")
+        self.assertEqual(action.parameters["direction"], "down")
+        self.assertNotIn("click:after-followup:o2", client.requests[0][1])
+        self.assertEqual(
+            set(client.requests[0][1]),
+            {"click:after-followup:o1", "scroll-down", "scroll-up", "ask-user"},
+        )
+
     def test_scroll_direction_is_a_direct_model_choice(self):
         observation = Observation("obs-scroll", "https://example.test")
         client = FakeChoiceClient("scroll-bottom")
@@ -1528,7 +2559,7 @@ class D1PlannerTests(unittest.TestCase):
         result = D1Planner(client, lambda _: offered).decide("Scroll to the bottom", observation, ())
         self.assertEqual(result.parameters["direction"], "bottom")
         self.assertEqual(len(client.requests), 1)
-        self.assertIn("scroll-down", client.requests[0][1])
+        self.assertEqual(set(client.requests[0][1]), {"scroll-bottom"})
         calls = json.loads(result.raw_response)["calls"]
         self.assertEqual(calls[0]["offered_ids"], list(client.requests[0][1]))
         self.assertEqual(calls[0]["selected_id"], "scroll-bottom")
@@ -1540,6 +2571,193 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(calls[0]["confidence"], 0.9)
         self.assertEqual(calls[0]["output_tokens"], 0)
         self.assertGreaterEqual(calls[0]["seconds"], 0)
+
+    def test_explicit_page_edge_goal_tells_d1_not_to_navigate(self):
+        goal = "Return to the beginning of the倉庫入出庫台帳."
+        observation = Observation("obs-scroll-top", "https://example.test", can_scroll_up=True, can_scroll_down=True)
+        client = FakeChoiceClient("scroll-top")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        self.assertEqual(action.parameters["direction"], "top")
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("viewport", instructions.casefold())
+        self.assertIn("do not navigate or search", instructions.casefold())
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertEqual(set(criteria), {"scroll-top"})
+
+    def test_explicit_previous_history_request_routes_only_to_browser_back(self):
+        goal = "Go to the previous page in my browsing history."
+        observation = Observation(
+            "obs-history-back", "https://example.test/current", can_go_back=True,
+            previous_history_url="https://example.test/previous",
+        )
+        client = FakeChoiceClient("browser-back")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "browser_back")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"browser-back"},
+        )
+
+    def test_named_destination_in_address_route_can_use_descriptive_search(self):
+        goal = "Open the 'Downloads' page on the official Python website."
+        observation = Observation("obs-python-home", "https://www.python.org/")
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        instructions = client.requests[-1][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("Downloads", instructions)
+        self.assertIn("search", instructions.casefold())
+        self.assertIn("without asking the user for an exact url", instructions.casefold())
+        self.assertIn("related content", client.requests[0][0]["questions"]["next_action"]["instructions"].casefold())
+        self.assertNotIn("ask_user", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("follow_visible_link", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("ask-user", client.requests[-1][0]["questions"]["next_action"]["criteria"])
+
+    def test_explicit_url_goal_routes_to_the_exact_url_action(self):
+        goal = "Open this address: https://developer.mozilla.org/en-US/docs/Web/API/Node"
+        observation = Observation("obs-explicit-url", "https://example.test/")
+        client = FakeChoiceClient("navigate-url")
+        offered = offer_browser_actions(observation, goal)
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "url")
+        self.assertEqual(action.parameters["destination"], "https://developer.mozilla.org/en-US/docs/Web/API/Node")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"navigate-url"},
+        )
+
+    def test_visible_matching_youtube_results_are_offered_before_more_scrolling(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-results",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("exact-result", "related-result", "unrelated-result"),
+            candidate_descriptions={
+                "exact-result": "link Spring - Blender Open Movie",
+                "related-result": "link Spring Blender Open Movie Showreel",
+                "unrelated-result": "link Blender Studio animation tips",
+            },
+            candidate_roles={target: "link" for target in (
+                "exact-result", "related-result", "unrelated-result",
+            )},
+            candidate_link_paths={
+                "exact-result": "/watch",
+                "related-result": "/watch",
+                "unrelated-result": "/watch",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:exact-result")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "exact-result"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:exact-result", route_choices)
+        self.assertNotIn("scroll_page", route_choices)
+
+    def test_weak_youtube_title_match_does_not_suppress_more_result_discovery(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-partial-result",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("partial-result",),
+            candidate_descriptions={"partial-result": "link CGI Spring by Blender Studio"},
+            candidate_roles={"partial-result": "link"},
+            candidate_link_paths={"partial-result": "/watch"},
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("scroll_page", route_choices)
+
+    def test_named_destination_prefers_the_best_visible_partial_link(self):
+        goal = "Open the 'About Python' page."
+        observation = Observation(
+            "obs-about-python", "https://www.python.org/",
+            candidates=("link-home", "link-about"),
+            candidate_descriptions={"link-home": "link Python", "link-about": "link About"},
+            candidate_roles={"link-home": "link", "link-about": "link"},
+        )
+        client = FakeChoiceClient("click:link-about")
+        offered = offer_browser_actions(observation, goal)
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "link-about"))
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertIn("click:link-about", criteria)
+        self.assertNotIn("click:link-home", criteria)
+
+    def test_named_destination_can_match_a_generic_link_label_by_same_origin_path(self):
+        goal = "Open the 'Promise.all' page."
+        observation = Observation(
+            "obs-promise-all", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+            candidates=("promise-all", "promise-constructor"),
+            candidate_descriptions={
+                "promise-all": "link a",
+                "promise-constructor": "link constructor",
+            },
+            candidate_roles={"promise-all": "link", "promise-constructor": "link"},
+            candidate_link_paths={
+                "promise-all": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+                "promise-constructor": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise",
+            },
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:promise-all")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "promise-all"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:promise-all", route_choices)
+        self.assertNotIn("address_bar", route_choices)
+
+    def test_named_destination_keeps_visible_page_and_scroll_routes_available(self):
+        goal = "Open the 'closest' page."
+        observation = Observation(
+            "obs-element-methods", "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+            candidates=("methods", "constructor"),
+            candidate_descriptions={
+                "methods": "link Instance methods",
+                "constructor": "link constructor",
+            },
+            candidate_roles={"methods": "link", "constructor": "link"},
+            candidate_link_paths={
+                "methods": "/en-US/docs/Web/API/Element",
+                "constructor": "/en-US/docs/Web/API/Element/Element",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", route_choices)
+        self.assertIn("follow_visible_link", route_choices)
+        self.assertIn("scroll_page", route_choices)
 
     def test_model_response_path_is_redacted_from_persisted_trace(self):
         observation = Observation("obs-path-redaction", "https://example.test")
@@ -1730,9 +2948,10 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(result.target_id, "link-a")
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-a", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-a"})
         route_instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
-        self.assertTrue(route_instructions.startswith("First decide whether the original utterance"))
+        self.assertTrue(route_instructions.startswith("The user submitted this as a direct text browser request"))
+        self.assertNotIn("First decide whether the original utterance", route_instructions)
         self.assertIn("Do not search for a topic that is only mentioned in passing", route_instructions)
         self.assertIn(
             "absence of the target from the current page alone is not a reason to ask the user",
@@ -1772,7 +2991,7 @@ class D1PlannerTests(unittest.TestCase):
 
         self.assertEqual((result.action_type, result.target_id), ("click", "downloads"))
         self.assertEqual(len(client.requests), 1)
-        self.assertEqual(set(client.requests[0][1]), {"click:downloads", "ask_user"})
+        self.assertEqual(set(client.requests[0][1]), {"click:downloads"})
 
     def test_focused_select_all_request_offers_shortcut_without_unrelated_keys(self):
         observation = Observation(
@@ -1818,7 +3037,7 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual((result.action_type, result.target_id), ("click", "link-b"))
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-b", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-b"})
 
     def test_flat_strategy_lets_d1_choose_exact_action_in_one_request(self):
         observation = Observation(

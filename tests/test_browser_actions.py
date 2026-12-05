@@ -1,10 +1,69 @@
 import unittest
+from dataclasses import replace
 
 from lightbrowse.agent_loop import Observation
 from lightbrowse.browser_actions import offer_browser_actions
 
 
 class BrowserActionTests(unittest.TestCase):
+    def test_audio_approved_asr_alternative_is_an_explicit_search_choice(self):
+        observation = Observation(
+            "voice", "https://example.test/", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("ユーチューブで手話のあいさつを検索して",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "youtubeで主話の挨拶を検索して",
+        )
+
+        alternative = offered["navigate-search-asr-alternative-0"][1]
+        self.assertEqual(alternative.action_type, "navigate")
+        self.assertEqual(alternative.parameters["search_site"], "youtube")
+        self.assertEqual(alternative.parameters["destination"], "手話のあいさつ")
+
+    def test_audio_approved_information_question_alternative_is_searchable(self):
+        observation = Observation(
+            "voice-question", "about:blank", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("When were finishing schools first established?",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "When did finishing schools originate?",
+        )
+
+        alternative = offered["navigate-search-asr-alternative-0"][1]
+        self.assertEqual(alternative.action_type, "navigate")
+        self.assertEqual(alternative.parameters["mode"], "search")
+        self.assertEqual(alternative.parameters["destination"], "When were finishing schools first established?")
+
+    def test_asr_alternative_command_is_not_searched_as_raw_instruction(self):
+        observation = Observation(
+            "voice-question-command-alternative", "about:blank",
+            input_origin="continuous microphone", voice_text_approved=True,
+            voice_text_alternatives=("Open that page.",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "When did finishing schools originate?",
+        )
+
+        self.assertNotIn("navigate-search-asr-alternative-0", offered)
+
+    def test_named_page_search_does_not_use_a_cross_origin_search_form(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",), candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+            candidate_search_same_origin={"docs:e9": False},
+        )
+
+        offered = offer_browser_actions(observation, "Open the 'heapq' page.")
+
+        self.assertNotIn("type:e9:quoted-0", offered)
+        self.assertNotIn("type:e9:named-destination", offered)
+
     def test_finish_is_not_offered_before_independent_goal_verification(self):
         observation = Observation("unverified", "https://example.test/", can_go_back=True)
 
@@ -45,6 +104,81 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("wait-player", offer_browser_actions(Observation("obs", "https://elsewhere.test/"), goal))
         player = Observation("obs", destination, candidate_media_state={"video": {"paused": True}})
         self.assertNotIn("wait-player", offer_browser_actions(player, goal))
+
+    def test_youtube_watch_page_waits_for_the_player_before_restarting_search(self):
+        goal = "Search YouTube for 'Cosmos Laundromat' and play a matching video."
+        watch = Observation("obs", "https://www.youtube.com/watch?v=movie123")
+        results = Observation("obs-results", "https://www.youtube.com/results?search_query=Cosmos")
+        starting_player = Observation(
+            "obs-player", "https://www.youtube.com/watch?v=movie123",
+            candidates=("video",), candidate_roles={"video": "video"},
+            candidate_media_state={"video": {"paused": False, "currentTime": 0.4, "clockAdvanced": False}},
+        )
+
+        self.assertIn("wait-player", offer_browser_actions(watch, goal))
+        self.assertIn("wait-player", offer_browser_actions(starting_player, goal))
+        self.assertNotIn("wait-player", offer_browser_actions(results, goal))
+
+    def test_youtube_playback_candidates_prioritize_visible_results_matching_query(self):
+        goal = "Search YouTube for 'Kitbull Pixar SparkShorts film' and play a matching video."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=Kitbull+Pixar+SparkShorts+film",
+            candidates=("search-filter", "all-tab", "sponsored", "sponsored-title", "kitbull-duration", "kitbull-title", "pixar-title"),
+            candidate_descriptions={
+                "sponsored": "link 5:04",
+                "search-filter": "button Search filters",
+                "all-tab": "tab All",
+                "sponsored-title": "link Sporty Snoopy snowboarding compilation Apple TV",
+                "kitbull-duration": "link 7:36",
+                "kitbull-title": "link Kitbull - Animation short film (2019) - Pixar",
+                "pixar-title": "link Pixar - Kitbull official short",
+            },
+            candidate_roles={item: "link" for item in (
+                "sponsored", "sponsored-title", "kitbull-duration", "kitbull-title", "pixar-title"
+            )} | {"search-filter": "button", "all-tab": "tab"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:kitbull-title", offered)
+        self.assertIn("click:pixar-title", offered)
+        self.assertNotIn("click:sponsored", offered)
+        self.assertNotIn("click:sponsored-title", offered)
+        self.assertNotIn("click:kitbull-duration", offered)
+        self.assertNotIn("click:search-filter", offered)
+        self.assertNotIn("click:all-tab", offered)
+
+    def test_full_video_request_filters_youtube_shorts_when_a_matching_watch_result_exists(self):
+        goal = "Search YouTube for 'Spring Blender movie' and play it."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=Spring+Blender+movie",
+            candidates=("short-result", "watch-result"),
+            candidate_descriptions={
+                "short-result": "link Spring by Blender Studio #shorts",
+                "watch-result": "link Spring - Blender Studio Open Movie",
+            },
+            candidate_roles={"short-result": "link", "watch-result": "link"},
+            candidate_link_paths={"short-result": "/shorts/abc", "watch-result": "/watch?v=def"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertNotIn("click:short-result", offered)
+        self.assertIn("click:watch-result", offered)
+
+    def test_youtube_playback_keeps_candidates_when_query_has_no_visible_text_match(self):
+        goal = "Search YouTube for 'unusual astronomical event' and play a matching video."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=unusual+astronomical+event",
+            candidates=("video-a", "video-b"),
+            candidate_descriptions={"video-a": "link Aurora time lapse", "video-b": "link Night sky tour"},
+            candidate_roles={"video-a": "link", "video-b": "link"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:video-a", offered)
+        self.assertIn("click:video-b", offered)
 
     def test_wait_is_offered_while_the_current_page_is_loading(self):
         observation = Observation("loading", "https://example.test/", is_loading=True)
@@ -106,11 +240,70 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("scroll-up", bottom)
         self.assertNotIn("scroll-down", bottom)
 
+        all_the_way_down = offer_browser_actions(
+            observation, "Scroll all the way down the instrument calibration sheet."
+        )
+        self.assertIn("scroll-bottom", all_the_way_down)
+        self.assertNotIn("scroll-down", all_the_way_down)
+        self.assertNotIn("scroll-top", all_the_way_down)
+        self.assertNotIn("scroll-up", all_the_way_down)
+
         top = offer_browser_actions(observation, "Return to the beginning of the visitor parking guide.")
         self.assertIn("scroll-top", top)
         self.assertNotIn("scroll-bottom", top)
         self.assertNotIn("scroll-up", top)
         self.assertNotIn("scroll-down", top)
+
+    def test_reach_bottom_and_return_to_beginning_are_explicit_edge_scrolls(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        bottom = offer_browser_actions(observation, "Reach the bottom of the electrical inspection record.")
+        self.assertIn("scroll-bottom", bottom)
+        self.assertNotIn("scroll-down", bottom)
+        self.assertNotIn("scroll-top", bottom)
+
+        top = offer_browser_actions(observation, "Return to the beginning of the 倉庫入出庫台帳.")
+        self.assertIn("scroll-top", top)
+        self.assertNotIn("scroll-up", top)
+        self.assertNotIn("scroll-bottom", top)
+
+    def test_explicit_page_edge_scroll_is_offered_even_when_scroll_state_is_unavailable(self):
+        observation = Observation("scroll-state-unavailable", "https://example.test/report")
+
+        self.assertIn("scroll-bottom", offer_browser_actions(observation, "Go to the very bottom of this page."))
+        self.assertIn("scroll-top", offer_browser_actions(observation, "Return to the beginning of this page."))
+
+    def test_explicit_bottom_scroll_with_page_context_uses_one_direct_action(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Go all the way down to the bottom of the west-wing light test log.",
+        )
+
+        self.assertIn("scroll-bottom", offered)
+        self.assertNotIn("scroll-down", offered)
+
+    def test_move_all_the_way_down_to_bottom_maps_to_direct_bottom_action(self):
+        observation = Observation(
+            "long-page", "https://example.test/report",
+            can_scroll_up=True, can_scroll_down=True,
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Move all the way down to the bottom of the harbor tide record.",
+        )
+
+        self.assertIn("scroll-bottom", offered)
+        self.assertNotIn("scroll-down", offered)
+        self.assertNotIn("scroll-up", offered)
 
     def test_ambiguous_scroll_request_keeps_incremental_choices(self):
         observation = Observation(
@@ -120,6 +313,12 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "Scroll around the rainfall measurements.")
         self.assertIn("scroll-up", offered)
         self.assertIn("scroll-down", offered)
+
+        all_the_way_down_negated = offer_browser_actions(
+            observation, "Do not scroll all the way down the rainfall measurements."
+        )
+        self.assertIn("scroll-bottom", all_the_way_down_negated)
+        self.assertIn("scroll-down", all_the_way_down_negated)
 
     def test_negated_page_edge_scroll_does_not_prune_choices(self):
         observation = Observation(
@@ -147,6 +346,28 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("reload", offer_browser_actions(
             Observation("failed", "https://example.com/", page_load_failed=True), goal
         ))
+
+    def test_named_destination_search_uses_page_name_and_site_context(self):
+        offered = offer_browser_actions(
+            Observation("python-home", "https://www.python.org/"),
+            "Open the 'Downloads' page on the official Python website.",
+        )
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "Downloads Python")
+
+    def test_search_provider_host_is_not_added_to_named_destination_query(self):
+        observation = Observation(
+            "google-captcha", "https://www.google.com/sorry/index?continue=search",
+        )
+
+        offered = offer_browser_actions(observation, "Open the 'closest' page.")
+
+        self.assertEqual(offered["navigate-search"][1].parameters["destination"], "closest")
+
+        generic_page = offer_browser_actions(
+            Observation("docs-index", "https://docs.python.org/3/library/index.html"),
+            "Open the 'asyncio' page.",
+        )
+        self.assertEqual(generic_page["navigate-search"][1].parameters["destination"], "asyncio python org")
 
     def test_anaphoric_that_page_does_not_request_a_screenshot_coordinate(self):
         observation = Observation(
@@ -271,6 +492,22 @@ class BrowserActionTests(unittest.TestCase):
         )
         self.assertIn("media:watch-player:play", watch_actions)
 
+    def test_unsupported_youtube_player_routes_back_to_results_or_user(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=unsupported",
+            candidate_media_state={"watch-player": {"primary": True, "playbackUnsupported": True}},
+            can_go_back=True,
+        )
+        offered = offer_browser_actions(
+            observation, "Search YouTube for 'Cosmos Laundromat' and play a matching video."
+        )
+
+        self.assertIn("browser-back", offered)
+        self.assertIn("ask-user", offered)
+        self.assertNotIn("navigate-search", offered)
+        self.assertFalse(any(action.action_type == "media" for _, action in offered.values()))
+        self.assertIn("different", offered["browser-back"][0].casefold())
+
     def test_matching_youtube_media_results_do_not_offer_stale_search_buttons(self):
         observation = Observation(
             "youtube-results", "https://www.youtube.com/results?search_query=Sintel+Trailer",
@@ -317,6 +554,50 @@ class BrowserActionTests(unittest.TestCase):
         offered = offer_browser_actions(observation, "検索欄に猫の動画と入力して")
         self.assertEqual(offered["type:search-field:dictated"][1].parameters["text"], "猫の動画")
         self.assertNotIn("type:search-field:request", offered)
+
+    def test_asr_text_is_not_offered_until_microphone_audio_is_approved(self):
+        observation = Observation(
+            "voice-unverified", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+            input_origin="continuous microphone",
+        )
+
+        unverified = offer_browser_actions(observation, "Type cat video in the search box.")
+        approved = offer_browser_actions(
+            replace(observation, voice_text_approved=True),
+            "Type cat video in the search box.",
+        )
+
+        self.assertFalse(any(key.startswith("type:") for key in unverified))
+        self.assertEqual(
+            approved["type:search-field:dictated"][1].parameters["text"],
+            "cat video",
+        )
+
+    def test_audio_approved_microphone_offers_alternative_asr_value_to_d1(self):
+        observation = Observation(
+            "voice-alternative", "https://example.test/",
+            candidates=("search-field",),
+            candidate_descriptions={"search-field": "searchbox Search"},
+            candidate_roles={"search-field": "searchbox"},
+            input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("Type red fox videos in the search box.",),
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Type red fox video in the search box.",
+        )
+
+        alternatives = [
+            action for choice, (_description, action) in offered.items()
+            if choice.startswith("type:search-field:alternative-")
+        ]
+        self.assertEqual(len(alternatives), 1)
+        self.assertEqual(alternatives[0].parameters["text"], "red fox videos")
 
     def test_unquoted_english_dictation_offers_exact_value_to_d1(self):
         observation = Observation(

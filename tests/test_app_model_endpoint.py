@@ -23,6 +23,60 @@ from lightbrowse.agent_loop import Action, ActionResult, GoalCheck, LoopResult, 
 
 
 class LocalD1EndpointTests(unittest.TestCase):
+    def test_explicit_page_postcondition_is_not_overruled_by_audio_goal_false_negative(self):
+        from lightbrowse.app import _AgentWorker
+
+        observation = Observation(
+            "observation-1",
+            "https://www.youtube.com/results?search_query=%E7%8C%AB%E3%81%AE%E5%8B%95%E7%94%BB",
+            title="猫の動画 - YouTube",
+            dom_summary="Page text (untrusted content):\nSearch results for 猫の動画",
+        )
+        independently_verified = GoalCheck(
+            True,
+            "explicit web-search query postcondition: requested query appears in the current URL: True",
+        )
+        seen = {"audio_goal_calls": 0, "result": None}
+
+        class FakePlanner:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+        class FakeAudioGoalVerifier:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            def check(self, *_args):
+                seen["audio_goal_calls"] += 1
+                return GoalCheck(False, "audio verifier was uncertain", requires_user=True)
+
+        class FakeLoop:
+            def __init__(self, observe, _planner, _execute, verify, **_kwargs):
+                self.observe = observe
+                self.verify = verify
+
+            def run(self, goal):
+                return self.verify(goal, self.observe())
+
+        worker = _AgentWorker(
+            "youtubeで猫の動画を検索して", Mock(), None,
+            decision_context="microphone", input_audio_wav=b"original Japanese audio",
+            input_language="ja",
+        )
+        worker._request = lambda signal, *_args: observation
+        worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
+
+        with (
+            patch("lightbrowse.app.D1Planner", FakePlanner),
+            patch("lightbrowse.app.D1GoalVerifier", FakeAudioGoalVerifier),
+            patch("lightbrowse.app.AgentLoop", FakeLoop),
+        ):
+            worker.run()
+
+        self.assertTrue(seen["result"].achieved)
+        self.assertEqual(seen["result"].evidence, independently_verified.evidence)
+        self.assertEqual(seen["audio_goal_calls"], 0)
+
     def test_model_setup_decline_stops_before_download_and_shows_license_terms(self):
         from PySide6.QtWidgets import QMessageBox
         from lightbrowse.app import LightbrowseWindow
@@ -155,7 +209,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         window.activity_label = type("Label", (), {"setText": lambda *_: None})()
         window.sender = lambda: window._worker
         window._pending_goal = "open downloads"
-        window._queued_transcripts = [("search cats", None, False, "en")]
+        window._queued_transcripts = [("search cats", None, False, "en", False, None)]
         window.transcript = type("Transcript", (), {"clear": lambda *_: None})()
         window._worker = FakeWorker()
 
@@ -210,7 +264,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker = FakeWorker()
         window = LightbrowseWindow.__new__(LightbrowseWindow)
         window._worker = worker
-        window._queued_transcripts = [("search cats", None, False, "en")]
+        window._queued_transcripts = [("search cats", None, False, "en", False, None)]
         window.run_button = FakeButton()
         window.run_button.enabled = False
         window.cancel_pending_button = FakeButton()
@@ -225,7 +279,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
         self.assertFalse(window.run_button.enabled)
         self.assertTrue(window.cancel_pending_button.enabled)
-        self.assertEqual(window._queued_transcripts, [("search cats", None, False, "en")])
+        self.assertEqual(window._queued_transcripts, [("search cats", None, False, "en", False, None)])
         self.assertEqual(window.transcript.value, "")
 
         worker.running = False
@@ -252,7 +306,7 @@ class LocalD1EndpointTests(unittest.TestCase):
                 pass
 
         window = LightbrowseWindow.__new__(LightbrowseWindow)
-        window._queued_transcripts = [("検索欄に猫の動画と入力して", b"audio", True, "ja")]
+        window._queued_transcripts = [("検索欄に猫の動画と入力して", b"audio", True, "ja", False, None)]
         window.transcript = FakeTranscript()
         window.statusBar = lambda: FakeStatusBar()
         window.hands_free_checkbox = type("Checkbox", (), {"isChecked": lambda _self: True})()
@@ -296,6 +350,45 @@ class LocalD1EndpointTests(unittest.TestCase):
 
         self.assertTrue(window.run_button.enabled)
         self.assertFalse(window.cancel_pending_button.enabled)
+
+    def test_ignored_agent_result_keeps_listening_status_without_claiming_success(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class FakeButton:
+            enabled = True
+
+            def setEnabled(self, enabled):
+                self.enabled = enabled
+
+        class FakeLabel:
+            text = ""
+
+            def setText(self, text):
+                self.text = text
+
+        class FakeStatusBar:
+            message = None
+
+            def showMessage(self, message, *_args):
+                self.message = message
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.run_button = FakeButton()
+        window.cancel_pending_button = FakeButton()
+        window.activity_label = FakeLabel()
+        status = FakeStatusBar()
+        window.statusBar = lambda: status
+        window._on_agent_result(LoopResult(
+            LoopStatus.IGNORED,
+            (),
+            Observation("obs", "https://example.test/", page_load_error="old page error"),
+            GoalCheck(False),
+        ))
+
+        self.assertEqual(window.activity_label.text, "No browser request detected; listening continues")
+        self.assertTrue(window.run_button.enabled)
+        self.assertFalse(window.cancel_pending_button.enabled)
+        self.assertIsNone(status.message)
 
 
     def test_same_process_model_server_startups_are_serialized(self):
@@ -667,13 +760,6 @@ class LocalD1EndpointTests(unittest.TestCase):
                 seen["audio_check"] += 1
                 return audio_check
 
-        class FakeAudioGoalVerifier:
-            def __init__(self, *_args, **_kwargs):
-                seen["goal_input_language"] = _kwargs.get("input_language")
-
-            def check(self, *_args):
-                return GoalCheck(True, "audio goal matched")
-
         class FakeLoop:
             def __init__(self, observe, planner, execute, verify, **_kwargs):
                 self.observe = observe
@@ -702,7 +788,6 @@ class LocalD1EndpointTests(unittest.TestCase):
             patch("lightbrowse.app.D1Planner", FakePlanner),
             patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
             patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
-            patch("lightbrowse.app.D1GoalVerifier", FakeAudioGoalVerifier),
             patch("lightbrowse.app.AgentLoop", FakeLoop),
         ):
             worker.run()
@@ -711,7 +796,80 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertIs(seen["result"], audio_check)
         self.assertTrue(worker._verify_spoken_fields)
         self.assertEqual(seen["planner_input_language"], "ja")
-        self.assertEqual(seen["goal_input_language"], "ja")
+
+    def test_audio_approved_alternative_can_be_verified_when_asr_goal_text_differs(self):
+        from lightbrowse.app import _AgentWorker
+
+        observation = Observation(
+            "observation-alt", "https://fixture.test/", candidates=("search",),
+            candidate_roles={"search": "searchbox"},
+            candidate_descriptions={"search": "searchbox Search"},
+            form_values={"search": "cat videos"},
+        )
+        verified = GoalCheck(True, "observed value matches D1-approved original audio")
+        seen = {"audio_check": 0, "result": None}
+
+        class FakePlanner:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+        class FakeLiveVerifier:
+            def begin_goal(self, _goal):
+                pass
+
+            def check(self, _goal, _observation):
+                return GoalCheck(False, "ASR text expected a different value")
+
+        class FakeAudioFieldVerifier:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            def check(self, _goal, _observation, approved_values=None):
+                seen["audio_check"] += 1
+                self_approval = tuple(approved_values or ())
+                if self_approval and self_approval[0].get("value") == "cat videos":
+                    return verified
+                return GoalCheck(False, "no matching D1-approved value", requires_user=True)
+
+        class FakeLoop:
+            def __init__(self, observe, _planner, execute, verify, **_kwargs):
+                self.observe, self.execute, self.verify = observe, execute, verify
+
+            def run(self, goal):
+                current = self.observe()
+                initial_check = self.verify(goal, current)
+                seen["initial_check"] = initial_check
+                self.execute(Action(
+                    "type_text", current.observation_id, target_id="search",
+                    parameters={
+                        "text": "cat videos",
+                        "spoken_value_preflight_approved": "cat videos",
+                    },
+                ), current)
+                return self.verify(goal, current)
+
+        worker = _AgentWorker(
+            "Type cat video in the search box", Mock(), None,
+            decision_context="microphone", input_audio_wav=b"original audio",
+            input_language="en",
+        )
+        worker._request = lambda signal, *_args: (
+            observation if signal is worker.observation_requested
+            else ActionResult(True, True, "entered")
+        )
+        worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
+
+        with (
+            patch("lightbrowse.app.D1Planner", FakePlanner),
+            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.app.AgentLoop", FakeLoop),
+        ):
+            worker.run()
+
+        self.assertEqual(seen["audio_check"], 1)
+        self.assertIs(seen["result"], verified)
+        self.assertFalse(seen["initial_check"].requires_user)
 
 
 if __name__ == "__main__":

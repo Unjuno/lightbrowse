@@ -11,7 +11,7 @@ import tempfile
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -45,7 +45,17 @@ from .d1_decision import (
     D1SystemOneClient,
     local_d1_opener,
 )
-from .live_goal_verifier import LiveGoalVerifier, needs_form_values, needs_playback_sample
+from .live_goal_verifier import (
+    LiveGoalVerifier,
+    explicit_search_query,
+    explicit_search_site,
+    is_form_entry_only_goal,
+    named_open_target,
+    needs_form_values,
+    needs_playback_sample,
+    normalized_target_terms,
+    with_approved_search_query,
+)
 from .model_assets import resolve_d1_model_assets
 from .provisioning import provision_local_assets
 from .qt_browser import QtBrowser, create_off_the_record_profile
@@ -160,8 +170,11 @@ def _select_runtime_candidates(
 def _open_source_notices_text(license_directory: Path) -> tuple[str, str]:
     return (
         "Lightbrowse includes Qt WebEngine, which incorporates Chromium, and other third-party software.",
-        "These components are licensed separately from Lightbrowse. Their license texts and notices "
-        f"are provided in the package license folder:\n{license_directory}",
+        "Third-party terms vary by component. Qt WebEngine includes LGPL/GPL-licensed components and "
+        "Chromium carries separate third-party terms. License texts, notices, and SBOMs are in the "
+        f"package license folder:\n{license_directory}\n\n"
+        "QtWebEngine/CORRESPONDING-SOURCE.txt identifies the Qt WebEngine source archive. That reference "
+        "does not by itself satisfy all redistribution or relinking requirements.",
     )
 
 
@@ -421,7 +434,8 @@ class _AgentWorker(QThread):
     def __init__(
         self, goal: str, client: D1SystemOneClient, translate_goal,
         decision_context: str | None = None, input_audio_wav: bytes | None = None,
-        input_language: str | None = None, parent=None,
+        input_language: str | None = None, input_requires_review: bool = False,
+        input_alternative_transcript: str | None = None, parent=None,
     ) -> None:
         super().__init__(parent)
         self.goal = goal
@@ -430,6 +444,8 @@ class _AgentWorker(QThread):
         self.decision_context = decision_context
         self.input_audio_wav = input_audio_wav
         self.input_language = input_language
+        self.input_requires_review = input_requires_review
+        self.input_alternative_transcript = input_alternative_transcript
         self._cancel_requested = threading.Event()
         self._verify_spoken_fields = False
 
@@ -460,52 +476,52 @@ class _AgentWorker(QThread):
                 )
                 if self.input_audio_wav is not None else None
             )
-            audio_goal_verifier = (
-                D1GoalVerifier(
-                    self.client,
-                    input_audio_wav=self.input_audio_wav,
-                    input_language=self.input_language,
-                )
-                if self.input_audio_wav is not None else None
-            )
             spoken_text_was_entered = False
             approved_spoken_values: list[dict[str, str | None]] = []
+            approved_spoken_search: tuple[str, str] | None = None
             last_goal_check: GoalCheck | None = None
 
             def verify(goal: str, observation: Observation) -> GoalCheck:
                 nonlocal last_goal_check
-                check = live_verifier.check(goal, observation)
+                verification_goal = goal
+                if approved_spoken_search is not None:
+                    search_site, approved_query = approved_spoken_search
+                    verification_goal = with_approved_search_query(
+                        goal, search_site, approved_query
+                    )
+                check = live_verifier.check(verification_goal, observation)
                 verified = check
+                form_entry_only = is_form_entry_only_goal(verification_goal)
                 if (
-                    check.achieved
-                    and audio_field_verifier is not None
-                    and (needs_form_values(goal) or spoken_text_was_entered)
+                    audio_field_verifier is not None
+                    and (needs_form_values(verification_goal) or spoken_text_was_entered)
                 ):
+                    # Before D1 has typed anything, an empty/unmet field is
+                    # normal. Do not turn that intermediate observation into
+                    # a clarification; the audio check becomes a gate once a
+                    # candidate value exists or the live goal already passes.
+                    if not spoken_text_was_entered and not check.achieved:
+                        last_goal_check = check
+                        return check
                     try:
-                        verified = audio_field_verifier.check(
-                            goal, observation, tuple(approved_spoken_values)
+                        audio_check = audio_field_verifier.check(
+                            verification_goal,
+                            observation,
+                            tuple(approved_spoken_values) if spoken_text_was_entered else None,
                         )
+                        if form_entry_only or check.achieved or not audio_check.achieved:
+                            # ASR text may have been corrected by D1 against
+                            # the original audio. For dictated forms, the
+                            # approved audio value plus the live field state is
+                            # the completion contract; the ASR-derived value
+                            # must not veto or falsely certify it.
+                            verified = audio_check
                     except Exception:
                         # Do not report dictation complete unless the current
                         # field state matches a value D1 approved against audio.
                         verified = GoalCheck(
                             False,
                             "D1 could not validate the observed form value against original speech; review the transcript",
-                            requires_user=True,
-                        )
-                elif check.achieved and audio_goal_verifier is not None:
-                    try:
-                        audio_check = audio_goal_verifier.check(goal, observation)
-                    except Exception:
-                        verified = GoalCheck(
-                            False,
-                            "D1 could not validate the browser result against original speech; review the request",
-                            requires_user=True,
-                        )
-                    else:
-                        verified = audio_check if audio_check.achieved else GoalCheck(
-                            False,
-                            "The observed browser state could not be confirmed against original speech; review the request",
                             requires_user=True,
                         )
                 last_goal_check = verified
@@ -522,6 +538,7 @@ class _AgentWorker(QThread):
                 require_intent_approval=self.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT,
                 input_audio_wav=self.input_audio_wav,
                 input_language=self.input_language,
+                input_requires_review=self.input_requires_review,
                 verify_visual_clicks=True,
             )
 
@@ -530,9 +547,21 @@ class _AgentWorker(QThread):
                 return self._request(self.observation_requested)
 
             def execute(action: Action, observation: Observation) -> ActionResult:
-                nonlocal spoken_text_was_entered
+                nonlocal spoken_text_was_entered, approved_spoken_search
                 self.progress.emit(f"D1 selected: {action.action_type}")
                 result = self._request(self.action_requested, action, observation)
+                if (
+                    result.success
+                    and action.action_type == "navigate"
+                    and action.parameters.get("mode") == "search"
+                    and isinstance(action.parameters.get("search_site"), str)
+                    and action.parameters.get("spoken_value_preflight_approved")
+                    == action.parameters.get("destination")
+                ):
+                    approved_spoken_search = (
+                        action.parameters["search_site"],
+                        action.parameters["destination"],
+                    )
                 if action.action_type == "type_text" and result.success:
                     spoken_text_was_entered = True
                     self._verify_spoken_fields = True
@@ -624,7 +653,7 @@ class LightbrowseWindow(QMainWindow):
         self._pending_audio_wav: bytes | None = None
         self._pending_transcript = ""
         self._pending_language: str | None = None
-        self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None]] = []
+        self._queued_transcripts: list[tuple[str, bytes | None, bool, str | None, bool]] = []
 
         self.address = QLineEdit("about:blank")
         self.address.setPlaceholderText("URL or search request")
@@ -653,7 +682,7 @@ class LightbrowseWindow(QMainWindow):
         self.hands_free_checkbox = QCheckBox("Hands-free voice control")
         self.hands_free_checkbox.setChecked(True)
         self.hands_free_checkbox.setToolTip(
-            "Automatically send clear Japanese or English speech to local D1. Low-confidence or unclear speech stays for review."
+            "Automatically run clear Japanese or English requests. Ambiguous speech is ignored; transcript mismatches for clear requests can be reviewed."
         )
         self.cancel_pending_button = QPushButton("Cancel request")
         self.setup_models_button = QPushButton("Install local AI models")
@@ -874,11 +903,20 @@ class LightbrowseWindow(QMainWindow):
     @Slot(object)
     def _on_transcript(self, result: ASRResult) -> None:
         worker = getattr(self, "_worker", None)
+        hands_free = self.hands_free_checkbox.isChecked()
+        auto_eligible = is_auto_submit_confident(result)
         if worker is not None and worker.isRunning():
+            if hands_free and not auto_eligible and not result.requires_review:
+                return
             # Keep the follow-up's own audio and eligibility separate from the
             # active request; it can only start after this worker finishes.
             self._queued_transcripts = [(
-                result.text, result.audio_wav, is_auto_submit_confident(result), result.language
+                result.text,
+                result.audio_wav if hands_free else None,
+                auto_eligible or (hands_free and result.requires_review),
+                result.language if hands_free else None,
+                result.requires_review and hands_free,
+                result.alternative_transcript if hands_free else None,
             )]
             self.run_button.setEnabled(False)
             self.cancel_pending_button.setEnabled(True)
@@ -886,12 +924,38 @@ class LightbrowseWindow(QMainWindow):
                 "Speech queued until the current browser task finishes"
             )
             return
+        if hands_free and not auto_eligible:
+            if result.requires_review:
+                self.transcript.setText(result.text)
+                self._pending_goal = ""
+                self._pending_transcript = result.text
+                self._pending_audio_wav = None
+                self._pending_language = None
+                self.statusBar().showMessage(
+                    "Checking whether this is a browser request before asking for transcript correction"
+                )
+                self._start_goal(
+                    result.text,
+                    automatic_microphone=True,
+                    input_audio_wav=result.audio_wav,
+                    input_language=result.language,
+                    input_requires_review=True,
+                    input_alternative_transcript=result.alternative_transcript,
+                )
+                return
+            self.transcript.clear()
+            self._pending_goal = ""
+            self._pending_transcript = ""
+            self._pending_audio_wav = None
+            self._pending_language = None
+            self.statusBar().clearMessage()
+            return
         self.transcript.setText(result.text)
         self._pending_goal = ""
         self._pending_transcript = result.text
-        self._pending_audio_wav = result.audio_wav
-        self._pending_language = result.language
-        if self.hands_free_checkbox.isChecked() and is_auto_submit_confident(result):
+        self._pending_audio_wav = None if result.requires_review else result.audio_wav
+        self._pending_language = None if result.requires_review else result.language
+        if hands_free and auto_eligible:
             self.statusBar().showMessage(
                 f"{result.language.upper()} speech accepted for local D1 intent and audio checks; no button needed"
             )
@@ -900,9 +964,14 @@ class LightbrowseWindow(QMainWindow):
                 automatic_microphone=True,
                 input_audio_wav=result.audio_wav,
                 input_language=result.language,
+                input_alternative_transcript=result.alternative_transcript,
             )
             return
-        if is_auto_submit_confident(result):
+        if result.requires_review:
+            self.statusBar().showMessage(
+                "Japanese speech recognizers disagreed; correct the text or repeat the request"
+            )
+        elif is_auto_submit_confident(result):
             self.statusBar().showMessage(
                 f"{result.language.upper()} speech recognized ({result.language_probability:.0%} language probability); "
                 "review and submit, or enable Hands-free voice control"
@@ -1068,6 +1137,8 @@ class LightbrowseWindow(QMainWindow):
     def _start_goal(
         self, goal: str, *, automatic_microphone: bool = False,
         input_audio_wav: bytes | None = None, input_language: str | None = None,
+        input_requires_review: bool = False,
+        input_alternative_transcript: str | None = None,
     ) -> None:
         goal = goal.strip()
         if not goal:
@@ -1087,6 +1158,8 @@ class LightbrowseWindow(QMainWindow):
             decision_context=(AUTO_MICROPHONE_DECISION_CONTEXT if automatic_microphone else None),
             input_audio_wav=input_audio_wav,
             input_language=input_language,
+            input_requires_review=input_requires_review,
+            input_alternative_transcript=input_alternative_transcript,
             parent=self,
         )
         self._worker.observation_requested.connect(self._service_observation)
@@ -1115,7 +1188,10 @@ class LightbrowseWindow(QMainWindow):
         queued = getattr(self, "_queued_transcripts", [])
         if not queued:
             return
-        text, audio_wav, auto_eligible, input_language = queued[-1]
+        (
+            text, audio_wav, auto_eligible, input_language,
+            input_requires_review, input_alternative_transcript,
+        ) = queued[-1]
         self._queued_transcripts = []
         self.transcript.setText(text)
         self._pending_goal = ""
@@ -1131,6 +1207,8 @@ class LightbrowseWindow(QMainWindow):
                 automatic_microphone=True,
                 input_audio_wav=audio_wav,
                 input_language=input_language,
+                input_requires_review=input_requires_review,
+                input_alternative_transcript=input_alternative_transcript,
             )
             return
         self.statusBar().showMessage(
@@ -1155,15 +1233,28 @@ class LightbrowseWindow(QMainWindow):
     @Slot(object)
     def _service_observation(self, pending: _BridgeRequest) -> None:
         try:
-            goal = self._worker.goal if self._worker is not None else ""
-            pending.result = self.browser.observe(
+            worker = self._worker
+            goal = worker.goal if worker is not None else ""
+            observation = self.browser.observe(
                 include_form_values=(
                     needs_form_values(goal)
-                    or bool(self._worker and self._worker._verify_spoken_fields)
+                    or bool(worker and worker._verify_spoken_fields)
                 ),
+                include_search_values=bool(named_open_target(goal)),
+                matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                 mark_visual_grid=True,
                 sample_playback=needs_playback_sample(goal),
             )
+            if worker is not None and worker.decision_context == AUTO_MICROPHONE_DECISION_CONTEXT:
+                observation = replace(
+                    observation,
+                    input_origin="continuous microphone",
+                    voice_text_alternatives=(
+                        (worker.input_alternative_transcript,)
+                        if worker.input_alternative_transcript else ()
+                    ),
+                )
+            pending.result = observation
         except Exception as exc:
             pending.error = exc
         finally:
@@ -1198,12 +1289,16 @@ class LightbrowseWindow(QMainWindow):
             self.activity_label.setText("Goal independently verified from the observed browser state")
         elif result.status == LoopStatus.NEEDS_USER:
             self.activity_label.setText(f"Clarification needed: {result.reason}")
+        elif result.status == LoopStatus.IGNORED:
+            self.activity_label.setText("No browser request detected; listening continues")
         elif result.status == LoopStatus.CANCELLED:
             self.activity_label.setText("Request cancelled; no further browser actions were started")
         else:
             self.activity_label.setText(f"Stopped without claiming success: {result.reason}")
-        if result.status not in {LoopStatus.COMPLETED, LoopStatus.CANCELLED} and result.final_observation.page_load_error:
+        if result.status not in {LoopStatus.COMPLETED, LoopStatus.CANCELLED, LoopStatus.IGNORED} and result.final_observation.page_load_error:
             self.statusBar().showMessage(result.final_observation.page_load_error, 15000)
+        elif result.status == LoopStatus.NEEDS_USER and "speech recognizers disagreed" in result.reason.casefold():
+            self.statusBar().showMessage(result.reason, 15000)
         elif result.steps:
             self.statusBar().showMessage(
                 f"D1 decisions: {len(result.steps)}; last observed page: {result.final_observation.title}",

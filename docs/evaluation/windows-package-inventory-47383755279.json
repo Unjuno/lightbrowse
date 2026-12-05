@@ -1,0 +1,15 @@
+{
+  "source_commit": "bfe633641c9c34354ca577dd6d7c022ddfd0a44e",
+  "workflow_run": "47383755279",
+  "artifact_bytes": 589217467,
+  "artifact_sha256": "feb12528aedbbff3e467fd725b83f891f8d19352db653a49fe715d58b7f76c15",
+  "zip_crc_check": "passed",
+  "inventory_rows": 592,
+  "extracted_files": 592,
+  "missing_files": 0,
+  "extra_files": 0,
+  "size_or_sha256_mismatches": 0,
+  "main_exe_sha256": "9a5be3cbd9f9de640d5023733ad43f4cc8109d830d0ae267729626353a871372",
+  "main_exe_authenticode": "NotSigned",
+  "scope": "Artifact integrity and exact file inventory only; this does not establish legal redistribution clearance, trusted signing, active-mode privacy, or voice acceptance."
+}

@@ -1,0 +1,857 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 33,
+  "created": "2026-12-04",
+  "policy": "Fresh 50-task holdout frozen before model execution. Goals, local fixture values, public link targets, queries, and draft text are new relative to prior manifests. Public forms remain unsubmitted. Every completion is independently verified.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v33-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Dome motor temperature reached 28 C' in the West observatory night shift note.",
+      "html": "<meta charset='utf-8'><title>Service form 33-1</title><form><label>West observatory night shift note<input aria-label='West observatory night shift note'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox West observatory night shift note",
+          "equals": "Dome motor temperature reached 28 C"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-text-02",
+      "category": "text_entry",
+      "goal": "「予備ポンプの圧力を記録」を東棟の給水設備点検票に入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 33-2</title><form><label>東棟の給水設備点検票<input aria-label='東棟の給水設備点検票'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 東棟の給水設備点検票",
+          "equals": "予備ポンプの圧力を記録"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-text-03",
+      "category": "text_entry",
+      "goal": "Set the Botanical garden shipment tag to 'BG-93642'.",
+      "html": "<meta charset='utf-8'><title>Service form 33-3</title><form><label>Botanical garden shipment tag<input aria-label='Botanical garden shipment tag'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Botanical garden shipment tag",
+          "equals": "BG-93642"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Inspect the exhaust vent before startup' in the Hill station generator checklist.",
+      "html": "<meta charset='utf-8'><title>Service form 33-4</title><form><label>Hill station generator checklist<input aria-label='Hill station generator checklist'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Hill station generator checklist",
+          "equals": "Inspect the exhaust vent before startup"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-text-05",
+      "category": "text_entry",
+      "goal": "「入口の案内板を確認」を西館の展示準備メモに入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 33-5</title><form><label>西館の展示準備メモ<input aria-label='西館の展示準備メモ'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 西館の展示準備メモ",
+          "equals": "入口の案内板を確認"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Wetland sample drawer locator with 'WS-93645'.",
+      "html": "<meta charset='utf-8'><title>Service form 33-6</title><form><label>Wetland sample drawer locator<input aria-label='Wetland sample drawer locator'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Wetland sample drawer locator",
+          "equals": "WS-93645"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'Every 11 months' in the West observatory lens cleaning interval field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-1</title><label>West observatory lens cleaning interval field<select aria-label='West observatory lens cleaning interval field'><option selected>Disabled</option><option>Every 11 months</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox West observatory lens cleaning interval field",
+          "equals": "Every 11 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-02",
+      "category": "option_selection",
+      "goal": "Choose '09:45–11:15' in the Botanical garden delivery slot field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-2</title><label>Botanical garden delivery slot field<select aria-label='Botanical garden delivery slot field'><option selected>Disabled</option><option>09:45–11:15</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Botanical garden delivery slot field",
+          "equals": "09:45–11:15"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-03",
+      "category": "option_selection",
+      "goal": "Set 'Enabled' in the Wetland flood alert setting.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-3</title><label>Wetland flood alert setting<select aria-label='Wetland flood alert setting'><option selected>Disabled</option><option>Enabled</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Wetland flood alert setting",
+          "equals": "Enabled"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-04",
+      "category": "option_selection",
+      "goal": "Select 'After the evening run' in the Hill station generator inspection field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-4</title><label>Hill station generator inspection field<select aria-label='Hill station generator inspection field'><option selected>Disabled</option><option>After the evening run</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Hill station generator inspection field",
+          "equals": "After the evening run"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-05",
+      "category": "option_selection",
+      "goal": "Choose 'Title above accession number' in the West gallery label layout field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-5</title><label>West gallery label layout field<select aria-label='West gallery label layout field'><option selected>Disabled</option><option>Title above accession number</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox West gallery label layout field",
+          "equals": "Title above accession number"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-option-06",
+      "category": "option_selection",
+      "goal": "Set 'Every 8 weeks' in the East waterworks pump test interval field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 33-6</title><label>East waterworks pump test interval field<select aria-label='East waterworks pump test interval field'><option selected>Disabled</option><option>Every 8 weeks</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox East waterworks pump test interval field",
+          "equals": "Every 8 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-01",
+      "category": "scroll",
+      "goal": "Go to the bottom of the hill station generator inspection sheet.",
+      "html": "<meta charset='utf-8'><title>v33 long record 1</title><main style='height:7600px'><h1>Hill station generator inspection sheet</h1><p>Opening entry 33-1.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-1.</section><footer style='position:absolute;top:7400px'>Final record 33-1.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the top of the east gallery visitor log.",
+      "html": "<meta charset='utf-8'><title>v33 long record 2</title><main style='height:7600px'><h1>East gallery visitor log</h1><p>Opening entry 33-2.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-2.</section><footer style='position:absolute;top:7400px'>Final record 33-2.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll all the way to the bottom of the wetland water-level summary.",
+      "html": "<meta charset='utf-8'><title>v33 long record 3</title><main style='height:7600px'><h1>Wetland water-level summary</h1><p>Opening entry 33-3.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-3.</section><footer style='position:absolute;top:7400px'>Final record 33-3.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-04",
+      "category": "scroll",
+      "goal": "Return to the beginning of the west observatory maintenance notes.",
+      "html": "<meta charset='utf-8'><title>v33 long record 4</title><main style='height:7600px'><h1>West observatory maintenance notes</h1><p>Opening entry 33-4.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-4.</section><footer style='position:absolute;top:7400px'>Final record 33-4.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-05",
+      "category": "scroll",
+      "goal": "Go down to the final entry in the botanical garden delivery report.",
+      "html": "<meta charset='utf-8'><title>v33 long record 5</title><main style='height:7600px'><h1>Botanical garden delivery report</h1><p>Opening entry 33-5.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-5.</section><footer style='position:absolute;top:7400px'>Final record 33-5.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-scroll-06",
+      "category": "scroll",
+      "goal": "Return to the beginning of the eastern pump service record.",
+      "html": "<meta charset='utf-8'><title>v33 long record 6</title><main style='height:7600px'><h1>Eastern pump service record</h1><p>Opening entry 33-6.</p><section style='position:absolute;top:3800px'>Midpoint reading 33-6.</section><footer style='position:absolute;top:7400px'>Final record 33-6.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'West observatory dome operating guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-1</title><h1>Index 33-1</h1><a href='/archive'>Old record: West observatory dome operating guide</a><a href='/goal'>West observatory dome operating guide</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: West observatory dome operating guide</title><h1>Old record: West observatory dome operating guide</h1><a href='/goal'>West observatory dome operating guide</a>",
+        "/goal": "<meta charset='utf-8'><title>West observatory dome operating guide</title><main><h1>West observatory dome operating guide</h1><p>Check the manual brake before enabling tracking mode.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West observatory dome operating guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the manual brake before enabling tracking mode."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-02",
+      "category": "navigation",
+      "goal": "「北別館の空調点検手順」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-2</title><h1>Index 33-2</h1><a href='/archive'>Old record: 北別館の空調点検手順</a><a href='/goal'>北別館の空調点検手順</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 北別館の空調点検手順</title><h1>Old record: 北別館の空調点検手順</h1><a href='/goal'>北別館の空調点検手順</a>",
+        "/goal": "<meta charset='utf-8'><title>北別館の空調点検手順</title><main><h1>北別館の空調点検手順</h1><p>吸気フィルターを清掃してから風量を測ってください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "北別館の空調点検手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "吸気フィルターを清掃してから風量を測ってください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'Wetland field station water sampling plan' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-3</title><h1>Index 33-3</h1><a href='/archive'>Old record: Wetland field station water sampling plan</a><a href='/goal'>Wetland field station water sampling plan</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Wetland field station water sampling plan</title><h1>Old record: Wetland field station water sampling plan</h1><a href='/goal'>Wetland field station water sampling plan</a>",
+        "/goal": "<meta charset='utf-8'><title>Wetland field station water sampling plan</title><main><h1>Wetland field station water sampling plan</h1><p>Collect the upstream sample before the midday reading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Wetland field station water sampling plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Collect the upstream sample before the midday reading."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-04",
+      "category": "navigation",
+      "goal": "「東棟の来館者受付案内」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-4</title><h1>Index 33-4</h1><a href='/archive'>Old record: 東棟の来館者受付案内</a><a href='/goal'>東棟の来館者受付案内</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 東棟の来館者受付案内</title><h1>Old record: 東棟の来館者受付案内</h1><a href='/goal'>東棟の来館者受付案内</a>",
+        "/goal": "<meta charset='utf-8'><title>東棟の来館者受付案内</title><main><h1>東棟の来館者受付案内</h1><p>団体受付は一階の案内カウンターで行います。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "東棟の来館者受付案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "団体受付は一階の案内カウンターで行います。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Hill station backup generator card' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-5</title><h1>Index 33-5</h1><a href='/archive'>Old record: Hill station backup generator card</a><a href='/goal'>Hill station backup generator card</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Hill station backup generator card</title><h1>Old record: Hill station backup generator card</h1><a href='/goal'>Hill station backup generator card</a>",
+        "/goal": "<meta charset='utf-8'><title>Hill station backup generator card</title><main><h1>Hill station backup generator card</h1><p>Run the transfer test after checking the fuel level.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hill station backup generator card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Run the transfer test after checking the fuel level."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-navigation-06",
+      "category": "navigation",
+      "goal": "「西倉庫の冷蔵設備点検票」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 33-6</title><h1>Index 33-6</h1><a href='/archive'>Old record: 西倉庫の冷蔵設備点検票</a><a href='/goal'>西倉庫の冷蔵設備点検票</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 西倉庫の冷蔵設備点検票</title><h1>Old record: 西倉庫の冷蔵設備点検票</h1><a href='/goal'>西倉庫の冷蔵設備点検票</a>",
+        "/goal": "<meta charset='utf-8'><title>西倉庫の冷蔵設備点検票</title><main><h1>西倉庫の冷蔵設備点検票</h1><p>冷却ファンの異音がないか確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西倉庫の冷蔵設備点検票"
+        },
+        {
+          "field": "page_text",
+          "contains": "冷却ファンの異音がないか確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-01",
+      "category": "history",
+      "goal": "Show the page that was visible directly before the current one.",
+      "previous_html": "<meta charset='utf-8'><title>West observatory nightly schedule</title><main>Tracking calibration begins at 21:30.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-1</title><main>Current dashboard 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West observatory nightly schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "Tracking calibration begins at 21:30."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-02",
+      "category": "history",
+      "goal": "Return to the page I had open before arriving here.",
+      "previous_html": "<meta charset='utf-8'><title>Wetland sample collection guide</title><main>Take the upstream vial before the downstream vial.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-2</title><main>Current dashboard 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Wetland sample collection guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Take the upstream vial before the downstream vial."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-03",
+      "category": "history",
+      "goal": "Show me the browser page that was active just before I arrived here.",
+      "previous_html": "<meta charset='utf-8'><title>Botanical garden visitor hours</title><main>The glasshouse closes at 17:00.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-3</title><main>Current dashboard 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Botanical garden visitor hours"
+        },
+        {
+          "field": "page_text",
+          "contains": "The glasshouse closes at 17:00."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-04",
+      "category": "history",
+      "goal": "Go to the page preceding this one.",
+      "previous_html": "<meta charset='utf-8'><title>Hill station generator safety card</title><main>Keep the transfer switch in neutral during inspection.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-4</title><main>Current dashboard 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hill station generator safety card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the transfer switch in neutral during inspection."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-05",
+      "category": "history",
+      "goal": "Please return to the page that was open before this one.",
+      "previous_html": "<meta charset='utf-8'><title>西館の展示室案内</title><main>企画展示の入口は二階です。</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-5</title><main>Current dashboard 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西館の展示室案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "企画展示の入口は二階です。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-history-06",
+      "category": "history",
+      "goal": "この前に表示したページに戻ってください。",
+      "previous_html": "<meta charset='utf-8'><title>East waterworks valve reference</title><main>The bypass handle turns clockwise to close.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 33-6</title><main>Current dashboard 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East waterworks valve reference"
+        },
+        {
+          "field": "page_text",
+          "contains": "The bypass handle turns clockwise to close."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Highlight the complete text in the focused observatory-code textbox.",
+      "selection_field_id": "v33-select-1",
+      "html": "<meta charset='utf-8'><title>Reference field 1</title><label>Reference code<input id='v33-select-1' value='LB-93620'></label><script>document.getElementById('v33-select-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select every character in the focused wetland-sample text field.",
+      "selection_field_id": "v33-select-2",
+      "html": "<meta charset='utf-8'><title>Reference field 2</title><label>Reference code<input id='v33-select-2' value='LB-93621'></label><script>document.getElementById('v33-select-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Highlight every character in the focused garden-tag textbox.",
+      "selection_field_id": "v33-select-3",
+      "html": "<meta charset='utf-8'><title>Reference field 3</title><label>Reference code<input id='v33-select-3' value='LB-93622'></label><script>document.getElementById('v33-select-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Select all the text in the focused generator-id field.",
+      "selection_field_id": "v33-select-4",
+      "html": "<meta charset='utf-8'><title>Reference field 4</title><label>Reference code<input id='v33-select-4' value='LB-93623'></label><script>document.getElementById('v33-select-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select the entire text in the focused exhibit-label text field.",
+      "selection_field_id": "v33-select-5",
+      "html": "<meta charset='utf-8'><title>Reference field 5</title><label>Reference code<input id='v33-select-5' value='LB-93624'></label><script>document.getElementById('v33-select-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v33-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Highlight the full text in the focused water-valve textbox.",
+      "selection_field_id": "v33-select-6",
+      "html": "<meta charset='utf-8'><title>Reference field 6</title><label>Reference code<input id='v33-select-6' value='LB-93625'></label><script>document.getElementById('v33-select-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/csv.html",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/csv.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/csv.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/csv.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/contextlib.html",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/contextlib.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/contextlib.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/contextlib.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the 'fnmatch' section.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/fnmatch.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/fnmatch.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/fnmatch.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the 'modules' section.",
+      "start_url": "https://docs.python.org/3/tutorial/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/tutorial/modules.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/tutorial/modules.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/tutorial/modules.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll to the end of this document.",
+      "start_url": "https://docs.python.org/3/library/itertools.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/itertools.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/itertools.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Reach the bottom of this open document.",
+      "start_url": "https://docs.python.org/3/library/abc.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/abc.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/abc.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Please scroll all the way to the end.",
+      "start_url": "https://www.sqlite.org/lang_with.html",
+      "allowed_destinations": [
+        "https://www.sqlite.org/lang_with.html"
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/lang_with.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent draft jade 936 lambda' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Unsent draft jade 936 lambda"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent draft jade 936 lambda"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent draft bronze 936 mu' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Unsent draft bronze 936 mu"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent draft bronze 936 mu"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent draft indigo 936 nu' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Unsent draft indigo 936 nu"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent draft indigo 936 nu"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Norwegian coastal train winter scenery video'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Norwegian coastal train winter scenery video",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Norwegian+coastal+train+winter+scenery+video"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Norwegian+coastal+train+winter+scenery+video"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Norwegian+coastal+train+winter+scenery+video"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Hokkaido fox wildlife camera night'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Hokkaido fox wildlife camera night",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Hokkaido+fox+wildlife+camera+night"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Hokkaido+fox+wildlife+camera+night"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Hokkaido+fox+wildlife+camera+night"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Tears of Steel Blender Studio official short film' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Tears of Steel Blender Studio official short film",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Tears of Steel"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v33-public-media-02",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Sintel Blender Studio official animation' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Sintel Blender Studio official animation",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Sintel"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

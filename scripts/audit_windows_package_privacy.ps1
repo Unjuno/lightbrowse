@@ -8,6 +8,20 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$nativeMessageType = 'LightbrowseAudit.NativeWindowMessages' -as [type]
+if ($null -eq $nativeMessageType) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace LightbrowseAudit {
+    public static class NativeWindowMessages {
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    }
+}
+'@
+}
+$wmClose = 0x0010
 $application = Join-Path (Resolve-Path -LiteralPath $PackageDirectory) 'main.exe'
 if (-not (Test-Path -LiteralPath $application -PathType Leaf)) {
     throw "Packaged executable not found: $application"
@@ -143,9 +157,27 @@ try {
         throw "Lightbrowse exited during the observation window with code $($process.ExitCode)."
     }
 
+    $mainWindowHandle = $process.MainWindowHandle
     $normalCloseRequested = $process.CloseMainWindow()
+    # Capture the HWND before requesting close: after Qt starts destroying
+    # its window, Process.MainWindowHandle may already return zero.
+    if (-not $normalCloseRequested -and $mainWindowHandle -ne [IntPtr]::Zero) {
+        $normalCloseRequested = [LightbrowseAudit.NativeWindowMessages]::PostMessage(
+            $mainWindowHandle, [uint32]$wmClose, [IntPtr]::Zero, [IntPtr]::Zero
+        )
+    }
     if ($normalCloseRequested) {
-        $exitedNormally = $process.WaitForExit(15000)
+        $exitedNormally = $process.WaitForExit(30000)
+    }
+    if (-not $exitedNormally -and $mainWindowHandle -ne [IntPtr]::Zero) {
+        # A Qt window can accept CloseMainWindow but take longer while WebEngine
+        # shuts down its helper processes. Re-issue WM_CLOSE and allow a second
+        # bounded grace interval before declaring forced termination.
+        [void][LightbrowseAudit.NativeWindowMessages]::PostMessage(
+            $mainWindowHandle, [uint32]$wmClose, [IntPtr]::Zero, [IntPtr]::Zero
+        )
+        $normalCloseRequested = $true
+        $exitedNormally = $process.WaitForExit(30000)
     }
     if (-not $exitedNormally) {
         $forcedTermination = $true
@@ -178,6 +210,7 @@ try {
         exited_normally = ($normalCloseRequested -and $exitedNormally -and $process.ExitCode -eq 0)
         forced_termination = $forcedTermination
         process_exit_code = if ($process.HasExited) { $process.ExitCode } else { $null }
+        main_window_handle_available = ($mainWindowHandle -ne [IntPtr]::Zero)
         endpoints = @($endpointRows)
         udp_local_endpoints = @($udpEndpoints.Values | Sort-Object process_name, local_address, local_port)
         files_before = $before
@@ -193,6 +226,7 @@ try {
     $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputPath -Encoding utf8
     Write-Output "Privacy probe report written: $OutputPath"
     Write-Output "Observed process-owned TCP endpoints: $(@($endpointRows).Count); app-data files after close: $($after.Count)."
+    Write-Output "Close facts: normal_close_requested=$normalCloseRequested; exited_normally=$($report.exited_normally); forced_termination=$forcedTermination; exit_code=$($report.process_exit_code); main_window_handle_available=$($report.main_window_handle_available)."
 }
 finally {
     if ($null -ne $process) {

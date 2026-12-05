@@ -47,7 +47,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu --disable-gpu-compositing
       PYTHONUTF8: "1"
-      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "3600"
+      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "1800"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,6 +112,22 @@ jobs:
           }
           $sourceLicenseMaterials = Join-Path $env:GITHUB_WORKSPACE 'licenses\QtWebEngine\source-materials'
           $distribution = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          $preStageApplication = Join-Path $distribution 'main.exe'
+          if (-not (Test-Path -LiteralPath $preStageApplication -PathType Leaf)) {
+            throw "Build output is missing its executable: $preStageApplication"
+          }
+          Push-Location $distribution
+          try {
+            & $preStageApplication --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Pre-SDK packaged app smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+          Write-Output 'Pre-SDK packaged app passed the WebEngine/JavaScript/render smoke.'
+
           .\scripts\stage_windows_webengine_sdk.ps1 `
             -Distribution $distribution `
             -SdkArchive $sdkArchive `
@@ -247,6 +263,11 @@ jobs:
               throw "Package privacy probe field '$field' must be an explicit JSON array."
             }
           }
+          foreach ($endpoint in $privacyReport.endpoints) {
+            $dnsNames = @($endpoint.matching_dns_cache_names -join ',')
+            Write-Output ("Observed endpoint: process={0}; port={1}; protocol={2}; dns={3}; samples={4}" -f `
+              $endpoint.process_name, $endpoint.remote_port, $endpoint.protocol, $dnsNames, $endpoint.samples)
+          }
           if ($privacyReport.files_before.Count -ne 0 -or
               $privacyReport.files_during.Count -ne 0 -or
               $privacyReport.files_after.Count -ne 0 -or
@@ -374,6 +395,13 @@ jobs:
           $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
           Write-Output "Native PE inventory written: $nativeInventoryPath"
           Write-Output "License materials copied for review: $($licenseFiles.Count) files"
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_license_inventory.py `
+            $package `
+            $inventoryPath `
+            $licenseInventoryPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Staged license files or Python component references do not match the built package.'
+          }
 
       - name: Upload compact package audit report
         if: success()
