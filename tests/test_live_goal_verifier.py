@@ -618,7 +618,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
         )
         self.assertFalse(result.achieved)
         self.assertTrue(result.verifiable)
-        self.assertIn("no new success status", result.evidence)
+        self.assertIn("no new explicit or visible success evidence", result.evidence)
 
     def test_submission_requires_new_explicit_status_confirmation(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
@@ -673,6 +673,23 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
         self.assertIn("navigation", result.evidence)
+
+    def test_submission_redirect_without_success_evidence_is_not_verified(self):
+        goal = 'Type "Hello world" into the message field and send'
+        verifier = LiveGoalVerifier()
+        verifier.begin_goal(goal)
+        verifier.check(goal, Observation("before", "https://example.test/contact"))
+        result = verifier.check(
+            goal,
+            Observation(
+                "redirected", "https://example.test/contact/error",
+                title="Request error", dom_summary="Please correct the highlighted fields and try again.",
+                is_loading=False, page_load_failed=False,
+            ),
+        )
+        self.assertFalse(result.achieved)
+        self.assertTrue(result.verifiable)
+        self.assertIn("success evidence", result.evidence)
 
     def test_submission_navigation_must_finish_successfully(self):
         goal = 'Type "Hello world" into the message field and send'

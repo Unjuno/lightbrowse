@@ -796,12 +796,9 @@ class LiveGoalVerifier:
                         "explicit submission confirmation appeared in a visible status/alert "
                         f"after the request began: {newly_visible}",
                     )
-                # A successful form submission commonly navigates or replaces the
-                # form, leaving no field value or status node to inspect. Treat a
-                # completed, successful navigation to a different page as an
-                # independently observable postcondition. Same-URL AJAX submits
-                # still need a newly visible status confirmation; otherwise the
-                # verifier must not claim success.
+                # Navigation alone does not prove a submission succeeded: many
+                # sites redirect to validation or error pages. Require visible
+                # success evidence from the resulting page instead.
                 navigated_after_submit = (
                     bool(self._initial_url)
                     and observation.url != self._initial_url
@@ -809,11 +806,30 @@ class LiveGoalVerifier:
                     and not observation.page_load_failed
                     and not observation.url.startswith(("about:", "data:"))
                 )
-                if navigated_after_submit:
-                    return GoalCheck(True, "submission was followed by a successful page navigation")
+                page_feedback = " ".join((
+                    observation.title,
+                    *observation.status_messages,
+                    observation.dom_summary,
+                )).casefold()
+                failure_feedback = re.search(
+                    r"\b(error|failed|failure|invalid|try again|please correct|not sent)\b"
+                    r"|エラー|失敗|無効|入力し直|修正してください|送信できません",
+                    page_feedback,
+                )
+                success_feedback = re.search(
+                    r"\b(thank you|success(?:fully)?|message sent|sent successfully|"
+                    r"submitted successfully|changes saved|saved successfully)\b"
+                    r"|ありがとうございます|送信しました|投稿しました|保存しました|完了しました",
+                    page_feedback,
+                )
+                if navigated_after_submit and success_feedback and not failure_feedback:
+                    return GoalCheck(
+                        True,
+                        "submission success text is visible after a completed page navigation",
+                    )
                 return GoalCheck(
                     False,
-                    "the requested submission has no new success status or completed navigation to verify it",
+                    "the requested submission has no new explicit or visible success evidence",
                     verifiable=True,
                 )
             expected_value, requested_target = text_entry
