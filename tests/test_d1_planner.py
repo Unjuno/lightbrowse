@@ -1366,6 +1366,32 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "wait")
         self.assertIn("wait-load", client.requests[0][0]["questions"]["next_action"]["criteria"])
 
+    def test_loading_youtube_results_still_allow_matching_visible_video(self):
+        goal = "Search YouTube for 'Glass Half Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "youtube-results-loading",
+            "https://www.youtube.com/results?search_query=Glass+Half+Blender+Studio+open+movie",
+            candidates=("video",),
+            candidate_descriptions={"video": "link Glass Half Blender Open Movie destination=/watch"},
+            candidate_roles={"video": "link"},
+            candidate_link_paths={"video": "/watch"},
+            is_loading=True,
+        )
+        client = FakeChoiceClient("click:video")
+        planner = D1Planner(client, lambda current: {
+            "click:video": ("Open Glass Half Blender Open Movie", Action("click", current.observation_id, "video")),
+            "wait-load": ("Wait for current results", Action("wait", current.observation_id)),
+            "stop-loading": ("Stop loading", Action("stop_loading", current.observation_id)),
+            "ask-user": ("Ask the user", Action("ask_user", current.observation_id)),
+        })
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        self.assertEqual(action.target_id, "video")
+        self.assertIn("click:video", client.requests[0][1])
+        self.assertNotIn("wait-load", client.requests[0][1])
+
     def test_d1_is_offered_one_untried_provider_after_sparse_google_recovery(self):
         before = Observation("before", "https://example.test/", title="Home")
         ddg_page = Observation("ddg", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo")

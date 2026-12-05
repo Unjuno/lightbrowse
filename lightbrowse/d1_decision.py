@@ -2601,6 +2601,7 @@ class D1Planner:
                         }
                         direct_route_actions = {}
             requested_media_query = explicit_search_query(goal)
+            relevant_media_links_available = False
             current_url_parts = urlsplit(observation.url)
             current_media_query = " ".join(
                 dict(parse_qsl(current_url_parts.query, keep_blank_values=True))
@@ -2655,6 +2656,7 @@ class D1Planner:
                         # selects the title; repeated scrolling cannot outrank it.
                         route_options = selected_media_links
                         direct_route_actions = {key: key for key in selected_media_links}
+                        relevant_media_links_available = True
             if (
                 select_all
                 and observation.focused_candidate
@@ -2701,7 +2703,7 @@ class D1Planner:
             )
             if (
                 observation.is_loading and explicit_query and search_already_navigating
-                and "wait-load" in offered
+                and "wait-load" in offered and not relevant_media_links_available
             ):
                 route_options = {"wait-load": offered["wait-load"][0]}
                 direct_route_actions = {"wait-load": "wait-load"}
