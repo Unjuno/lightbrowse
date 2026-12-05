@@ -285,6 +285,18 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expected-value is required"):
             resolve_expected_value("ja", None, custom_input=True)
 
+    def test_custom_negative_audio_does_not_require_a_goal_value(self):
+        self.assertEqual(
+            resolve_expected_value("en", None, custom_input=True, kind="negative"),
+            "",
+        )
+
+    def test_negative_audio_keeps_explicit_expected_value_when_provided(self):
+        self.assertEqual(
+            resolve_expected_value("ja", "ignore this", custom_input=True, kind="negative"),
+            "ignore this",
+        )
+
     def test_default_prompt_uses_its_known_expected_value(self):
         self.assertEqual(resolve_expected_value("en", None, custom_input=False), "cat video")
         self.assertEqual(resolve_expected_value("ja", None, custom_input=False), "猫の動画")

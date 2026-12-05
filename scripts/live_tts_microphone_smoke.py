@@ -54,12 +54,22 @@ PROMPTS = {
 }
 
 
-def resolve_expected_value(language: str, explicit_value: str | None, *, custom_input: bool) -> str:
+def resolve_expected_value(
+    language: str,
+    explicit_value: str | None,
+    *,
+    custom_input: bool,
+    kind: str = "positive",
+) -> str:
     """Keep a custom prompt or replayed WAV bound to its own independent oracle."""
+    if kind not in {"positive", "negative"}:
+        raise ValueError("voice fixture kind must be positive or negative")
     if explicit_value is not None:
         if not explicit_value.strip():
             raise ValueError("--expected-value must not be empty")
         return explicit_value
+    if kind == "negative":
+        return ""
     if custom_input:
         raise ValueError("--expected-value is required when using --audio-file or --prompt")
     return "cat video" if language == "en" else "猫の動画"
@@ -237,6 +247,7 @@ def main() -> int:
             args.language,
             args.expected_value,
             custom_input=args.audio_file is not None or args.prompt is not None,
+            kind=args.kind,
         )
     except ValueError as exc:
         parser.error(str(exc))
