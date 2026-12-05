@@ -560,6 +560,14 @@ The package built on source commit `97472fad7b74687076c6a6d1b3a4a771beb3e154` pa
 
 These checks establish build and artifact integrity only. A temporary companion artifact is not durable corresponding-source delivery or a written offer, and no modified-library relink or recipient installation-information test was run. The complete binary-to-source/license crosswalk, durable source/relink distribution, Microsoft's VC++ redistribution conditions, model redistribution terms, and trusted signing remain unresolved. Distribution remains **NOT CLEARED**.
 
+## 2026-12-06 Windows review run 47568542532
+
+The manual Windows review workflow [47568542532](https://github.com/Unjuno/lightbrowse/actions/runs/47568542532) passed source tests and package build/launch/install checks. It generated and SHA-256-verified Qt WebEngine/PySide/Qt source companion archives during CI. The review package contains 592 files / 589,104,725 bytes; `main.exe` SHA-256 is `cbcdca21b2ed4f48f154ae9ab4ccbce48036cb9fec038c98656f5d33a45af976`, Authenticode **NotSigned**. The companion artifact is retained for 30 days and is not a durable recipient source offer.
+
+The package's 90 indexed license-material files were independently checked against the downloaded CI audit: 90 present, 0 missing, 0 size mismatches, and 0 hash mismatches. This verifies the copied materials' integrity, not the legal applicability of each license, complete binary-to-source correspondence, recipient replacement/relink rights, or a durable written offer. The review recorded 115 native PE files, including 25 `NotSigned` files. Microsoft VC++ runtime redistribution conditions also remain unverified; see [Microsoft's redistribution documentation](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files?view=msvc-180).
+
+No valid trusted code-signing certificate/private key or configured GitHub signing secret is available. D1's LFM Open License v1.0 restrictions and Qt/Chromium multi-license obligations have not been resolved for the intended broad public distribution. This run improves source and notice evidence but does not clear distribution. Do not describe this package as a release-cleared binary.
+
 ## Current-source Windows review package (CI 47566814502, 2026-12-06)
 
 Windows workflow [47566814502](https://github.com/Unjuno/lightbrowse/actions/runs/47566814502) checked out PR merge commit `320b23054bb6c3948466e54e585b2d44c8934da8`, whose parents are base `d670c6600752f09f102a01e6044a276eb263275c` and product branch head `ebc2a4f91b7737d914cd436cc8411a41f84a6f58`. The locked source suite, unsigned PyInstaller build, Qt WebEngine SDK staging, packaged WebEngine/JavaScript/render smoke, clean-folder copy, isolated per-user install and launch, safe-uninstall checks, and package license-material consistency check passed.
