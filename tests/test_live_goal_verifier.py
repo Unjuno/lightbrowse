@@ -424,6 +424,12 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertEqual(text_entry_postcondition(goal), ("ocean sounds", "search box"))
         self.assertEqual(explicit_search_query(goal), "ocean sounds")
 
+    def test_search_the_web_for_phrase_excludes_provider_preamble(self):
+        self.assertEqual(
+            explicit_search_query("Search the web for the latest Python release."),
+            "the latest Python release",
+        )
+
     def test_find_and_open_page_extracts_descriptive_web_search_query(self):
         self.assertEqual(
             explicit_search_query("Find and open the official pandas getting started page."),

@@ -35,7 +35,8 @@ _SPOKEN_URL_NEGATION = re.compile(
     re.IGNORECASE,
 )
 _EN_SEARCH = re.compile(
-    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:for\s+)?(.+?)"
+    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+"
+    r"(?:(?:the\s+web|the\s+internet|online)\s+for\s+)?(?:for\s+)?(.+?)"
     r"(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
     re.IGNORECASE,
 )
