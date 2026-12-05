@@ -34,7 +34,11 @@ _MAX_TARGET_ACTION_CHOICES = 16
 _MAX_PAGE_PROSE_CHARS = 800
 _SEARCH_QUERY_KEYS = frozenset({"q", "query", "search", "search_query", "k"})
 MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY = 0.65
-MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY = 0.60
+# Dictated values are executed automatically in hands-free mode. A synthetic
+# Japanese regression produced a wrong but phonetically plausible transcript
+# that D1 scored at 0.653; keep that case in transcript review rather than
+# allowing the page action to convert it into a false completion.
+MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY = 0.70
 MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN = 0.20
 MIN_VISUAL_CLICK_CONFIRMATION_PROBABILITY = 0.65
 _VISUAL_REFERENCE_RE = re.compile(

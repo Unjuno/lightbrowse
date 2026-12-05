@@ -1524,6 +1524,30 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         content = client.requests[0][0]["state"]["messages"][0]["content"]
         self.assertEqual(content[1]["type"], "input_audio")
 
+    def test_microphone_gate_holds_low_confidence_transcript_match_for_review(self):
+        observation = Observation("voice-audio-low-match", "https://example.test/")
+        client = FakeVoiceDecisionClient(
+            0.99,
+            "click:downloads",
+            transcript_fidelity=("matches", {"matches": 0.653, "mismatch": 0.342, "uncertain": 0.005}),
+        )
+        planner = D1Planner(
+            client,
+            lambda obs: {
+                "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
+                "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
+            },
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        )
+
+        action = planner.decide("検索欄に東京と入力して", observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertEqual(action.parameters["voice_transcript_fidelity"]["match_probability"], 0.653)
+        self.assertEqual(client.requests, [])
+
     def test_english_audio_fidelity_prompt_separates_command_meaning_from_transcript_match(self):
         observation = Observation("voice-search", "https://example.test/")
         client = FakeVoiceDecisionClient(0.99, "ask-user")
