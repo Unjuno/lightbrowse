@@ -312,6 +312,61 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "Delayed result",
         )
 
+    def test_evaluation_start_page_waits_for_matching_webengine_load_attempt(self):
+        from scripts.run_local_browser_evaluation import load_url, serve_routes
+
+        server = serve_routes({"/ready": "<!doctype html><title>Ready</title><main>Fixture ready</main>"})
+        try:
+            load_url(self.browser, f"http://127.0.0.1:{server.server_port}/ready")
+            observation = self.browser.observe()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        self.assertEqual(observation.title, "Ready")
+        self.assertEqual(observation.url, f"http://127.0.0.1:{server.server_port}/ready")
+
+    def test_wait_for_navigation_ignores_late_completion_while_new_load_is_active(self):
+        from types import SimpleNamespace
+        from lightbrowse.qt_browser import QtBrowser
+
+        class Signal:
+            def __init__(self):
+                self.callbacks = []
+
+            def connect(self, callback):
+                self.callbacks.append(callback)
+
+            def disconnect(self, callback):
+                self.callbacks.remove(callback)
+
+            def emit(self, *args):
+                for callback in tuple(self.callbacks):
+                    callback(*args)
+
+        class Loop:
+            def __init__(self):
+                self.quit_count = 0
+
+            def quit(self):
+                self.quit_count += 1
+
+            def exec(self):
+                view.loadFinished.emit(True)
+
+        view = SimpleNamespace(loadStarted=Signal(), loadFinished=Signal())
+        page = SimpleNamespace(isLoading=lambda: True)
+        view.page = lambda: page
+        browser = SimpleNamespace(view=view, _load_attempt=2)
+        loop = Loop()
+
+        with patch("lightbrowse.qt_browser.QEventLoop", return_value=loop), \
+             patch("lightbrowse.qt_browser.QTimer.singleShot"):
+            QtBrowser._wait_for_navigation(browser, 100)
+
+        self.assertEqual(loop.quit_count, 0)
+        self.assertEqual(view.loadFinished.callbacks, [])
+
     def test_wait_action_waits_for_an_active_navigation_to_finish(self):
         request_started = threading.Event()
 

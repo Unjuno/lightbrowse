@@ -941,7 +941,9 @@ class QtBrowser:
             state["started"] = True
 
         def on_finished(_ok):
-            if state["started"]:
+            # loadFinished from an older navigation can arrive after a retry.
+            # Only treat it as terminal when WebEngine reports no active load.
+            if state["started"] and not self.view.page().isLoading():
                 loop.quit()
 
         self.view.loadStarted.connect(on_started)

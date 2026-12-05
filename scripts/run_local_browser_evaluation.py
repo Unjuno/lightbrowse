@@ -12,6 +12,7 @@ from threading import Thread
 from urllib.parse import parse_qs, urlsplit
 
 from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtWebEngineCore import QWebEngineLoadingInfo
 from PySide6.QtWidgets import QApplication
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
@@ -471,12 +472,25 @@ def load_url(browser, url, *, allow_usable_partial=False):
     timer.setSingleShot(True)
     timer.timeout.connect(loop.quit)
     results = []
+    active_load_attempt = None
 
-    def on_load(ok):
-        results.append(ok)
-        loop.quit()
+    def on_loading_changed(info):
+        nonlocal active_load_attempt
+        status = info.status()
+        load_status = QWebEngineLoadingInfo.LoadStatus
+        if status == load_status.LoadStartedStatus:
+            active_load_attempt = browser._load_attempt
+        elif (active_load_attempt is not None
+              and browser._load_attempt == active_load_attempt
+              and status in {
+                  load_status.LoadSucceededStatus,
+                  load_status.LoadFailedStatus,
+                  load_status.LoadStoppedStatus,
+              }):
+            results.append(status == load_status.LoadSucceededStatus)
+            loop.quit()
 
-    browser.view.loadFinished.connect(on_load)
+    browser.view.page().loadingChanged.connect(on_loading_changed)
     try:
         timer.start(15000)
         browser.navigate(url)
@@ -484,7 +498,7 @@ def load_url(browser, url, *, allow_usable_partial=False):
             loop.exec()
     finally:
         timer.stop()
-        browser.view.loadFinished.disconnect(on_load)
+        browser.view.page().loadingChanged.disconnect(on_loading_changed)
     if not results or not results[-1]:
         if allow_usable_partial:
             partial_observation = browser.observe(mark_visual_grid=True)
