@@ -116,13 +116,14 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             checks=[{"field": "url", "equals": url}],
         )
 
-    media_query = "Big Buck Bunny Blender Foundation open movie" if version == 54 else "Sintel Blender Foundation open movie"
+    media_title = "Big Buck Bunny" if version == 54 else "Sintel"
+    media_query = f"{media_title} Blender Foundation open movie"
     cases[f"v{version}-public-media-01"].update(
         goal=f"Search YouTube for '{media_query}' and play a matching video.",
         allowed_search_query=media_query,
         checks=[
             {"field": "url", "contains": "https://www.youtube.com/watch?v="},
-            {"field": "title", "contains": "Big Buck Bunny"},
+            {"field": "title", "contains": media_title},
             {"field": "media_state", "target_description": "video", "media_property": "clockAdvanced", "equals": True},
         ],
     )
