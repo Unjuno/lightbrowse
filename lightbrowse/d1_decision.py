@@ -111,6 +111,127 @@ def _model_target_id(value: str | None) -> str | None:
     return match.group(1) if match else value
 
 
+def _scroll_only_target_visibility(step: AgentStep, observation: Observation) -> str:
+    """Describe whether a link that was only scrolled is visible in the fresh state."""
+    if step.action.action_type != "click" or step.result is None or step.observation_after is None:
+        return "not_applicable"
+    if step.result.message != "scrolled selected same-origin link into view; observe again before clicking":
+        return "not_applicable"
+    target_id = step.action.target_id
+    if target_id is None:
+        return "not_found"
+    description = _stable_candidate_description(
+        step.observation_before.candidate_descriptions.get(target_id, "")
+    )
+    if not description:
+        return "not_found"
+    target_path = step.observation_before.candidate_link_paths.get(step.action.target_id or "")
+    matches = [
+        candidate_id for candidate_id, candidate_description in observation.candidate_descriptions.items()
+        if observation.candidate_roles.get(candidate_id) == "link"
+        and (
+            observation.candidate_link_paths.get(candidate_id) == target_path if target_path
+            else _stable_candidate_description(candidate_description) == description
+        )
+    ]
+    if not matches:
+        return "not_found"
+    width, height = observation.viewport_size or (None, None)
+    visibility = []
+    for candidate_id in matches:
+        bounds = observation.candidate_bounds.get(candidate_id)
+        if bounds and width and height:
+            x, y, item_width, item_height = bounds
+            visibility.append(x + item_width > 0 and y + item_height > 0 and x < width and y < height)
+        else:
+            value = observation.candidate_visible.get(candidate_id)
+            if value is not None:
+                visibility.append(value)
+    if any(visibility):
+        return "visible"
+    if visibility and not any(visibility):
+        return "still_offscreen"
+    return "visibility_unknown"
+
+
+def _scroll_only_link_followup(
+    offered: Mapping[str, tuple[str, Action]], observation: Observation, history: tuple[AgentStep, ...]
+) -> tuple[dict[str, tuple[str, Action]], str] | None:
+    """Keep D1 focused on its own selected link while it is revealed and clicked."""
+    pending = None
+    for index in range(len(history) - 1, max(-1, len(history) - 4), -1):
+        step = history[index]
+        if (
+            step.action.action_type == "click"
+            and step.result is not None
+            and step.result.message == "scrolled selected same-origin link into view; observe again before clicking"
+        ):
+            pending = (index, step)
+            break
+    if pending is None:
+        return None
+    index, step = pending
+    if any(
+        later.action.action_type != "scroll"
+        or later.observation_after is None
+        or later.observation_after.url != observation.url
+        for later in history[index + 1:]
+    ):
+        return None
+    if step.observation_after is None or step.observation_after.url != observation.url:
+        return None
+    old_target = step.action.target_id
+    old_description = _stable_candidate_description(
+        step.observation_before.candidate_descriptions.get(old_target or "", "")
+    )
+    old_path = step.observation_before.candidate_link_paths.get(old_target or "")
+    if not old_description:
+        return None
+    matching_ids = {
+        candidate_id for candidate_id, description in observation.candidate_descriptions.items()
+        if observation.candidate_roles.get(candidate_id) == "link"
+        and (
+            observation.candidate_link_paths.get(candidate_id) == old_path if old_path
+            else _stable_candidate_description(description) == old_description
+        )
+    }
+    if not matching_ids:
+        return None
+    state = _scroll_only_target_visibility(step, observation)
+    if state not in {"visible", "still_offscreen"}:
+        return None
+    matching_clicks = {
+        choice_id: item for choice_id, item in offered.items()
+        if item[1].action_type == "click" and item[1].target_id in matching_ids
+    }
+    scroll_actions = {
+        choice_id: item for choice_id, item in offered.items()
+        if item[1].action_type == "scroll"
+    }
+    controls = {
+        choice_id: item for choice_id, item in offered.items()
+        if item[1].action_type == "ask_user"
+    }
+    if not matching_clicks:
+        return None
+    choices = dict(matching_clicks)
+    if state == "still_offscreen":
+        choices.update(scroll_actions)
+    choices.update(controls)
+    if state == "visible":
+        context = (
+            "The previous click only scrolled the selected link. Its same-origin destination is now visible; "
+            "choose that same link to activate it. Other links are not part of the unfinished plan."
+        )
+    else:
+        context = (
+            "The previous click only scrolled the selected link, and the fresh viewport still does not show it. "
+            "Choose a scroll action to reveal it, then re-observe; the same link remains the target. "
+            "Do not switch to an unrelated link."
+        )
+    return choices, context
+
+
 def build_systemone_request(
     goal: str,
     observation: Observation,
@@ -166,8 +287,17 @@ def build_systemone_request(
                 "url_after": _safe_model_url(step.observation_after.url) if step.observation_after else None,
                 "scroll_change_px": (
                     round(step.observation_after.scroll_y - step.observation_before.scroll_y)
-                    if step.action.action_type == "scroll" and step.observation_after else None
+                    if step.action.action_type == "scroll" and step.observation_after else (
+                        round(step.observation_after.scroll_y - step.observation_before.scroll_y)
+                        if step.action.action_type == "click" and step.observation_after
+                        and step.result is not None
+                        and step.result.message == "scrolled selected same-origin link into view; observe again before clicking"
+                        else None
+                    )
                 ),
+                **({"target_visibility_after_scroll": _scroll_only_target_visibility(step, observation)}
+                   if step.result is not None and step.result.message ==
+                   "scrolled selected same-origin link into view; observe again before clicking" else {}),
             }
             for step in history[-3:]
         ],
@@ -276,6 +406,19 @@ def build_systemone_request(
         "the target does not mean the requested interaction happened; choose the "
         "interaction unless the current page visibly proves it is already complete."
     )
+    if any(
+        step.action.action_type == "click"
+        and step.result is not None
+        and step.result.message == "scrolled selected same-origin link into view; observe again before clicking"
+        for step in history[-3:]
+    ):
+        choice_instructions = (
+            "The last click only scrolled the selected same-origin link; it did not activate it. "
+            "Use recent_actions.target_visibility_after_scroll: if it is 'still_offscreen', scroll further and observe again; "
+            "if it is 'visible', select that same link again to activate it. If it is not found or visibility is unknown, "
+            "inspect the fresh screenshot and current targets, then choose a safe way to reveal it or ask the user. "
+            + choice_instructions
+        )
     request: dict[str, Any] = {
         "state": state,
         "questions": {
@@ -1981,6 +2124,10 @@ class D1Planner:
                             "That exact visible target and duplicate labels are excluded for this decision; "
                             "choose another useful target or ask for clarification.",
                         )))
+        scroll_followup = _scroll_only_link_followup(offered, observation, history)
+        if scroll_followup is not None:
+            offered, scroll_context = scroll_followup
+            model_context = " ".join(filter(None, (model_context, scroll_context)))
         if not offered:
             raise ValueError("browser offered no available actions to D1")
 
@@ -2043,6 +2190,11 @@ class D1Planner:
             # decision rather than routing and then selecting within a group.
             # This remains model-selected; the application only maps the choice ID.
             selected_group = "all"
+            selected_offers = dict(offered)
+        elif scroll_followup is not None:
+            # D1 already selected this exact offscreen link. Keep its continuation
+            # in a direct choice so it can decide whether to reveal or activate it.
+            selected_group = "scroll-link-followup"
             selected_offers = dict(offered)
         elif len(grouped) > 1:
             visible_page_targets = [

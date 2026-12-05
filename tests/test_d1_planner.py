@@ -8,7 +8,7 @@ from lightbrowse.agent_loop import Action, ActionResult, AgentStep, GoalCheck, O
 from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import (
     MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
-    D1Choice, D1Planner, _bound_target_action_choices, build_systemone_request,
+    D1Choice, D1Planner, _bound_target_action_choices, _scroll_only_link_followup, build_systemone_request,
 )
 
 
@@ -2256,6 +2256,112 @@ class D1PlannerTests(unittest.TestCase):
             {"click:e0": "Click Community", "ask-user": "Ask the user"}, (failed,),
         )
         self.assertEqual(request["state"]["recent_actions"][0]["target_description"], "link Documentation")
+
+    def test_scroll_only_link_click_tells_d1_to_reselect_same_link(self):
+        before = Observation(
+            "before-scroll-link", "https://docs.python.org/3/library/",
+            candidates=("before-scroll-link:o1",),
+            candidate_descriptions={"before-scroll-link:o1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"before-scroll-link:o1": "link"},
+            candidate_link_paths={"before-scroll-link:o1": "/3/library/collections.html"},
+        )
+        after = Observation(
+            "after-scroll-link", before.url,
+            candidates=("after-scroll-link:e1",),
+            candidate_descriptions={"after-scroll-link:e1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"after-scroll-link:e1": "link"},
+            candidate_visible={"after-scroll-link:e1": False},
+            candidate_link_paths={"after-scroll-link:e1": "/3/library/collections.html"},
+            candidate_bounds={"after-scroll-link:e1": (100, 900, 220, 35)},
+            viewport_size=(1280, 720),
+        )
+        step = AgentStep(
+            Action("click", before.observation_id, before.candidates[0]), before,
+            result=ActionResult(
+                True, True, "scrolled selected same-origin link into view; observe again before clicking"
+            ),
+            observation_after=after,
+            goal_check_after=GoalCheck(False, "Final URL did not match a predeclared destination."),
+        )
+        request = build_systemone_request(
+            "From the Python standard library contents, open the collections documentation section.",
+            after,
+            {
+                "click:e1": "Click collections",
+                "scroll-down": "Scroll down to reveal more of the page",
+                "ask-user": "Ask for clarification",
+            },
+            (step,),
+        )
+        instructions = request["questions"]["next_action"]["instructions"]
+        recent = request["state"]["recent_actions"][0]
+        self.assertEqual(recent["result"], step.result.message)
+        self.assertEqual(recent["target_visibility_after_scroll"], "still_offscreen")
+        self.assertIn("if it is 'still_offscreen', scroll further", instructions)
+
+    def test_scroll_only_link_followup_keeps_d1_in_charge_with_only_relevant_choices(self):
+        before = Observation(
+            "before-followup", "https://docs.python.org/3/library/",
+            candidates=("before-followup:o1",),
+            candidate_descriptions={"before-followup:o1": "link collections destination=/3/library/collections.html"},
+            candidate_roles={"before-followup:o1": "link"},
+            candidate_link_paths={"before-followup:o1": "/3/library/collections.html"},
+        )
+        after = Observation(
+            "after-followup", before.url,
+            candidates=("after-followup:o1", "after-followup:o2"),
+            candidate_descriptions={
+                "after-followup:o1": "link collections destination=/3/library/collections.html",
+                "after-followup:o2": "link 3.15 documentation destination=/3/index.html",
+            },
+            candidate_roles={"after-followup:o1": "link", "after-followup:o2": "link"},
+            candidate_visible={"after-followup:o1": False, "after-followup:o2": False},
+            candidate_link_paths={
+                "after-followup:o1": "/3/library/collections.html",
+                "after-followup:o2": "/3/index.html",
+            },
+            candidate_bounds={
+                "after-followup:o1": (100, 900, 220, 35),
+                "after-followup:o2": (200, 1100, 180, 35),
+            },
+            viewport_size=(1280, 720),
+        )
+        step = AgentStep(
+            Action("click", before.observation_id, before.candidates[0]), before,
+            result=ActionResult(
+                True, True, "scrolled selected same-origin link into view; observe again before clicking"
+            ),
+            observation_after=after,
+            goal_check_after=GoalCheck(False, "Final URL did not match a predeclared destination."),
+        )
+        offered = {
+            "click:after-followup:o1": ("Click collections", Action("click", after.observation_id, "after-followup:o1")),
+            "click:after-followup:o2": ("Click version documentation", Action("click", after.observation_id, "after-followup:o2")),
+            "scroll-down": ("Scroll down", Action("scroll", after.observation_id, parameters={"direction": "down"})),
+            "scroll-up": ("Scroll up", Action("scroll", after.observation_id, parameters={"direction": "up"})),
+            "ask-user": ("Ask the user", Action("ask_user", after.observation_id)),
+            "finish": ("Propose completion", Action("finish", after.observation_id)),
+        }
+        followup = _scroll_only_link_followup(offered, after, (step,))
+        self.assertIsNotNone(followup)
+        choices, context = followup
+        self.assertEqual(set(choices), {"click:after-followup:o1", "scroll-down", "scroll-up", "ask-user"})
+        self.assertIn("same link remains the target", context)
+
+        client = FakeChoiceClient("scroll-down")
+        planner = D1Planner(client, lambda _observation: offered)
+        action = planner.decide(
+            "From the Python standard library contents, open the 'collections' documentation section.",
+            after,
+            (step,),
+        )
+        self.assertEqual(action.action_type, "scroll")
+        self.assertEqual(action.parameters["direction"], "down")
+        self.assertNotIn("click:after-followup:o2", client.requests[0][1])
+        self.assertEqual(
+            set(client.requests[0][1]),
+            {"click:after-followup:o1", "scroll-down", "scroll-up", "ask-user"},
+        )
 
     def test_scroll_direction_is_a_direct_model_choice(self):
         observation = Observation("obs-scroll", "https://example.test")
