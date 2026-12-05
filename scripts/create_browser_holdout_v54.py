@@ -127,7 +127,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ("pathlib", "logging", "statistics") if version == 55 else
         ("graphlib", "zoneinfo", "operator") if version == 56 else
         ("queue", "decimal", "calendar") if version == 57 else
-        ("uuid", "datetime", "zoneinfo")
+        ("wave", "bisect", "fnmatch")
     )
     for index, page in enumerate(scroll_pages, 1):
         url = f"https://docs.python.org/3/library/{page}.html"
