@@ -6,6 +6,8 @@ The current-source suite passed **699 tests and 132 subtests**. Windows review r
 
 Replayed two Japanese/English synthetic positive speech samples through the current continuous-listener → ASR → D1 → browser path and independently verified both requested page transitions. Two synthetic conversational negatives were ignored with no browser actions. Isolated source-tree storage/endpoint sampling found no files in monitored roots and only loopback D1 connections. These are repeated synthetic smokes, not human speech acceptance or exact-package privacy clearance. Details: [synthetic audio regression report](current-source-synthetic-audio-regression-2026-12-05.md).
 
+The current source also replayed the previously used 100-clip bilingual FLEURS read-speech negative set: **0 false action attempts**, 111/111 D1 decisions were `ignore`, and no inference errors occurred. Japanese review routing was used on 56 segments, while 5 additional low-confidence segments were held without dispatch. This is exposed read-speech regression evidence, not human command accuracy, conversation/noise coverage, or a fresh false-activation holdout. Details: [FLEURS current-source regression](current-source-fleurs-negative-regression-2026-12-05.md).
+
 Public release remains **NOT READY**. Still open: held-out human Japanese/English command accuracy and false-activation evidence; active-use privacy of the exact package; model/runtime and Qt/Chromium redistribution, source/relink, and Microsoft runtime clearance; clean-machine model provisioning; and trusted Authenticode signing. Historical runs below do not supersede the current-source evidence above.
 
 ## Historical v56 browser/recovery results
