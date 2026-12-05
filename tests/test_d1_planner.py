@@ -1971,7 +1971,12 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("failed independent verification", request["state"]["decision_context"])
 
     def test_media_route_keeps_play_and_pause_separate(self):
-        observation = Observation("watch", "https://example.test/watch", candidates=("video",))
+        observation = Observation(
+            "watch", "https://example.test/watch", candidates=("video",),
+            candidate_roles={"video": "video"},
+            candidate_descriptions={"video": "video Elephants Dream animation"},
+            candidate_media_state={"video": {"paused": True, "currentTime": 0}},
+        )
         client = FakeChoiceClient(["media_player", "media:video:play"])
         planner = D1Planner(client, lambda obs: {
             "click:video": ("Click video", Action("click", obs.observation_id, "video")),
@@ -1979,8 +1984,9 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             "media:video:pause": ("Pause video", Action("media", obs.observation_id, "video", {"command": "pause"})),
             "ask-user": ("Clarify", Action("ask_user", obs.observation_id)),
         })
-        action = planner.decide("Play the video", observation, ())
+        action = planner.decide("Search YouTube for Elephants Dream and play a matching video", observation, ())
         self.assertEqual(action.parameters["command"], "play")
+        self.assertIn("already open", str(client.requests[0][0]))
         self.assertEqual(set(client.requests[1][1]), {"media:video:play", "media:video:pause", "ask-user"})
         direct_client = FakeChoiceClient("media:video:pause")
         direct_planner = D1Planner(direct_client, planner._offer_actions)

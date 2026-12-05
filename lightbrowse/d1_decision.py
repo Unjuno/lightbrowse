@@ -2037,6 +2037,7 @@ class D1Planner:
 
         route_choice = None
         route_raw = None
+        explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
         if self._strategy == "flat":
             # Evaluation option: let D1 choose the exact operation in one typed
             # decision rather than routing and then selecting within a group.
@@ -2079,7 +2080,11 @@ class D1Planner:
                 "scroll": "Move the viewport to reach content that is not currently visible.",
                 "history": "Use browser navigation controls such as back, forward, reload, or stop loading.",
                 "wait": "Wait briefly for the current page or player to finish loading, then observe again. Do not ask the user to clarify solely because a requested navigation is still loading.",
-                "media": "Control a visible video or audio player. Choose this for explicit play, pause, seek, mute, or volume requests.",
+                "media": (
+                    "Control a visible video or audio player. Choose this for explicit play, pause, seek, mute, or volume requests. "
+                    "When a matching video is already open and its observed media state is paused, choose its play action "
+                    "instead of navigating back to search. Use a fresh observation to decide whether the open player matches the user's goal."
+                ),
                 "visual": "Click a location in the screenshot for a target that is not represented by a DOM/accessibility element.",
             }
             route_keys = {
@@ -2103,7 +2108,6 @@ class D1Planner:
                 r"スクロール|\bscroll\b|\b(?:reach|go|move|return)\b.{0,30}\b(?:end|bottom|beginning|top)\b|"
                 r"(?:最後|末尾|最終行|先頭)まで(?:移動|進んで|戻って)", goal, re.I,
             ))
-            explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
             explicit_query_terms = normalized_target_terms(explicit_search_query(goal) or "")
             requested_search_terms = explicit_query_terms or normalized_target_terms(named_destination or "")
             unique_named_route_actions: dict[str, str] = {}
@@ -2739,6 +2743,21 @@ class D1Planner:
                 "Do not assume an unlisted target is absent from the page."
             )
             decision_context = " ".join(filter(None, (decision_context, omission_context)))
+        if explicit_playback:
+            paused_players = [
+                observation.candidate_descriptions.get(candidate_id, candidate_id)
+                for candidate_id in observation.candidates
+                if observation.candidate_roles.get(candidate_id) in {"video", "audio"}
+                and observation.candidate_media_state.get(candidate_id, {}).get("paused") is True
+            ]
+            if paused_players:
+                player_context = (
+                    "The fresh observation shows this paused player already open: "
+                    + "; ".join(paused_players[:3])
+                    + ". Compare its page title and visible content with the requested media. "
+                    "If it matches, choose the offered play operation instead of searching or navigating again."
+                )
+                decision_context = " ".join(filter(None, (decision_context, player_context)))
         if voice_intent_approved:
             action_instructions = (
                 "The original microphone utterance has already passed D1's browser-intent decision. "

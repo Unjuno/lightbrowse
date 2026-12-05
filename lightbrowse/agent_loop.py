@@ -309,6 +309,27 @@ def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
     )
 
 
+def _location_signature(observation: Observation) -> tuple[str, str, str, str]:
+    """Return a stable document location independent of DOM churn and tracking."""
+    try:
+        parts = urlsplit(observation.url)
+        host = (parts.hostname or "").casefold()
+        port = parts.port
+        netloc = host if port is None or port in {80, 443} else f"{host}:{port}"
+        path = parts.path or "/"
+        query = urlencode(
+            sorted(
+                (key, value)
+                for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                if not key.casefold().startswith("utm_")
+                and key.casefold() not in {"gclid", "fbclid", "si"}
+            )
+        )
+        return parts.scheme.casefold(), netloc, path, query
+    except ValueError:
+        return "", observation.url, "", ""
+
+
 class AgentLoop:
     """Execute only fresh actions selected by the planner; never guess a replacement."""
 
@@ -367,6 +388,7 @@ class AgentLoop:
             return self._cancelled_result(observation, goal_check, [])
         steps: list[AgentStep] = []
         visited_states = {_loop_state_signature(observation): {"first_step": 0, "visits": 1}}
+        visited_locations = {_location_signature(observation): {"first_step": 0, "visits": 1}}
         if outcome := _goal_outcome(observation, goal_check, steps):
             return outcome
         if time.monotonic() >= task_deadline:
@@ -508,8 +530,16 @@ class AgentLoop:
                     pending_recovery_context = injected_context
             checked = self._verify(goal, after)
             state_signature = _loop_state_signature(after)
+            location_signature = _location_signature(after)
             state_record = visited_states.get(state_signature)
+            location_record = visited_locations.get(location_signature)
             state_revisit_count = 0
+            location_revisit_count = 0
+            if location_record is None:
+                visited_locations[location_signature] = {"first_step": len(steps) + 1, "visits": 1}
+            else:
+                location_record["visits"] += 1
+                location_revisit_count = location_record["visits"] - 1
             if state_record is None:
                 visited_states[state_signature] = {"first_step": len(steps) + 1, "visits": 1}
             else:
@@ -525,6 +555,16 @@ class AgentLoop:
                 if pending_recovery_context:
                     revisit_context = pending_recovery_context + " " + revisit_context
                 after = replace(after, recovery_context=revisit_context)
+            if state_record is None and location_revisit_count == 1:
+                location_context = (
+                    "This document URL was already visited earlier in the current task, "
+                    f"before action {location_record['first_step'] + 1}; the latest action returned to it "
+                    f"({location_revisit_count} revisit(s)). Page content may be dynamic, so assess the fresh controls, "
+                    "but do not repeat the same navigation/click cycle. Choose a different useful next action or ask the user."
+                )
+                if pending_recovery_context:
+                    location_context = pending_recovery_context + " " + location_context
+                after = replace(after, recovery_context=location_context)
             if state_record is None and pending_recovery_context:
                 after = replace(after, recovery_context=pending_recovery_context)
             if pending_recovery_context and after.recovery_context:
@@ -647,14 +687,17 @@ class AgentLoop:
                     checked,
                     reason="repeated actions made no observable progress; please clarify or correct the request",
                 )
-            if state_revisit_count > self._max_state_revisits:
+            if (
+                state_revisit_count > self._max_state_revisits
+                or location_revisit_count > self._max_state_revisits + 1
+            ):
                 return LoopResult(
                     LoopStatus.NEEDS_USER,
                     tuple(steps),
                     after,
                     checked,
                     reason=(
-                        "the same visible page state kept recurring after D1 received recovery context; "
+                        "the same visible page state or document location kept recurring after D1 received recovery context; "
                         "please refine the goal or choose another route"
                     ),
                 )

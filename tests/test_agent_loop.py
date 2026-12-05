@@ -223,6 +223,86 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(result.steps), 3)
         self.assertIn("Do not repeat a navigation/click cycle", planner.seen[-1].recovery_context)
 
+    def test_repeated_navigation_cycle_stops_when_dynamic_dom_changes_at_same_urls(self):
+        page = "search"
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            token = f"dynamic-{observation_number}"
+            if page == "search":
+                url = "https://www.youtube.com/results?search_query=Elephants+Dream"
+                candidate = f"{token}:result"
+                role = "link"
+                description = "link Elephants Dream open movie destination=/watch"
+                text = f"Rotating search decoration {observation_number}"
+                candidates = (candidate, f"{token}:decorative")
+                descriptions = {
+                    candidate: description,
+                    candidates[1]: f"link recommended clip {observation_number} destination=/watch",
+                }
+                roles = {candidate: role, candidates[1]: "link"}
+                controls = "\n".join(
+                    f"e{index} link {descriptions[item]} rect=0,0,240,60"
+                    for index, item in enumerate(candidates)
+                )
+            else:
+                url = "https://www.youtube.com/watch?v=elephants-dream"
+                candidate = f"{token}:video"
+                candidates = (candidate, f"{token}:ad")
+                descriptions = {
+                    candidate: "video video media_state={'paused': True, 'currentTime': 0}",
+                    candidates[1]: f"link sponsored suggestion {observation_number}",
+                }
+                roles = {candidate: "video", candidates[1]: "link"}
+                text = f"Rotating player decoration {observation_number}"
+                controls = "\n".join(
+                    f"e{index} {roles[item]} {descriptions[item]} rect=0,0,240,60"
+                    for index, item in enumerate(candidates)
+                )
+            return Observation(
+                token,
+                url,
+                title="Elephants Dream - YouTube",
+                candidates=candidates,
+                candidate_roles=roles,
+                candidate_descriptions=descriptions,
+                dom_summary=f"Page text (untrusted content):\n{text}\nVisible actionable elements (2; omitted=0):\n{controls}",
+            )
+
+        class CyclingPlanner:
+            def __init__(self):
+                self.seen = []
+
+            def decide(self, _goal, observation, _history):
+                self.seen.append(observation)
+                if page == "search":
+                    return click(observation.observation_id, observation.candidates[0])
+                return Action(
+                    "navigate",
+                    observation.observation_id,
+                    parameters={"mode": "search", "destination": "Elephants Dream"},
+                )
+
+        def execute(_action, _observation):
+            nonlocal page
+            page = "watch" if page == "search" else "search"
+            return ActionResult(True, True, "navigated")
+
+        planner = CyclingPlanner()
+        result = AgentLoop(
+            observe,
+            planner,
+            execute,
+            lambda _goal, _observation: GoalCheck(False),
+            max_actions=10,
+        ).run("Search for Elephants Dream and play a matching video")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 6)
+        self.assertTrue(any("already visited" in (state.recovery_context or "") for state in planner.seen))
+
     def test_late_d1_decision_is_discarded_at_task_time_budget(self):
         browser = FakeBrowser()
         planner = FakePlanner([click("obs-1", "download-link")])
