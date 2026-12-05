@@ -7,6 +7,7 @@ param(
     [string]$AudioFile,
     [Parameter(Mandatory = $true)]
     [string]$OutputPath,
+    [string]$ModelDirectory,
     [int]$TimeoutSeconds = 240
 )
 
@@ -14,10 +15,17 @@ $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $python = Join-Path $workspace '.venv\Scripts\python.exe'
 $smoke = Join-Path $PSScriptRoot 'live_tts_microphone_smoke.py'
+$modelStore = if ([string]::IsNullOrWhiteSpace($ModelDirectory)) {
+    Join-Path $workspace '.models'
+} else {
+    [System.IO.Path]::GetFullPath($ModelDirectory)
+}
+$asrStore = Join-Path $modelStore 'asr'
 $audio = (Resolve-Path -LiteralPath $AudioFile).Path
 $reportPath = [System.IO.Path]::GetFullPath($OutputPath)
 if (-not (Test-Path -LiteralPath $python -PathType Leaf)) { throw "Python environment not found: $python" }
 if (-not (Test-Path -LiteralPath $smoke -PathType Leaf)) { throw "Voice smoke script not found: $smoke" }
+if (-not (Test-Path -LiteralPath $modelStore -PathType Container)) { throw "Model store not found: $modelStore" }
 if ($TimeoutSeconds -lt 30 -or $TimeoutSeconds -gt 600) { throw 'TimeoutSeconds must be between 30 and 600.' }
 if (Test-Path -LiteralPath $reportPath) { throw "Refusing to overwrite report: $reportPath" }
 $reportDirectory = Split-Path -Parent $reportPath
@@ -76,12 +84,12 @@ try {
     $env:LOCALAPPDATA = $localAppData
     $env:TEMP = $temporary
     $env:TMP = $temporary
-    $env:LIGHTBROWSE_MODELS_DIR = (Join-Path $workspace '.models')
+    $env:LIGHTBROWSE_MODELS_DIR = $modelStore
     $env:LIGHTBROWSE_D1_ENDPOINT = 'http://127.0.0.1:9932/v1/systemone'
     $before = @(Get-Snapshot)
     $prompt = if ($Language -eq 'ja') { ConvertFrom-Json '"Python\u516C\u5F0F\u30B5\u30A4\u30C8\u306E\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u30DA\u30FC\u30B8\u3092\u958B\u3044\u3066\u3002"' } else { 'Open the downloads page on the Python website.' }
     $target = if ($Language -eq 'ja') { ConvertFrom-Json '"\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9"' } else { 'python downloads' }
-    $argLine = '"{0}" --language {1} --kind positive --audio-file "{2}" --prompt "{3}" --expected-value "{4}" --navigation-fixture --auto-dispatch' -f $smoke, $Language, $audio, $prompt, $target
+    $argLine = '"{0}" --language {1} --kind positive --audio-file "{2}" --prompt "{3}" --expected-value "{4}" --asr-store "{5}" --navigation-fixture --auto-dispatch' -f $smoke, $Language, $audio, $prompt, $target, $asrStore
     $process = Start-Process -FilePath $python -ArgumentList $argLine -WorkingDirectory $workspace `
         -WindowStyle Normal -PassThru -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)

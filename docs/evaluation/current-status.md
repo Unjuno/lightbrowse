@@ -6,7 +6,9 @@ The exact-package 20-second probe ran with the microphone disabled. It exited no
 
 ## 2026-12-05 current-checkout full-suite replay
 
-Re-ran the full suite from the current clean checkout using its project virtual environment (CPython 3.14.2): **683 passed, 130 subtests passed** in 68.96 seconds. The application, test, and setup-script files are identical to the successful Windows package source `606b3b1`; changes since that package are documentation-only. This closes no speech, active-privacy, distribution-rights, or trusted-signing gate; it is a source regression check, not a release clearance.
+Re-ran the full suite from the current checkout using its project virtual environment (CPython 3.14.2): **684 passed, 130 subtests passed** in 64.77 seconds. The application, test, and setup-script files are identical to the successful Windows package source `606b3b1`; this follow-up changes only the voice-audit script, its regression test, and documentation. This closes no speech, active-privacy, distribution-rights, or trusted-signing gate; it is a source regression check, not a release clearance.
+
+Made `scripts/audit_source_voice_smoke.ps1` accept an existing external model store, including its ASR cache, instead of requiring model assets in the checkout. A regression test, PowerShell parser check, and end-to-end source audit passed. The same synthetic Japanese and English WAVs again completed routed ASR → D1-selected click → independent local-fixture verification; no files appeared in monitored app/temp roots. The harness sampled one loopback D1 connection in English and none in Japanese. These were repeat runs of already used synthetic prompts, not human-speech or exact-package acceptance. Full results and coverage limits are in [the active voice source privacy report](active-voice-source-privacy-smoke-2026-12-05.md).
 
 ## 2026-12-05 fresh browser holdout v53 and current-source regression checks
 

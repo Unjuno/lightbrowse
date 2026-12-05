@@ -112,6 +112,14 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Visual Studio VsDevCmd.bat was not found", script)
         self.assertIn("Use the supported Visual Studio 2022 MSVC 14.44 toolset or later", script)
 
+    def test_active_voice_privacy_audit_accepts_an_external_model_store(self):
+        script = (ROOT / "scripts" / "audit_source_voice_smoke.ps1").read_text(encoding="utf-8")
+
+        self.assertIn("[string]$ModelDirectory", script)
+        self.assertIn("[System.IO.Path]::GetFullPath($ModelDirectory)", script)
+        self.assertIn('$env:LIGHTBROWSE_MODELS_DIR = $modelStore', script)
+        self.assertIn('--asr-store "{5}"', script)
+
     def test_windows_review_build_streams_build_progress_to_workflow_logs(self):
         workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
         build_script = (ROOT / "scripts" / "build_windows.ps1").read_text(encoding="utf-8")
