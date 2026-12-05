@@ -1,5 +1,9 @@
 # Privacy and network review
 
+## 2026-12-06 current unsigned Windows package 47577858569
+
+Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) built source `4de531ea91e9acdb0604cadad456a41e69cabd8c`, with exact `main.exe` SHA-256 `ba6f4588e47ab8dfc3d7aa9127a917da43b0a74f68fca1988cc1da4a3b8c8643` (Authenticode **NotSigned**). The bounded 20-second exact-package probe used `--no-microphone` and the default blank page; it exited normally, sampled no endpoints, and found no files in the isolated monitored roots. This remains only an idle-start check. It does not cover continuous listening, ASR/D1 inference, model provisioning, normal page navigation, transient TCP/remote UDP, TLS contents, or storage outside the monitored roots. Exact-package active-use privacy remains open; details are in `D:/CodexData/Lightbrowse/windows-audit-47577858569/lightbrowse-package-privacy-probe.json`.
+
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
 ## 2026-12-05 current-source synthetic audio regression

@@ -1,5 +1,9 @@
 # Windows candidate license and notice review
 
+## 2026-12-06 current source-companion CI run
+
+Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) successfully staged the pinned Qt WebEngine 6.140.0, PySide6/Qt for Python 6.12.0, and six Qt module source archives for product source `4de531ea91e9acdb0604cadad456a41e69cabd8c`. Archive hashes, including the six module archives, are in `D:/CodexData/Lightbrowse/windows-audit-47577858569/lightbrowse-review-package-summary.txt`; the 90 bundled notice/material files matched the audit index (90/90). The corresponding-source artifact expires after 30 days and is not a durable recipient source offer. Exact binary/source correspondence, complete third-party source coverage, recipient replacement/relink and installation-information obligations, and Microsoft runtime redistribution rights remain open. The package is unsigned and must not be described as cleared for distribution.
+
 Status: **OPEN — not cleared for distribution**
 
 ## Project license versus D1 model terms (2026-12-05)
