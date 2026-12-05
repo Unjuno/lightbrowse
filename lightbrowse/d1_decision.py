@@ -1231,6 +1231,7 @@ class D1Planner:
         input_audio_wav: bytes | None = None,
         input_language: str | None = None,
         input_requires_review: bool = False,
+        audio_request_preapproved: bool = False,
         strategy: Literal["hierarchical", "flat"] = "hierarchical",
         verify_visual_clicks: bool = False,
     ) -> None:
@@ -1246,6 +1247,7 @@ class D1Planner:
         self._input_audio_wav = input_audio_wav
         self._input_language = input_language
         self._input_requires_review = input_requires_review
+        self._audio_request_preapproved = audio_request_preapproved
         self._strategy = strategy
         self._verify_visual_clicks = verify_visual_clicks
 
@@ -1277,8 +1279,10 @@ class D1Planner:
                     translate_goal=self._translate_goal,
                     decision_context=self._decision_context,
                     require_intent_approval=False,
-                    input_audio_wav=None,
+                    input_audio_wav=self._input_audio_wav,
                     input_language=self._input_language,
+                    input_requires_review=self._input_requires_review,
+                    audio_request_preapproved=True,
                     strategy=self._strategy,
                     verify_visual_clicks=self._verify_visual_clicks,
                 ).decide(
@@ -1798,7 +1802,7 @@ class D1Planner:
         ) -> Action:
             spoken_value_approved: str | None = None
             if (
-                self._require_intent_approval
+                (self._require_intent_approval or self._audio_request_preapproved)
                 and self._input_audio_wav is not None
                 and (
                     action.action_type == "type_text"
@@ -1820,7 +1824,9 @@ class D1Planner:
                         and proposed_value not in dictated_values | alternative_values
                     )
                     transcript_value_approved = bool(
-                        dictated_values and proposed_value in dictated_values
+                        dictated_values
+                        and proposed_value in dictated_values
+                        and not self._input_requires_review
                     )
                 elif action.action_type == "navigate":
                     destination = action.parameters.get("destination")
@@ -2208,7 +2214,10 @@ class D1Planner:
 
         # The original clip is sent once for the first concrete action choice.
         # Later loop iterations use the validated transcript plus fresh page state.
-        action_audio = self._input_audio_wav
+        # A prior step already sent and approved this clip. Follow-up action
+        # selection uses the transcript and fresh browser state; keep the clip
+        # available only for exact-value preflight when ASR needed review.
+        action_audio = None if self._audio_request_preapproved else self._input_audio_wav
 
         route_choice = None
         route_raw = None

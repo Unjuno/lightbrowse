@@ -100,6 +100,42 @@ class CategorizedVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_audio_approved_form_value_survives_an_intermediate_click(self):
+        goal = "Enter cat videos into the search box."
+        first_observation = Observation(
+            "voice-form-click", "https://example.test/", candidates=("search-field",),
+            candidate_roles={"search-field": "searchbox"},
+            candidate_descriptions={"search-field": "searchbox Search"},
+            input_origin="continuous microphone",
+        )
+        second_observation = replace(first_observation, observation_id="voice-form-type")
+        client = FakeVoiceDecisionClient(
+            0.99, ("click:search-field", "type:search-field:dictated")
+        )
+        planner = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en",
+            strategy="flat",
+        )
+
+        first_action = planner.decide(goal, first_observation, ())
+        self.assertEqual(first_action.action_type, "click")
+        second_action = planner.decide(
+            goal,
+            second_observation,
+            (AgentStep(
+                first_action, first_observation, ActionResult(True, True),
+                second_observation,
+            ),),
+        )
+
+        self.assertEqual(second_action.action_type, "type_text")
+        self.assertEqual(second_action.parameters["text"], "cat videos")
+        self.assertEqual(
+            second_action.parameters["spoken_value_preflight_approved"], "cat videos"
+        )
+
     def test_microphone_type_candidate_is_added_only_after_intent_and_audio_approval(self):
         goal = "Type cat video in the search box."
         observation = Observation(
