@@ -178,6 +178,32 @@ def offer_browser_actions(
         and current_url.path == "/watch"
         and bool(parse_qs(current_url.query).get("v", [""])[0])
     )
+    player_unsupported = any(
+        state.get("playbackUnsupported") is True
+        for state in observation.candidate_media_state.values()
+    )
+    if youtube_watch_page and needs_playback_sample(goal) and player_unsupported:
+        # Do not invite the planner to issue the same search again while the
+        # browser is still on an unsupported player. Offer only recovery or a
+        # clear handoff to the user; the normal search becomes available after
+        # returning to the results page.
+        offered.pop("navigate-search", None)
+        for choice_id in tuple(offered):
+            if choice_id.startswith("navigate-search-asr-alternative-"):
+                offered.pop(choice_id, None)
+        if observation.can_go_back:
+            add(
+                "browser-back",
+                "Return to the YouTube search results because this video is unsupported here; choose a different matching video",
+                "browser_back",
+            )
+        add(
+            "ask-user",
+            "Ask the user because this video cannot be played and no safe alternate is available",
+            "ask_user",
+            parameters={"question": "This video is not playable in this browser. Should I try another result?"},
+        )
+        return offered
     if destination and not at_destination:
         add(
             "navigate-url",

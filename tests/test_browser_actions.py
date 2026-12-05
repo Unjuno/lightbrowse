@@ -463,6 +463,22 @@ class BrowserActionTests(unittest.TestCase):
         )
         self.assertIn("media:watch-player:play", watch_actions)
 
+    def test_unsupported_youtube_player_routes_back_to_results_or_user(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=unsupported",
+            candidate_media_state={"watch-player": {"primary": True, "playbackUnsupported": True}},
+            can_go_back=True,
+        )
+        offered = offer_browser_actions(
+            observation, "Search YouTube for 'Cosmos Laundromat' and play a matching video."
+        )
+
+        self.assertIn("browser-back", offered)
+        self.assertIn("ask-user", offered)
+        self.assertNotIn("navigate-search", offered)
+        self.assertFalse(any(action.action_type == "media" for _, action in offered.values()))
+        self.assertIn("different", offered["browser-back"][0].casefold())
+
     def test_matching_youtube_media_results_do_not_offer_stale_search_buttons(self):
         observation = Observation(
             "youtube-results", "https://www.youtube.com/results?search_query=Sintel+Trailer",

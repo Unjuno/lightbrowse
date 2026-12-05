@@ -159,7 +159,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const id = `${token}:e${candidates.length}`;
     el.setAttribute('data-lightbrowse-id', id);
     const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
-    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
+    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, readyState: el.readyState, errorCode: el.error?.code ?? null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
     let linkHost = '';
     let linkPath = '';
     if (tag === 'a' && el.href) {
@@ -417,6 +417,23 @@ class QtBrowser:
             for item in candidates
             if isinstance(item.get("media"), dict)
         }
+        current_url = urlsplit(str(payload.get("url", self.view.url().toString())))
+        page_text = str(payload.get("text", "")).casefold()
+        unsupported_media_notice = any(
+            marker in page_text for marker in (
+                "your browser can't play this video",
+                "your browser cannot play this video",
+                "your browser does not support this video",
+                "ご利用のブラウザではこの動画を再生できません",
+                "このブラウザではこの動画を再生できません",
+            )
+        )
+        if (current_url.hostname == "www.youtube.com" and current_url.path == "/watch"
+                and unsupported_media_notice):
+            for state in candidate_media_state.values():
+                if (state.get("primary") is True and state.get("readyState") == 0
+                        and state.get("errorCode") in {None, 4}):
+                    state["playbackUnsupported"] = True
         if sample_playback:
             for candidate_id, state in candidate_media_state.items():
                 start = state.get("currentTime")

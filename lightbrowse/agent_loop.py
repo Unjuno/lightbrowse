@@ -330,6 +330,16 @@ def _location_signature(observation: Observation) -> tuple[str, str, str, str]:
         return "", observation.url, "", ""
 
 
+def _unsupported_media_recovery_context(observation: Observation) -> str | None:
+    if not any(state.get("playbackUnsupported") is True for state in observation.candidate_media_state.values()):
+        return None
+    return (
+        "The selected video is explicitly reported as unsupported by this browser, and its player has not started. "
+        "Do not retry this video or claim playback. Return to the prior search results, avoid the failed title, "
+        "and choose a different matching video. If no playable match is available, ask the user."
+    )
+
+
 class AgentLoop:
     """Execute only fresh actions selected by the planner; never guess a replacement."""
 
@@ -383,6 +393,8 @@ class AgentLoop:
             begin_goal(goal)
 
         observation = self._observe()
+        if media_context := _unsupported_media_recovery_context(observation):
+            observation = replace(observation, recovery_context=media_context)
         goal_check = self._verify(goal, observation)
         if self._is_cancelled():
             return self._cancelled_result(observation, goal_check, [])
@@ -523,6 +535,9 @@ class AgentLoop:
             result = self._execute(action, observation)
             action_count += 1
             after = self._observe()
+            if media_context := _unsupported_media_recovery_context(after):
+                after = replace(after, recovery_context=media_context)
+                pending_recovery_context = media_context
             if fault_injection := getattr(self._execute, "recovery_context_for_result", None):
                 injected_context = fault_injection(result, observation, after)
                 if injected_context:

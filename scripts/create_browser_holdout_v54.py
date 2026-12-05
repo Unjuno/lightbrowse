@@ -13,8 +13,14 @@ from urllib.parse import quote_plus
 
 def revise(value, version: int):
     if isinstance(value, str):
-        value = value.replace("v53", f"v{version}").replace("Lot 53", f"Lot {version}").replace("lot 53", f"lot {version}")
-        value = value.replace("cycle 53", f"cycle {version}")
+        for prior in (53, 54, 55, 56):
+            value = value.replace(f"v{prior}", f"v{version}")
+            value = value.replace(f"Lot {prior}", f"Lot {version}").replace(f"lot {prior}", f"lot {version}")
+            value = value.replace(f"cycle {prior}", f"cycle {version}")
+        if version == 57:
+            value = value.replace("6382", "7401").replace("8356", "9167")
+            value = value.replace("Cedarport", "Stonebridge").replace("South campus", "Central campus")
+            value = value.replace("Amberfield", "Maple Crossing")
         if version == 54:
             value = value.replace("1957", "2843")
             value = value.replace("Harborview", "Pinehaven").replace("North campus", "East campus")
@@ -27,12 +33,18 @@ def revise(value, version: int):
             value = value.replace("Silver Lake", "Redwood")
             value = re.sub(r"E-6083(\d)", r"E-7249\1", value)
             value = re.sub(r"Every (6[1-6]) weeks", lambda m: f"Every {int(m.group(1)) + 19} weeks", value)
-        else:
+        elif version == 56:
             value = value.replace("1957", "6382")
             value = value.replace("Harborview", "Cedarport").replace("North campus", "South campus")
             value = value.replace("Silver Lake", "Amberfield")
             value = re.sub(r"E-6083(\d)", r"E-8356\1", value)
             value = re.sub(r"Every (6[1-6]) weeks", lambda m: f"Every {int(m.group(1)) + 29} weeks", value)
+        else:
+            value = value.replace("1957", "7401")
+            value = value.replace("Harborview", "Stonebridge").replace("North campus", "Central campus")
+            value = value.replace("Silver Lake", "Maple Crossing")
+            value = re.sub(r"E-6083(\d)", r"E-9167\1", value)
+            value = re.sub(r"Every (6[1-6]) weeks", lambda m: f"Every {int(m.group(1)) + 39} weeks", value)
         return value
     if isinstance(value, list):
         return [revise(item, version) for item in value]
@@ -42,8 +54,8 @@ def revise(value, version: int):
 
 
 def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
-    if version not in {54, 55, 56}:
-        raise ValueError("Only unreleased evaluation generations v54 through v56 are supported")
+    if version not in {54, 55, 56, 57}:
+        raise ValueError("Only unreleased evaluation generations v54 through v57 are supported")
     if output.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {output}")
     manifest = revise(json.loads(source.read_text(encoding="utf-8-sig")), version)
@@ -62,6 +74,10 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             "https://docs.python.org/3/library/heapq.html",
             "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/entries",
             "https://docs.python.org/3/library/operator.html",
+        ) if version == 56 else (
+            "https://docs.python.org/3/library/queue.html",
+            "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes",
+            "https://docs.python.org/3/library/decimal.html",
         )
     )
     for index, url in enumerate(navigation, 1):
@@ -82,6 +98,9 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version == 55 else (
             ("graphlib", "https://docs.python.org/3/library/graphlib.html"),
             ("zoneinfo", "https://docs.python.org/3/library/zoneinfo.html"),
+        ) if version == 56 else (
+            ("queue", "https://docs.python.org/3/library/queue.html"),
+            ("decimal", "https://docs.python.org/3/library/decimal.html"),
         )
     )
     for index, (label, url) in enumerate(links, 1):
@@ -95,7 +114,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
     scroll_pages = (
         ("enum", "functools", "re") if version == 54 else
         ("pathlib", "logging", "statistics") if version == 55 else
-        ("graphlib", "zoneinfo", "operator")
+        ("graphlib", "zoneinfo", "operator") if version == 56 else
+        ("queue", "decimal", "calendar")
     )
     for index, page in enumerate(scroll_pages, 1):
         url = f"https://docs.python.org/3/library/{page}.html"
@@ -109,7 +129,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
     colors, marker = (
         (("violet", "copper", "teal"), "2843") if version == 54 else
         (("indigo", "silver", "coral"), "4931") if version == 55 else
-        (("maroon", "mint", "ochre"), "6382")
+        (("maroon", "mint", "ochre"), "6382") if version == 56 else
+        (("amber", "navy", "plum"), "7401")
     )
     for index, color in enumerate(colors, 1):
         value = f"Lot {version} unsent sandbox draft {color} {marker}{index}"
@@ -128,6 +149,9 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version == 55 else (
             "how city parks improve summer air quality urban planning",
             "beginner guide to Japanese tea ceremony history and utensils",
+        ) if version == 56 else (
+            "how wetlands reduce flood risk in coastal communities ecology",
+            "beginner guide to astronomy observing meteor showers night sky",
         )
     )
     for index, query in enumerate(queries, 1):
@@ -140,7 +164,10 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             checks=[{"field": "url", "equals": url}],
         )
 
-    media_title = "Big Buck Bunny" if version == 54 else "Sintel" if version == 55 else "Cosmos Laundromat"
+    media_title = (
+        "Big Buck Bunny" if version == 54 else "Sintel" if version == 55
+        else "Cosmos Laundromat" if version == 56 else "Tears of Steel"
+    )
     media_query = f"{media_title} Blender Foundation open movie"
     cases[f"v{version}-public-media-01"].update(
         goal=f"Search YouTube for '{media_query}' and play a matching video.",
@@ -171,7 +198,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             f"Fresh 50-case browser acceptance holdout v{version} frozen from the clean committed source before model execution. "
             "Twelve categories cover local text, selection, scroll, navigation, history and keyboard plus public "
             "navigation, links, scroll, unsent form entry, search and media. Public search cases exercise the explicit "
-            "'Search the web for … on YouTube' phrase. Task values, public targets, and queries differ from v53. "
+        "'Search the web for … on YouTube' phrase. Task values, public targets, and queries differ from the source generation. "
             "Independent page-state checks determine completion; public forms are never submitted."
         ),
     )
@@ -194,7 +221,7 @@ def main() -> None:
     parser.add_argument("source", type=Path, help="Frozen v53 manifest")
     parser.add_argument("output", type=Path)
     parser.add_argument("--repository", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--version", type=int, choices=(54, 55, 56), default=54)
+    parser.add_argument("--version", type=int, choices=(54, 55, 56, 57), default=54)
     args = parser.parse_args()
     print(f"Froze v{args.version} 50-case manifest; SHA-256 {freeze(args.source, args.output, args.repository, args.version)}")
 

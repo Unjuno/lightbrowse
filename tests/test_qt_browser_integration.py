@@ -1590,6 +1590,28 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(self.browser._run_js("document.body.dataset.clicked", 3000), "yes")
 
+    def test_youtube_unsupported_player_state_is_observed(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Unplayable video</title>
+            <p>ご利用のブラウザではこの動画を再生できません。</p>
+            <div id='movie_player'><video controls width='320' height='180'></video></div>""",
+            QUrl("https://www.youtube.com/watch?v=fixture"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(sample_playback=True)
+        primary = next(
+            state for candidate, state in observation.candidate_media_state.items()
+            if observation.candidate_roles[candidate] == "video" and state.get("primary") is True
+        )
+
+        self.assertTrue(primary["playbackUnsupported"])
+        self.assertEqual(primary["readyState"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

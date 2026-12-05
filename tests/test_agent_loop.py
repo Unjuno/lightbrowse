@@ -959,6 +959,48 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(result.steps), 2)
         self.assertIn("no observable progress", result.reason)
 
+    def test_unsupported_video_sets_recovery_context_for_next_decision(self):
+        observed = 0
+
+        def observe():
+            nonlocal observed
+            observed += 1
+            if observed == 1:
+                return Observation(
+                    "search", "https://www.youtube.com/results?search_query=film",
+                    candidates=("search:result",),
+                    candidate_descriptions={"search:result": "link matching film"},
+                    candidate_roles={"search:result": "link"},
+                    dom_summary="matching video results",
+                )
+            return Observation(
+                "watch", "https://www.youtube.com/watch?v=unsupported",
+                candidate_media_state={"player": {"primary": True, "playbackUnsupported": True}},
+                dom_summary="Your browser can't play this video.",
+            )
+
+        class RecordingPlanner(FakePlanner):
+            def __init__(self, actions):
+                super().__init__(actions)
+                self.observations = []
+
+            def decide(self, goal, observation, history):
+                self.observations.append(observation)
+                return super().decide(goal, observation, history)
+
+        planner = RecordingPlanner([
+            click("search", "search:result"),
+            Action("ask_user", "watch", parameters={"question": "No playable result"}),
+        ])
+        result = AgentLoop(
+            observe, planner,
+            lambda _action, _observation: ActionResult(True, True),
+            lambda _goal, _observation: GoalCheck(False, "video has not played"),
+        ).run("Search YouTube for 'film' and play it.")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertIn("unsupported", planner.observations[1].recovery_context.casefold())
+
 
 if __name__ == "__main__":
     unittest.main()
