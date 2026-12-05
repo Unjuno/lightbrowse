@@ -364,7 +364,7 @@ class ReazonJapaneseSpeechRecognizer:
 
 
 class LanguageRoutedSpeechRecognizer:
-    """Use Whisper for both languages and cross-check Japanese with Reazon."""
+    """Use Whisper for language routing and Reazon-first Japanese transcripts."""
 
     def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
         self.multilingual = multilingual
@@ -403,15 +403,28 @@ class LanguageRoutedSpeechRecognizer:
                 # A second-recognizer failure means the transcript has no
                 # independent cross-check; keep it editable, not hands-free.
                 return replace(primary, language="ja", requires_review=True)
+            if not japanese.text.strip():
+                return replace(
+                    primary,
+                    language="ja",
+                    inference_seconds=primary.inference_seconds + japanese.inference_seconds,
+                    requires_review=True,
+                )
             conflict = _normalize_transcript_for_consensus(primary.text) != _normalize_transcript_for_consensus(
                 japanese.text
             )
             return replace(
-                primary,
+                japanese,
                 language="ja",
+                language_probability=primary.language_probability,
                 inference_seconds=primary.inference_seconds + japanese.inference_seconds,
+                max_no_speech_probability=(
+                    primary.max_no_speech_probability
+                    if primary.max_no_speech_probability is not None
+                    else japanese.max_no_speech_probability
+                ),
                 requires_review=conflict,
-                alternative_transcript=japanese.text if conflict else None,
+                alternative_transcript=primary.text if conflict else None,
             )
         try:
             japanese = self.japanese.transcribe(samples, sample_rate)

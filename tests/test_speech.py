@@ -99,9 +99,9 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
             np.ones(160, dtype=np.float32), 16000
         )
 
-        self.assertEqual(result.text, "検索欄に電気予報と入力して")
+        self.assertEqual(result.text, "検索欄に天気予報と入力して")
         self.assertTrue(result.requires_review)
-        self.assertEqual(result.alternative_transcript, "検索欄に天気予報と入力して")
+        self.assertEqual(result.alternative_transcript, "検索欄に電気予報と入力して")
         self.assertAlmostEqual(result.inference_seconds, 0.7)
         self.assertFalse(is_auto_submit_confident(result))
 
@@ -120,7 +120,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
 
         self.assertEqual(warmed, ["multilingual"])
 
-    def test_japanese_keeps_whisper_text_when_reazon_agrees(self):
+    def test_japanese_prefers_reazon_text_when_whisper_agrees(self):
         class Multilingual:
             def transcribe(self, _samples, _sample_rate):
                 return ASRResult("検索ボックスに猫のドームと入力", "ja", 0.94, 2.0, -0.2, 0.01)
@@ -132,7 +132,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
             np.ones(160, dtype=np.float32), 16000
         )
-        self.assertEqual(result.text, "検索ボックスに猫のドームと入力")
+        self.assertEqual(result.text, "検索ボックスに猫のドームと入力。")
         self.assertEqual(result.language, "ja")
         self.assertEqual(result.language_probability, 0.94)
         self.assertEqual(result.inference_seconds, 2.2)
@@ -205,7 +205,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         self.assertEqual(result.language, "und")
         self.assertFalse(is_auto_submit_confident(result))
 
-    def test_japanese_route_uses_whisper_transcript_after_language_detection(self):
+    def test_japanese_route_uses_reazon_transcript_after_whisper_language_detection(self):
         decoded = []
 
         class Model:
@@ -229,7 +229,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         routed = LanguageRoutedSpeechRecognizer(LocalJapaneseASR(model=Model()), Japanese())
         result = routed.transcribe(np.ones(16000, dtype=np.float32), 16000)
 
-        self.assertEqual(result.text, "incorrect discarded text")
+        self.assertEqual(result.text, "日本語の結果")
         self.assertEqual(result.language, "ja")
         self.assertAlmostEqual(result.language_probability, 0.98)
         self.assertEqual(result.max_no_speech_probability, 0.01)
