@@ -61,7 +61,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version == 55 else (
             "https://docs.python.org/3/library/heapq.html",
             "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Object/entries",
-            "https://docs.python.org/3/library/contextlib.html",
+            "https://docs.python.org/3/library/operator.html",
         )
     )
     for index, url in enumerate(navigation, 1):
@@ -80,8 +80,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             ("pathlib", "https://docs.python.org/3/library/pathlib.html"),
             ("logging", "https://docs.python.org/3/library/logging.html"),
         ) if version == 55 else (
-            ("contextlib", "https://docs.python.org/3/library/contextlib.html"),
-            ("dataclasses", "https://docs.python.org/3/library/dataclasses.html"),
+            ("graphlib", "https://docs.python.org/3/library/graphlib.html"),
+            ("zoneinfo", "https://docs.python.org/3/library/zoneinfo.html"),
         )
     )
     for index, (label, url) in enumerate(links, 1):
@@ -95,7 +95,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
     scroll_pages = (
         ("enum", "functools", "re") if version == 54 else
         ("pathlib", "logging", "statistics") if version == 55 else
-        ("heapq", "contextlib", "dataclasses")
+        ("graphlib", "zoneinfo", "operator")
     )
     for index, page in enumerate(scroll_pages, 1):
         url = f"https://docs.python.org/3/library/{page}.html"
@@ -126,8 +126,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             "how urban trees reduce heat during summer city planning",
             "wildlife photography in the Scottish Highlands field guide",
         ) if version == 55 else (
-            "how urban wetlands reduce flooding in city neighborhoods",
-            "beginner guide to Japanese pottery glazing techniques",
+            "how city parks improve summer air quality urban planning",
+            "beginner guide to Japanese tea ceremony history and utensils",
         )
     )
     for index, query in enumerate(queries, 1):
@@ -140,7 +140,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             checks=[{"field": "url", "equals": url}],
         )
 
-    media_title = "Big Buck Bunny" if version == 54 else "Sintel" if version == 55 else "Tears of Steel"
+    media_title = "Big Buck Bunny" if version == 54 else "Sintel" if version == 55 else "Cosmos Laundromat"
     media_query = f"{media_title} Blender Foundation open movie"
     cases[f"v{version}-public-media-01"].update(
         goal=f"Search YouTube for '{media_query}' and play a matching video.",
