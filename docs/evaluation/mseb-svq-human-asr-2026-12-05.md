@@ -34,3 +34,17 @@ On a separate 40-sample Japanese development subset from the other two speakers 
 - ASR evaluator source revision: `e6fd3cc8c175f05fea59302433dda788d2eac508`; report instrumentation changes are in the current working tree and record gate eligibility/review without storing transcript content.
 
 This diagnostic does not meet the positive browser-command speech gate. Human command evaluation, semantic accuracy review, and false-activation evaluation remain open. Public release remains **NOT READY**.
+
+## D1 non-command decision diagnostic
+
+After the ASR-only measurement, all 200 clips were replayed through the production VAD, routed ASR, and D1 microphone-intent decision path. The local process arguments identify the loaded model as Liquid AI D1 Omni 2B Q8_0 with its matching multimodal projection file. Each clip's audio was presented to D1 for a browser-request decision against the same small Python.org observation; no browser action was enabled or executed. ASR transcripts and waveforms were not persisted.
+
+| Locale | Clips | VAD segments | D1 decisions | False browser requests | Decision errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Japanese ja-JP | 100 | 102 | 102 | 0 | 0 |
+| English en-US | 100 | 100 | 100 | 0 | 0 |
+| Total | 200 | 202 | 202 | 0 | 0 |
+
+Observed false browser requests were 0/200 (0% point estimate); mean D1 decision time was 0.139 seconds and p95 was 0.162 seconds. All clips were detected by VAD and none were suppressed by the ASR confidence gate, so this exercised D1's decision boundary on every segment. This zero-event sample is still too small to establish a population false-activation rate below 1% (the one-sided 95% upper bound is about 1.49%). The clips are read information questions, not conversation, ambient noise, or positive browser commands. The dataset selection was already exposed in the preceding ASR run, so this is a development/regression diagnostic, not a final untouched holdout. The harness never executed actions; the result measures D1's proposed decision only.
+
+The manifest SHA-256 is `33be6e8b0866ea6bb61a4cae124133cc36f3e92a5f35f45af8cab3d4176b539b`; the private result file SHA-256 is `1299dec85c882569e2c85a3b723f4b14a3e5bc3d397ab3940d5468401c72f2e6`. Both are outside Git beside the recordings. These results add a useful negative-speech check but do not close the bilingual positive-command or full false-activation acceptance gates. Public release remains **NOT READY**.
