@@ -100,7 +100,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version != 63 else (
             "https://docs.python.org/3/library/contextvars.html",
             "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast",
-            "https://docs.python.org/3/library/weakref.html",
+            "https://docs.python.org/3/library/concurrent.futures.html",
         )
     )
     for index, url in enumerate(navigation, 1):
@@ -132,7 +132,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             ("tempfile", "https://docs.python.org/3/library/tempfile.html"),
         ) if version != 63 else (
             ("contextvars", "https://docs.python.org/3/library/contextvars.html"),
-            ("weakref", "https://docs.python.org/3/library/weakref.html"),
+            ("concurrent.futures", "https://docs.python.org/3/library/concurrent.futures.html"),
         )
     )
     for index, (label, url) in enumerate(links, 1):
