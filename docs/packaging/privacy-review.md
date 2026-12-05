@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-05 current-source synthetic audio regression
+
+On clean product source `06cbe7dcdccdafe0321256319d017dbe9e0c0278`, replayed four generated PCM WAV fixtures through the production ASR router, hands-free D1 decision path, browser dispatcher, and independent local-page verifier. Japanese and English positive navigation each performed one click and reached the downloads fixture; Japanese and English conversational negatives were ignored with no browser actions. The harness kept audio in memory and emitted no waveform or transcript. This is source-tree synthetic regression evidence, not a human-speaker test and not a privacy audit of the packaged executable.
+
+The source-level scan remains scoped to first-party code. The application sends D1 requests to the configured loopback server, fetches user-selected web pages normally, and provisions pinned models/runtime from Hugging Face and GitHub. Current package CI review [47454143795](https://github.com/Unjuno/lightbrowse/actions/runs/47454143795) is still in progress; its existing privacy probe disables the microphone and therefore cannot establish active-use privacy. Exact-package capture during microphone use, ASR/D1 inference, model provisioning, and ordinary browsing remains open.
+
 ## Current source data-flow review (2026-12-04, app code `0ccb8f6`)
 
 Reviewed the current audio, D1, model provisioning, and browser-profile code in `0ccb8f6ad16633a2038ebbd64981179530463856`. This is a source-level inventory; it supplements but does not replace active-mode capture on the exact Windows package.
