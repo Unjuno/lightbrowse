@@ -13,6 +13,7 @@ from lightbrowse.d1_decision import (
     D1AudioFieldVerifier,
     D1GoalVerifier,
     D1SystemOneClient,
+    _preflight_spoken_value_action,
     _read_d1_response_before_deadline,
     parse_systemone_choice,
     parse_systemone_noul,
@@ -36,6 +37,30 @@ class D1DecisionTests(unittest.TestCase):
             "open-2": "Click visible link 'Community' (opens /community).",
             "ask_user": "Ask the user to clarify which destination they want.",
         }
+
+    def test_japanese_spoken_value_preflight_explains_paused_destination_phrase(self):
+        class Client:
+            request_payload = None
+
+            def request(self, payload):
+                self.request_payload = payload
+                return {"answers": {"proposed_text_fidelity": {
+                    "type": "choice", "choice": "matches",
+                    "probabilities": {"matches": 0.9, "mismatch": 0.05, "uncertain": 0.05},
+                }}}
+
+        client = Client()
+        matches, _ = _preflight_spoken_value_action(
+            Action("type_text", "obs", "search", {"text": "函館の天気予報"}),
+            client,
+            bytes([82, 73, 70, 70, 4, 0, 0, 0]) + b"WAVEtest",
+            "ja",
+        )
+
+        self.assertTrue(matches)
+        instructions = client.request_payload["questions"]["proposed_text_fidelity"]["instructions"]
+        self.assertIn("「検索欄へ、函館の天気予報を入力して」の入力値は「函館の天気予報」", instructions)
+        self.assertIn("読点は話す間", instructions)
 
     def test_recent_action_url_redacts_credentials_query_and_fragment(self):
         destination = Observation("after", "https://user:secret@[::1]:8443/docs?q=private#token")
@@ -379,6 +404,7 @@ class D1DecisionTests(unittest.TestCase):
         self.assertIn("操作指示", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("入力対象の値", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("「検索欄に和風パスタの作り方と入力して」", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「検索欄へ、函館の天気予報を入力して」", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("「と入れてください」", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("日本語音声", request["state"]["task"])
 

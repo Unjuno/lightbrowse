@@ -1642,6 +1642,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("元の日本語音声", fidelity["instructions"])
         self.assertIn("かな・漢字", fidelity["instructions"])
         self.assertIn("「検索欄に和風パスタの作り方と入力して」", fidelity["instructions"])
+        self.assertIn("「検索欄へ、函館の天気予報を入力して」", fidelity["instructions"])
         self.assertIn("「と入れてください」", fidelity["instructions"])
 
     def test_ambiguous_microphone_speech_is_ignored_before_transcript_review(self):

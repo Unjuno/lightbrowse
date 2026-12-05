@@ -21,3 +21,13 @@ An earlier replay of the Japanese pasta utterance received transcript-match 0.67
 All five final synthetic positive cases passed on the local fixture. The initial low-confidence result remains part of the development history and was a safe clarification, not a successful task. These examples come from a small set of generated utterances and one TTS voice per language. They do not establish held-out Japanese/English human command accuracy, conversation or ambient-noise false-activation rates, physical acoustic routing, or public-site form performance. No audio or transcript fixture was added to the repository. Do not use these results to close the human-speech release gate.
 
 The current-source unit and integration suite passed **713 tests** after the parser and prompt changes.
+
+## Follow-up: Japanese destination phrase with a spoken pause
+
+An additional generated Haruka SAPI utterance, “検索欄へ、函館の天気予報を入力して”, was first held for clarification by the unchanged confidence gates: transcript match **0.889**, proposed-value match **0.645**, no field mutation. This was a safe positive-task miss, not a pass. The D1 transcript-fidelity, original-audio preflight, and observed-field verifier prompts now explain that “検索欄へ” names the destination, the comma can mark a spoken pause, and “函館の天気予報” is the value. The thresholds were not lowered.
+
+Replaying the **same exposed WAV** through the production continuous-listener → routed ASR → D1 → local browser fixture → independent field verifier path passed: transcript match **0.874**, proposed-value match **0.752**, exactly “函館の天気予報” entered, independently verified, in **11.0 s**. WAV and JSON remain outside Git at `D:/CodexData/Lightbrowse/synthetic-tts-continued-20261206/`; result JSON SHA-256 is `79efcf3b2fb0ad6d9cf2b0f33d24ed1ac16e5bfaf42dc9b02fbdd0c231f51163`.
+
+This is targeted tuning on a known example, so it is not held-out accuracy evidence. It documents a resolved exposed phrase variant while retaining the initial failure. The full source suite on the change passed **718 tests and 134 subtests**. Human speech accuracy and conversational false-activation acceptance remain open.
+
+As a narrow non-regression check after this prompt edit, three other already-exposed generated clips were replayed on the same production path: Japanese “検索ボックスに桜の名所と入れてください。” verified the exact `桜の名所` value in **10.6 s**; English “Put northern lights in the search box.” verified `Northern Lights` in **9.8 s**; and English “Enter a simple lentil soup recipe into the search field.” verified `a simple lentil soup recipe` in **9.4 s**. Each completed without clarification. These four replayed clips are exposed development examples, not an accuracy sample.
