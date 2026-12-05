@@ -378,6 +378,8 @@ class D1DecisionTests(unittest.TestCase):
         request = client.request_payload
         self.assertIn("操作指示", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("入力対象の値", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「検索欄に和風パスタの作り方と入力して」", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「と入れてください」", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("日本語音声", request["state"]["task"])
 
     def test_audio_field_verifier_confirms_observed_value_against_prior_d1_audio_approval(self):

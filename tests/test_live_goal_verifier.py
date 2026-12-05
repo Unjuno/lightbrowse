@@ -611,6 +611,16 @@ class LiveGoalVerifierTests(unittest.TestCase):
             ("猫の動画", "ボックス"),
         )
 
+    def test_japanese_dictation_with_ireru_verb_extracts_only_the_spoken_value(self):
+        self.assertEqual(
+            text_entry_postcondition("検索欄に梅の花の写真と入れてください。"),
+            ("梅の花の写真", "検索欄"),
+        )
+        self.assertEqual(
+            text_entry_postcondition("梅の花の写真を検索欄に入れてください。"),
+            ("梅の花の写真", "検索欄"),
+        )
+
     def test_typed_text_does_not_complete_a_goal_that_also_requests_submission(self):
         goal = '「Hello world」をmessage fieldに入力して送信して'
         result = self.verifier.check(

@@ -1,0 +1,23 @@
+# Current-source synthetic form-dictation regression (2026-12-06)
+
+## Scope
+
+Generated Microsoft SAPI WAVs were replayed in memory through the current source's production continuous listener, routed ASR, D1 intent and audio-fidelity checks, browser action boundary, and independent page-state verifier. The browser was a local form fixture. These are synthetic TTS regressions, not human speech or a held-out acceptance sample. WAVs and structured diagnostics remain outside Git at `D:/CodexData/Lightbrowse/synthetic-tts-round2-20261206/`.
+
+## Results
+
+| Language | Utterance | Outcome | Time |
+|---|---|---|---:|
+| English | “Please put violet tulip care in the search field.” | Exact field value independently verified | 11.3 s |
+| English | “Type fresh basil recipes into the search box.” | Exact field value independently verified | 11.4 s |
+| Japanese | “検索欄に梅の花の写真と入れてください。” | Exact field value independently verified; D1 approved the original-audio match at 0.906 | 11.0 s |
+| Japanese | “検索欄に和風パスタの作り方と入力して” | Exact field value independently verified; transcript match 0.820, proposed-value match 0.706 | 11.2 s |
+| Japanese | “検索ボックスに、和風パスタの作り方を入力してください。” | Exact field value independently verified through a click followed by typing | 14.8 s |
+
+An earlier replay of the Japanese pasta utterance received transcript-match 0.677 and proposed-value match 0.663, below the unchanged 0.70 confidence gate, so no browser action ran. The app correctly held the request rather than entering uncertain text. Adding a Japanese delimiter example to D1's prompts improved a repeat of that same generated clip to 0.820 / 0.706, after which the exact value passed the independent field check. A parser gap for the `入れてください` form was also fixed with regression tests; the final replay entered only `梅の花の写真`.
+
+## Interpretation and limits
+
+All five final synthetic positive cases passed on the local fixture. The initial low-confidence result remains part of the development history and was a safe clarification, not a successful task. These examples come from a small set of generated utterances and one TTS voice per language. They do not establish held-out Japanese/English human command accuracy, conversation or ambient-noise false-activation rates, physical acoustic routing, or public-site form performance. No audio or transcript fixture was added to the repository. Do not use these results to close the human-speech release gate.
+
+The current-source unit and integration suite passed **713 tests** after the parser and prompt changes.

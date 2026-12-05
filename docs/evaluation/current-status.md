@@ -1,3 +1,7 @@
+## 2026-12-06 current-source form-dictation regression
+
+Five generated SAPI utterances (two English, three Japanese) completed exact field entry on the local browser fixture through the production listener, ASR, D1, and independent verifier. One initial Japanese utterance was safely held below the unchanged 0.70 fidelity threshold; after adding a Japanese action-word boundary example and fixing the `入れてください` parser gap, the repeated clip passed. This small synthetic set is development evidence only and does not satisfy held-out human-speech acceptance. Details and limits are in the [form-dictation report](current-source-synthetic-form-dictation-2026-12-06.md). The current source suite passed **713 tests**.
+
 ## 2026-12-06 Windows source-companion review
 
 Windows workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) completed successfully for product source `4de531ea91e9acdb0604cadad456a41e69cabd8c`. The locked source suite, unsigned package build, Qt WebEngine staging, clean-folder launch, isolated per-user install/launch/uninstall, and audit upload passed. The package contains **592 files / 589,110,357 bytes**; `main.exe` SHA-256 is `ba6f4588e47ab8dfc3d7aa9127a917da43b0a74f68fca1988cc1da4a3b8c8643`; Authenticode is **NotSigned**.
