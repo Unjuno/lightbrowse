@@ -2161,6 +2161,29 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(action.parameters["text"], "Draft a short summary")
         self.assertEqual(set(client.requests[0][1]), {text_action_id})
 
+    def test_d1_uses_semantic_editor_match_when_site_context_differs_from_field_label(self):
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_descriptions={"wiki-edit:e0": "textarea Wikitext source editor"},
+            candidate_roles={"wiki-edit:e0": "textarea"},
+            candidate_visible={"wiki-edit:e0": True},
+            is_loading=True,
+        )
+        goal = "Put 'Cycle 52 draft text' in the Wikipedia sandbox source editor and leave it unsent."
+        offered = offer_browser_actions(observation, goal)
+        type_action_id = "type:e0:quoted-0"
+        self.assertIn(type_action_id, offered)
+        client = FakeChoiceClient(type_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki-edit:e0"))
+        self.assertEqual(action.parameters["text"], "Cycle 52 draft text")
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("compare offered editable controls by meaning", instructions)
+        self.assertIn("the rest of the page may still be loading", instructions)
+
     def test_explicit_typing_offers_a_single_action_directly_and_routes_multiple_fields(self):
         goal = "検索欄に猫の動画と入力して"
         for fields in (("search",), ("search", "nickname")):
@@ -2185,7 +2208,7 @@ class D1PlannerTests(unittest.TestCase):
                 if len(fields) > 1:
                     self.assertIn("contenteditable area", client.requests[0][1]["use_current_page"])
                     self.assertIn(
-                        "exactly one offered type_text action",
+                        "prefer it over scrolling or waiting",
                         client.requests[0][0]["questions"]["next_action"]["instructions"],
                     )
 

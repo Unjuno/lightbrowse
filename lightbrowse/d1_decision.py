@@ -2610,7 +2610,7 @@ class D1Planner:
                     )
                 ) + explicit_search_instruction + explicit_scroll_instruction + named_destination_instruction + (
                     "For a browser request, choose the exact offered action when listed, including the requested scroll direction. "
-                "When exactly one offered type_text action targets the named visible text field or editor and the user supplied exact text to enter or replace, treat the request as clear and choose that action rather than ask_user. Ask only if the target or text is genuinely missing or ambiguous. Do not submit the form or press Enter unless requested. "
+                "For an explicit request to enter exact text, compare offered editable controls by meaning, not by requiring the page or site name to appear in the field label. If an offered type_text action points to the requested editor, prefer it over scrolling or waiting; the control can be below the viewport and the rest of the page may still be loading. Scroll or wait only when no usable editable control is present in the observation. Ask only when the requested text or target is genuinely missing or multiple controls remain ambiguous. Never submit the form or press Enter unless requested. "
                     "When only a category is offered, choosing it opens its exact actions in the next decision. "
                     "If the requested page or section is already represented by a visible matching link or control, "
                     "choose that exact action when offered, or choose the offered visible-link or current-page route. "
