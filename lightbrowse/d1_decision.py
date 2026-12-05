@@ -16,6 +16,7 @@ from typing import Any, Callable, Literal, Mapping, Sequence
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from .agent_loop import Action, AgentStep, GoalCheck, Observation
+from .browser_actions import _VISUAL_REFERENCE
 from .live_goal_verifier import (
     explicit_search_query,
     explicit_search_site,
@@ -254,6 +255,11 @@ def build_systemone_request(
     if any(not key.strip() or not value.strip() for key, value in action_options.items()):
         raise ValueError("action ids and descriptions must not be empty")
 
+    attach_screenshot = observation.screenshot is not None and (
+        any(choice_id.startswith("screen:") for choice_id in action_options)
+        or _VISUAL_REFERENCE.search(goal) is not None
+    )
+
     state: dict[str, Any] = {
         "goal": goal,
         # The UUID remains an application trace/freshness token but is deliberately
@@ -308,7 +314,7 @@ def build_systemone_request(
     }
     if observation.voice_text_approved and observation.voice_text_alternatives:
         state["asr_alternative_transcripts"] = list(observation.voice_text_alternatives[:2])
-    if observation.viewport_size is not None:
+    if attach_screenshot and observation.viewport_size is not None:
         state["viewport_size"] = [int(observation.viewport_size[0]), int(observation.viewport_size[1])]
     target_suffixes = set()
     for choice_id in action_options:
@@ -319,7 +325,7 @@ def build_systemone_request(
     for element_id in observation.candidates:
         element_suffix = element_id.rsplit(":", 1)[-1]
         bounds = observation.candidate_bounds.get(element_id)
-        if element_suffix not in target_suffixes or bounds is None:
+        if not attach_screenshot or element_suffix not in target_suffixes or bounds is None:
             continue
         if len(bounds) != 4 or any(
             isinstance(value, bool) or not isinstance(value, (int, float))
@@ -358,7 +364,7 @@ def build_systemone_request(
         "with the offered DOM candidates. When no DOM candidate matches the described target, choose "
         "an offered screenshot-coordinate action instead of an unrelated DOM element. If the screenshot "
         "does not make the target clear, ask the user. "
-        if observation.screenshot is not None
+        if attach_screenshot
         else ""
     )
     if decision_context:
@@ -435,7 +441,7 @@ def build_systemone_request(
             }
         },
     }
-    if observation.screenshot is not None:
+    if attach_screenshot:
         encoded = base64.b64encode(observation.screenshot).decode("ascii")
         request["images"] = [f"data:{observation.screenshot_mime};base64,{encoded}"]
     if input_audio_wav is not None:
@@ -2835,7 +2841,11 @@ class D1Planner:
             if route_choice.choice_id in direct_route_actions:
                 selected_action = offered[direct_route_actions[route_choice.choice_id]][1]
                 if selected_action.observation_id != observation.observation_id:
-                    raise ValueError("offered action is not bound to the current observation")
+                    raise ValueError(
+                        "offered route action is stale: "
+                        f"choice={route_choice.choice_id!r}, action_observation="
+                        f"{selected_action.observation_id!r}, current_observation={observation.observation_id!r}"
+                    )
                 return finalize_selected_action(
                     selected_action,
                     route_choice,
@@ -2970,7 +2980,11 @@ class D1Planner:
             )
         action = selected_offers[selected.choice_id][1]
         if action.observation_id != observation.observation_id:
-            raise ValueError("offered action is not bound to the current observation")
+            raise ValueError(
+                "offered exact action is stale: "
+                f"choice={selected.choice_id!r}, action_observation={action.observation_id!r}, "
+                f"current_observation={observation.observation_id!r}"
+            )
         trace: dict[str, Any] = {"action": dict(selected.raw_response), "calls": calls}
         if route_raw:
             trace["route"] = route_raw

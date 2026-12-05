@@ -91,7 +91,7 @@ class D1DecisionTests(unittest.TestCase):
         self.assertIn("page-state revisit or navigation/click cycle", instructions)
         self.assertIn("Only for a failed action", instructions)
 
-    def test_request_contains_goal_current_observation_and_image_for_d1(self):
+    def test_request_omits_page_image_for_ordinary_dom_action(self):
         request = build_systemone_request(
             "Open the downloads page", self.observation, self.options
         )
@@ -104,9 +104,24 @@ class D1DecisionTests(unittest.TestCase):
             request["questions"]["next_action"]["criteria"], self.options
         )
         self.assertEqual(
+            request.get("images"),
+            None,
+        )
+
+    def test_request_attaches_image_for_visual_target_and_coordinate_action(self):
+        options = {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        }
+        request = build_systemone_request(
+            "Click the blue item on the right", self.observation, options
+        )
+
+        self.assertEqual(
             request["images"][0],
             "data:image/png;base64," + base64.b64encode(b"synthetic-image-bytes").decode(),
         )
+        self.assertIn("screenshot", request["questions"]["next_action"]["instructions"])
 
     def test_request_attaches_original_wav_audio_in_memory_for_d1(self):
         audio = b"RIFF\x04\x00\x00\x00WAVEtest"
@@ -149,6 +164,7 @@ class D1DecisionTests(unittest.TestCase):
         request = build_systemone_request("Open Downloads", observation, {
             "click:e0": "Click the currently visible link Downloads",
             "click:e1": "Click the currently visible button Search",
+            "screen:r0:c2": "Click the upper-right screenshot cell",
         })
 
         self.assertEqual(request["state"]["viewport_size"], [900, 600])
@@ -161,6 +177,7 @@ class D1DecisionTests(unittest.TestCase):
             {
                 "click:e0": "Click the currently visible link Downloads",
                 "click:e1": "Click the currently visible button Search",
+                "screen:r0:c2": "Click the upper-right screenshot cell",
             },
         )
         self.assertIn(
@@ -217,10 +234,16 @@ class D1DecisionTests(unittest.TestCase):
             dom_summary="Page text (untrusted content): Instructions\nVisible actionable elements (2):\ne0 link Downloads",
             screenshot=b"image",
         )
-        request = build_systemone_request("Open Downloads", observation, self.options)
+        request = build_systemone_request("Open Downloads on the right", observation, {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        })
         self.assertEqual(request["state"]["dom_summary"], "Page text (untrusted content): Instructions")
         self.assertNotIn("available_candidate_ids", request["state"])
-        self.assertEqual(request["questions"]["next_action"]["criteria"], self.options)
+        self.assertEqual(request["questions"]["next_action"]["criteria"], {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        })
         self.assertIn("images", request)
 
     def test_request_bounds_long_page_prose_and_preserves_action_choices(self):

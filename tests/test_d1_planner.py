@@ -2109,7 +2109,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             "ask-user": ("Ask the user to clarify", Action("ask_user", obs.observation_id)),
         })
 
-        action = planner.decide("Play the video", observation, ())
+        action = planner.decide("Play the video on the right", observation, ())
 
         self.assertEqual(action.parameters["command"], "play")
         self.assertIn("images", client.requests[0][0])
