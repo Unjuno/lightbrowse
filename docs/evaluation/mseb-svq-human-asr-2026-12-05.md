@@ -10,14 +10,14 @@ The samples were selected deterministically from one speaker per locale, with no
 
 The second run used the production speech-level normalization and routed ASR. It recorded hashes and metrics only; no transcript text or audio was written to the report.
 
-| Locale | Samples | Corpus CER | Exact normalized transcript | Language routed correctly | Hands-free eligible | Held for review |
+| Locale | Samples | Corpus CER | Exact normalized transcript | Language routed correctly | ASR direct-eligible | Routed to D1 audio review |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Japanese ja-JP | 100 | 16.57% | 24/100 | 100/100 | 22/100 | 78/100 |
 | English en-US | 100 | 2.56% | 78/100 | 100/100 | 100/100 | 0/100 |
 
 Mean routed-ASR time was 2.91 seconds for Japanese and 2.60 seconds for English; p95 was 3.15 and 2.85 seconds respectively. These are local CPU measurements on this machine. Exact transcript match is stricter than semantic match; this run did not judge whether non-exact transcripts retained the question's meaning. In particular, English's 100/100 auto-eligible count must not be interpreted as 100/100 semantic correctness.
 
-The Japanese review gate holds 78% of these Japanese samples instead of running hands-free; only 22% were eligible. Of those 22, 19 had an exact normalized transcript and 3 did not. This is a clear usability/accuracy issue to investigate on a separate development set; do not lower the gate based on these data.
+`requires_review` does not itself stop the hands-free flow: Lightbrowse routes those transcripts and their original audio to D1 for an additional request/fidelity decision. This ASR-only benchmark did not run that D1 stage, so the actual hands-free action rate and D1 semantic accuracy are unknown. It shows that 78/100 Japanese samples require the slower audio-review path; 22/100 pass the ASR direct-acceptance gate, of which 19 had an exact normalized transcript and 3 did not. Measure D1's subsequent decisions on a separate command evaluation before changing the threshold.
 
 ## Development comparison
 
