@@ -10,8 +10,9 @@ from scripts.evaluate_hf_asr_manifest import (
     resolve_evaluation_model,
 )
 from scripts.evaluate_routed_asr_manifest import (
-    load_records, prepare_audio, resolve_audio_path, resolve_whisper_model,
+    decision_eligibility, load_records, prepare_audio, resolve_audio_path, resolve_whisper_model,
 )
+from lightbrowse.speech import ASRResult
 import numpy as np
 
 
@@ -128,6 +129,19 @@ class JapaneseAsrMetricsTests(unittest.TestCase):
                            float(np.sqrt(np.mean(raw * raw))) * 10)
         with self.assertRaisesRegex(ValueError, "unsupported audio normalization"):
             prepare_audio(quiet, "unknown")
+
+    def test_routed_eval_reports_japanese_review_gate_without_transcript_content(self):
+        result = ASRResult(
+            "private transcript", "ja", 0.9, 0.2,
+            average_log_probability=-0.2, max_no_speech_probability=0.1,
+            requires_review=True, alternative_transcript="alternative transcript",
+        )
+
+        flags = decision_eligibility(result)
+
+        self.assertTrue(flags["requires_review"])
+        self.assertFalse(flags["auto_submit_eligible"])
+        self.assertEqual(flags["block_reasons"], ["independent_recognizers_disagree"])
 
 
 if __name__ == "__main__":
