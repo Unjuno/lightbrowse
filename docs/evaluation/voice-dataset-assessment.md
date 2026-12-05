@@ -97,6 +97,12 @@ Mozilla's current Common Voice 27 Japanese card confirms CC0-1.0 but describes r
 
 The remaining viable route is a small, consented human evaluation set recorded specifically for this project, with documented consent, language/speaker labels, held-out prompts, and a retention plan. A separately licensed commercial corpus is another option, but would require an explicit license and cost review before acquisition. The human speech gate remains **NOT PASSED**; current TTS and English-only conversational-negative diagnostics remain development evidence only.
 
+### 2026-12-06 additional public-corpus check
+
+Two new leads still do not supply the bilingual browser-goal holdout. Meta's Fair-Speech set contains human English assistant commands from 593 speakers, but its official dataset page labels the license “Limited,” and the linked terms limit use to evaluating robustness and algorithmic fairness of AI/ML models. It is English-only and not browser-operation speech, so it is not used as the requested end-to-end command-accuracy set. [Meta Fair-Speech description](https://ai.meta.com/datasets/speech-fairness-dataset/), [dataset use terms](https://ai.meta.com/datasets/speech-fairness-downloads/).
+
+The author-published [Multilingual Speech Commands 15lang card](https://huggingface.co/datasets/artur-muratov/multilingual-speech-commands-15lang) declares CC BY 4.0 and describes augmented samples limited to the Google Speech Commands keyword vocabulary. Its listed languages include English but not Japanese. It may support supplemental English keyword/noise robustness checks with attribution, but cannot score natural browser goals or cover Japanese.
+
 This is a dataset suitability assessment, not legal advice or a complete license determination. Review the full source terms before any download, processing, publication, or redistribution.
 
 ## Local consented recording route

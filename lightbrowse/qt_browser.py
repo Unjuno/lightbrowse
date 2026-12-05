@@ -360,17 +360,36 @@ class QtBrowser:
         ).replace(
             "__TARGET_TERMS__", json.dumps(list(matched_link_terms), ensure_ascii=False)
         )
-        try:
-            payload = self._run_js(script, timeout_ms)
-        except (TimeoutError, ValueError) as error:
-            if isinstance(error, ValueError) and str(error) != "page JavaScript returned invalid JSON data":
-                raise
-            # Dynamic sites occasionally monopolize their renderer main thread
-            # or interrupt a result during navigation. Observation is read-only
-            # apart from ephemeral candidate IDs, so retry once against the
-            # current page before surfacing a transient snapshot error.
-            QTest.qWait(100)
-            payload = self._run_js(script, timeout_ms)
+        for attempt in range(3):
+            try:
+                payload = self._run_js(script, timeout_ms)
+                break
+            except (TimeoutError, ValueError) as error:
+                if isinstance(error, ValueError) and str(error) != "page JavaScript returned invalid JSON data":
+                    raise
+                if self.view.page().isLoading():
+                    # A navigation can temporarily starve page JavaScript. Do
+                    # not expose stale controls or fail the whole loop: return
+                    # an action-poor snapshot so the planner can wait or stop.
+                    return Observation(
+                        observation_id=observation_id,
+                        url=self.view.url().toString(),
+                        title="",
+                        dom_summary="Page navigation is in progress; page controls are temporarily unavailable.",
+                        is_loading=True,
+                        page_load_failed=self._page_load_failed,
+                        successful_page_loads=self._successful_page_loads,
+                        load_attempt=self._load_attempt,
+                        stopped_load_attempt=self._stopped_load_attempt,
+                        page_load_error=self._page_load_error,
+                    )
+                if attempt == 2:
+                    raise
+                # Dynamic sites occasionally monopolize their renderer main
+                # thread or interrupt a result during navigation. Observation
+                # is read-only apart from ephemeral candidate IDs, so retry
+                # twice against the current page before surfacing the error.
+                QTest.qWait(100 * (attempt + 1))
         if not isinstance(payload, dict):
             raise RuntimeError("The page did not return a DOM observation")
         # DOM evaluation can finish before Qt WebEngine has submitted its first

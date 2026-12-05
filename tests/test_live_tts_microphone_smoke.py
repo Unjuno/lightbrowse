@@ -1,9 +1,29 @@
 import unittest
 
-from scripts.live_tts_microphone_smoke import run_voice_test_app
+from scripts.live_tts_microphone_smoke import run_voice_test_app, smoke_deadline_reached
 
 
 class LiveTtsReplayHarnessTests(unittest.TestCase):
+    def test_cold_start_uses_startup_deadline_before_audio_arrives(self):
+        self.assertFalse(smoke_deadline_reached(
+            run_started_at=0, input_started_at=None, now=150,
+            startup_timeout=300, task_timeout=100,
+        ))
+        self.assertTrue(smoke_deadline_reached(
+            run_started_at=0, input_started_at=None, now=300,
+            startup_timeout=300, task_timeout=100,
+        ))
+
+    def test_task_deadline_starts_with_audio_not_model_cold_start(self):
+        self.assertFalse(smoke_deadline_reached(
+            run_started_at=0, input_started_at=140, now=239.9,
+            startup_timeout=300, task_timeout=100,
+        ))
+        self.assertTrue(smoke_deadline_reached(
+            run_started_at=0, input_started_at=140, now=240,
+            startup_timeout=300, task_timeout=100,
+        ))
+
     def test_file_input_is_patched_before_microphone_start_and_event_loop(self):
         class FakeWindow:
             def __init__(self):

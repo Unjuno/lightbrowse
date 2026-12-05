@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 from huggingface_hub.errors import LocalEntryNotFoundError
 
-from PySide6.QtCore import QEventLoop, QTimer, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer, QUrl
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -30,6 +30,25 @@ from lightbrowse.app import (
     _open_source_notices_text,
 )
 from lightbrowse.speech import ASRResult
+
+
+def _dispose_test_view(view: QWebEngineView) -> None:
+    """Release the page/profile and drain deferred Qt deletion before the next test."""
+    try:
+        view.stop()
+        view.close()
+        view.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app = QApplication.instance()
+        if app is not None:
+            app.processEvents()
+        QTest.qWait(25)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        if app is not None:
+            app.processEvents()
+    except RuntimeError:
+        # A test may already have deleted the wrapper during a shutdown path.
+        pass
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
@@ -408,7 +427,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         ]):
             self.browser._wait_for_page_stability(1000)
 
-    def test_observation_retries_once_after_transient_javascript_snapshot_errors(self):
+    def test_observation_retries_transient_javascript_snapshot_errors_twice(self):
         payload = {
             "url": self.view.url().toString(), "title": "Recovered observation",
             "width": 900, "height": 600, "scrollY": 0, "scrollHeight": 1800,
@@ -421,12 +440,20 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         ):
             with self.subTest(error=type(transient_error).__name__):
                 with patch.object(self.browser, "_run_js", side_effect=[
-                    transient_error, payload,
+                    transient_error, transient_error, payload,
                 ]) as run_js:
                     observation = self.browser.observe()
 
-                self.assertEqual(run_js.call_count, 2)
+                self.assertEqual(run_js.call_count, 3)
                 self.assertEqual(observation.title, "Recovered observation")
+
+    def test_observation_surfaces_persistent_javascript_snapshot_errors(self):
+        error = ValueError("page JavaScript returned invalid JSON data")
+        with patch.object(self.browser, "_run_js", side_effect=[error, error, error]) as run_js:
+            with self.assertRaisesRegex(ValueError, "invalid JSON data"):
+                self.browser.observe()
+
+        self.assertEqual(run_js.call_count, 3)
 
     def test_exact_url_redirect_asks_for_confirmation(self):
         class Handler(BaseHTTPRequestHandler):
@@ -940,9 +967,11 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(stopped.wait(1))
 
     def tearDown(self):
-        self.view.close()
-        self.view.deleteLater()
-        self.app.processEvents()
+        view = self.view
+        self.browser = None
+        self.profile = None
+        self.view = None
+        _dispose_test_view(view)
 
     def test_profile_is_ephemeral_and_observation_contains_image_and_visible_controls(self):
         observation = self.browser.observe()
@@ -1067,8 +1096,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             })()""", "Database absent")
         finally:
             for view in fixtures:
-                view.close()
-                view.deleteLater()
+                _dispose_test_view(view)
+            fixtures.clear()
 
     def test_first_observation_screenshot_contains_rendered_fixture_content(self):
         observation = self.browser.observe()

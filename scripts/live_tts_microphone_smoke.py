@@ -196,6 +196,20 @@ def run_voice_test_app(app, window, replay_samples, file_input_stream) -> None:
         app.exec()
 
 
+def smoke_deadline_reached(
+    *,
+    run_started_at: float,
+    input_started_at: float | None,
+    now: float,
+    startup_timeout: float,
+    task_timeout: float,
+) -> bool:
+    """Give cold local ASR initialization its own deadline before scoring input."""
+    if input_started_at is None:
+        return now - run_started_at >= startup_timeout
+    return now - input_started_at >= task_timeout
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -203,6 +217,10 @@ def main() -> int:
     parser.add_argument("--language", choices=("en", "ja"), required=True)
     parser.add_argument("--kind", choices=("positive", "negative"), required=True)
     parser.add_argument("--timeout", type=float, default=100.0)
+    parser.add_argument(
+        "--startup-timeout", type=float, default=300.0,
+        help="Maximum time to initialize the local listener/D1 before input starts",
+    )
     parser.add_argument("--rate", type=int, default=0, help="SAPI speech rate from -10 (slow) to 10 (fast)")
     parser.add_argument("--volume", type=int, default=45, help="SAPI output volume from 0 to 100")
     parser.add_argument("--voice", help="Override the installed Windows SAPI voice for this language")
@@ -265,6 +283,8 @@ def main() -> int:
             parser.error(f"--navigation-fixture target for {args.language} must be {allowed_target!r}")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
+    input_started_at: list[float | None] = [None]
+    input_finished_at: list[float | None] = [None]
 
     class _FileInputStream:
         def __init__(self, *, samplerate: int, callback, **_kwargs):
@@ -287,10 +307,13 @@ def main() -> int:
                 for frame in self.frames:
                     if not self.running:
                         break
+                    if input_started_at[0] is None:
+                        input_started_at[0] = time.monotonic()
                     if frame.size < 480:
                         frame = np.pad(frame, (0, 480 - frame.size))
                     self.callback(frame.reshape(-1, 1), frame.size, None, None)
                     time.sleep(frame.size / 16000)
+                input_finished_at[0] = time.monotonic()
 
             self.thread = threading.Thread(target=feed, daemon=True)
             self.thread.start()
@@ -508,6 +531,7 @@ def main() -> int:
                 result["input_source"] = "generated PCM WAV replayed in memory"
                 result["input_source_ready"] = True
             else:
+                input_started_at[0] = time.monotonic()
                 playback = _speak(voice, prompt, args.rate, args.volume, args.output_device)
                 result["input_source"] = "Windows TTS played through physical microphone"
                 result["input_device_ready"] = True
@@ -515,6 +539,8 @@ def main() -> int:
         worker = window._worker
         if args.auto_dispatch and worker is not None and worker.isRunning():
             auto_task_started = True
+        if playback is not None and playback.poll() is not None and input_finished_at[0] is None:
+            input_finished_at[0] = time.monotonic()
         if (
             spoken
             and not manual_submit
@@ -542,7 +568,7 @@ def main() -> int:
                 transcript_rejected = True
         value = (
             None
-            if args.navigation_fixture
+            if args.navigation_fixture or args.kind == "negative"
             else window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
         )
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
@@ -586,12 +612,19 @@ def main() -> int:
         worker_idle = worker is None or not worker.isRunning()
         idle_complete = (
             args.kind == "negative"
-            and spoken
-            and time.monotonic() - started_at > 25
+            and input_finished_at[0] is not None
+            and time.monotonic() - input_finished_at[0] > 25
             and worker_idle
             and not selected_actions
         )
-        deadline_reached = time.monotonic() - started_at >= args.timeout
+        now = time.monotonic()
+        deadline_reached = smoke_deadline_reached(
+            run_started_at=started_at,
+            input_started_at=input_started_at[0],
+            now=now,
+            startup_timeout=args.startup_timeout,
+            task_timeout=args.timeout,
+        )
         task_decided = verified or clarification or ignored or held or transcript_rejected or idle_complete
         if task_decided or deadline_reached:
             # A fast clarification/verification must not truncate the generated
@@ -638,6 +671,14 @@ def main() -> int:
                 "status_message": window.statusBar().currentMessage(),
                 "worker_running": bool(window._worker and window._worker.isRunning()),
                 "elapsed_seconds": round(time.monotonic() - started_at, 1),
+                "startup_seconds": (
+                    round(input_started_at[0] - started_at, 1)
+                    if input_started_at[0] is not None else None
+                ),
+                "input_to_result_seconds": (
+                    round(time.monotonic() - input_started_at[0], 1)
+                    if input_started_at[0] is not None else None
+                ),
             })
             # Keep the ASR content out of the output and all files.
             result["transcript_present"] = bool(window.transcript.text().strip())
