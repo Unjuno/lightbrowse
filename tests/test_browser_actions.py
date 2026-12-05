@@ -22,6 +22,35 @@ class BrowserActionTests(unittest.TestCase):
         self.assertEqual(alternative.parameters["search_site"], "youtube")
         self.assertEqual(alternative.parameters["destination"], "手話のあいさつ")
 
+    def test_audio_approved_information_question_alternative_is_searchable(self):
+        observation = Observation(
+            "voice-question", "about:blank", input_origin="continuous microphone",
+            voice_text_approved=True,
+            voice_text_alternatives=("When were finishing schools first established?",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "When did finishing schools originate?",
+        )
+
+        alternative = offered["navigate-search-asr-alternative-0"][1]
+        self.assertEqual(alternative.action_type, "navigate")
+        self.assertEqual(alternative.parameters["mode"], "search")
+        self.assertEqual(alternative.parameters["destination"], "When were finishing schools first established?")
+
+    def test_asr_alternative_command_is_not_searched_as_raw_instruction(self):
+        observation = Observation(
+            "voice-question-command-alternative", "about:blank",
+            input_origin="continuous microphone", voice_text_approved=True,
+            voice_text_alternatives=("Open that page.",),
+        )
+
+        offered = offer_browser_actions(
+            observation, "When did finishing schools originate?",
+        )
+
+        self.assertNotIn("navigate-search-asr-alternative-0", offered)
+
     def test_named_page_search_does_not_use_a_cross_origin_search_form(self):
         observation = Observation(
             "docs", "https://docs.python.org/3/library/", title="Python Standard Library",

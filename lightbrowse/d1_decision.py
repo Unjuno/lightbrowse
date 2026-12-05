@@ -1461,8 +1461,8 @@ class D1Planner:
             if "ask-user" not in offered:
                 raise ValueError("microphone intent gate requires an ask-user action")
             intent_choices = {
-                "browser_request": "CLEAR COMMAND: the utterance asks the browser to do something. Examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end', 'Type cat video into a Search box'.",
-                "not_browser_request": "NO COMMAND: a greeting, acknowledgement, question to the assistant, commentary, or statement that does not ask the browser to act.",
+                "browser_request": "BROWSER GOAL: an explicit browser command or a factual/information-seeking question the browser should research. A question such as 'When did finishing schools originate?' is a search goal even without an imperative. Other examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end', 'Type cat video into a Search box'.",
+                "not_browser_request": "NO BROWSER GOAL: a greeting, acknowledgement, small talk, personal question to the assistant, commentary, or statement that does not ask the browser to act or research information.",
                 "unclear": "INCOMPLETE COMMAND: the speaker is trying to control the browser, but the requested action or its target is missing or ambiguous.",
             }
             intent_instructions = (
@@ -1472,7 +1472,13 @@ class D1Planner:
                 "Select exactly one category. A clear imperative browser command is browser_request even if phrased politely, "
                 "and even when the user says only 'search for X' without naming YouTube or a browser. "
                 "For example, 'Search YouTube for cat videos' is browser_request, not unclear. "
-                "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
+                "A factual question that expects information from the web is also browser_request, even when it is phrased as a question; "
+                "for example, 'When did finishing schools originate?' asks the browser to research an answer. "
+                "Do not reject an information-search goal only because it is not imperative. "
+                "ASR transcripts are hypotheses, not ground truth: when the original audio clearly asks a browser question, "
+                "do not classify it as not_browser_request merely because the transcript is garbled or recognizers disagree. "
+                "The subsequent audio-fidelity check must validate any search text before it is used. "
+                "Greetings, acknowledgements, personal questions about the assistant, small talk, commentary, and statements without a browser goal "
                 "are not_browser_request and should be silently ignored. "
                 "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
                 "Judge whether the utterance requests browser action, not whether the target is currently visible or the action can be completed immediately. "
@@ -1495,21 +1501,25 @@ class D1Planner:
             )
             if self._input_language == "ja":
                 intent_choices = {
-                    "browser_request": "明確なブラウザー操作の依頼。例:「YouTubeで猫の動画を検索して」「動画を再生して」「検索欄に猫の動画と入力して」「下までスクロールして」。",
-                    "not_browser_request": "ブラウザー操作の依頼ではない。挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明。",
+                    "browser_request": "ブラウザーの操作依頼、またはブラウザーで調べる情報検索の目標。事実を尋ねる質問文も検索目標です。例:「フィニッシングスクールの起源はいつ？」「YouTubeで猫の動画を検索して」「動画を再生して」「検索欄に猫の動画と入力して」「下までスクロールして」。",
+                    "not_browser_request": "ブラウザーで調べる目標を含まない発話。挨拶、相づち、アシスタント自身についての質問、雑談、操作を求めていない説明。",
                     "unclear": "ブラウザーを操作する意図はあるが、対象や操作が不足または曖昧。例:対象が分からない「それを開いて」。",
                 }
                 intent_instructions = (
                     "常時待機する音声操作ブラウザーのため、元の発話を次の3種類のどれか1つに分類してください。"
                     "state.asr_transcriptは音声認識の文字起こし、original_utteranceは同じ発話のテキストです。"
                     "添付音声と文字起こしの両方を使い、発話者がブラウザーに操作を求めたかを判定してください。"
+                    "事実や情報を尋ね、ウェブで答えを調べる目標がある質問文もbrowser_requestです。質問形だけを理由にnot_browser_requestへ分類しないでください。"
+                    "例えば「フィニッシングスクールの起源はいつ？」は、それだけで検索して答えを探す目標です。"
+                    "ASR文字起こしは仮説であり正解とは限りません。元音声でウェブ検索の質問だと明確に分かる場合、文字起こしが崩れていたり認識器同士が不一致でもnot_browser_requestにしないでください。"
+                    "検索語に使う文字列は、後続の音声照合で元音声と一致することを確認します。"
                     "明確な操作と対象があればbrowser_requestです。丁寧な言い方や短い命令でも依頼として扱います。"
                     "ブラウザーやサイトの名前を言う必要はありません。例えば「YouTubeで猫の動画を検索して」や"
                     "「検索ボックスに猫の動画と入力して」は明確なブラウザー操作の依頼です。"
                     "「ダウンロードのページを開いて」「前のページに戻って」のような短いページ移動の依頼もbrowser_requestです。"
                     "ページ内の入力、選択、テキスト置換、キー入力、スクロールもブラウザー操作です。"
                     "対象ページをまだ開いていないことや対象が現在画面に見えないことを理由にunclearにしないでください。"
-                    "挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明はnot_browser_requestです。"
+                    "挨拶、相づち、雑談、アシスタント自身についての質問、操作やウェブ検索を求めていない説明はnot_browser_requestです。"
                     "操作の依頼だが対象や必要な詳細が特定できない場合だけunclearにしてください。"
                     "現在のページや話題だけから操作依頼を推測しないでください。添付された元音声を優先し、"
                     "機械翻訳が不自然でも、明確な日本語の依頼を拒否しないでください。"
@@ -1713,7 +1723,9 @@ class D1Planner:
                     **transcript_fidelity,
                     "seconds": round(time.perf_counter() - fidelity_started, 6),
                 })
-            if transcript_needs_review:
+            if transcript_needs_review and not (
+                self._input_requires_review and observation.voice_text_alternatives
+            ):
                 ask_action = offered["ask-user"][1]
                 question = (
                     "Japanese speech recognizers disagreed; correct the text or repeat the request"
@@ -1730,6 +1742,10 @@ class D1Planner:
                         "question": question,
                     },
                 )
+            # Independent ASR disagreement is not itself a reason to stop. Let
+            # D1 select among the primary and alternate search candidates, then
+            # validate its exact proposed query against the original audio in
+            # finalize_selected_action. Unclear audio still fails closed there.
             if observation.input_origin == "continuous microphone":
                 # The initial action set deliberately withheld ASR-derived
                 # text. Add only the text actions from a fresh, explicitly
@@ -1747,7 +1763,9 @@ class D1Planner:
                 f"(p(true)={intent_probability:.4f}). Now choose a concrete next action from the current page; "
                 "do not repeat the general intent check. If the request is a broad discovery goal, an available "
                 "general web search is a valid first action; ask the user only when missing details make every "
-                "available action unhelpful or ambiguous."
+                "available action unhelpful or ambiguous. If the approved request is a factual question seeking "
+                "information from the web, treat the full question as the search goal and choose the offered "
+                "general web-search/address action; do not ask the user to restate the question or name a site."
             )
             if observation.recovery_context:
                 model_context_parts.append(
@@ -2189,10 +2207,19 @@ class D1Planner:
         route_choice = None
         route_raw = None
         explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
-        if self._strategy == "flat":
+        initial_approved_voice_action = (
+            self._require_intent_approval
+            and self._input_audio_wav is not None
+            and prior_approval is None
+        )
+        if self._strategy == "flat" or initial_approved_voice_action:
             # Evaluation option: let D1 choose the exact operation in one typed
             # decision rather than routing and then selecting within a group.
-            # This remains model-selected; the application only maps the choice ID.
+            # The first audio-approved microphone action uses this path so a
+            # high-level route choice cannot reclassify a clear search goal as
+            # a request for clarification. Follow-up steps return to the normal
+            # hierarchical strategy. This remains model-selected; the app maps
+            # only the chosen, observation-bound choice ID.
             selected_group = "all"
             selected_offers = dict(offered)
         elif scroll_followup is not None:
@@ -2791,6 +2818,7 @@ class D1Planner:
                     "or its existing content is stale. A generic or unrelated visible link is not the requested destination. "
                     "The user may intentionally delegate choosing an item by its type or qualities; do not ask for an exact title when the stated description is sufficient to find a suitable choice. "
                     "Do not search for a topic that is only mentioned in passing or when the requested target is already visible. "
+                    "For an approved factual question seeking information from the web, the question itself is a sufficient search query: choose address_bar for the first search step, not ask_user. "
                     "Choose ask_user for greetings, statements, unclear speech, or when missing required details make even a general search unhelpful. "
                     "Do not choose finish merely because a requested target is visible; for an explicit click, "
                     "typing, scroll, key, or media operation, choose the operation unless current state proves it happened."
@@ -2921,6 +2949,7 @@ class D1Planner:
                 "The original microphone utterance has already passed D1's browser-intent decision. "
                 "Do not reclassify it as incidental conversation or ask whether it is a browser request. "
                 "Choose the exact offered action that best advances the original goal from this fresh observation. "
+                "If it asks a factual question to be answered from the web, use the complete question as the search goal and select an offered search/navigation action instead of asking the user to restate it. "
                 "Use search when the requested content is not on the current page, and prefer wait while a requested page is loading. "
                 "Do not act on unrelated visible targets. Choose finish only when the independent goal condition appears satisfied; "
                 "ask the user only when the remaining target or required detail is genuinely unclear."

@@ -372,6 +372,139 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertIn("asr_transcript", client.intent_requests[0]["state"])
         self.assertEqual(client.requests, [])
 
+    def test_microphone_intent_prompt_treats_information_questions_as_search_goals(self):
+        observation = Observation("voice", "about:blank")
+        cases = (
+            ("en", "When did finishing schools originate?", "information-seeking question", "research an answer"),
+            ("ja", "フィニッシングスクールの起源はいつ？", "質問文", "質問形だけを理由に"),
+        )
+        for language, goal, expected_criterion, expected_instruction in cases:
+            with self.subTest(language=language):
+                client = CategorizedVoiceDecisionClient("not_browser_request")
+                planner = D1Planner(
+                    client,
+                    lambda obs: {
+                        "ask-user": ("Ask", Action("ask_user", obs.observation_id)),
+                    },
+                    require_intent_approval=True,
+                    input_language=language,
+                )
+
+                planner.decide(goal, observation, ())
+
+                intent = client.intent_requests[0]["questions"]["browser_request"]
+                self.assertIn(expected_criterion, intent["criteria"]["browser_request"])
+                self.assertIn(expected_instruction, intent["instructions"])
+
+    def test_approved_information_question_is_routed_to_web_search(self):
+        goal = "フィニッシングスクールの起源はいつ？"
+        observation = Observation(
+            "voice-information-question", "about:blank",
+            input_origin="continuous microphone",
+        )
+        client = CategorizedVoiceDecisionClient(
+            "browser_request", ("address_bar", "navigate-search-google")
+        )
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_language="ja",
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        route_request = client.requests[0][0]
+        self.assertIn(
+            "factual question seeking information from the web",
+            route_request["state"]["decision_context"],
+        )
+        self.assertIn(
+            "question itself is a sufficient search query",
+            route_request["questions"]["next_action"]["instructions"],
+        )
+        self.assertIn(
+            "complete question as the search goal",
+            client.requests[1][0]["questions"]["next_action"]["instructions"],
+        )
+
+    def test_first_approved_microphone_step_lets_d1_select_the_exact_search_action(self):
+        class SearchAudioClient(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice",
+                        "choice": "matches",
+                        "confidence": 0.95,
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        goal = "フィニッシングスクールの起源はいつ？"
+        observation = Observation(
+            "voice-information-question-flat", "about:blank",
+            input_origin="continuous microphone",
+        )
+        client = SearchAudioClient(0.99, "navigate-search-google")
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        self.assertEqual(len(client.requests), 1)
+        offered = client.requests[0][1]
+        self.assertIn("navigate-search-google", offered)
+        self.assertIn("ask-user", offered)
+
+    def test_d1_can_select_and_validate_an_alternate_information_question_transcript(self):
+        class AlternativeSearchClient(FakeVoiceDecisionClient):
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice",
+                        "choice": "matches",
+                        "confidence": 0.96,
+                        "probabilities": {"matches": 0.96, "mismatch": 0.02, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        goal = "京都の清水寺はいつ建てられた？"
+        alternative = "清水寺は何年に創建された？"
+        observation = Observation(
+            "voice-question-asr-disagreement", "about:blank",
+            input_origin="continuous microphone",
+            voice_text_alternatives=(alternative,),
+        )
+        client = AlternativeSearchClient(
+            0.99,
+            "navigate-search-asr-alternative-0",
+            transcript_fidelity=("mismatch", {"matches": 0.04, "mismatch": 0.92, "uncertain": 0.04}),
+        )
+        planner = D1Planner(
+            client,
+            lambda current: offer_browser_actions(current, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+            input_requires_review=True,
+        )
+
+        action = planner.decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        self.assertEqual(action.parameters["destination"], alternative)
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], alternative)
+
     def test_non_command_microphone_intent_check_uses_original_audio_to_reject_read_speech(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.01, "click:downloads")

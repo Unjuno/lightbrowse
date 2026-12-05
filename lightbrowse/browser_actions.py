@@ -20,6 +20,13 @@ _COMMAND_LIKE_REQUEST = re.compile(
     r"記入して|再生して|一時停止して|止めて|戻して|進めて|音量を)",
     re.IGNORECASE,
 )
+_COMMAND_PREFIX = re.compile(
+    r"^\s*(?:please\s+)?(?:search|look\s+up|open|visit|go\s+to|navigate\s+to|"
+    r"click|select|scroll|type|enter|fill|write|play|pause|resume|mute|unmute)\b|"
+    r"^\s*(?:検索して|検索する|検索し|調べて|調べる|開いて|移動して|クリックして|押して|"
+    r"選択して|スクロールして|入力して|記入して|再生して|一時停止して|止めて|戻して|進めて)",
+    re.IGNORECASE,
+)
 _TEXT_FIELD_KEYS = (
     "ENTER", "ESC", "TAB", "SHIFT+TAB", "SPACE", "BACKSPACE", "DELETE",
     "HOME", "END", "LEFT", "RIGHT", "CTRL+A", "CTRL+C", "CTRL+V",
@@ -62,6 +69,17 @@ def _text_payloads(goal: str) -> list[tuple[str, str]]:
 def _stable_candidate_key(element_id: str) -> str:
     match = re.search(r":(e\d+)$", element_id)
     return match.group(1) if match else element_id
+
+
+def _microphone_search_query(text: str) -> str | None:
+    """Extract an explicit query or preserve a plain spoken information query."""
+    explicit = explicit_search_query(text)
+    if explicit:
+        return explicit
+    value = text.strip()
+    if not value or _COMMAND_PREFIX.search(value):
+        return None
+    return value
 
 
 def _candidate_screen_position(observation: Observation, element_id: str) -> str:
@@ -154,9 +172,9 @@ def offer_browser_actions(
             parameters={"destination": search_query, "mode": "search", "search_site": search_site},
         )
     if observation.input_origin == "continuous microphone" and observation.voice_text_approved:
-        primary_query = explicit_search_query(goal)
+        primary_query = _microphone_search_query(goal)
         for index, alternative in enumerate(observation.voice_text_alternatives[:2]):
-            alternative_query = explicit_search_query(alternative)
+            alternative_query = _microphone_search_query(alternative)
             if not alternative_query or alternative_query == primary_query:
                 continue
             alternative_site = explicit_search_site(alternative)
