@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-05 current-source Windows review package 47475680666
+
+The Windows workflow [47475680666](https://github.com/Unjuno/lightbrowse/actions/runs/47475680666) passed on source `606b3b1774beb824f12de520d674c974d4b72519`. It built a 592-file / 589,016,661-byte unsigned package; `main.exe` SHA-256 `2b94ab5b6e4e94146a5a02e7f11be62ed618be0dc637764338314d48a4727549`, Authenticode **NotSigned**. The CI verified the staged license index against the package files and prepared pinned Qt WebEngine/PySide source companions. All 90 indexed license/source-material files matched their recorded package paths and hashes; the Python inventory contains 37 components and 60 license references. These results establish package integrity and availability of materials, not that the exact shipped binaries have complete applicable licensing, that Microsoft runtime DLL redistribution is permitted, or that LGPL recipient replacement/relink and durable-offer duties are fulfilled.
+
+The CI's exact-package privacy probe ran for 20 seconds with the microphone disabled; it is not an active-use privacy result. The D1 model and inference runtime are downloaded after a model-license acceptance prompt, but the exact packaged first-run setup has not been verified. The package remains unsigned. Microsoft redistribution eligibility, component-to-binary applicability, Qt/Chromium replacement and relink delivery, durable source availability, model/runtime terms for the user's distribution method, active-use privacy, and trusted signing remain unresolved. **Do not distribute this review build.** The compact audit artifact is retained at `D:/CodexData/Lightbrowse/windows-audit-47475680666/`.
+
 ## 2026-12-05 current review package 47461895348
 
 Windows workflow [47461895348](https://github.com/Unjuno/lightbrowse/actions/runs/47461895348) built product source `c1f5afa1c741dd456289fd3b881151f9af0239d9`. The unsigned package contains 592 files / 589,016,661 bytes; `main.exe` SHA-256 `453e24f3bd2ee9fe70e52060e5641c96e8837ffff69b593f364e369ae3ff61f9`, Authenticode **NotSigned**. Its audit indexed 90 license/source materials, 37 Python components, and 60 Python license references; the delivered Qt WebEngine/PySide source companions and all 90 indexed notice files passed hash/size verification. This is package integrity evidence, not a complete distribution determination.
