@@ -377,6 +377,38 @@ class PublicCanonicalContractTests(unittest.TestCase):
             action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
         ))
 
+    def test_public_wikipedia_draft_allows_focus_click_on_only_approved_editor(self):
+        goal = "Put 'Unsent draft plum 825 theta' in the Wikipedia source editor. Do not submit."
+        target = "wiki-edit:e0"
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=(target,),
+            candidate_roles={target: "textbox"},
+            candidate_descriptions={target: "textbox div"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "target_description_contains": "source editor", "text": "Unsent draft plum 825 theta",
+        }
+        self.assertTrue(is_allowed_public_action(
+            Action("click", "wiki-edit", target), observation, [observation.url],
+            goal=goal, allowed_form_entry=policy,
+        ))
+        ambiguous = Observation(
+            observation.observation_id, observation.url,
+            candidates=(target, "wiki-edit:e1"),
+            candidate_roles={target: "textbox", "wiki-edit:e1": "textarea"},
+            candidate_descriptions={target: "textbox div", "wiki-edit:e1": "textarea summary"},
+        )
+        self.assertFalse(is_allowed_public_action(
+            Action("click", "wiki-edit", target), ambiguous, [observation.url],
+            goal=goal, allowed_form_entry=policy,
+        ))
+        self.assertFalse(is_allowed_public_action(
+            Action("click", "wiki-edit", target), observation, [observation.url],
+            goal="Edit Wikipedia and publish the page.", allowed_form_entry=policy,
+        ))
+
     def test_public_wikipedia_draft_accepts_explicit_unsent_goal_wording(self):
         goal = "Put 'Held-out draft amber 2046' in the Wikipedia sandbox source editor and leave it unsent."
         observation = Observation(

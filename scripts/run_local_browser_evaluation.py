@@ -364,6 +364,32 @@ def is_allowed_public_action(
         target_id = action.target_id
         target = urlsplit(link_url or "")
         current = urlsplit(observation.url)
+        if isinstance(allowed_form_entry, dict) and isinstance(goal, str):
+            expected_host = allowed_form_entry.get("host")
+            expected_path = allowed_form_entry.get("path")
+            expected_text = allowed_form_entry.get("text")
+            editable_targets = {
+                candidate_id for candidate_id, candidate_role in observation.candidate_roles.items()
+                if candidate_role in {"textbox", "textarea"}
+            }
+            explicit_unsent_editor = (
+                "wikipedia" in goal.casefold()
+                and "source editor" in goal.casefold()
+                and any(phrase in goal.casefold() for phrase in (
+                    "do not submit", "leave it unsent", "keep it unsent",
+                ))
+                and current.scheme == "https"
+                and current.hostname == expected_host == "en.wikipedia.org"
+                and current.path == expected_path == "/w/index.php"
+                and target_id in observation.candidates
+                and observation.candidate_roles.get(target_id) in {"textbox", "textarea"}
+                and editable_targets == {target_id}
+                and isinstance(expected_text, str) and expected_text in goal
+            )
+            if explicit_unsent_editor:
+                # A single click may only focus the explicitly approved, uniquely
+                # identified unsent sandbox editor. Submission buttons never match.
+                return True
         try:
             same_origin = (
                 target.scheme == current.scheme == "https"

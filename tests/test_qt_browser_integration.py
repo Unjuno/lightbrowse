@@ -1035,13 +1035,15 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             fixtures.append(view)
             browser = QtBrowser(view, create_off_the_record_profile(view))
             loaded = QEventLoop()
-            view.loadFinished.connect(loaded.quit)
+            expected_title = "Storage fixture"
+            view.titleChanged.connect(lambda title: loaded.quit() if title == expected_title else None)
             view.setHtml("<title>Storage fixture</title>", QUrl("https://storage-fixture.invalid/"))
             timer = QTimer()
             timer.setSingleShot(True)
             timer.timeout.connect(loaded.quit)
-            timer.start(5000)
-            loaded.exec()
+            if view.title() != expected_title:
+                timer.start(5000)
+                loaded.exec()
             self.assertEqual(view.title(), "Storage fixture")
             return view, browser
 
