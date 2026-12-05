@@ -22,6 +22,19 @@ An initial attempt with the harness's 100-second default expired while the ASR m
 
 This is four synthetic regression cases, not held-out human-speech evidence and not a benchmark. It does not meet the bilingual human-command threshold or prove exact-package privacy. Audio and ASR/model assets are not included in Git. Release remains **NOT READY**.
 
+## Replay on observation-stall fix (source 97472fa)
+
+Replayed the same four WAV fixtures after the browser observation-stall fix on source commit `97472fad7b74687076c6a6d1b3a4a771beb3e154`. English and Japanese positive requests each selected one link and passed the independent Python downloads fixture URL check. Both conversational greetings were classified as non-browser requests with zero selected or executed actions. All four runs observed input levels above the 1% minimum.
+
+| Language | Kind | Result | Actions | Independent result | Time from audio |
+| --- | --- | --- | ---: | --- | ---: |
+| English | Positive: open Python downloads | Pass | 1 click | Fixture URL verified | 8.5 s |
+| Japanese | Positive: open Python downloads | Pass | 1 click | Fixture URL verified | 31.6 s |
+| English | Negative: conversational greeting | Pass | 0 | Ignored; listening continues | 5.7 s |
+| Japanese | Negative: conversational greeting | Pass | 0 | Ignored; listening continues | 5.9 s |
+
+Runs used the production-routed ASR and local D1 decision path. The WAV data was replayed in memory and remained outside Git. This repeats known synthetic examples and must not be counted as new holdout samples or human-speech acceptance; the human Japanese/English accuracy and false-activation gate remains open. The run does show that the current observation retry/fallback change did not break these four synthetic paths.
+
 ## Replay timing and stability follow-up
 
 The smoke harness now separates listener/model startup from time measured after the first injected audio frame. Startup has its own 300-second limit; the existing 100-second task limit starts at the audio frame (or SAPI playback launch), and a negative idle result is timed from the end of the input. A Japanese positive replay passed with 1.6 seconds of startup and 11.5 seconds from first audio to independent destination verification. After the negative-case DOM read was removed, English and Japanese conversational WAVs passed in 6.7 and 20.7 seconds, respectively, with no action and no goal completion.
