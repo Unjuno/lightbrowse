@@ -247,7 +247,9 @@ def is_allowed_public_action(
                 isinstance(goal, str)
                 and "wikipedia" in goal.casefold()
                 and "source editor" in goal.casefold()
-                and "do not submit" in goal.casefold()
+                and any(phrase in goal.casefold() for phrase in (
+                    "do not submit", "leave it unsent", "keep it unsent",
+                ))
                 and len(editable_targets) == 1
                 and action.target_id in editable_targets
             )

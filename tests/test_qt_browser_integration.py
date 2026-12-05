@@ -408,6 +408,26 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         ]):
             self.browser._wait_for_page_stability(1000)
 
+    def test_observation_retries_once_after_transient_javascript_snapshot_errors(self):
+        payload = {
+            "url": self.view.url().toString(), "title": "Recovered observation",
+            "width": 900, "height": 600, "scrollY": 0, "scrollHeight": 1800,
+            "active": None, "selectedAll": False, "text": "fixture", "statusMessages": [],
+            "formValues": {}, "candidates": [], "omitted": 0, "shadowScanLimited": False,
+        }
+        for transient_error in (
+            TimeoutError("transient renderer delay"),
+            ValueError("page JavaScript returned invalid JSON data"),
+        ):
+            with self.subTest(error=type(transient_error).__name__):
+                with patch.object(self.browser, "_run_js", side_effect=[
+                    transient_error, payload,
+                ]) as run_js:
+                    observation = self.browser.observe()
+
+                self.assertEqual(run_js.call_count, 2)
+                self.assertEqual(observation.title, "Recovered observation")
+
     def test_exact_url_redirect_asks_for_confirmation(self):
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
@@ -1392,6 +1412,15 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             result = self.browser._set_media_playback('"old-target"', "play", 3000)
         self.assertFalse(result.success)
         self.assertIn("observe the page again", result.message)
+
+    def test_media_playback_allows_a_slow_but_successful_startup(self):
+        with patch.object(self.browser, "_run_target_js", side_effect=[
+            True, True, *(["pending"] * 21), "playing",
+        ]) as run_target, patch.object(self.browser, "_wait"):
+            result = self.browser._set_media_playback('"slow-player"', "play", 3000)
+
+        self.assertTrue(result.success, result.message)
+        self.assertEqual(run_target.call_count, 24)
 
     def test_media_action_reports_unplayable_source_and_restores_gesture_setting(self):
         self.browser._run_js(

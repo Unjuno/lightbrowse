@@ -739,6 +739,38 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual([step.action.action_type for step in result.steps], ["scroll"] * 3)
         self.assertEqual(result.final_observation.scroll_y, 1200)
 
+    def test_distinct_scroll_states_can_revisit_same_url_beyond_location_guard(self):
+        scroll_y = 0.0
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            return Observation(
+                f"obs-{observation_number}", "https://example.test/long",
+                title="Long page", scroll_y=scroll_y, scroll_height=2000,
+                viewport_size=(800, 600), can_scroll_down=scroll_y < 500,
+            )
+
+        def execute(_action, _observation):
+            nonlocal scroll_y
+            scroll_y = min(500, scroll_y + 100)
+            return ActionResult(True, True, "viewport scrolled")
+
+        actions = [
+            Action("scroll", f"obs-{index}", parameters={"direction": "down", "fraction": 0.2})
+            for index in range(1, 6)
+        ]
+        result = AgentLoop(
+            observe, FakePlanner(actions), execute,
+            lambda _goal, observation: GoalCheck(observation.scroll_y >= 500, "target section reached"),
+            max_actions=6,
+        ).run("Find the target section near the bottom")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual(len(result.steps), 5)
+        self.assertEqual(result.final_observation.scroll_y, 500)
+
     def test_search_rephrasing_does_not_bypass_no_progress_guard(self):
         browser = FakeBrowser()
         planner = FakePlanner([

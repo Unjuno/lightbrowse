@@ -704,7 +704,10 @@ class AgentLoop:
                 )
             if (
                 state_revisit_count > self._max_state_revisits
-                or location_revisit_count > self._max_state_revisits + 1
+                or (
+                    location_revisit_count > self._max_state_revisits + 1
+                    and after.url != previous_observation.url
+                )
             ):
                 return LoopResult(
                     LoopStatus.NEEDS_USER,

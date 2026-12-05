@@ -200,6 +200,16 @@ def offer_browser_actions(
         state.get("playbackUnsupported") is True
         for state in observation.candidate_media_state.values()
     )
+    if youtube_watch_page and needs_playback_sample(goal):
+        # Once D1 has opened a watch URL for this search-and-play goal, do not
+        # let the higher-level planner restart the same search before it has
+        # inspected or tried the player. A loaded video offers media controls;
+        # a late player offers wait-player; an unsupported player retains the
+        # explicit back/alternate-result recovery path below.
+        offered.pop("navigate-search", None)
+        for choice_id in tuple(offered):
+            if choice_id.startswith("navigate-search-asr-alternative-"):
+                offered.pop(choice_id, None)
     if youtube_watch_page and needs_playback_sample(goal) and player_unsupported:
         # Do not invite the planner to issue the same search again while the
         # browser is still on an unsupported player. Offer only recovery or a

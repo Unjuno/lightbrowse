@@ -32,10 +32,16 @@ function openShadowRoots(doc) {
   let scanned = 0;
   let limited = false;
   for (let index = 0; index < roots.length; index++) {
-    for (const element of roots[index].querySelectorAll('*')) {
+    // Avoid querySelectorAll('*') materializing the page's entire element tree
+    // before the scan limit can take effect on large, script-heavy sites.
+    const root = roots[index];
+    const walker = doc.createTreeWalker(root, doc.defaultView.NodeFilter.SHOW_ELEMENT);
+    let element = walker.nextNode();
+    while (element) {
       if (++scanned > 20000) { limited = true; break; }
       const root = element.shadowRoot;
       if (root && !seen.has(root)) { roots.push(root); seen.add(root); }
+      element = walker.nextNode();
     }
     if (limited) break;
   }
@@ -127,6 +133,10 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
   const contexts = [...visibleDocuments(document, 0, 0, 0, scanInfo)];
   for (const {doc, root, x, y} of contexts) {
   for (const el of root.querySelectorAll(selector)) {
+    // Once the offered control budget is full, keep counting omitted nodes but
+    // skip layout/style work for each remaining control. Those calls dominate
+    // observation time on pages with thousands of interactive descendants.
+    if (candidates.length >= 120) { omitted++; continue; }
     const style = doc.defaultView.getComputedStyle(el);
     const rect = el.getBoundingClientRect();
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0 || rect.width <= 0 || rect.height <= 0) continue;
@@ -155,7 +165,6 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const visibleLabel = tag === 'textarea' || el.isContentEditable ? '' : el.innerText;
     const label = (referencedLabel || el.getAttribute('aria-label') || nativeLabel || visibleLabel
         || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
-    if (candidates.length >= 120) { omitted++; continue; }
     const id = `${token}:e${candidates.length}`;
     el.setAttribute('data-lightbrowse-id', id);
     const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
@@ -339,7 +348,7 @@ class QtBrowser:
         self.view.setUrl(QUrl(value))
 
     def observe(
-        self, timeout_ms: int = 8000, *, include_form_values: bool = False, mark_visual_grid: bool = False,
+        self, timeout_ms: int = 15000, *, include_form_values: bool = False, mark_visual_grid: bool = False,
         sample_playback: bool = False, include_search_values: bool = False,
         matched_link_terms: tuple[str, ...] = (),
     ) -> Observation:
@@ -351,7 +360,17 @@ class QtBrowser:
         ).replace(
             "__TARGET_TERMS__", json.dumps(list(matched_link_terms), ensure_ascii=False)
         )
-        payload = self._run_js(script, timeout_ms)
+        try:
+            payload = self._run_js(script, timeout_ms)
+        except (TimeoutError, ValueError) as error:
+            if isinstance(error, ValueError) and str(error) != "page JavaScript returned invalid JSON data":
+                raise
+            # Dynamic sites occasionally monopolize their renderer main thread
+            # or interrupt a result during navigation. Observation is read-only
+            # apart from ephemeral candidate IDs, so retry once against the
+            # current page before surfacing a transient snapshot error.
+            QTest.qWait(100)
+            payload = self._run_js(script, timeout_ms)
         if not isinstance(payload, dict):
             raise RuntimeError("The page did not return a DOM observation")
         # DOM evaluation can finish before Qt WebEngine has submitted its first
@@ -753,7 +772,10 @@ class QtBrowser:
             if requested is not True:
                 return ActionResult(False, False, "media element is no longer available")
             status = "pending"
-            for _ in range(20):
+            # Some embedded players need more than a second to advance their
+            # media clock after play() resolves. Keep polling bounded, but give
+            # slower decoders and first-frame startup up to two seconds.
+            for _ in range(40):
                 status = self._run_target_js(
                     f"""(() => {{ {find_media}
                         const status = e.dataset.lightbrowsePlayback;

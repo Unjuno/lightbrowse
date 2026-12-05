@@ -508,6 +508,37 @@ class BrowserActionTests(unittest.TestCase):
         self.assertFalse(any(action.action_type == "media" for _, action in offered.values()))
         self.assertIn("different", offered["browser-back"][0].casefold())
 
+    def test_youtube_watch_page_does_not_restart_search_before_player_is_checked(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=still-loading",
+            candidates=("watch-player",),
+            candidate_descriptions={"watch-player": "video Requested result"},
+            candidate_roles={"watch-player": "video"},
+            candidate_media_state={"watch-player": {"paused": True, "currentTime": 0}},
+            can_go_back=True,
+        )
+
+        offered = offer_browser_actions(
+            observation, "Search YouTube for 'Requested result' and play a matching video."
+        )
+
+        self.assertIn("media:watch-player:play", offered)
+        self.assertNotIn("navigate-search", offered)
+        self.assertIn("browser-back", offered)
+
+    def test_youtube_watch_page_without_media_waits_instead_of_researching(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=still-loading",
+            candidate_media_state={},
+        )
+
+        offered = offer_browser_actions(
+            observation, "Search YouTube for 'Requested result' and play a matching video."
+        )
+
+        self.assertIn("wait-player", offered)
+        self.assertNotIn("navigate-search", offered)
+
     def test_matching_youtube_media_results_do_not_offer_stale_search_buttons(self):
         observation = Observation(
             "youtube-results", "https://www.youtube.com/results?search_query=Sintel+Trailer",

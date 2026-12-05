@@ -377,6 +377,24 @@ class PublicCanonicalContractTests(unittest.TestCase):
             action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
         ))
 
+    def test_public_wikipedia_draft_accepts_explicit_unsent_goal_wording(self):
+        goal = "Put 'Held-out draft amber 2046' in the Wikipedia sandbox source editor and leave it unsent."
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki-edit:e0",),
+            candidate_roles={"wiki-edit:e0": "textbox"},
+            candidate_descriptions={"wiki-edit:e0": "textbox div"},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "target_description_contains": "source editor", "text": "Held-out draft amber 2046",
+        }
+        self.assertTrue(is_allowed_public_action(
+            Action("type_text", "wiki-edit", "wiki-edit:e0", {
+                "text": "Held-out draft amber 2046", "replace": True,
+            }), observation, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
         observation = Observation(
