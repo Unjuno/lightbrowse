@@ -1,3 +1,7 @@
+## 2026-12-05 current-source English idle-speech spot check
+
+Replayed four pre-existing English FLEURS human read-speech samples through the current clean checkout's file-backed listener and D1 route. All four segments were recognized, ignored without clarification or review prompts, and produced no browser action or verified goal (**0/4 false activations**). The manifest is a subset of an already used idle corpus, so this is a current-source regression spot check, not fresh held-out acceptance evidence and not positive command-speech accuracy. No audio or transcript text was saved. Manifest SHA-256: `3195fc6a82c461aaec48da7b1c3ebde3c48253e31476e5fe1b89274ec42195f8`; result SHA-256: `558b931d33b5d37af31507f069206ca86282221251f741732e13345e56eed632`; result file is outside Git at `D:/CodexData/Lightbrowse/fleurs-en-idle-current-20261205-replay.jsonl`.
+
 ## 2026-12-05 exact clean-source acceptance on `06cbe7d`
 
 On clean source revision `06cbe7dcdccdafe0321256319d017dbe9e0c0278`, froze and ran browser holdout v50 and recovery holdout v27 with the production D1 Omni 2B Q8_0 model. Browser v50 scored **50/50** (local **36/36**, public **14/14**) across 12 categories, with **0 false completions** and **0 invalid model traces**. The media case independently verified playback-clock advancement. Manifest SHA-256 `e33d41a03ea9c4887738e86e5172c5db4528e29c0de6d04dff96f7c186372a23`; results SHA-256 `31309b78862d362895ca9249ccaffdb43e6ee94b3389f7af9d7cf9c861fd7db7`; output is outside Git at `D:/CodexData/Lightbrowse/browser-release-held-out-v50-results.json`.
