@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-05 exact-source Windows package 47454143795
+
+The latest exact-source review [47454143795](https://github.com/Unjuno/lightbrowse/actions/runs/47454143795) passed on product source `06cbe7dcdccdafe0321256319d017dbe9e0c0278`. The unsigned package contains 592 files / 589,016,661 bytes; `main.exe` SHA-256 `3e7a9b492592f9c3729b2f53a80547ce5749a3f31bd6d5228b9f245e16bf09b7`, Authenticode **NotSigned**. The audit verified 90 staged license-material files against its index, 37 Python components, and 60 Python license references. The native inventory contains 115 PE files: 56 signed by Qt, 24 by the Python Software Foundation, 9 by Microsoft, 1 by Intel, and 25 unsigned (including first-party application binaries). Signatures and hash consistency are provenance/integrity evidence, not redistribution clearance.
+
+Qt WebEngine 6.140.0 runtime staging passed the pinned hash checks; the package review also staged hash-verified Qt WebEngine and Qt/PySide source companions. The review workflow passed locked source tests, packaged rendering smoke, clean-folder launch, isolated per-user install/launch/uninstall, model-store preservation, and uninstaller safeguards. These checks do not yet establish that the Qt/Chromium binaries exactly correspond to the delivered archives, that recipients have an effective replacement/relink path and required installation information, or that the time-limited CI source artifact is a durable written offer. Microsoft runtime redistribution eligibility, the Liquid AI model license, and the runtime's applicable terms also remain unresolved. This is an unsigned review build, **not cleared for public distribution**.
+
 ## 2026-12-05 latest exact-source package audit
 
 Windows review run [47383755279](https://github.com/Unjuno/lightbrowse/actions/runs/47383755279) succeeded on source `bfe633641c9c34354ca577dd6d7c022ddfd0a44e`; intervening changes from product source `1a52be7` were documentation only. The unsigned package contains 592 files / 588,992,597 bytes; `main.exe` SHA-256 is `9a5be3cbd9f9de640d5023733ad43f4cc8109d830d0ae267729626353a871372`, Authenticode **NotSigned**. The audit indexes 90 license/source-material files; I independently checked each file's recorded byte size and SHA-256 (zero mismatches). The workflow staged the pinned Qt WebEngine SDK, notices and Qt/PySide corresponding-source companions, and passed packaged smoke, clean-folder launch, isolated per-user install/launch/uninstall and uninstaller safeguards.
