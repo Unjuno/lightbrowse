@@ -229,8 +229,15 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
     source_goals = {case.get("goal", "") for case in json.loads(source.read_text(encoding="utf-8-sig"))["cases"]}
     if set(goals) & source_goals:
         raise AssertionError(f"v{version} contains goals reused from its source generation")
-    prior_paths = set(source.parent.glob("browser-release-held-out-v*.json"))
-    prior_paths.update((repository / "docs/evaluation").glob("browser-release-held-out-v*.json"))
+    manifest_name = re.compile(r"^browser-release-held-out-v\d+\.json$")
+    prior_paths = {
+        path for path in source.parent.glob("browser-release-held-out-v*.json")
+        if manifest_name.fullmatch(path.name)
+    }
+    prior_paths.update(
+        path for path in (repository / "docs/evaluation").glob("browser-release-held-out-v*.json")
+        if manifest_name.fullmatch(path.name)
+    )
     for prior_path in prior_paths:
         if prior_path.resolve() in {source.resolve(), output.resolve()}:
             continue
