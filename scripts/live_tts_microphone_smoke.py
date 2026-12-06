@@ -617,7 +617,7 @@ def main() -> int:
                 transcript_rejected = True
         value = (
             None
-            if args.navigation_fixture or args.kind == "negative"
+            if args.youtube_search or args.navigation_fixture or args.kind == "negative"
             else window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
         )
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
