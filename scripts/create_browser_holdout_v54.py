@@ -38,6 +38,10 @@ def revise(value, version: int):
         elif version == 65:
             value = re.sub(r"Record cycle 65 marker G-8427(\d)", r"Record cycle 65 marker H-9538\1", value)
             value = re.sub(r"Every 13([0-5]) weeks", lambda m: f"Every {140 + int(m.group(1))} weeks", value)
+        elif version == 66:
+            value = re.sub(r"Record cycle 66 code E-5724(\d)", r"Record cycle 66 marker J-1642\1", value)
+            value = re.sub(r"Every 9([0-5]) weeks", lambda m: f"Every {150 + int(m.group(1))} weeks", value)
+            value = value.replace("LB-86471", "LB-19102")
         if version == 54:
             value = value.replace("1957", "2843")
             value = value.replace("Harborview", "Pinehaven").replace("North campus", "East campus")
@@ -71,8 +75,8 @@ def revise(value, version: int):
 
 
 def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
-    if version not in {54, 55, 56, 57, 58, 59, 63, 64, 65}:
-        raise ValueError("Only unreleased evaluation generations v54 through v59 and v63/v65 are supported")
+    if version not in {54, 55, 56, 57, 58, 59, 63, 64, 65, 66}:
+        raise ValueError("Only unreleased evaluation generations v54 through v59 and v63 through v66 are supported")
     if output.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {output}")
     manifest = revise(json.loads(source.read_text(encoding="utf-8-sig")), version)
@@ -115,6 +119,10 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
             "https://docs.python.org/3/library/secrets.html",
             "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/includes",
             "https://docs.python.org/3/library/logging.handlers.html",
+        ) if version == 65 else (
+            "https://docs.python.org/3/library/array.html",
+            "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/every",
+            "https://docs.python.org/3/library/difflib.html",
         )
     )
     for index, url in enumerate(navigation, 1):
@@ -153,6 +161,9 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version == 64 else (
             ("secrets", "https://docs.python.org/3/library/secrets.html"),
             ("logging.handlers", "https://docs.python.org/3/library/logging.handlers.html"),
+        ) if version == 65 else (
+            ("array", "https://docs.python.org/3/library/array.html"),
+            ("difflib", "https://docs.python.org/3/library/difflib.html"),
         )
     )
     for index, (label, url) in enumerate(links, 1):
@@ -172,7 +183,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ("pydoc", "json", "csv") if version <= 59 else
         ("contextvars", "weakref", "ast") if version == 63 else
         ("gettext", "shlex", "linecache") if version == 64 else
-        ("inspect", "tokenize", "traceback")
+        ("inspect", "tokenize", "traceback") if version == 65 else
+        ("pprint", "shutil", "textwrap")
     )
     for index, page in enumerate(scroll_pages, 1):
         url = f"https://docs.python.org/3/library/{page}.html"
@@ -192,7 +204,8 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         (("peach", "charcoal", "jade"), "6389") if version <= 59 else
         (("cobalt", "moss", "plum"), "7319") if version == 63 else
         (("saffron", "azure", "umber"), "8427") if version == 64 else
-        (("citrine", "indigo", "pewter"), "9538")
+        (("citrine", "indigo", "pewter"), "9538") if version == 65 else
+        (("orchid", "cobalt", "mustard"), "1642")
     )
     for index, color in enumerate(colors, 1):
         value = f"Lot {version} unsent sandbox draft {color} {marker}{index}"
@@ -229,6 +242,9 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ) if version == 64 else (
             "how alpine wetlands store spring meltwater mountain hydrology research",
             "beginner guide to antique navigation instruments and celestial surveying history",
+        ) if version == 65 else (
+            "how volcanic caves preserve ancient climate records geology field survey",
+            "beginner guide to acoustics and room resonance for home recording spaces",
         )
     )
     for index, query in enumerate(queries, 1):
@@ -244,7 +260,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
     media_title = (
         "Big Buck Bunny" if version == 54 else "Sintel" if version == 55
         else "Cosmos Laundromat" if version == 56 else "Tears of Steel" if version == 57
-        else "Glass Half" if version == 58 else "Coffee Run" if version <= 59 else "Sprite Fright" if version == 63 else "Singularity" if version == 64 else "Dynamo Dream"
+        else "Glass Half" if version == 58 else "Coffee Run" if version <= 59 else "Sprite Fright" if version == 63 else "Singularity" if version == 64 else "Dynamo Dream" if version == 65 else "Spring"
     )
     media_query = (
         "Glass Half Blender Studio open movie" if version == 58
@@ -252,6 +268,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         else "Sprite Fright Blender Studio open movie animated short film" if version == 63
         else "Singularity 2026 Blender Studio open movie animated short film" if version == 64
         else "Dynamo Dream Ian Hubert Blender animated short film" if version == 65
+        else "Spring Blender Studio open movie animated short film" if version == 66
         else f"{media_title} Blender Foundation open movie"
     )
     cases[f"v{version}-public-media-01"].update(
@@ -325,7 +342,7 @@ def main() -> None:
     parser.add_argument("source", type=Path, help="Previously frozen 50-case manifest")
     parser.add_argument("output", type=Path)
     parser.add_argument("--repository", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--version", type=int, choices=(54, 55, 56, 57, 58, 59, 63, 64, 65), default=65)
+    parser.add_argument("--version", type=int, choices=(54, 55, 56, 57, 58, 59, 63, 64, 65, 66), default=66)
     args = parser.parse_args()
     print(f"Froze v{args.version} 50-case manifest; SHA-256 {freeze(args.source, args.output, args.repository, args.version)}")
 

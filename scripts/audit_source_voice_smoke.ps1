@@ -86,6 +86,13 @@ try {
     $env:TMP = $temporary
     $env:LIGHTBROWSE_MODELS_DIR = $modelStore
     $env:LIGHTBROWSE_D1_ENDPOINT = 'http://127.0.0.1:9932/v1/systemone'
+    $d1ServerProcessIds = @(
+        Get-NetTCPConnection -State Listen -LocalPort 9932 -ErrorAction SilentlyContinue |
+            Select-Object -ExpandProperty OwningProcess -Unique
+    )
+    if ($d1ServerProcessIds.Count -eq 0) {
+        throw 'The configured local D1 server must be listening on port 9932 before the active voice audit.'
+    }
     $before = @(Get-Snapshot)
     $prompt = if ($Language -eq 'ja') { ConvertFrom-Json '"Python\u516C\u5F0F\u30B5\u30A4\u30C8\u306E\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9\u30DA\u30FC\u30B8\u3092\u958B\u3044\u3066\u3002"' } else { 'Open the downloads page on the Python website.' }
     $target = if ($Language -eq 'ja') { ConvertFrom-Json '"\u30C0\u30A6\u30F3\u30ED\u30FC\u30C9"' } else { 'python downloads' }
@@ -96,6 +103,9 @@ try {
     $duringCaptured = $false
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
         $ids = Get-TreeIds -RootId $process.Id
+        foreach ($serverProcessId in $d1ServerProcessIds) {
+            [void]$ids.Add([int]$serverProcessId)
+        }
         $rows = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object { $ids.Contains([int]$_.ProcessId) })
         $names = @{}
         foreach ($row in $rows) { $names[[int]$row.ProcessId] = [string]$row.Name }
@@ -145,6 +155,7 @@ try {
         audit_directory = $auditRoot
         timeout_seconds = $TimeoutSeconds
         socket_sampling_interval_ms = 250
+        d1_server_process_ids = @($d1ServerProcessIds)
         timed_out = $timedOut
         exit_code = $exitCode
         smoke_result = $smokeResult
@@ -155,7 +166,7 @@ try {
         files_after = @($after)
         monitored_roots = @('isolated roaming AppData', 'isolated LocalAppData', 'isolated TEMP/TMP')
         logs = 'stdout contains only the harness JSON by default; logs are kept in the external audit directory'
-        limits = @('Monitors only the Python smoke process tree and isolated roaming/local/temp roots.', 'The D1 server is a separate pre-existing loopback process and is not included in process-tree socket samples.', 'The audio is synthetic WAV fed through the production listener interface; no physical microphone is used.', 'This is source-tree evidence, not exact-package or general privacy clearance.')
+        limits = @('Monitors the Python smoke process tree plus the pre-existing D1 server identified by its local TCP listener on port 9932; also snapshots isolated roaming/local/temp roots.', 'A 250 ms polling interval can miss short-lived sockets; UDP remote destinations, TLS contents, other processes, and unmonitored storage are not captured.', 'The audio is synthetic WAV fed through the production listener interface; no physical microphone is used.', 'This is source-tree evidence, not exact-package or general privacy clearance.')
     }
     $report | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $reportPath -Encoding utf8
     Write-Output "Active voice source audit written: $reportPath"
