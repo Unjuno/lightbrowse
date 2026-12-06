@@ -100,6 +100,52 @@ class CategorizedVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_japanese_audio_query_preflight_allows_clear_katakana_latin_name_equivalence(self):
+        observation = Observation(
+            "voice-code-switch", "https://www.youtube.com/",
+            input_origin="continuous microphone",
+        )
+        offered = {
+            "navigate-search": (
+                "Search YouTube for Tears of Steel",
+                Action("navigate", "voice-code-switch", parameters={
+                    "mode": "search", "search_site": "youtube",
+                    "destination": "Tears of Steel",
+                }),
+            ),
+            "ask-user": ("Ask for clarification", Action("ask_user", "voice-code-switch")),
+        }
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search")
+                self.preflight_request = None
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.preflight_request = request
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="ja",
+        ).decide("動画を見つけて", observation, ())
+
+        self.assertEqual(action.action_type, "navigate", action.raw_response)
+        self.assertIsNotNone(client.preflight_request)
+        instructions = client.preflight_request["questions"]["proposed_text_fidelity"]["instructions"]
+        self.assertIn("カタカナ", instructions)
+        self.assertIn("同じ固有名詞", instructions)
+        self.assertIn("ティアーズ・オブ・スティール", instructions)
+        self.assertIn("翻訳", instructions)
+
     def test_audio_approved_form_value_survives_an_intermediate_click(self):
         goal = "Enter cat videos into the search box."
         first_observation = Observation(
