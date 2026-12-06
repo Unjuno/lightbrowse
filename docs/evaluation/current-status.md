@@ -1,12 +1,16 @@
 ## 2026-12-06 current PR head: frozen acceptance and Windows package review
 
+## 2026-12-06 corresponding-source Windows CI verified
+
+Workflow [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320) completed successfully for checkout `29398c2e8743cfc524cb85ae8ef0d1ff7751fb12`: **734 tests**, Windows package/render smoke, install/uninstall checks, and the exact corresponding-source bundle all passed. The CI bundle includes the exact first-party checkout, eight hash-pinned Qt/PySide source archives, and 90 license/notice files; its SHA-256 is `2b76f5bd19df3bfadf7e417467162e61dc1419e0e3b2876c9d1eb1cfd4394526` and it is tied to `main.exe` SHA-256 `720fb664cf94271b77f2d67813a34271788153801f6e8b2d181f4f27bc40d4d0`. The corresponding-source artifact is temporary (expires 2027-01-05), not durable release hosting. The unsigned package and no-microphone privacy probe still leave the previously listed release blockers open. See [Windows review 47626428320](../packaging/windows-review-47626428320.md).
+
 ## 2026-12-06 current PR package and source bundle follow-up
 
 Windows workflow [47622173221](https://github.com/Unjuno/lightbrowse/actions/runs/47622173221) completed successfully: **730 tests** passed, as did packaged rendering, clean-folder launch, per-user install/launch/uninstall, model-store preservation, and the uninstall guard. Its 592-file review executable is **NotSigned** (`41f3bb3ecfbda34b862bdc7b2cc03fbc2dcb01c5512e17b872317b793ba9598e`). The exact-package 20-second privacy probe ran with the microphone disabled; it does not establish active-use privacy.
 
 A hash-pinned source-bundle builder now assembles eight Qt/PySide source archives plus all 90 package license/notice files. The locally verified bundle is 701,192,572 bytes (SHA-256 `f75536d0fa9376ae7b244c846e05ca15051b2744fa58559c0a5d648a3dab4942`) and is stored outside Git. It is not a published durable offer, and Qt relinking/installation instructions and complete binary/source mapping remain unverified. See [Windows package review](../packaging/windows-review-47622173221.md), [source bundle preparation](../packaging/corresponding-source-bundle.md), and [license review](../packaging/license-review.md). Human speech acceptance, active-mic package privacy, complete licensing, and trusted signing remain release blockers.
 
-The workflow structure is being tightened so every Windows package review stages and hash-checks the pinned Qt/PySide sources, exports the exact first-party checkout with `git archive`, and builds a single source companion tied to that run's executable hash and package license materials. This path is covered by source tests but has not yet run in Windows CI; the existing 47622173221 artifact predates this change and still lacks staged sources. The 30-day CI artifact is a review handoff, not durable release hosting.
+Workflow run 47626428320 verified that every Windows package review stages and hash-checks the pinned Qt/PySide sources, exports the exact first-party checkout with `git archive`, and builds a source companion tied to that run's executable hash and package license materials. Its bundle uploaded successfully. The CI artifact is a temporary review handoff, not durable release hosting.
 
 ## 2026-12-06 exact-source Windows review
 

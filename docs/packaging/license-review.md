@@ -1,5 +1,11 @@
 # Windows candidate license and notice review
 
+## 2026-12-06 exact corresponding-source workflow verified on every PR build
+
+Windows review workflow [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320) passed **734 tests** and successfully produced a source companion from the exact package checkout. The bundle contains the first-party source tar, eight hash-verified Qt WebEngine/PySide/Qt module source archives, and all 90 indexed package notice/license files. It is **711,740,546 bytes**, SHA-256 `2b76f5bd19df3bfadf7e417467162e61dc1419e0e3b2876c9d1eb1cfd4394526`, and is associated with `main.exe` SHA-256 `720fb664cf94271b77f2d67813a34271788153801f6e8b2d181f4f27bc40d4d0`. GitHub artifact `15978084245` expires **2027-01-05**. Details: [Windows review report](windows-review-47626428320.md).
+
+This verifies the repeatable CI assembly and artifact delivery path. The artifact remains temporary, and this does not establish a durable recipient source offer, complete component/source correspondence, recipient relinking/replacement or installation-information compliance, Microsoft runtime redistribution rights, or full legal clearance. The executable is unsigned. **Distribution remains NOT CLEARED.**
+
 ## 2026-12-06 local corresponding-source bundle assembly
 
 Added a repeatable source-bundle builder and hash-pinned Qt archive manifest. For Windows review executable SHA-256 `41f3bb3ecfbda34b862bdc7b2cc03fbc2dcb01c5512e17b872317b793ba9598e`, it assembled eight verified Qt WebEngine/PySide6/Qt module source archives and 90 exact-package license/notice files. The ZIP is **701,192,572 bytes**, SHA-256 `f75536d0fa9376ae7b244c846e05ca15051b2744fa58559c0a5d648a3dab4942`, held outside Git at `D:/CodexData/Lightbrowse/source-companion-47622173221-code-8d5.zip`. Its metadata associates product source `8d5b7472e186c758a90d20a409314751ca4fde38` and build checkout `1b824850f0e3c7e8ae8fb85c844cba0d52052e2f`. The bundle ZIP, all eight internal source hashes, and 90 included notice files were independently verified. Details: [bundle preparation report](corresponding-source-bundle.md).
