@@ -41,6 +41,12 @@ The physical speaker-to-microphone checks used USB microphone input 27 and the H
 
 Repeated the same Japanese SAPI navigation prompt through the explicitly routed physical speaker/microphone path five times. Four observed runs completed the one-click fixture navigation and independent URL check; one asked for clarification and took no action. Captured input levels were 24.8–29.3% RMS. In three successful diagnostic runs, D1's browser-intent probabilities were 0.839–0.850 and transcript-fidelity probabilities were 0.730–0.823; the next-action choice was the same named link each time. The failed run's decision details were not captured, so this does not localize its cause. This repeated single prompt is only a variability check, not a representative sample or pass-rate estimate. No raw transcript or audio was saved.
 
+### D1 sampling versus captured-audio variation
+
+The bundled llama.cpp 12651 server defaults to random seed (`-1`) and temperature `0.80`; the production command line does not override those values. Started an isolated loopback D1 server with temperature `0` and seed `42` for a controlled comparison. The exact same generated Japanese PCM input produced identical intent, fidelity, and next-action probabilities across three runs and reached the fixture each time (click probability `0.7141`). No product setting was changed.
+
+With that deterministic server, three fresh physical SAPI→USB-microphone captures of the same prompt produced one verified navigation, one ignored utterance, and one clarification. Input RMS was 23.0–26.0%. Thus fixed sampling makes identical model input reproducible, while changes in captured speech/ASR still affect hands-free decisions. Do not infer that deterministic sampling alone meets Japanese voice acceptance; use disjoint speech cases when evaluating any inference configuration change.
+
 The voice smoke harness previously defaulted to the checkout's `.models/asr` even when the application was configured with `LIGHTBROWSE_MODELS_DIR`. It now resolves its default ASR store from the same application model directory; a regression test covers both environment-based defaults and explicit overrides. The focused harness suite passed 5 tests and the voice-evaluation suite passed 52 tests.
 
 No raw audio or transcript was saved. The application run used only local test pages. The Windows package remains an unsigned review build; this source-level model-store check does not prove clean packaged installation, active-use privacy, redistribution clearance, or release readiness.
