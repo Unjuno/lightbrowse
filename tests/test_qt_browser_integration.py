@@ -53,6 +53,28 @@ def _dispose_test_view(view: QWebEngineView) -> None:
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_youtube_result_captures_video_id_only_in_internal_observation(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Video results</title>
+            <a href="https://www.youtube.com/watch?v=abc123_XYZ">Requested video</a>""",
+            QUrl("https://www.youtube.com/results?search_query=video"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        candidate = next(
+            item_id for item_id, description in observation.candidate_descriptions.items()
+            if "Requested video" in description
+        )
+
+        self.assertEqual(observation.candidate_video_ids[candidate], "abc123_XYZ")
+        self.assertEqual(observation.candidate_link_paths[candidate], "/watch")
+        self.assertNotIn("abc123_XYZ", observation.candidate_descriptions[candidate])
+
     def test_named_offscreen_same_origin_link_is_offered_and_scrolls_before_fresh_click(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)

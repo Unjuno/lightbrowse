@@ -1033,6 +1033,42 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.status, LoopStatus.NEEDS_USER)
         self.assertIn("unsupported", planner.observations[1].recovery_context.casefold())
 
+    def test_unsupported_youtube_video_id_is_remembered_after_returning_to_results(self):
+        sequence = iter((
+            Observation("search", "https://www.youtube.com/results?search_query=film",
+                        can_go_back=False),
+            Observation("watch", "https://www.youtube.com/watch?v=failed123",
+                        candidate_media_state={"player": {"primary": True, "playbackUnsupported": True}},
+                        can_go_back=True),
+            Observation("results-again", "https://www.youtube.com/results?search_query=film",
+                        candidate_video_ids={"failed-result": "failed123", "new-result": "playable456"},
+                        candidate_roles={"failed-result": "link", "new-result": "link"}),
+        ))
+
+        class RecordingPlanner(FakePlanner):
+            def __init__(self):
+                super().__init__([
+                    click("search", "search-result"),
+                    Action("browser_back", "watch"),
+                    Action("ask_user", "results-again", parameters={"question": "stop after observation"}),
+                ])
+                self.observations = []
+
+            def decide(self, goal, observation, history):
+                self.observations.append(observation)
+                return super().decide(goal, observation, history)
+
+        planner = RecordingPlanner()
+        result = AgentLoop(
+            lambda: next(sequence), planner,
+            lambda _action, _observation: ActionResult(True, True),
+            lambda _goal, _observation: GoalCheck(False, "video has not played"),
+        ).run("Search YouTube for 'film' and play a matching video.")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        after_back = planner.observations[2]
+        self.assertEqual(after_back.unplayable_video_ids, frozenset({"failed123"}))
+
 
 if __name__ == "__main__":
     unittest.main()

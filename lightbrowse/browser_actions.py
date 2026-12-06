@@ -126,6 +126,7 @@ def offer_browser_actions(
             element_id
             for element_id in observation.candidates
             if observation.candidate_roles.get(element_id) == "link"
+            and observation.candidate_video_ids.get(element_id) not in observation.unplayable_video_ids
             and any(
                 term in observation.candidate_descriptions.get(element_id, "").casefold()
                 for term in query_terms
@@ -396,6 +397,13 @@ def offer_browser_actions(
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")
+        if (
+            needs_playback_sample(goal)
+            and current_url.hostname == "www.youtube.com"
+            and role == "link"
+            and observation.candidate_video_ids.get(element_id) in observation.unplayable_video_ids
+        ):
+            continue
         if current_youtube_results_match and needs_playback_sample(goal) and role != "link":
             # A matched search page should next choose a visible result. Tabs,
             # layout buttons, and search controls are not video destinations.

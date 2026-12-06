@@ -583,6 +583,25 @@ class BrowserActionTests(unittest.TestCase):
         self.assertNotIn("click:search-button", offered)
         self.assertNotIn("click:filter-button", offered)
 
+    def test_youtube_playback_excludes_video_ids_that_failed_in_this_task(self):
+        observation = Observation(
+            "youtube-results", "https://www.youtube.com/results?search_query=music",
+            candidates=("failed", "playable"),
+            candidate_descriptions={
+                "failed": "link Music video official trailer destination=/watch",
+                "playable": "link Music video full short destination=/watch",
+            },
+            candidate_roles={"failed": "link", "playable": "link"},
+            candidate_link_paths={"failed": "/watch", "playable": "/watch"},
+            candidate_video_ids={"failed": "failed123", "playable": "playable456"},
+            unplayable_video_ids=frozenset({"failed123"}),
+        )
+
+        offered = offer_browser_actions(observation, "Search YouTube for 'music' and play a matching video.")
+
+        self.assertNotIn("click:failed", offered)
+        self.assertIn("click:playable", offered)
+
     def test_unquoted_text_remains_available_as_exact_user_data(self):
         observation = Observation(
             "obs-text", "https://example.test/",

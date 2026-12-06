@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Iterable, Mapping, Protocol
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 SUPPORTED_ACTIONS = frozenset(
@@ -98,6 +98,10 @@ class Observation:
     # Same-origin HTTP(S) link paths help distinguish same-label destinations.
     # Query strings and fragments are intentionally excluded because they may carry secrets.
     candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
+    # A narrowly scoped YouTube video identifier is kept in memory so a player
+    # proven unsupported can be excluded from this task's later result choices.
+    candidate_video_ids: Mapping[str, str] = field(default_factory=dict, repr=False, compare=False)
+    unplayable_video_ids: frozenset[str] = field(default_factory=frozenset, repr=False, compare=False)
     candidate_visible: Mapping[str, bool] = field(default_factory=dict)
     # Voice-derived text is withheld from action generation until the planner
     # independently approves the utterance against its audio.
@@ -340,6 +344,19 @@ def _unsupported_media_recovery_context(observation: Observation) -> str | None:
     )
 
 
+def _youtube_video_id_from_url(url: str) -> str | None:
+    try:
+        parts = urlsplit(url)
+        values = parse_qs(parts.query).get("v", ())
+    except (TypeError, ValueError):
+        return None
+    if (parts.scheme == "https" and parts.hostname == "www.youtube.com"
+            and parts.path == "/watch" and len(values) == 1
+            and re.fullmatch(r"[A-Za-z0-9_-]{6,64}", values[0])):
+        return values[0]
+    return None
+
+
 class AgentLoop:
     """Execute only fresh actions selected by the planner; never guess a replacement."""
 
@@ -392,9 +409,24 @@ class AgentLoop:
         if callable(begin_goal):
             begin_goal(goal)
 
-        observation = self._observe()
-        if media_context := _unsupported_media_recovery_context(observation):
-            observation = replace(observation, recovery_context=media_context)
+        unplayable_video_ids: set[str] = set()
+        pending_recovery_context: str | None = None
+
+        def observe_with_media_history() -> tuple[Observation, str | None]:
+            current = self._observe()
+            media_context = _unsupported_media_recovery_context(current)
+            if media_context:
+                failed_video_id = _youtube_video_id_from_url(current.url)
+                if failed_video_id:
+                    unplayable_video_ids.add(failed_video_id)
+                current = replace(current, recovery_context=media_context)
+            if unplayable_video_ids:
+                current = replace(current, unplayable_video_ids=frozenset(unplayable_video_ids))
+            return current, media_context
+
+        observation, initial_media_context = observe_with_media_history()
+        if initial_media_context:
+            pending_recovery_context = initial_media_context
         goal_check = self._verify(goal, observation)
         if self._is_cancelled():
             return self._cancelled_result(observation, goal_check, [])
@@ -416,7 +448,6 @@ class AgentLoop:
         no_progress = 0
         unchanged_finish_count = 0
         repeated_action_key: tuple[str, str | None, str] | None = None
-        pending_recovery_context: str | None = None
         # Invalid/stale decisions and unverified `finish` responses also consume this
         # limit, preventing a broken model from creating an unbounded retry loop.
         max_decisions = max(1, self._max_actions * 3)
@@ -466,7 +497,9 @@ class AgentLoop:
                 )
 
             if action.action_type == "finish":
-                after = self._observe()
+                after, media_context = observe_with_media_history()
+                if media_context:
+                    pending_recovery_context = media_context
                 unchanged_page = (
                     after.url == observation.url
                     and after.title == observation.title
@@ -514,7 +547,9 @@ class AgentLoop:
             if validation_error:
                 # Refresh state and send the new observation to the planner. No
                 # deterministic target substitution is performed here.
-                after = self._observe()
+                after, media_context = observe_with_media_history()
+                if media_context:
+                    pending_recovery_context = media_context
                 checked = self._verify(goal, after)
                 steps.append(
                     AgentStep(
@@ -534,9 +569,8 @@ class AgentLoop:
 
             result = self._execute(action, observation)
             action_count += 1
-            after = self._observe()
-            if media_context := _unsupported_media_recovery_context(after):
-                after = replace(after, recovery_context=media_context)
+            after, media_context = observe_with_media_history()
+            if media_context:
                 pending_recovery_context = media_context
             if fault_injection := getattr(self._execute, "recovery_context_for_result", None):
                 injected_context = fault_injection(result, observation, after)

@@ -171,12 +171,14 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, readyState: el.readyState, errorCode: el.error?.code ?? null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
     let linkHost = '';
     let linkPath = '';
+    let videoId = '';
     if (tag === 'a' && el.href) {
       try {
         const u = new URL(el.href);
         if ((u.protocol === 'http:' || u.protocol === 'https:') && u.origin === location.origin) {
           linkHost = u.host;
           linkPath = u.pathname.slice(0, 180);
+          if (u.hostname === 'www.youtube.com' && u.pathname === '/watch') videoId = u.searchParams.get('v') || '';
         }
       } catch (_) {}
     }
@@ -192,7 +194,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, videoId, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
   }
   }
   const matchedOffscreenLinks = [];
@@ -230,7 +232,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       const id = `${token}:o${index}`;
       el.setAttribute('data-lightbrowse-id', id);
       candidates.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
-        linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
+        linkPath: destination.pathname.slice(0, 180), videoId: '', searchSameOrigin: null, formValue: null,
         rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
     }
   }
@@ -430,6 +432,14 @@ class QtBrowser:
             for item in candidates
             if item.get("linkPath")
         }
+        candidate_video_ids = {
+            item["id"]: item["videoId"]
+            for item in candidates
+            if isinstance(item.get("videoId"), str)
+            and item["videoId"]
+            and item.get("linkHost") == "www.youtube.com"
+            and item.get("linkPath") == "/watch"
+        }
         candidate_visible = {
             item["id"]: item.get("visible", True) is True
             for item in candidates
@@ -515,6 +525,7 @@ class QtBrowser:
             candidate_search_same_origin=candidate_search_same_origin,
             candidate_bounds=candidate_bounds,
             candidate_link_paths=candidate_link_paths,
+            candidate_video_ids=candidate_video_ids,
             candidate_visible=candidate_visible,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
