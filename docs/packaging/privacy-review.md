@@ -1,5 +1,11 @@
 # Privacy and network review
 
+## 2026-12-06 latest exact-package idle probe
+
+The exact package from Windows review [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014), source `c455d3c9f61842353b74387249e8e01ef82fbdf2`, exited normally after its 20-second `--no-microphone` default-page probe. It sampled zero established TCP connections, UDP local endpoints, and files across the isolated monitored roots. `main.exe` SHA-256 is `e8913ee1644db3670a976edfbfbd0e7a6b7ee36295d685cd317930e91cc9e099`. The audit data is in `D:/CodexData/Lightbrowse/audit-47601059014/`.
+
+This confirms only idle startup with microphone disabled. It does not cover active listening, ASR/D1, model provisioning, browsing, transient network traffic, or unmonitored storage; exact-package active-use privacy remains open.
+
 ## 2026-12-06 active-listener source smoke
 
 On product source `bb6a81972e064cf599e097df14c7464c5a0736bc` (same product code as the current review package; later changes only updated evaluation/packaging documentation), two generated SAPI prompts were replayed in memory through the production listener, routed ASR, loopback D1, browser dispatcher, and independent local navigation fixture. Japanese and English cases both reached the declared destination by a D1-selected click in 11.4 s and 9.7 s. There were no files in isolated roaming/local/temp roots before, during, or after either run. The audit sampled no process-tree TCP/UDP endpoints; the separately running D1 server was not in that process tree, and the HTTP requests are expected to use the validated loopback endpoint. Machine-readable reports and generated WAVs are outside Git at `D:/CodexData/Lightbrowse/privacy-active-source-2339a2d/`.

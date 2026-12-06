@@ -1,5 +1,9 @@
 ## 2026-12-06 current PR head: frozen acceptance and Windows package review
 
+## 2026-12-06 current exact-source Windows companion review
+
+Manual Windows review [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) on exact source `c455d3c9f61842353b74387249e8e01ef82fbdf2` passed **718 tests**, built a 592-file unsigned review package, verified all 90 indexed license/notice materials, and staged the pinned Qt/PySide source companion. The source companion has 30-day retention; `main.exe` is **NotSigned**. Its exact-package privacy probe disabled the microphone and only covered idle startup/default-page behavior. Reports: [Windows build](../packaging/windows-review-47601059014.md), [license/source review](../packaging/license-review.md#2026-12-06-latest-manual-source-companion-run), and [privacy review](../packaging/privacy-review.md#2026-12-06-latest-exact-package-idle-probe). These results do not clear redistribution, active-use privacy, or public release.
+
 ## 2026-12-06 synthetic physical-mic YouTube voice smoke
 
 Using generated SAPI English and Japanese speech routed from the physical speaker into the USB microphone, the current source completed and independently verified an English named-video YouTube search and a Japanese general YouTube search. A Japanese command containing an English proper name spoken in katakana safely abstained: D1's proposed-query fidelity remained below the existing threshold, and no navigation occurred. A prompt clarification and regression test now recognize clear complete katakana/Latin proper-name equivalence while rejecting translation and missing/added terms; this did not change the live abstention result. See [the detailed smoke report](current-source-synthetic-voice-youtube-search-2026-12-06.md). These three targeted TTS trials are not human-speech accuracy evidence. Human held-out speech, exact-package active-listening privacy, and public-release readiness remain open.

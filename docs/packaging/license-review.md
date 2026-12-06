@@ -1,5 +1,11 @@
 # Windows candidate license and notice review
 
+## 2026-12-06 latest manual source-companion run
+
+Workflow [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) built source `c455d3c9f61842353b74387249e8e01ef82fbdf2`, passed 718 locked tests, and staged the pinned Qt WebEngine, PySide6/Qt, and Qt module source archives. The source companion is artifact `15967696194`, SHA-256 `8517b068b7c2c8e2302aa86c8d3eb8b1aded5991cfc59e3d0edcae514efcbd3b`, with 30-day retention. The package had 592 files; `main.exe` SHA-256 is `e8913ee1644db3670a976edfbfbd0e7a6b7ee36295d685cd317930e91cc9e099` and Authenticode is **NotSigned**. All 90 indexed notice/license materials were included and hash-checked. Details: [Windows review report](windows-review-47601059014.md).
+
+This improves review reproducibility and makes the corresponding-source archives available for inspection. It does not create a durable recipient source offer, prove binary/source correspondence, resolve recipient relink/replacement/install-information obligations, clear every bundled component, or establish Microsoft runtime redistribution rights. The package remains an unsigned review artifact and is not approved for public distribution.
+
 ## 2026-12-06 current source-companion CI run
 
 Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) successfully staged the pinned Qt WebEngine 6.140.0, PySide6/Qt for Python 6.12.0, and six Qt module source archives for product source `4de531ea91e9acdb0604cadad456a41e69cabd8c`. Archive hashes, including the six module archives, are in `D:/CodexData/Lightbrowse/windows-audit-47577858569/lightbrowse-review-package-summary.txt`; the 90 bundled notice/material files matched the audit index (90/90). The corresponding-source artifact expires after 30 days and is not a durable recipient source offer. Exact binary/source correspondence, complete third-party source coverage, recipient replacement/relink and installation-information obligations, and Microsoft runtime redistribution rights remain open. The package is unsigned and must not be described as cleared for distribution.
