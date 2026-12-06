@@ -32,7 +32,7 @@ from lightbrowse.asr_assets import (
     installed_asr_verifier_model,
     installed_japanese_asr_model,
 )
-from lightbrowse.app import LightbrowseWindow
+from lightbrowse.app import LightbrowseWindow, resolve_models_directory
 from lightbrowse.d1_decision import D1SystemOneClient
 from lightbrowse.live_goal_verifier import form_value_postconditions
 from lightbrowse.speech import (
@@ -57,6 +57,13 @@ PROMPTS = {
     ("en", "negative"): ("Microsoft Zira Desktop", "Hello, how are you?"),
     ("ja", "negative"): ("Microsoft Haruka Desktop", "こんにちは。今日はいい天気ですね。"),
 }
+
+
+def resolve_smoke_asr_store(asr_store: Path | None = None) -> Path:
+    """Resolve ASR assets from the app's configured model store by default."""
+    if asr_store is not None:
+        return asr_store.resolve(strict=True)
+    return resolve_models_directory() / "asr"
 
 
 def resolve_expected_value(
@@ -374,11 +381,7 @@ def main() -> int:
             parser.error("reazon-ja is only valid for Japanese smoke prompts")
         window._asr = _ReazonJapaneseDiagnostic()
     elif args.asr_backend == "routed":
-        asr_store = (
-            args.asr_store.resolve(strict=True)
-            if args.asr_store is not None
-            else Path(__file__).resolve().parents[1] / ".models" / "asr"
-        )
+        asr_store = resolve_smoke_asr_store(args.asr_store)
         model_path = (
             args.asr_model_path.resolve(strict=True)
             if args.asr_model_path is not None
@@ -408,11 +411,7 @@ def main() -> int:
             ),
         )
     else:
-        asr_store = (
-            args.asr_store.resolve(strict=True)
-            if args.asr_store is not None
-            else Path(__file__).resolve().parents[1] / ".models" / "asr"
-        )
+        asr_store = resolve_smoke_asr_store(args.asr_store)
         model_path = (
             args.asr_model_path.resolve(strict=True)
             if args.asr_model_path is not None

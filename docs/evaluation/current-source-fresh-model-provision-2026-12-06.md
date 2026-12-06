@@ -31,4 +31,12 @@ All selected actions carried D1 response provenance. The navigation case ran in 
 
 The inputs were injected after ASR. This verifies a fresh-store model startup and the decision/action/verifier structure, but it does not test actual ASR output, acoustic fidelity, or the physical microphone. These six cases are development checks, not held-out acceptance. The previous 50-task browser and 30-task recovery thresholds remain separate gates.
 
+## Synthetic audio through the production recognizer
+
+Replayed existing generated Japanese and English PCM WAVs through the in-memory input stream, production routed ASR, local D1, Qt fixture, and independent verifier, using the fresh external model store. Japanese passed with one click and exact fixture verification (16.7 s); English passed in hands-free dispatch mode with one click and exact fixture verification (14.4 s). The Japanese and English conversational WAVs were both ignored in hands-free mode, with zero browser actions (11.2 s and 11.1 s). These are four bounded synthetic regressions, not human speech evaluation. No WAV or raw transcript was saved by these runs.
+
+A separate attempt to play fresh Japanese SAPI output through the Windows default speakers and physical microphone measured only 0.2% RMS, below the input gate; it was held for review and executed no action. It is an inconclusive device-routing smoke, not a pass or false activation. The generated WAV replay verifies ASR-to-action wiring but bypasses the speaker/microphone acoustic path. A high-level human microphone evaluation remains open.
+
+The voice smoke harness previously defaulted to the checkout's `.models/asr` even when the application was configured with `LIGHTBROWSE_MODELS_DIR`. It now resolves its default ASR store from the same application model directory; a regression test covers both environment-based defaults and explicit overrides. The focused harness suite passed 5 tests and the voice-evaluation suite passed 52 tests.
+
 No raw audio or transcript was saved. The application run used only local test pages. The Windows package remains an unsigned review build; this source-level model-store check does not prove clean packaged installation, active-use privacy, redistribution clearance, or release readiness.
