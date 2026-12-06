@@ -790,6 +790,8 @@ class LightbrowseWindow(QMainWindow):
             self._report_model_status("D1 model ready")
         except Exception as exc:
             if not self._closing.is_set():
+                self._server_ready = False
+                self._report_model_status("unavailable; check local model setup")
                 try:
                     self._signals.error.emit(f"D1 setup: {exc}")
                 except RuntimeError:
@@ -1057,8 +1059,7 @@ class LightbrowseWindow(QMainWindow):
     @Slot(str)
     def _on_model_status(self, status: str) -> None:
         self.model_label.setText(f"D1: {status}")
-        if status == "D1 model ready":
-            self._server_ready = True
+        self._server_ready = status == "D1 model ready"
 
     @Slot(str)
     def _show_error(self, message: str) -> None:
@@ -1337,6 +1338,8 @@ class LightbrowseWindow(QMainWindow):
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Lightbrowse")
+    if "--packaged-first-run-smoke-test" in sys.argv:
+        return _packaged_first_run_smoke_test(app)
     if "--packaged-smoke-test" in sys.argv:
         app.setQuitOnLastWindowClosed(False)
         window = LightbrowseWindow(start_microphone=False, smoke_test=True)
@@ -1380,6 +1383,69 @@ def main() -> int:
     window = LightbrowseWindow(start_microphone=not no_microphone)
     window.show()
     return app.exec()
+
+
+def _packaged_first_run_smoke_test(app: QApplication) -> int:
+    """Verify an empty model store presents setup instead of a stuck loading state."""
+    previous_models_dir = os.environ.get(MODELS_DIR_ENV)
+    previous_endpoint = os.environ.get(D1_ENDPOINT_ENV)
+    temporary_models_dir = Path(tempfile.mkdtemp(prefix="lightbrowse-first-run-smoke-")) / "models"
+    os.environ[MODELS_DIR_ENV] = str(temporary_models_dir)
+    os.environ[D1_ENDPOINT_ENV] = "http://127.0.0.1:1/v1/systemone"
+    app.setQuitOnLastWindowClosed(False)
+    window = LightbrowseWindow(start_microphone=False)
+    outcome = {"code": 2}
+
+    def finish(code: int, message: str) -> None:
+        outcome["code"] = code
+        if sys.stdout is not None:
+            print(message, flush=True)
+        window.close()
+        app.exit(code)
+
+    def inspect_first_run_state() -> None:
+        status = window.model_label.text()
+        if status.startswith("D1: unavailable"):
+            ready = (
+                window.setup_models_button.isEnabled()
+                and window.setup_models_button.text() == "Install local AI models"
+                and window.listen_label.text() == "Microphone: paused"
+                and not temporary_models_dir.exists()
+                and window.view.url().toString() == "about:blank"
+            )
+            if ready:
+                finish(0, "First-run smoke passed: empty model store, visible setup action, no microphone, blank page.")
+            else:
+                finish(1, "First-run smoke failed: the fresh-profile setup state is incomplete.")
+        elif status != "D1: loading":
+            finish(1, f"First-run smoke failed: unexpected D1 state: {status!r}")
+
+    timer = QTimer(window)
+    timer.setInterval(50)
+    timer.timeout.connect(inspect_first_run_state)
+    timer.start()
+    timeout = QTimer(window)
+    timeout.setSingleShot(True)
+    timeout.timeout.connect(
+        lambda: finish(1, f"First-run smoke failed: D1 state did not settle: {window.model_label.text()!r}")
+    )
+    timeout.start(10000)
+    window.show()
+    code = app.exec()
+    window._server.close()
+    if previous_models_dir is None:
+        os.environ.pop(MODELS_DIR_ENV, None)
+    else:
+        os.environ[MODELS_DIR_ENV] = previous_models_dir
+    if previous_endpoint is None:
+        os.environ.pop(D1_ENDPOINT_ENV, None)
+    else:
+        os.environ[D1_ENDPOINT_ENV] = previous_endpoint
+    try:
+        temporary_models_dir.parent.rmdir()
+    except OSError:
+        pass
+    return outcome["code"] if code == 0 else code
 
 
 if __name__ == "__main__":

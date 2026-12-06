@@ -3728,4 +3728,6 @@ Fresh browser acceptance v66 passed **50/50** across 12 categories (local 36/36,
 
 Windows review CI [47590763350](https://github.com/Unjuno/lightbrowse/actions/runs/47590763350) also passed the locked source suite, unsigned build, clean-folder smoke, and per-user install/launch/uninstall checks. Its exact-package privacy probe had the microphone disabled. Package `main.exe` is **NotSigned**, corresponding source was not staged in this run, and the license audit establishes file integrity rather than legal clearance. Details and artifact hashes are in [the packaging review](../packaging/license-review.md#2026-12-06-current-pr-head-windows-review-ci-47590763350).
 
-\\n
+## 2026-12-06 current-tree first-run setup state
+
+An empty local D1 model store previously left the app's visible model label at `D1: loading` after startup had failed. The app now reports `D1: unavailable; check local model setup` and clears the internal ready flag. Added an integration test and `--packaged-first-run-smoke-test`; the source smoke verified an empty model store, enabled setup button, paused microphone, and `about:blank`, without downloading assets or making a non-loopback request. The Windows review workflow now runs this smoke on the staged candidate, but that workflow change has not yet been exercised in CI. The full local suite passed **737 tests**; packaged first-run provisioning and actual downloads remain open.

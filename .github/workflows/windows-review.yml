@@ -173,6 +173,29 @@ jobs:
           finally {
             Pop-Location
           }
+          $previousModelsDirectory = $env:LIGHTBROWSE_MODELS_DIR
+          $previousD1Endpoint = $env:LIGHTBROWSE_D1_ENDPOINT
+          try {
+            $env:LIGHTBROWSE_MODELS_DIR = Join-Path $env:RUNNER_TEMP 'lightbrowse-empty-model-store\models'
+            $env:LIGHTBROWSE_D1_ENDPOINT = 'http://127.0.0.1:1/v1/systemone'
+            Push-Location $cleanInstallDirectory
+            try {
+              & $cleanApplication --packaged-first-run-smoke-test
+              if ($LASTEXITCODE -ne 0) {
+                throw "Packaged first-run smoke failed with exit code $LASTEXITCODE."
+              }
+            }
+            finally {
+              Pop-Location
+            }
+          }
+          finally {
+            if ($null -eq $previousModelsDirectory) { Remove-Item Env:LIGHTBROWSE_MODELS_DIR -ErrorAction SilentlyContinue }
+            else { $env:LIGHTBROWSE_MODELS_DIR = $previousModelsDirectory }
+            if ($null -eq $previousD1Endpoint) { Remove-Item Env:LIGHTBROWSE_D1_ENDPOINT -ErrorAction SilentlyContinue }
+            else { $env:LIGHTBROWSE_D1_ENDPOINT = $previousD1Endpoint }
+          }
+          Write-Output 'Packaged empty-model-store first-run UI smoke passed.'
           $installDirectory = Join-Path $env:LOCALAPPDATA 'Programs\Lightbrowse'
           if (Test-Path -LiteralPath $installDirectory) {
             throw "Expected a fresh per-user install path, but it already exists: $installDirectory"

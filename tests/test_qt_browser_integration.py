@@ -714,6 +714,26 @@ class QtBrowserIntegrationTests(unittest.TestCase):
                 navigate.assert_called_once_with("about:blank", "url")
             window.close()
 
+    def test_missing_models_show_setup_action_instead_of_permanent_loading_state(self):
+        with patch(
+            "lightbrowse.app._D1Server.ensure_running",
+            side_effect=RuntimeError("D1 local files are missing: model.gguf"),
+        ):
+            window = LightbrowseWindow(start_microphone=False)
+            window._server.close = lambda: None
+            deadline = time.monotonic() + 3
+            while window.model_label.text() == "D1: loading" and time.monotonic() < deadline:
+                QTest.qWait(20)
+
+            self.assertEqual(
+                window.model_label.text(), "D1: unavailable; check local model setup"
+            )
+            self.assertTrue(window.setup_models_button.isEnabled())
+            self.assertEqual(window.setup_models_button.text(), "Install local AI models")
+            self.assertEqual(window.listen_label.text(), "Microphone: paused")
+            self.assertEqual(window.view.url().toString(), "about:blank")
+            window.close()
+
     def test_packaged_smoke_window_skips_models_microphone_and_network_start_page(self):
         with patch("lightbrowse.app._D1Server.ensure_running") as start_model:
             window = LightbrowseWindow(start_microphone=False, smoke_test=True)

@@ -23,6 +23,44 @@ from lightbrowse.agent_loop import Action, ActionResult, GoalCheck, LoopResult, 
 
 
 class LocalD1EndpointTests(unittest.TestCase):
+    def test_missing_local_model_updates_visible_d1_state_instead_of_staying_loading(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        class MissingModelServer:
+            def ensure_running(self, _report):
+                raise RuntimeError("D1 local files are missing: model.gguf")
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window._server = MissingModelServer()
+        window._closing = threading.Event()
+        window._server_ready = True
+        window._signals = type("Signals", (), {"error": Mock()})()
+        statuses = []
+        window._report_model_status = statuses.append
+
+        LightbrowseWindow._load_d1(window)
+
+        self.assertFalse(window._server_ready)
+        self.assertEqual(statuses, ["unavailable; check local model setup"])
+        window._signals.error.emit.assert_called_once_with(
+            "D1 setup: D1 local files are missing: model.gguf"
+        )
+
+    def test_model_status_clears_stale_ready_state_when_server_becomes_unavailable(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        label = Mock()
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.model_label = label
+        window._server_ready = True
+
+        LightbrowseWindow._on_model_status(window, "unavailable; check local model setup")
+
+        self.assertFalse(window._server_ready)
+        label.setText.assert_called_once_with(
+            "D1: unavailable; check local model setup"
+        )
+
     def test_explicit_page_postcondition_is_not_overruled_by_audio_goal_false_negative(self):
         from lightbrowse.app import _AgentWorker
 
