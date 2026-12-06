@@ -17,7 +17,7 @@
 
 ## Structural verification
 
-- The Windows source suite passed **739 tests** on the current product source; the current Windows package review is still in progress.
+- Windows workflow [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed the **739-test** source suite and generated an unsigned package review artifact. The package is unsigned and the corresponding-source bundle is temporary; this workflow predates the current multi-field audio-verification fix.
 - The frozen browser acceptance and recovery suites passed **50/50** and **30/30** respectively. They cover bounded task sets, not arbitrary websites.
 - The full release gate status, model and audio evidence, and package limitations are maintained in [`docs/evaluation/current-status.md`](../evaluation/current-status.md).
 

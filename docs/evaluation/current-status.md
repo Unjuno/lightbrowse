@@ -1,6 +1,6 @@
 ## 2026-12-06 current PR head: frozen acceptance and Windows package review
 
-Current PR head `fee5f9cb1795e9b727563b2b80c3d7006266b4cb` contains documentation-only changes after product source `7a2d70bb639b7ef05f8b17bb967e441e5e68d106`. Windows run [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed dependency/lock checks and the **739-test** source suite; unsigned package construction is still in progress. The local full suite also passed 739 tests. Do not count a package or privacy review until that workflow finishes successfully.
+PR head `fee5f9cb1795e9b727563b2b80c3d7006266b4cb` contains documentation-only changes after product source `7a2d70bb639b7ef05f8b17bb967e441e5e68d106`. Windows run [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed dependency/lock checks and the **739-test** source suite, built an unsigned package, generated package inventory/audit outputs, and uploaded an exact corresponding-source bundle. The package is unsigned and the uploaded source bundle is temporary. The run predates the current multi-field audio-verification fix; current-source CI remains required.
 
 ## 2026-12-06 corresponding-source Windows CI verified
 

@@ -54,6 +54,7 @@ from .live_goal_verifier import (
     LiveGoalVerifier,
     explicit_search_query,
     explicit_search_site,
+    form_value_postconditions,
     is_form_entry_only_goal,
     named_open_target,
     needs_form_values,
@@ -484,7 +485,7 @@ class _AgentWorker(QThread):
                 )
                 if self.input_audio_wav is not None else None
             )
-            spoken_text_was_entered = False
+            spoken_value_was_entered = False
             approved_spoken_values: list[dict[str, str | None]] = []
             approved_spoken_search: tuple[str, str] | None = None
             last_goal_check: GoalCheck | None = None
@@ -502,20 +503,38 @@ class _AgentWorker(QThread):
                 form_entry_only = is_form_entry_only_goal(verification_goal)
                 if (
                     audio_field_verifier is not None
-                    and (needs_form_values(verification_goal) or spoken_text_was_entered)
+                    and (needs_form_values(verification_goal) or spoken_value_was_entered)
                 ):
+                    requested_fields = form_value_postconditions(verification_goal)
+                    if (
+                        not form_entry_only
+                        and requested_fields
+                        and len(approved_spoken_values) < len(requested_fields)
+                    ):
+                        # A composite form goal is checked after all requested
+                        # values have been approved and entered. The live
+                        # verifier remains authoritative for completion, but
+                        # its partial state must not be turned into a user
+                        # clarification while D1 is still filling later fields.
+                        pending = GoalCheck(
+                            False,
+                            "waiting for D1 to approve and enter every requested spoken field value",
+                            verifiable=check.verifiable,
+                        )
+                        last_goal_check = pending
+                        return pending
                     # Before D1 has typed anything, an empty/unmet field is
                     # normal. Do not turn that intermediate observation into
                     # a clarification; the audio check becomes a gate once a
                     # candidate value exists or the live goal already passes.
-                    if not spoken_text_was_entered and not check.achieved:
+                    if not spoken_value_was_entered and not check.achieved:
                         last_goal_check = check
                         return check
                     try:
                         audio_check = audio_field_verifier.check(
                             verification_goal,
                             observation,
-                            tuple(approved_spoken_values) if spoken_text_was_entered else None,
+                            tuple(approved_spoken_values) if spoken_value_was_entered else None,
                         )
                         if form_entry_only or check.achieved or not audio_check.achieved:
                             # ASR text may have been corrected by D1 against
@@ -555,7 +574,7 @@ class _AgentWorker(QThread):
                 return self._request(self.observation_requested)
 
             def execute(action: Action, observation: Observation) -> ActionResult:
-                nonlocal spoken_text_was_entered, approved_spoken_search
+                nonlocal spoken_value_was_entered, approved_spoken_search
                 self.progress.emit(f"D1 selected: {action.action_type}")
                 result = self._request(self.action_requested, action, observation)
                 if (
@@ -570,10 +589,12 @@ class _AgentWorker(QThread):
                         action.parameters["search_site"],
                         action.parameters["destination"],
                     )
-                if action.action_type == "type_text" and result.success:
-                    spoken_text_was_entered = True
+                if action.action_type in {"type_text", "select_option"} and result.success:
+                    spoken_value_was_entered = True
                     self._verify_spoken_fields = True
-                    text = action.parameters.get("text")
+                    text = action.parameters.get(
+                        "text" if action.action_type == "type_text" else "value"
+                    )
                     approved_text = action.parameters.get("spoken_value_preflight_approved")
                     if isinstance(text, str) and text and approved_text == text:
                         field = observation.candidate_descriptions.get(action.target_id or "", "")

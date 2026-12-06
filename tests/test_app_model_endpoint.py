@@ -911,6 +911,98 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertIs(seen["result"], verified)
         self.assertFalse(seen["initial_check"].requires_user)
 
+    def test_multi_field_voice_entry_does_not_stop_after_first_approved_value(self):
+        from lightbrowse.app import _AgentWorker
+
+        goal = 'Set Search query to "lunar eclipse" and Category to Video. Leave the form open.'
+        first = Observation(
+            "observation-first", "https://fixture.test/",
+            candidates=("query", "category"),
+            candidate_roles={"query": "searchbox", "category": "combobox"},
+            candidate_descriptions={"query": "searchbox Search query", "category": "combobox Category"},
+            form_values={"query": "lunar eclipse", "category": "Article"},
+        )
+        second = Observation(
+            "observation-second", "https://fixture.test/",
+            candidates=("query", "category"),
+            candidate_roles={"query": "searchbox", "category": "combobox"},
+            candidate_descriptions={"query": "searchbox Search query", "category": "combobox Category"},
+            form_values={"query": "lunar eclipse", "category": "Video"},
+        )
+        verified = GoalCheck(True, "all dictated fields match original audio")
+        seen = {"audio_calls": [], "result": None, "intermediate": None}
+
+        class FakePlanner:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+        class FakeLiveVerifier:
+            def begin_goal(self, _goal):
+                pass
+
+            def check(self, _goal, observation):
+                return GoalCheck(observation.form_values["category"] == "Video", "live form state")
+
+        class FakeAudioFieldVerifier:
+            def __init__(self, *_args, **_kwargs):
+                pass
+
+            def check(self, _goal, _observation, approved_values=None):
+                seen["audio_calls"].append(tuple(approved_values or ()))
+                if len(approved_values or ()) < 2:
+                    return GoalCheck(False, "second spoken field is not approved yet", requires_user=True)
+                return verified
+
+        class FakeLoop:
+            def __init__(self, observe, _planner, execute, verify, **_kwargs):
+                self.observe, self.execute, self.verify = observe, execute, verify
+
+            def run(self, _goal):
+                first_observation = self.observe()
+                self.execute(Action(
+                    "type_text", first_observation.observation_id, target_id="query",
+                    parameters={
+                        "text": "lunar eclipse",
+                        "spoken_value_preflight_approved": "lunar eclipse",
+                    },
+                ), first_observation)
+                seen["intermediate"] = self.verify(goal, first_observation)
+                second_observation = self.observe()
+                self.execute(Action(
+                    "select_option", second_observation.observation_id, target_id="category",
+                    parameters={
+                        "value": "Video",
+                        "spoken_value_preflight_approved": "Video",
+                    },
+                ), second_observation)
+                return self.verify(goal, second_observation)
+
+        observations = iter((first, second))
+        worker = _AgentWorker(
+            goal, Mock(), None,
+            decision_context="microphone", input_audio_wav=b"original audio",
+            input_language="en",
+        )
+        worker._request = lambda signal, *_args: (
+            next(observations) if signal is worker.observation_requested
+            else ActionResult(True, True, "entered")
+        )
+        worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
+
+        with (
+            patch("lightbrowse.app.D1Planner", FakePlanner),
+            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.app.AgentLoop", FakeLoop),
+        ):
+            worker.run()
+
+        self.assertFalse(seen["intermediate"].achieved)
+        self.assertFalse(seen["intermediate"].requires_user)
+        self.assertEqual(len(seen["audio_calls"]), 1)
+        self.assertEqual(len(seen["audio_calls"][0]), 2)
+        self.assertIs(seen["result"], verified)
+
 
 if __name__ == "__main__":
     unittest.main()
