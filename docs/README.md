@@ -25,6 +25,7 @@ Use these files as the maintained entry points. Dated reports preserve historica
 - [Privacy review](packaging/privacy-review.md).
 - [Corresponding source bundle](packaging/corresponding-source-bundle.md).
 - [Code signing policy](packaging/code-signing-policy.md).
-- [Latest package report](packaging/windows-review-47655657366.md), including the [2026-12-07 exact-package microphone follow-up](packaging/windows-review-47655657366.md#2026-12-07-exact-package-microphone-follow-up).
+- [Latest Windows package report](packaging/windows-review-47696582360.md).
+- Previous package report and [2026-12-07 microphone follow-up](packaging/windows-review-47655657366.md#2026-12-07-exact-package-microphone-follow-up).
 - Earlier `windows-review-<run-id>.md` files are per-build audit snapshots. Keep them for provenance; do not use them to override newer results.
 
