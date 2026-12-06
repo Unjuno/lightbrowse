@@ -100,6 +100,51 @@ class CategorizedVoiceDecisionClient(FakeChoiceClient):
 
 
 class D1CompletionRecoveryTests(unittest.TestCase):
+    def test_voice_select_option_is_preflighted_and_marked_as_audio_approved(self):
+        goal = 'Set Category to "Video".'
+        observation = Observation(
+            "voice-select", "https://example.test/",
+            candidates=("category",),
+            candidate_roles={"category": "combobox"},
+            candidate_descriptions={"category": "combobox Category"},
+            candidate_options={"category": ("Video",)},
+            input_origin="continuous microphone",
+        )
+        offered = {
+            "select:category:0": (
+                "Select the visible option 'Video' in combobox Category",
+                Action("select_option", observation.observation_id, "category", {"option": "Video"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "select:category:0")
+                self.preflight_values = []
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    self.preflight_values.append(request["state"].get("proposed_text"))
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {"matches": 0.95, "mismatch": 0.03, "uncertain": 0.02},
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda _observation: offered,
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en", input_requires_review=True,
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "select_option")
+        self.assertEqual(action.parameters["option"], "Video")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "Video")
+        self.assertEqual(client.preflight_values, ["Video"])
+
     def test_japanese_audio_query_preflight_allows_clear_katakana_latin_name_equivalence(self):
         observation = Observation(
             "voice-code-switch", "https://www.youtube.com/",

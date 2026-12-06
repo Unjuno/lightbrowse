@@ -1,6 +1,6 @@
 ## 2026-12-06 latest completed Windows CI and current-source status
 
-The latest completed Windows review is run [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) on `fee5f9cb1795e9b727563b2b80c3d7006266b4cb`. It passed dependency/lock checks and the **739-test** source suite, built an unsigned package, generated package inventory/audit outputs, and uploaded an exact corresponding-source bundle. The package is unsigned and the uploaded source bundle is temporary. After the multi-field voice verification fix in `c18d30a`, the local full suite passed **740 tests**; current-source Windows CI [47636683271](https://github.com/Unjuno/lightbrowse/actions/runs/47636683271) is running. That package review and corresponding-source bundle are not yet verified for the fix.
+The latest completed Windows review is run [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) on `fee5f9cb1795e9b727563b2b80c3d7006266b4cb`. It passed dependency/lock checks and the **739-test** source suite, built an unsigned package, generated package inventory/audit outputs, and uploaded an exact corresponding-source bundle. The package is unsigned and the uploaded source bundle is temporary. After the multi-field voice verification and select-option preflight fixes, the local full suite passed **741 tests**. The Windows run on the prior pushed code was canceled to replace it with a review of the final source; current-source package review remains pending.
 
 ## 2026-12-06 corresponding-source Windows CI verified
 

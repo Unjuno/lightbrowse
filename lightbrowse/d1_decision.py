@@ -639,6 +639,9 @@ def _preflight_spoken_value_action(
     if action.action_type == "type_text":
         proposed_text = action.parameters.get("text")
         purpose = "Preflight check before entering speech-derived text into a web page."
+    elif action.action_type == "select_option":
+        proposed_text = action.parameters.get("option")
+        purpose = "Preflight check before selecting a speech-derived form option."
     elif action.action_type == "navigate":
         proposed_text = action.parameters.get("destination")
         purpose = "Preflight check before using a speech-derived search query or URL to navigate."
@@ -1841,20 +1844,21 @@ class D1Planner:
                 (self._require_intent_approval or self._audio_request_preapproved)
                 and self._input_audio_wav is not None
                 and (
-                    action.action_type == "type_text"
+                    action.action_type in {"type_text", "select_option"}
                     or (action.action_type == "navigate" and isinstance(action.parameters.get("destination"), str))
                 )
             ):
                 transcript_value_mismatch = False
                 transcript_value_approved = False
-                if action.action_type == "type_text":
+                if action.action_type in {"type_text", "select_option"}:
                     dictated_values = {value for _target, value in form_value_postconditions(goal)}
                     alternative_values = {
                         value
                         for alternative in observation.voice_text_alternatives
                         for _target, value in form_value_postconditions(alternative)
                     }
-                    proposed_value = action.parameters.get("text")
+                    value_parameter = "text" if action.action_type == "type_text" else "option"
+                    proposed_value = action.parameters.get(value_parameter)
                     transcript_value_mismatch = bool(
                         (dictated_values or alternative_values)
                         and proposed_value not in dictated_values | alternative_values
@@ -1908,6 +1912,8 @@ class D1Planner:
                     # verified value due only to a lower independent confidence score.
                     if action.action_type == "type_text":
                         spoken_value_approved = action.parameters["text"]
+                    elif action.action_type == "select_option":
+                        spoken_value_approved = action.parameters["option"]
                     elif action.action_type == "navigate" and action.parameters.get("mode") == "search":
                         spoken_value_approved = action.parameters["destination"]
                 else:
@@ -1993,8 +1999,10 @@ class D1Planner:
                                 D1Choice("ask-user", None, 0, {"answers": {"next_action": {"choice": "ask-user"}}}),
                                 trace,
                             )
-                    if action.action_type == "type_text":
-                        spoken_value_approved = action.parameters["text"]
+                    if action.action_type in {"type_text", "select_option"}:
+                        spoken_value_approved = action.parameters[
+                            "text" if action.action_type == "type_text" else "option"
+                        ]
                     elif action.action_type == "navigate" and action.parameters.get("mode") == "search":
                         spoken_value_approved = action.parameters["destination"]
             if (

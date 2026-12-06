@@ -971,7 +971,7 @@ class LocalD1EndpointTests(unittest.TestCase):
                 self.execute(Action(
                     "select_option", second_observation.observation_id, target_id="category",
                     parameters={
-                        "value": "Video",
+                        "option": "Video",
                         "spoken_value_preflight_approved": "Video",
                     },
                 ), second_observation)

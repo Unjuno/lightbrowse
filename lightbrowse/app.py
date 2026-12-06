@@ -593,7 +593,7 @@ class _AgentWorker(QThread):
                     spoken_value_was_entered = True
                     self._verify_spoken_fields = True
                     text = action.parameters.get(
-                        "text" if action.action_type == "type_text" else "value"
+                        "text" if action.action_type == "type_text" else "option"
                     )
                     approved_text = action.parameters.get("spoken_value_preflight_approved")
                     if isinstance(text, str) and text and approved_text == text:
