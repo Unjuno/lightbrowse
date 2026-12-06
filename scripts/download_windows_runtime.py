@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import uuid
 from pathlib import Path, PurePosixPath
 import tempfile
 import urllib.request
@@ -92,7 +93,9 @@ def _download_and_install(root: Path, backend: str) -> Path:
                     staged_license.replace(license_path)
             print(f"{backend} runtime already installed in {target}")
             return target
-        raise FileExistsError(f"Existing {backend} runtime has no matching installer record: {target}")
+        # Preserve legacy or user-placed files instead of overwriting or blocking
+        # setup forever. The replacement is fully downloaded and hash-checked
+        # before this directory is moved aside.
 
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root) as temporary:
@@ -115,8 +118,31 @@ def _download_and_install(root: Path, backend: str) -> Path:
         runtime_dir = servers[0].parent
         (runtime_dir / MARKER).write_text(digest + "\n", encoding="ascii")
         staged_license.replace(runtime_dir / RUNTIME_LICENSE_FILENAME)
-        runtime_dir.rename(target)
+        backup = None
+        if target.exists():
+            backup = target.with_name(f"{target.name}.unverified-{uuid.uuid4().hex[:12]}")
+            try:
+                target.rename(backup)
+            except OSError as exc:
+                raise FileExistsError(
+                    f"The existing {backend} runtime is unverified and could not be moved safely. "
+                    f"Close Lightbrowse and retry; the original files remain at {target}"
+                ) from exc
+        try:
+            runtime_dir.rename(target)
+        except OSError:
+            if backup is not None and backup.exists() and not target.exists():
+                try:
+                    backup.rename(target)
+                except OSError as restore_exc:
+                    raise RuntimeError(
+                        f"Runtime install failed and automatic restore also failed; "
+                        f"the original files remain at {backup}"
+                    ) from restore_exc
+            raise
     print(f"Installed {backend} runtime in {target}")
+    if backup is not None:
+        print(f"Preserved the previous unverified runtime at {backup}; remove it only after review")
     return target
 
 
