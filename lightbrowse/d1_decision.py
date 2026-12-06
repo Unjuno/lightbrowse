@@ -937,7 +937,7 @@ class D1GoalVerifier:
 
 
 class D1AudioFieldVerifier:
-    """Verify dictated form fields against D1-approved audio values and live page state."""
+    """Compare a live dictated field with original audio after exact target checks."""
 
     def __init__(
         self, client: D1SystemOneClient, audio_wav: bytes, *, input_language: str | None = None
@@ -1065,13 +1065,13 @@ class D1AudioFieldVerifier:
             f"D1 compared the observed field value with original speech (match probability={match_probability:.3f})",
         )
 
-    @staticmethod
     def _check_d1_approved_page_values(
+        self,
         goal: str,
         observation: Observation,
         approved_values: Sequence[Mapping[str, Any]],
     ) -> GoalCheck:
-        """Verify page state against text D1 already approved against the original audio."""
+        """Check that the live field still matches D1's typed value before audio recheck."""
         conditions = form_value_postconditions(goal)
         if not approved_values:
             return GoalCheck(
@@ -1134,8 +1134,10 @@ class D1AudioFieldVerifier:
                     )
                 used_fields.add(candidate_id)
             return GoalCheck(
-                True,
-                "independent page-state check confirmed the D1-approved spoken value in its current field",
+                False,
+                "the ASR goal could not identify the dictated value; ask the user to review it",
+                verifiable=False,
+                requires_user=True,
             )
         used_fields: set[str] = set()
         used_approvals: set[int] = set()
@@ -1204,10 +1206,11 @@ class D1AudioFieldVerifier:
                 "the observed goal omits one or more D1-approved spoken field values",
                 requires_user=True,
             )
-        return GoalCheck(
-            True,
-            "independent page-state check confirmed every field matches its D1-approved spoken value",
-        )
+        # The D1 preflight and the typed text share the same model decision, so
+        # matching the DOM to that decision is not independent verification.
+        # Re-check the current field against the original audio without giving
+        # the model the potentially mistranscribed ASR goal.
+        return self.check(goal, observation)
 
 
 def _safe_model_url(url: str) -> str:

@@ -43,6 +43,7 @@ Start with `docs/specification.md` for invariants, action/observation contracts,
 
 ## Release work still open
 
+0. **Do not merge or release until the form false-completion below is resolved.** A current-source synthetic English form replay said “Type Big Buck Bunny into the Search box.” The final field differed from the known spoken value while the app displayed success. Replaying the same prompt after a second D1 audio-verification call still produced the false success (USB mic input 27, 6.0% RMS). The harness's independent oracle rejected it. Repeating the same D1 inference is not independent verification. Design and test a separate signal (for example, an independently decoded ASR transcript checked against the observed field, or an explicit user confirmation flow); do not claim the current patch fixes this. Evidence: [synthetic form dictation evaluation](evaluation/current-source-synthetic-form-dictation-2026-12-06.md#follow-up-correlated-audio-approval-caused-false-completion).
 1. Fix and independently measure the physical mic → ASR → D1 → action path. The latest smoke reached D1 but clarified instead of acting; do not call this an acoustic or voice pass.
 2. Meet the specification's held-out bilingual human positive-command and separate negative-speech gates using data whose terms permit the intended evaluation. TTS and read-speech corpora are development/regression evidence only.
 3. Audit active listening, inference, browsing, network endpoints, and storage on the exact final package with the microphone enabled.

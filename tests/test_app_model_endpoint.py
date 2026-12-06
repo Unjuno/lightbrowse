@@ -758,6 +758,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
             def check(self, _goal, _observation, _approved_values=None):
                 seen["audio_check"] += 1
+                seen["approved_values"] = _approved_values
                 return audio_check
 
         class FakeLoop:
@@ -826,10 +827,10 @@ class LocalD1EndpointTests(unittest.TestCase):
 
             def check(self, _goal, _observation, approved_values=None):
                 seen["audio_check"] += 1
-                self_approval = tuple(approved_values or ())
-                if self_approval and self_approval[0].get("value") == "cat videos":
+                seen["approved_values"] = approved_values
+                if approved_values and approved_values[0].get("value") == "cat videos":
                     return verified
-                return GoalCheck(False, "no matching D1-approved value", requires_user=True)
+                return GoalCheck(False, "post-entry verification could not confirm the original audio", requires_user=True)
 
         class FakeLoop:
             def __init__(self, observe, _planner, execute, verify, **_kwargs):
@@ -868,6 +869,7 @@ class LocalD1EndpointTests(unittest.TestCase):
             worker.run()
 
         self.assertEqual(seen["audio_check"], 1)
+        self.assertTrue(seen["approved_values"])
         self.assertIs(seen["result"], verified)
         self.assertFalse(seen["initial_check"].requires_user)
 

@@ -408,10 +408,16 @@ class D1DecisionTests(unittest.TestCase):
         self.assertIn("「と入れてください」", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("日本語音声", request["state"]["task"])
 
-    def test_audio_field_verifier_confirms_observed_value_against_prior_d1_audio_approval(self):
+    def test_audio_field_verifier_rechecks_original_audio_after_d1_preflight_approval(self):
         class Client:
-            def request(self, _payload):
-                raise AssertionError("a second audio inference is redundant after D1 preflight approval")
+            request_payload = None
+
+            def request(self, payload):
+                self.request_payload = payload
+                return {"answers": {"spoken_field_values": {
+                    "type": "choice", "choice": "matches",
+                    "probabilities": {"matches": 0.82, "mismatch": 0.10, "uncertain": 0.08},
+                }}}
 
         observation = Observation(
             "voice-form-after", "https://fixture.lightbrowse.test/",
@@ -426,17 +432,26 @@ class D1DecisionTests(unittest.TestCase):
             "value": "cat video",
         },)
 
+        client = Client()
         check = D1AudioFieldVerifier(
-            Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
+            client, b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
         ).check("Type cat video in the search box", observation, approved)
 
         self.assertTrue(check.achieved)
-        self.assertIn("D1-approved", check.evidence)
+        self.assertIn("original speech", check.evidence)
+        self.assertEqual(
+            client.request_payload["state"]["observed_fields"],
+            [{"field": "searchbox Search", "observed_value": "cat video"}],
+        )
+        self.assertNotIn("Type cat video", str(client.request_payload["state"]))
 
-    def test_audio_field_verifier_uses_d1_approved_alternative_to_mistranscribed_value(self):
+    def test_audio_field_verifier_rejects_d1_approved_value_that_original_audio_disagrees_with(self):
         class Client:
             def request(self, _payload):
-                raise AssertionError("prior audio approval should be sufficient")
+                return {"answers": {"spoken_field_values": {
+                    "type": "choice", "choice": "mismatch",
+                    "probabilities": {"matches": 0.08, "mismatch": 0.86, "uncertain": 0.06},
+                }}}
 
         observation = Observation(
             "voice-form-after", "https://fixture.lightbrowse.test/",
@@ -455,13 +470,18 @@ class D1DecisionTests(unittest.TestCase):
             Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
         ).check("Type cat video in the search box", observation, approved)
 
-        self.assertTrue(check.achieved)
-        self.assertIn("D1-approved", check.evidence)
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+        self.assertIn("original speech", check.evidence)
 
-    def test_audio_field_verifier_checks_d1_approved_live_field_when_asr_goal_is_unparseable(self):
+    def test_audio_field_verifier_fails_closed_when_asr_goal_is_unparseable(self):
         class Client:
-            def request(self, _payload):
-                raise AssertionError("the spoken value was already approved before typing")
+            def request(self, payload):
+                self.request_payload = payload
+                return {"answers": {"spoken_field_values": {
+                    "type": "choice", "choice": "matches",
+                    "probabilities": {"matches": 0.84, "mismatch": 0.08, "uncertain": 0.08},
+                }}}
 
         observation = Observation(
             "voice-form-after", "https://fixture.lightbrowse.test/",
@@ -476,17 +496,20 @@ class D1DecisionTests(unittest.TestCase):
             "value": "北海道の観光地",
         },)
 
+        client = Client()
         check = D1AudioFieldVerifier(
-            Client(), b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
+            client, b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
         ).check("検索ボックス2北海道の観光地と入力して", observation, approved)
 
-        self.assertTrue(check.achieved)
-        self.assertIn("D1-approved", check.evidence)
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+        self.assertIn("review", check.evidence)
+        self.assertFalse(hasattr(client, "request_payload"))
 
     def test_audio_field_verifier_rejects_unparseable_goal_when_live_value_differs_from_audio_approval(self):
         class Client:
             def request(self, _payload):
-                raise AssertionError("a page mismatch must fail without another model call")
+                raise AssertionError("a page mismatch must fail before another model call")
 
         observation = Observation(
             "voice-form-after", "https://fixture.lightbrowse.test/",
