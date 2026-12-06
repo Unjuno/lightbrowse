@@ -1,5 +1,9 @@
 ## 2026-12-06 current PR head: frozen acceptance and Windows package review
 
+## 2026-12-06 exact-package active microphone probe
+
+Launched the exact Windows review package with isolated app-data/temp roots and ran a synthetic SAPI-to-microphone attempt. The package stayed on `about:blank`, rejected the command as no browser request, and took no action; the intended synthetic voice did **not** pass the package acceptance path. Ambient conversation was briefly transcribed into the editable field and ignored; no audio/transcript was retained, and isolated app-data roots remained empty. The scope and limitations are recorded in [the exact-package active mic report](current-package-active-mic-probe-2026-12-06.md) and [privacy review](../packaging/privacy-review.md#2026-12-06-exact-package-active-microphone-attempt). This exposes a package voice-path gap; the human-speech, active-use privacy, and release gates remain open.
+
 ## 2026-12-06 current exact-source Windows companion review
 
 Manual Windows review [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) on exact source `c455d3c9f61842353b74387249e8e01ef82fbdf2` passed **718 tests**, built a 592-file unsigned review package, verified all 90 indexed license/notice materials, and staged the pinned Qt/PySide source companion. The source companion has 30-day retention; `main.exe` is **NotSigned**. Its exact-package privacy probe disabled the microphone and only covered idle startup/default-page behavior. Reports: [Windows build](../packaging/windows-review-47601059014.md), [license/source review](../packaging/license-review.md#2026-12-06-latest-manual-source-companion-run), and [privacy review](../packaging/privacy-review.md#2026-12-06-latest-exact-package-idle-probe). These results do not clear redistribution, active-use privacy, or public release.

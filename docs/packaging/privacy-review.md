@@ -1,5 +1,11 @@
 # Privacy and network review
 
+## 2026-12-06 exact-package active microphone attempt
+
+The exact review package from [run 47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) was launched with isolated `APPDATA`, `LOCALAPPDATA`, `TEMP`, and `TMP` roots and its existing model store configured externally. During one SAPI-to-physical-speaker search attempt, the package showed its microphone listening at 44.1 kHz and D1 ready, but did **not** accept the request: it stayed at `about:blank`, displayed “No browser request detected,” and performed no browser action. Its process samples observed only loopback TCP to the local D1 service; all three isolated storage roots remained empty before, during, and after. Ambient non-command speech appeared transiently in the editable recognition field but was not dispatched; audio and transcript were not saved. Details are in [the probe report](../evaluation/current-package-active-mic-probe-2026-12-06.md), with the transcript-free audit at `D:/CodexData/Lightbrowse/exact-package-active-audit-47601059014/`.
+
+This is a failed packaged positive voice attempt and a narrow storage/network observation, not a privacy clearance or false-activation estimate. UDP, transient sockets, TLS contents, model-store writes, normal browsing, and storage outside isolated roots remain unverified. Exact-package active-use privacy and packaged voice acceptance remain open.
+
 ## 2026-12-06 latest exact-package idle probe
 
 The exact package from Windows review [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014), source `c455d3c9f61842353b74387249e8e01ef82fbdf2`, exited normally after its 20-second `--no-microphone` default-page probe. It sampled zero established TCP connections, UDP local endpoints, and files across the isolated monitored roots. `main.exe` SHA-256 is `e8913ee1644db3670a976edfbfbd0e7a6b7ee36295d685cd317930e91cc9e099`. The audit data is in `D:/CodexData/Lightbrowse/audit-47601059014/`.
