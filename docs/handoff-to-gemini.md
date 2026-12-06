@@ -12,6 +12,7 @@ Build a lightweight, single-window desktop browser that accepts natural Japanese
 - Recovery acceptance v38: **30/30** on its frozen set, zero invalid faults, repeated same-observation actions, invalid traces, and false completions; evaluated on source `ebc2a4f`.
 - Source suite: **725 tests and 134 subtests passed** on reviewed source `8a9796b`.
 - Exact-source Windows review [47612790383](https://github.com/Unjuno/lightbrowse/actions/runs/47612790383) passed package build/audit, browser rendering, clean-folder launch, per-user installation/launch/uninstall, Start Menu, model-store preservation, and license-material checks for source `8a9796bb9f97da2577b142b76081ede77ad9584c`. The review executable is **unsigned**.
+- Current branch-head code commit `8d5b7472e186c758a90d20a409314751ca4fde38` passed locked tests and the Windows package/privacy-review workflow [47620943392](https://github.com/Unjuno/lightbrowse/actions/runs/47620943392). The uploaded review inventory reports 592 files / 589,152,736 bytes and executable SHA-256 `b7e9706dc730a71fe1bdb3cc76ef501a842b6ac31f081c2b7649f5375b39c07d`. It remains **unsigned and not approved for public distribution**; corresponding-source bundles were not staged on this PR run. The 20-second privacy probe had the microphone disabled, observed no endpoints or files, and does not cover active microphone/inference/model-download use.
 - Physical microphone path is **not accepted**. The most recent explicitly routed USB-mic TTS smoke showed an input level, reached ASR and D1, then D1 requested clarification. No browser action occurred. No audio waveform or transcript was saved.
 
 These are bounded acceptance/regression checks, not proof of arbitrary-site reliability or voice release acceptance. The detailed source-of-truth status is [current-status.md](evaluation/current-status.md), and product requirements are in [specification.md](specification.md).
@@ -73,7 +74,7 @@ The documented release workflow and individual benchmark commands live in `docs/
 
 - Repository: `Unjuno/lightbrowse`
 - Working branch at handoff: `codex/search-phrase-fix-20261205`
-- Current reviewed product source: `8a9796bb9f97da2577b142b76081ede77ad9584c`
-- Windows review report: [windows-review-47612790383.md](packaging/windows-review-47612790383.md)
+- Current branch head: `8d5b7472e186c758a90d20a409314751ca4fde38`
+- Latest Windows review run: [47620943392](https://github.com/Unjuno/lightbrowse/actions/runs/47620943392); earlier checked-in review report: [windows-review-47612790383.md](packaging/windows-review-47612790383.md)
 - Human dataset terms review: [human-speech-dataset-review-2026-12-06.md](evaluation/human-speech-dataset-review-2026-12-06.md)
 - Latest physical mic diagnostic: [current-source-physical-speaker-mic-smoke-2026-12-06.md](evaluation/current-source-physical-speaker-mic-smoke-2026-12-06.md)
