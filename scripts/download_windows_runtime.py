@@ -73,9 +73,9 @@ def _download_and_install(root: Path, backend: str) -> Path:
     if backend not in RUNTIME_URLS:
         raise ValueError("backend must be 'cpu' or 'vulkan'")
     target = root / RUNTIME_TARGETS[backend]
-    requested_staging = os.environ.get("LIGHTBROWSE_SETUP_STAGING_DIR")
-    staging_root = Path(requested_staging).resolve() if requested_staging else root
     root_resolved = root.resolve()
+    requested_staging = os.environ.get("LIGHTBROWSE_SETUP_STAGING_DIR")
+    staging_root = Path(requested_staging).resolve() if requested_staging else root_resolved
     if staging_root != root_resolved and root_resolved not in staging_root.parents:
         raise ValueError("Setup staging directory must stay inside the model store")
     staging_root.mkdir(parents=True, exist_ok=True)
