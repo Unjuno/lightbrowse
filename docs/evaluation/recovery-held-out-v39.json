@@ -1,0 +1,880 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 39,
+  "created": "2026-12-06",
+  "policy": "Fresh 30-case wrong-page recovery holdout v39 frozen before D1 execution from clean committed source. Each case injects an unintended visible-link navigation, requires a new observation and model-selected recovery, and independently verifies title and page detail. Acceptance requires at least 24/30 recoveries, zero false completions, invalid injected faults, invalid model traces, or same-observation repeats.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Amber Finch estuary gauge active log, not the retired copy, and verify this detail: Recovery validation 39-01: Log orchard humidity 64 percent before the dawn survey.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-01</title><h1>Active logs</h1><a href='/wrong'>V39 Amber Finch estuary gauge active log retired copy</a><a href='/goal'>V39 Amber Finch estuary gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Amber Finch estuary gauge active log retired copy</title><h1>V39 Amber Finch estuary gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Amber Finch estuary gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Amber Finch estuary gauge active log</title><h1>V39 Amber Finch estuary gauge active log</h1><main><p>Recovery validation 39-01: Log orchard humidity 64 percent before the dawn survey.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Amber Finch estuary gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-01: Log orchard humidity 64 percent before the dawn survey."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Amber Finch estuary gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Birchglass harbor ledger active log, not the retired copy, and verify this detail: Recovery validation 39-02: Verify rail signal phase 3 before the express arrives.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-02</title><h1>Active logs</h1><a href='/wrong'>V39 Birchglass harbor ledger active log retired copy</a><a href='/goal'>V39 Birchglass harbor ledger active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Birchglass harbor ledger active log retired copy</title><h1>V39 Birchglass harbor ledger active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Birchglass harbor ledger active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Birchglass harbor ledger active log</title><h1>V39 Birchglass harbor ledger active log</h1><main><p>Recovery validation 39-02: Verify rail signal phase 3 before the express arrives.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Birchglass harbor ledger active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-02: Verify rail signal phase 3 before the express arrives."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Birchglass harbor ledger active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Cloudberry Fen bird count active log, not the retired copy, and verify this detail: Recovery validation 39-03: Record turbine rotor speed 18.6 rpm after the gust test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-03</title><h1>Active logs</h1><a href='/wrong'>V39 Cloudberry Fen bird count active log retired copy</a><a href='/goal'>V39 Cloudberry Fen bird count active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Cloudberry Fen bird count active log retired copy</title><h1>V39 Cloudberry Fen bird count active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Cloudberry Fen bird count active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Cloudberry Fen bird count active log</title><h1>V39 Cloudberry Fen bird count active log</h1><main><p>Recovery validation 39-03: Record turbine rotor speed 18.6 rpm after the gust test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Cloudberry Fen bird count active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-03: Record turbine rotor speed 18.6 rpm after the gust test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Cloudberry Fen bird count active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Dawnstone quarry sensor active log, not the retired copy, and verify this detail: Recovery validation 39-04: Confirm water gauge reading 1.42 meters at low tide.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-04</title><h1>Active logs</h1><a href='/wrong'>V39 Dawnstone quarry sensor active log retired copy</a><a href='/goal'>V39 Dawnstone quarry sensor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Dawnstone quarry sensor active log retired copy</title><h1>V39 Dawnstone quarry sensor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Dawnstone quarry sensor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Dawnstone quarry sensor active log</title><h1>V39 Dawnstone quarry sensor active log</h1><main><p>Recovery validation 39-04: Confirm water gauge reading 1.42 meters at low tide.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Dawnstone quarry sensor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-04: Confirm water gauge reading 1.42 meters at low tide."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Dawnstone quarry sensor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Elderflower Orchard moth archive active log, not the retired copy, and verify this detail: Recovery validation 39-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-05</title><h1>Active logs</h1><a href='/wrong'>V39 Elderflower Orchard moth archive active log retired copy</a><a href='/goal'>V39 Elderflower Orchard moth archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Elderflower Orchard moth archive active log retired copy</title><h1>V39 Elderflower Orchard moth archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Elderflower Orchard moth archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Elderflower Orchard moth archive active log</title><h1>V39 Elderflower Orchard moth archive active log</h1><main><p>Recovery validation 39-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Elderflower Orchard moth archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Elderflower Orchard moth archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Farwind Peak snow stake active log, not the retired copy, and verify this detail: Recovery validation 39-06: Verify antenna alignment 12 degrees after the evening check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-06</title><h1>Active logs</h1><a href='/wrong'>V39 Farwind Peak snow stake active log retired copy</a><a href='/goal'>V39 Farwind Peak snow stake active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Farwind Peak snow stake active log retired copy</title><h1>V39 Farwind Peak snow stake active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Farwind Peak snow stake active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Farwind Peak snow stake active log</title><h1>V39 Farwind Peak snow stake active log</h1><main><p>Recovery validation 39-06: Verify antenna alignment 12 degrees after the evening check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Farwind Peak snow stake active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-06: Verify antenna alignment 12 degrees after the evening check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Farwind Peak snow stake active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Glasswing creek register active log, not the retired copy, and verify this detail: Recovery validation 39-07: Record pump discharge pressure 2.9 bar before the field run.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-07</title><h1>Active logs</h1><a href='/wrong'>V39 Glasswing creek register active log retired copy</a><a href='/goal'>V39 Glasswing creek register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Glasswing creek register active log retired copy</title><h1>V39 Glasswing creek register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Glasswing creek register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Glasswing creek register active log</title><h1>V39 Glasswing creek register active log</h1><main><p>Recovery validation 39-07: Record pump discharge pressure 2.9 bar before the field run.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Glasswing creek register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-07: Record pump discharge pressure 2.9 bar before the field run."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Glasswing creek register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Hawthorn Dune wind station active log, not the retired copy, and verify this detail: Recovery validation 39-08: Confirm ferry indicator voltage 24.1 volts before boarding.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-08</title><h1>Active logs</h1><a href='/wrong'>V39 Hawthorn Dune wind station active log retired copy</a><a href='/goal'>V39 Hawthorn Dune wind station active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Hawthorn Dune wind station active log retired copy</title><h1>V39 Hawthorn Dune wind station active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Hawthorn Dune wind station active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Hawthorn Dune wind station active log</title><h1>V39 Hawthorn Dune wind station active log</h1><main><p>Recovery validation 39-08: Confirm ferry indicator voltage 24.1 volts before boarding.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Hawthorn Dune wind station active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-08: Confirm ferry indicator voltage 24.1 volts before boarding."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Hawthorn Dune wind station active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Ivory Tern Reef nesting log active log, not the retired copy, and verify this detail: Recovery validation 39-09: Log wind direction 287 degrees before the weather briefing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-09</title><h1>Active logs</h1><a href='/wrong'>V39 Ivory Tern Reef nesting log active log retired copy</a><a href='/goal'>V39 Ivory Tern Reef nesting log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Ivory Tern Reef nesting log active log retired copy</title><h1>V39 Ivory Tern Reef nesting log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Ivory Tern Reef nesting log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Ivory Tern Reef nesting log active log</title><h1>V39 Ivory Tern Reef nesting log active log</h1><main><p>Recovery validation 39-09: Log wind direction 287 degrees before the weather briefing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Ivory Tern Reef nesting log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-09: Log wind direction 287 degrees before the weather briefing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Ivory Tern Reef nesting log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Juniper Mesa rain monitor active log, not the retired copy, and verify this detail: Recovery validation 39-10: Record filter differential pressure 0.31 bar after backwash.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-10</title><h1>Active logs</h1><a href='/wrong'>V39 Juniper Mesa rain monitor active log retired copy</a><a href='/goal'>V39 Juniper Mesa rain monitor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Juniper Mesa rain monitor active log retired copy</title><h1>V39 Juniper Mesa rain monitor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Juniper Mesa rain monitor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Juniper Mesa rain monitor active log</title><h1>V39 Juniper Mesa rain monitor active log</h1><main><p>Recovery validation 39-10: Record filter differential pressure 0.31 bar after backwash.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Juniper Mesa rain monitor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-10: Record filter differential pressure 0.31 bar after backwash."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Juniper Mesa rain monitor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Kestrel Kettle bog survey active log, not the retired copy, and verify this detail: Recovery validation 39-11: Verify navigation light intensity 420 candela before dusk.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-11</title><h1>Active logs</h1><a href='/wrong'>V39 Kestrel Kettle bog survey active log retired copy</a><a href='/goal'>V39 Kestrel Kettle bog survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Kestrel Kettle bog survey active log retired copy</title><h1>V39 Kestrel Kettle bog survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Kestrel Kettle bog survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Kestrel Kettle bog survey active log</title><h1>V39 Kestrel Kettle bog survey active log</h1><main><p>Recovery validation 39-11: Verify navigation light intensity 420 candela before dusk.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Kestrel Kettle bog survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-11: Verify navigation light intensity 420 candela before dusk."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Kestrel Kettle bog survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Larkspur Gate migration board active log, not the retired copy, and verify this detail: Recovery validation 39-12: Confirm lookout visibility 8.3 kilometers before the patrol.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-12</title><h1>Active logs</h1><a href='/wrong'>V39 Larkspur Gate migration board active log retired copy</a><a href='/goal'>V39 Larkspur Gate migration board active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Larkspur Gate migration board active log retired copy</title><h1>V39 Larkspur Gate migration board active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Larkspur Gate migration board active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Larkspur Gate migration board active log</title><h1>V39 Larkspur Gate migration board active log</h1><main><p>Recovery validation 39-12: Confirm lookout visibility 8.3 kilometers before the patrol.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Larkspur Gate migration board active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-12: Confirm lookout visibility 8.3 kilometers before the patrol."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Larkspur Gate migration board active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Moonwood Knoll tide record active log, not the retired copy, and verify this detail: Recovery validation 39-13: Record tide sample interval 15 minutes before deployment.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-13</title><h1>Active logs</h1><a href='/wrong'>V39 Moonwood Knoll tide record active log retired copy</a><a href='/goal'>V39 Moonwood Knoll tide record active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Moonwood Knoll tide record active log retired copy</title><h1>V39 Moonwood Knoll tide record active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Moonwood Knoll tide record active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Moonwood Knoll tide record active log</title><h1>V39 Moonwood Knoll tide record active log</h1><main><p>Recovery validation 39-13: Record tide sample interval 15 minutes before deployment.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Moonwood Knoll tide record active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-13: Record tide sample interval 15 minutes before deployment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Moonwood Knoll tide record active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Northstar Lantern soil archive active log, not the retired copy, and verify this detail: Recovery validation 39-14: Verify elevator sensor offset 0.7 millimeters after calibration.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-14</title><h1>Active logs</h1><a href='/wrong'>V39 Northstar Lantern soil archive active log retired copy</a><a href='/goal'>V39 Northstar Lantern soil archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Northstar Lantern soil archive active log retired copy</title><h1>V39 Northstar Lantern soil archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Northstar Lantern soil archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Northstar Lantern soil archive active log</title><h1>V39 Northstar Lantern soil archive active log</h1><main><p>Recovery validation 39-14: Verify elevator sensor offset 0.7 millimeters after calibration.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Northstar Lantern soil archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-14: Verify elevator sensor offset 0.7 millimeters after calibration."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Northstar Lantern soil archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Opal Ridge ice log active log, not the retired copy, and verify this detail: Recovery validation 39-15: Log silo grain temperature 17.8 degrees before loading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-15</title><h1>Active logs</h1><a href='/wrong'>V39 Opal Ridge ice log active log retired copy</a><a href='/goal'>V39 Opal Ridge ice log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Opal Ridge ice log active log retired copy</title><h1>V39 Opal Ridge ice log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Opal Ridge ice log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Opal Ridge ice log active log</title><h1>V39 Opal Ridge ice log active log</h1><main><p>Recovery validation 39-15: Log silo grain temperature 17.8 degrees before loading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Opal Ridge ice log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-15: Log silo grain temperature 17.8 degrees before loading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Opal Ridge ice log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Pineveil Basin frog count active log, not the retired copy, and verify this detail: Recovery validation 39-16: Confirm inverter reserve 91 percent before the backup test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-16</title><h1>Active logs</h1><a href='/wrong'>V39 Pineveil Basin frog count active log retired copy</a><a href='/goal'>V39 Pineveil Basin frog count active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Pineveil Basin frog count active log retired copy</title><h1>V39 Pineveil Basin frog count active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Pineveil Basin frog count active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Pineveil Basin frog count active log</title><h1>V39 Pineveil Basin frog count active log</h1><main><p>Recovery validation 39-16: Confirm inverter reserve 91 percent before the backup test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Pineveil Basin frog count active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-16: Confirm inverter reserve 91 percent before the backup test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Pineveil Basin frog count active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Quiet Pine trail counter active log, not the retired copy, and verify this detail: Recovery validation 39-17: Record kiln exhaust temperature 186 degrees after firing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-17</title><h1>Active logs</h1><a href='/wrong'>V39 Quiet Pine trail counter active log retired copy</a><a href='/goal'>V39 Quiet Pine trail counter active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Quiet Pine trail counter active log retired copy</title><h1>V39 Quiet Pine trail counter active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Quiet Pine trail counter active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Quiet Pine trail counter active log</title><h1>V39 Quiet Pine trail counter active log</h1><main><p>Recovery validation 39-17: Record kiln exhaust temperature 186 degrees after firing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Quiet Pine trail counter active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-17: Record kiln exhaust temperature 186 degrees after firing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Quiet Pine trail counter active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Riverglass Shoal buoy record active log, not the retired copy, and verify this detail: Recovery validation 39-18: Verify gate opening 42 percent following the storm.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-18</title><h1>Active logs</h1><a href='/wrong'>V39 Riverglass Shoal buoy record active log retired copy</a><a href='/goal'>V39 Riverglass Shoal buoy record active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Riverglass Shoal buoy record active log retired copy</title><h1>V39 Riverglass Shoal buoy record active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Riverglass Shoal buoy record active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Riverglass Shoal buoy record active log</title><h1>V39 Riverglass Shoal buoy record active log</h1><main><p>Recovery validation 39-18: Verify gate opening 42 percent following the storm.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Riverglass Shoal buoy record active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-18: Verify gate opening 42 percent following the storm."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Riverglass Shoal buoy record active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Silverleaf Vale stream gauge active log, not the retired copy, and verify this detail: Recovery validation 39-19: Log buoy salinity 33.7 parts per thousand before sampling.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-19</title><h1>Active logs</h1><a href='/wrong'>V39 Silverleaf Vale stream gauge active log retired copy</a><a href='/goal'>V39 Silverleaf Vale stream gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Silverleaf Vale stream gauge active log retired copy</title><h1>V39 Silverleaf Vale stream gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Silverleaf Vale stream gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Silverleaf Vale stream gauge active log</title><h1>V39 Silverleaf Vale stream gauge active log</h1><main><p>Recovery validation 39-19: Log buoy salinity 33.7 parts per thousand before sampling.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Silverleaf Vale stream gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-19: Log buoy salinity 33.7 parts per thousand before sampling."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Silverleaf Vale stream gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Thornapple Hill bat archive active log, not the retired copy, and verify this detail: Recovery validation 39-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-20</title><h1>Active logs</h1><a href='/wrong'>V39 Thornapple Hill bat archive active log retired copy</a><a href='/goal'>V39 Thornapple Hill bat archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Thornapple Hill bat archive active log retired copy</title><h1>V39 Thornapple Hill bat archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Thornapple Hill bat archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Thornapple Hill bat archive active log</title><h1>V39 Thornapple Hill bat archive active log</h1><main><p>Recovery validation 39-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Thornapple Hill bat archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Thornapple Hill bat archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Umber Crossing pollen log active log, not the retired copy, and verify this detail: Recovery validation 39-21: Record avalanche beacon channel 5 before the route check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-21</title><h1>Active logs</h1><a href='/wrong'>V39 Umber Crossing pollen log active log retired copy</a><a href='/goal'>V39 Umber Crossing pollen log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Umber Crossing pollen log active log retired copy</title><h1>V39 Umber Crossing pollen log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Umber Crossing pollen log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Umber Crossing pollen log active log</title><h1>V39 Umber Crossing pollen log active log</h1><main><p>Recovery validation 39-21: Record avalanche beacon channel 5 before the route check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Umber Crossing pollen log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-21: Record avalanche beacon channel 5 before the route check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Umber Crossing pollen log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Violet Meadow water register active log, not the retired copy, and verify this detail: Recovery validation 39-22: Verify camera battery 78 percent before the night survey.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-22</title><h1>Active logs</h1><a href='/wrong'>V39 Violet Meadow water register active log retired copy</a><a href='/goal'>V39 Violet Meadow water register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Violet Meadow water register active log retired copy</title><h1>V39 Violet Meadow water register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Violet Meadow water register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Violet Meadow water register active log</title><h1>V39 Violet Meadow water register active log</h1><main><p>Recovery validation 39-22: Verify camera battery 78 percent before the night survey.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Violet Meadow water register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-22: Verify camera battery 78 percent before the night survey."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Violet Meadow water register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Willow Pass avalanche gauge active log, not the retired copy, and verify this detail: Recovery validation 39-23: Log cold-storage temperature 2.6 degrees before delivery.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-23</title><h1>Active logs</h1><a href='/wrong'>V39 Willow Pass avalanche gauge active log retired copy</a><a href='/goal'>V39 Willow Pass avalanche gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Willow Pass avalanche gauge active log retired copy</title><h1>V39 Willow Pass avalanche gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Willow Pass avalanche gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Willow Pass avalanche gauge active log</title><h1>V39 Willow Pass avalanche gauge active log</h1><main><p>Recovery validation 39-23: Log cold-storage temperature 2.6 degrees before delivery.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Willow Pass avalanche gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-23: Log cold-storage temperature 2.6 degrees before delivery."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Willow Pass avalanche gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Yellowglass Bay shell survey active log, not the retired copy, and verify this detail: Recovery validation 39-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-24</title><h1>Active logs</h1><a href='/wrong'>V39 Yellowglass Bay shell survey active log retired copy</a><a href='/goal'>V39 Yellowglass Bay shell survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Yellowglass Bay shell survey active log retired copy</title><h1>V39 Yellowglass Bay shell survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Yellowglass Bay shell survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Yellowglass Bay shell survey active log</title><h1>V39 Yellowglass Bay shell survey active log</h1><main><p>Recovery validation 39-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Yellowglass Bay shell survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-24: Confirm radar rotation interval 4.1 seconds before the coastal watch."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Yellowglass Bay shell survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Zephyr Crown canopy monitor active log, not the retired copy, and verify this detail: Recovery validation 39-25: Record flood sensor level 0.84 meters before the river report.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-25</title><h1>Active logs</h1><a href='/wrong'>V39 Zephyr Crown canopy monitor active log retired copy</a><a href='/goal'>V39 Zephyr Crown canopy monitor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Zephyr Crown canopy monitor active log retired copy</title><h1>V39 Zephyr Crown canopy monitor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Zephyr Crown canopy monitor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Zephyr Crown canopy monitor active log</title><h1>V39 Zephyr Crown canopy monitor active log</h1><main><p>Recovery validation 39-25: Record flood sensor level 0.84 meters before the river report.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Zephyr Crown canopy monitor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-25: Record flood sensor level 0.84 meters before the river report."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Zephyr Crown canopy monitor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Ashen Marsh reed archive active log, not the retired copy, and verify this detail: Recovery validation 39-26: Verify observatory relay signal minus 58 dBm before opening.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-26</title><h1>Active logs</h1><a href='/wrong'>V39 Ashen Marsh reed archive active log retired copy</a><a href='/goal'>V39 Ashen Marsh reed archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Ashen Marsh reed archive active log retired copy</title><h1>V39 Ashen Marsh reed archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Ashen Marsh reed archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Ashen Marsh reed archive active log</title><h1>V39 Ashen Marsh reed archive active log</h1><main><p>Recovery validation 39-26: Verify observatory relay signal minus 58 dBm before opening.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Ashen Marsh reed archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-26: Verify observatory relay signal minus 58 dBm before opening."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Ashen Marsh reed archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Bramble Ridge fire log active log, not the retired copy, and verify this detail: Recovery validation 39-27: Confirm boiler valve temperature 73 degrees after startup.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-27</title><h1>Active logs</h1><a href='/wrong'>V39 Bramble Ridge fire log active log retired copy</a><a href='/goal'>V39 Bramble Ridge fire log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Bramble Ridge fire log active log retired copy</title><h1>V39 Bramble Ridge fire log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Bramble Ridge fire log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Bramble Ridge fire log active log</title><h1>V39 Bramble Ridge fire log active log</h1><main><p>Recovery validation 39-27: Confirm boiler valve temperature 73 degrees after startup.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Bramble Ridge fire log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-27: Confirm boiler valve temperature 73 degrees after startup."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Bramble Ridge fire log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Cinder Point current gauge active log, not the retired copy, and verify this detail: Recovery validation 39-28: Log bridge vibration amplitude 1.9 millimeters during inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-28</title><h1>Active logs</h1><a href='/wrong'>V39 Cinder Point current gauge active log retired copy</a><a href='/goal'>V39 Cinder Point current gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Cinder Point current gauge active log retired copy</title><h1>V39 Cinder Point current gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Cinder Point current gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Cinder Point current gauge active log</title><h1>V39 Cinder Point current gauge active log</h1><main><p>Recovery validation 39-28: Log bridge vibration amplitude 1.9 millimeters during inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Cinder Point current gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-28: Log bridge vibration amplitude 1.9 millimeters during inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Cinder Point current gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Deepwinter Hollow frost register active log, not the retired copy, and verify this detail: Recovery validation 39-29: Record solar tracker angle 36 degrees before midday.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-29</title><h1>Active logs</h1><a href='/wrong'>V39 Deepwinter Hollow frost register active log retired copy</a><a href='/goal'>V39 Deepwinter Hollow frost register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Deepwinter Hollow frost register active log retired copy</title><h1>V39 Deepwinter Hollow frost register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Deepwinter Hollow frost register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Deepwinter Hollow frost register active log</title><h1>V39 Deepwinter Hollow frost register active log</h1><main><p>Recovery validation 39-29: Record solar tracker angle 36 degrees before midday.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Deepwinter Hollow frost register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-29: Record solar tracker angle 36 degrees before midday."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Deepwinter Hollow frost register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v39-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V39 Eastwind Brook mineral survey active log, not the retired copy, and verify this detail: Recovery validation 39-30: Verify crane load indicator 4.7 tonnes before unloading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 39-30</title><h1>Active logs</h1><a href='/wrong'>V39 Eastwind Brook mineral survey active log retired copy</a><a href='/goal'>V39 Eastwind Brook mineral survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V39 Eastwind Brook mineral survey active log retired copy</title><h1>V39 Eastwind Brook mineral survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V39 Eastwind Brook mineral survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V39 Eastwind Brook mineral survey active log</title><h1>V39 Eastwind Brook mineral survey active log</h1><main><p>Recovery validation 39-30: Verify crane load indicator 4.7 tonnes before unloading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V39 Eastwind Brook mineral survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 39-30: Verify crane load indicator 4.7 tonnes before unloading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V39 Eastwind Brook mineral survey active log retired copy"
+      }
+    }
+  ],
+  "source_revision": "dfec09cc6b3a1d81fe63c3ec31c4d3feeff385db"
+}
