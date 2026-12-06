@@ -14,6 +14,7 @@ from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
 from lightbrowse.live_goal_verifier import LiveGoalVerifier, matches_destination, needs_playback_sample
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
+from smoke_scopes import is_playback_action
 
 
 def main() -> int:
@@ -54,8 +55,7 @@ def main() -> int:
         if (action.action_type == "wait" and matches_destination(observation.url, destination)
                 and not observation.candidate_media_state):
             return browser.execute(action, observation)
-        if (action.action_type == "media" and action.parameters.get("command") == "play"
-                and matches_destination(observation.url, destination)):
+        if is_playback_action(action, observation, destination):
             if args.fail_first_play and fault_observation is None:
                 fault_observation = observation.observation_id
                 return ActionResult(False, False, "fixture injected one unavailable player before execution")
@@ -68,7 +68,8 @@ def main() -> int:
             planner, execute, LiveGoalVerifier().check, max_actions=4,
         ).run(goal)
         recovered = bool(fault_observation) and any(
-            step.action.action_type == "media" and step.result and step.result.success
+            is_playback_action(step.action, step.observation_before, destination)
+            and step.result and step.result.success
             and step.observation_before.observation_id != fault_observation
             for step in result.steps
         )
