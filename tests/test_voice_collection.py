@@ -152,7 +152,7 @@ class VoiceCollectionTests(unittest.TestCase):
             records = []
             for language in ("ja", "en"):
                 prompts = load_positive_prompts(language)
-                for speaker_number in range(1, 5):
+                for speaker_number in range(1, 3):
                     speaker_id = f"spk_{language}_{speaker_number}"
                     consent_id = f"consent-{language}-{speaker_number}"
                     consents.append({"consent_id": consent_id, "speaker_id": speaker_id, "language_session": language, "audio_upload": False, "repository_storage": False})
@@ -167,7 +167,7 @@ class VoiceCollectionTests(unittest.TestCase):
                         ))
                 for condition in ("conversation", "ambient_noise"):
                     for sample_number in range(25):
-                        speaker_number = sample_number % 4 + 1
+                        speaker_number = sample_number % 2 + 1
                         speaker_id = f"spk_{language}_{speaker_number}"
                         consent_id = f"consent-{language}-{speaker_number}"
                         name = f"{language}-{condition}-{sample_number:02d}.wav"
@@ -187,7 +187,7 @@ class VoiceCollectionTests(unittest.TestCase):
             frozen = freeze_collection(collection, root, frozen_path)
 
             self.assertEqual(frozen["split"], "held-out")
-            self.assertEqual(len(frozen["records"]), 300)
+            self.assertEqual(len(frozen["records"]), 200)
             self.assertEqual(frozen["source_collection_sha256"], hashlib.sha256(collection.read_bytes()).hexdigest())
             self.assertEqual(json.loads(frozen_path.read_text(encoding="utf-8")), frozen)
 

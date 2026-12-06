@@ -1,0 +1,15 @@
+{
+  "suite": "recovery",
+  "split": "fresh-held-out",
+  "manifest_sha256": "059b9f33e60d68910c17c2b75d2035fbec599d1a4b544e7ce0a25c591a4cef79",
+  "source_revision": "68e0ede2d2cc17a7450d3f567e07d76377a5aa3d",
+  "model": "d1-Omni-2B-Q8_0.gguf",
+  "cases": 30,
+  "recovered": 30,
+  "invalid_faults": 0,
+  "identical_repeats_on_same_observation": 0,
+  "invalid_model_traces": 0,
+  "false_completions": 0,
+  "passed": true,
+  "full_trace_path_outside_repository": "D:/CodexData/Lightbrowse/recovery-held-out-v13-results.json"
+}

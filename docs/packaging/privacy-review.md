@@ -1,6 +1,102 @@
 # Privacy and network review
 
+## 2026-12-06 exact-package active microphone attempt
+
+The exact review package from [run 47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) was launched with isolated `APPDATA`, `LOCALAPPDATA`, `TEMP`, and `TMP` roots and its existing model store configured externally. During one SAPI-to-physical-speaker search attempt, the package showed its microphone listening at 44.1 kHz and D1 ready, but did **not** accept the request: it stayed at `about:blank`, displayed “No browser request detected,” and performed no browser action. Its process samples observed only loopback TCP to the local D1 service; all three isolated storage roots remained empty before, during, and after. Ambient non-command speech appeared transiently in the editable recognition field but was not dispatched; audio and transcript were not saved. Details are in [the probe report](../evaluation/current-package-active-mic-probe-2026-12-06.md), with the transcript-free audit at `D:/CodexData/Lightbrowse/exact-package-active-audit-47601059014/`.
+
+This is a failed packaged positive voice attempt and a narrow storage/network observation, not a privacy clearance or false-activation estimate. UDP, transient sockets, TLS contents, model-store writes, normal browsing, and storage outside isolated roots remain unverified. Exact-package active-use privacy and packaged voice acceptance remain open.
+
+## 2026-12-06 latest exact-package idle probe
+
+The exact package from Windows review [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014), source `c455d3c9f61842353b74387249e8e01ef82fbdf2`, exited normally after its 20-second `--no-microphone` default-page probe. It sampled zero established TCP connections, UDP local endpoints, and files across the isolated monitored roots. `main.exe` SHA-256 is `e8913ee1644db3670a976edfbfbd0e7a6b7ee36295d685cd317930e91cc9e099`. The audit data is in `D:/CodexData/Lightbrowse/audit-47601059014/`.
+
+This confirms only idle startup with microphone disabled. It does not cover active listening, ASR/D1, model provisioning, browsing, transient network traffic, or unmonitored storage; exact-package active-use privacy remains open.
+
+## 2026-12-06 active-listener source smoke
+
+On product source `bb6a81972e064cf599e097df14c7464c5a0736bc` (same product code as the current review package; later changes only updated evaluation/packaging documentation), two generated SAPI prompts were replayed in memory through the production listener, routed ASR, loopback D1, browser dispatcher, and independent local navigation fixture. Japanese and English cases both reached the declared destination by a D1-selected click in 11.4 s and 9.7 s. There were no files in isolated roaming/local/temp roots before, during, or after either run. The audit sampled no process-tree TCP/UDP endpoints; the separately running D1 server was not in that process tree, and the HTTP requests are expected to use the validated loopback endpoint. Machine-readable reports and generated WAVs are outside Git at `D:/CodexData/Lightbrowse/privacy-active-source-2339a2d/`.
+
+This was synthetic PCM input to the source-tree harness, not physical microphone capture or the exact packaged binary. It covered only a local fixture, not external browsing, model provisioning, or all network/storage paths. The short polling interval can miss transient sockets; other processes and unmonitored storage are outside scope. This result supplements the exact-package idle probe but does not close active-use privacy for the release package.
+
+## 2026-12-06 current unsigned Windows package 47577858569
+
+Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) built source `4de531ea91e9acdb0604cadad456a41e69cabd8c`, with exact `main.exe` SHA-256 `ba6f4588e47ab8dfc3d7aa9127a917da43b0a74f68fca1988cc1da4a3b8c8643` (Authenticode **NotSigned**). The bounded 20-second exact-package probe used `--no-microphone` and the default blank page; it exited normally, sampled no endpoints, and found no files in the isolated monitored roots. This remains only an idle-start check. It does not cover continuous listening, ASR/D1 inference, model provisioning, normal page navigation, transient TCP/remote UDP, TLS contents, or storage outside the monitored roots. Exact-package active-use privacy remains open; details are in `D:/CodexData/Lightbrowse/windows-audit-47577858569/lightbrowse-package-privacy-probe.json`.
+
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
+
+## 2026-12-05 current-source synthetic audio regression
+
+On clean product source `06cbe7dcdccdafe0321256319d017dbe9e0c0278`, replayed four generated PCM WAV fixtures through the production ASR router, hands-free D1 decision path, browser dispatcher, and independent local-page verifier. Japanese and English positive navigation each performed one click and reached the downloads fixture; Japanese and English conversational negatives were ignored with no browser actions. The harness kept audio in memory and emitted no waveform or transcript. This is source-tree synthetic regression evidence, not a human-speaker test and not a privacy audit of the packaged executable.
+
+The source-level scan remains scoped to first-party code. The application sends D1 requests to the configured loopback server, fetches user-selected web pages normally, and provisions pinned models/runtime from Hugging Face and GitHub. The latest exact-package Windows review is [47461895348](https://github.com/Unjuno/lightbrowse/actions/runs/47461895348) on package `main.exe` SHA-256 `453e24f3bd2ee9fe70e52060e5641c96e8837ffff69b593f364e369ae3ff61f9`. Its 20-second privacy probe disables the microphone and observed no sampled endpoints or files in monitored roots; it therefore cannot establish active-use privacy. Exact-package capture during microphone use, ASR/D1 inference, model provisioning, and ordinary browsing remains open. The machine-readable idle probe is in `D:/CodexData/Lightbrowse/windows-audit-47461895348/lightbrowse-package-privacy-probe.json`.
+
+The physical speaker-to-USB-microphone synthetic regression for the same source revision completed after that review: two positive navigation prompts were independently verified and two conversational negatives produced no browser action. The report is `D:/CodexData/Lightbrowse/physical-mic-synthetic-regression-20261205.json` (SHA-256 `7aa03fd61ba62e6440f9acd0b80eb3b9086b77826e6b9d0911549162ba39c1a9`); no audio or transcript was saved. It is source-app evidence, not an exact-package network/storage capture.
+
+## Current source data-flow review (2026-12-04, app code `0ccb8f6`)
+
+Reviewed the current audio, D1, model provisioning, and browser-profile code in `0ccb8f6ad16633a2038ebbd64981179530463856`. This is a source-level inventory; it supplements but does not replace active-mode capture on the exact Windows package.
+
+| Data or action | Observed path | Persistence / recipient |
+|---|---|---|
+| Microphone frames | `ContinuousVoiceListener` buffers bounded 30 ms frames in memory (queue capacity 1,000), applies VAD, and locally runs Whisper/Reazon ASR. | The application code keeps the waveform in memory for the segment; it makes an in-memory WAV only for D1 audio checks. No app-level audio file writer was found in `lightbrowse/`. |
+| Spoken request and page observation | D1 request is sent to a validated `http://127.0.0.1:<port>/v1/systemone` endpoint. The bundled local llama server is started with its host constrained to loopback. The HTTP opener disables proxy use and rejects redirects. | Local D1 process only, after model provisioning. The request includes the spoken text and relevant observed page state; audio may be attached for microphone-origin intent/fidelity/field verification. No hosted inference endpoint is configured in the default path. |
+| Browser session | `create_off_the_record_profile` sets `NoCache` and `NoPersistentCookies`. | Persistent browser cache and cookies are disabled. This does not prevent a visited website from receiving normal page/resource requests or user-initiated downloads. |
+| Model/runtime setup | Pinned ASR and D1 assets are downloaded from Hugging Face; the llama.cpp Windows runtime is downloaded from GitHub Releases and its license from `raw.githubusercontent.com`. | Files are deliberately stored under the configured model root, packaged Windows default `%LOCALAPPDATA%\Lightbrowse\models`. Downloads require external network access and are integrity/revision checked. The D1 license is shown before the D1 assets are downloaded. Hugging Face may redirect large files to its CDN; exact destinations require active network capture. |
+| User browsing | Navigation/search uses the user-requested page and search provider. | External sites receive ordinary browser traffic, including page requests and any user-chosen form submissions/downloads. That is distinct from D1 inference. |
+
+Source search found no application-level analytics/telemetry client or persistent transcript/audio logger. This statement is scoped to first-party `lightbrowse/` source inspection; it is not proof that every third-party runtime component is telemetry-free. The current exact-package Windows workflow's successful probe remains a 20-second default-page run with `--no-microphone`; it did not observe any of the active data paths above. Next technically available step is to run the exact package with deterministic local audio/model input and capture process-tree DNS/TCP/UDP plus isolated filesystem changes; until that exists, active-mode privacy remains **unverified**.
+
+Exact-package Windows review for `0ccb8f6ad16633a2038ebbd64981179530463856` has since completed successfully in [run 47337410856](https://github.com/Unjuno/lightbrowse/actions/runs/47337410856): the 592-file unsigned package built, the pinned Qt WebEngine runtime and source materials were staged and hash-checked, and the 20-second isolated no-microphone probe passed. This adds clean-package/install evidence but leaves the active-mode limitations above unchanged. Package entry point SHA-256: `13e6ba5534d38c0d9de460c1a5ad4195640aa7ed2cc88669ea202d47f7cdf10`; Authenticode status: **NotSigned**.
+
+## 2026-12-04 latest Windows candidate 47160961789
+
+The exact Windows review workflow for source commit `94f0817657e1af8ea30eb38703bfd0ba07a71f56` built package executable `main.exe` SHA-256 `8c50bf3cca93b5ddc95f7f35eb3da452da7d1deb19ea1457f56a171f3109690e`. Its 20-second `--no-microphone` default-page probe exited normally with no sampled process-owned TCP endpoints, UDP local endpoints, or files in the isolated app/model/temp roots. The report is in audit artifact `15753588098`, downloaded to `D:/CodexData/Lightbrowse/windows-audit-47160961789/lightbrowse-package-privacy-probe.json`.
+
+This only measures idle startup with the microphone disabled. It does not observe active listening, ASR/D1 inference, model acquisition, site/page-resource requests, downloads, short-lived sockets, UDP remote destinations, TLS contents, operating-system traffic, or persistence outside monitored locations. Exact-candidate active-audio and browsing network/storage capture is still required; this run is not full privacy clearance.
+
+## 2026-12-04 exact Windows review package 47149888136
+
+The exact CI package from source `f89d0063376eda96929c801a6fb4ffaae5158d3e` contains `main.exe` SHA-256 `9d059ee999b50f2b6a646559dc0f5fc8d93c1b75b77affc4a44db457f87f86dd` (Authenticode **NotSigned**). Its isolated 20-second default-page probe ran with the microphone disabled, closed normally, sampled no established endpoints, and found no files under the monitored isolated paths. The package artifact SHA-256 is `067c277530bcd2c1916e4ebf83fabf7918a561fee87fb3fbc5d2357af26abe29`; audit data is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47149888136/`.
+
+This only establishes idle startup behavior. It does not observe microphone capture, ASR/D1 inference, model downloads, arbitrary browsing, transient connections, UDP remote destinations, TLS contents, other processes, or unmonitored persistence. It is neither a full privacy review nor a live-microphone test; repeat broader tracing on the exact signed candidate before release.
+
+## 2026-12-04 exact Windows review package 47143020093
+
+The workflow built exact `main.exe` SHA-256 `acd74722536304e214489bcf0b5a9e5dbb27d7bbd0a1e331352b2a539afcb4bb` from source `bee231f66c8658d3bd116e534cc5eb948cef3af0`. Its 20-second isolated default-page probe ran with the microphone explicitly disabled, requested a normal close, and exited 0. Process sampling reported no established endpoints, and the monitored isolated AppData/model/temp paths contained no files before, during, or after. The machine-readable report is in audit artifact `lightbrowse-windows-audit-47143020093`, locally downloaded under `D:/CodexData/Lightbrowse/windows-audit-47143020093/`.
+
+This probe deliberately omits microphone capture, ASR/D1 inference, model downloads, arbitrary browsing/site resources, TLS contents, transient sockets, UDP remote destinations, other processes, and unmonitored persistence locations. It is not an exact-package live-audio or comprehensive privacy result. Re-run privacy tracing on the final signed candidate; review remains open.
+
+## 2026-12-03 exact Windows candidate 47079391786
+
+The exact CI `main.exe` (`f6c0e20c6ef7a8eecfeb1ff2d7396233315073645b53c2f3708b043b142643fe`) ran for 20 seconds on the default page with `--no-microphone`, then exited normally (code 0). The isolated probe sampled no process-owned established TCP endpoints or local UDP endpoints and found no files in monitored AppData/model/temp roots before, during, or after. Its report is audit artifact `15705169355`, locally downloaded under `D:/CodexData/Lightbrowse/release-evidence-20261203-47079391786/lightbrowse-package-privacy-probe.json`.
+
+This probe only covers idle startup. It does not include continuous microphone capture, ASR or D1 inference, downloading models, public-site resources, downloads, short-lived TCP, UDP remote destinations, TLS contents, other processes, or data outside the monitored roots. The separate source-app synthetic SAPI tests used no saved audio but do not substitute for package packet/storage tracing. Full privacy review on the exact release candidate remains open.
+
+## 2026-12-03 exact Windows candidate 46988305773
+
+The exact CI `main.exe` (`60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4`) ran for 20 seconds on its default page with `--no-microphone`, then closed normally (exit 0). The audit sampled no process-owned established TCP connections or local UDP endpoints and found no files in the isolated AppData/model/temp roots before, during, or after. The report is in artifact `15663633361`, locally available at `D:/CodexData/Lightbrowse/audit-46988305773/lightbrowse-package-privacy-probe.json`.
+
+This remains an idle no-microphone startup probe. It does not cover live mic use, ASR/D1 inference, model downloads, browsing or site resources, short-lived sockets, UDP remote destinations, TLS contents, other processes, or persistence outside monitored roots. Full privacy review on an exact signed candidate remains open.
+
+An independent local review downloaded artifact `15662344135`, verified the full ZIP SHA-256 `63faa17bcda4f2eae621527b181dfc6ce0f70dc0a7c8c20b3ded5c2c38a872bb`, and matched all **592/592** extracted files to the CI path/size/SHA-256 inventory, including the exact `main.exe` hash above. Re-running that executable for 20 seconds under isolated AppData/LocalAppData/model/temp roots produced the same no-microphone offline-startup result (normal exit 0; zero sampled TCP and UDP endpoints; zero monitored files after close). The local machine-readable report is [windows-package-privacy-46988305773-local.json](../evaluation/windows-package-privacy-46988305773-local.json). The probe's coverage limits remain unchanged.
+
+## 2026-12-03 exact Windows candidate 46979785577
+
+The exact CI `main.exe` (`e35c353c1e9caaa596ed651393fc3076bc9b3f8344f39cf576e65957fc569f26`) ran on `about:blank` for 20 seconds with `--no-microphone`, closed normally (exit 0), and sampled no process-owned established TCP connections, no local UDP endpoints, and no files in the isolated AppData/model/temp roots before, during, or after. The report is audit artifact `15659508038` and is locally available at `D:/CodexData/Lightbrowse/audit-46979785577/lightbrowse-package-privacy-probe.json`.
+
+This remains a narrow idle-start probe. It does not measure always-on microphone listening, ASR/D1 inference, model downloads, browser navigation/resources, user downloads, short-lived sockets, UDP remote destinations, TLS content, other OS processes, or persistence outside the isolated monitored roots. Repeat a broader capture on the final signed candidate; privacy is not cleared.
+
+## 2026-12-02 exact-source Windows package startup probe (CI run 46872952908)
+
+The 20-second probe on exact `main.exe` SHA-256 `716bfefe02665310d48f9deedc4712f703869994c21b6e0e6a2588f13798b148` ran with `--no-microphone` and the default page. It closed normally (exit code 0), sampled no process-owned established TCP or local UDP endpoints, and found no files in the isolated monitored app/model/temp roots before, during, or after. The raw summary is in audit artifact `15601871339`, downloaded at `D:/CodexData/Lightbrowse/audit-46872952908/lightbrowse-package-privacy-probe.json`.
+
+This establishes only idle default-page startup for this unsigned review executable. It does not cover always-on listening, ASR/D1 inference, model downloads, external browsing, transient connections, UDP remote destinations, TLS contents, other processes, or unmonitored storage. It is not full privacy clearance and must be repeated with comprehensive tracing on the exact signed release candidate.
+
+## 2026-12-02 exact-source Windows candidate 46686946138
+
+The hosted audit of exact `main.exe` SHA-256 `a787a0ee5a392ca98c3bc25a13f760a4621df18dc2fc61c90c93e029c6d01b8d` ran for 20 seconds with the microphone disabled and the default page. It exited normally (code 0), with no sampled process-owned established TCP endpoints, local UDP endpoints, or files in the isolated app/model/temp roots before, during, or after. The report is in audit artifact `15513040896` and records the exact limits below.
+
+This probe does not cover microphone capture, ASR or D1 inference, model setup/download, user-supplied text, public-site browsing, transient TCP, UDP remote destinations, TLS contents, other processes, or storage outside the monitored roots. It is only an idle-start smoke and does not meet the full runtime privacy/network/storage gate; repeat comprehensive tracing on the final signed candidate.
 
 ## 2026-12-01 source-app acoustic path smoke
 
@@ -167,6 +263,22 @@ Re-ran the exact `main.exe` from artifact `15345047678` visibly with `--no-micro
 
 Until those checks pass, describe the privacy properties as source-level design and current test evidence, not as a verified property of a released installer.
 
+## Exact current-source Windows package probe (2026-12-04, CI 47285156740)
+
+The package built from `3ea455aba2f70bc3349bb1febe83daaa8e670178` passed the 20-second default-page probe with the microphone disabled. It closed normally and the sampler observed zero process-owned established TCP endpoints, zero UDP local endpoints, and zero files in the isolated app-data, model-store, and temporary roots. The executable SHA-256 is `ad2f1b25bed4941f0d2977260f2f337566706fcdb4096d8f020326ca7814a797` and Authenticode is `NotSigned`.
+
+This adds exact-current-package startup evidence only. It does not observe active microphone listening, ASR/D1 inference, model provisioning, arbitrary page/resource requests, brief sockets, UDP remote destinations, TLS contents, other processes, or storage outside the monitored roots. The active-mode privacy gate remains open; repeat broader capture on a signed final candidate.
+
+## 2026-12-04 exact Windows candidate idle probe (run 47168088865)
+
+Windows workflow [47168088865](https://github.com/Unjuno/lightbrowse/actions/runs/47168088865), source commit `88afbc8ca93a00a2d06c1e87812c4858631724c5`, passed the packaged startup/install review and a 20-second default-page probe with `--no-microphone`. The probe's application-window close path exited with code 0 without forced termination. It sampled zero process-owned established TCP endpoints and zero UDP local endpoints, and found zero files before, during, or after launch in the isolated app-data, model-store, and temporary roots. The compact report and package inventory were downloaded to `D:/CodexData/Lightbrowse/windows-audit-47168088865/`.
+
+The package inventory reports 592 files / 588,850,261 bytes. `main.exe` SHA-256 is `8bbe28979351e2b06db88115b9210a4aa418e67e998c18a341c6dae53d9deb49`; Authenticode is **NotSigned**. Hash-verified Qt WebEngine SDK and Qt/PySide corresponding-source materials were staged. The probe sampled endpoints every 250 ms and did not inspect UDP remote destinations, brief TCP connections, TLS contents, unrelated processes, browser page resources beyond the default page, microphone input, ASR/D1 inference, or model download. This closes only the exact candidate's narrow no-microphone idle/startup check; it is not the full privacy, redistribution, or release gate.
+
+## 2026-12-04 latest exact-package idle probe (run 47172762000)
+
+After the in-app license notice change, Windows review [47172762000](https://github.com/Unjuno/lightbrowse/actions/runs/47172762000) on source `09ca57daaea212b7dac7a251d5490b08b1aa6736` again passed the 20-second `--no-microphone` default-page probe. It sampled zero process-owned established TCP endpoints and UDP local endpoints, observed zero files before/during/after in the isolated app/model/temp roots, and closed normally with exit code 0. `main.exe` SHA-256 is `6001ae588f0f952fddea12738d4533f1c1d244ef79a10403775cf9b5ac5d6ede`; Authenticode remains **NotSigned**. Audit material is at `D:/CodexData/Lightbrowse/windows-audit-47172762000/`. Scope remains idle/no-microphone only and does not establish active-mode privacy or complete release readiness.
+
 ## Exact current CI package: no-microphone idle and isolated-storage probe (2026-11-30)
 
 Downloaded the review artifact from [CI run 46396123159](https://github.com/Unjuno/lightbrowse/actions/runs/46396123159), artifact `15369698499`, for source commit `ca60c5f8da68c579eee9ebf0c3ac960d4e4f1faf`. The CI inventory contains 598 files / 714,324,696 bytes; an independent local size/SHA-256 walk matched all 598 files with zero missing, mismatched, or unlisted entries. `main.exe` SHA-256 is `563e6f173e51a3af597f146e2018e6ea09f51cf6b2318001aeb8fc704f0e7096`; Authenticode status is `NotSigned`. The local inventory and summary are preserved at `D:/CodexData/Lightbrowse/review-download-46396123159/`.
@@ -188,3 +300,33 @@ Ran artifact `15349760332` from CI run `46355517947` (source commit `89496bf17aa
 Launched the exact executable for a short normal startup probe with `--no-microphone`, using fresh isolated `LOCALAPPDATA`, `APPDATA`, and `LIGHTBROWSE_MODELS_DIR` directories. It loaded its default Python.org page and closed normally with exit code 0. Process-level sampling observed four remote HTTPS/443 endpoints: `142.251.24.95`, `151.101.0.223`, `3.164.143.32`, and `159.89.245.108`. `151.101.0.223` is among the current DNS answers for `www.python.org`; the other endpoints were not conclusively attributed to a hostname, and no packet payload or TLS SNI capture was performed. There was no microphone input, model/runtime, D1 inference, download, or user-supplied page text in this run. No files were created under the isolated app-data/model directories before or after exit; Windows did create empty `Microsoft/Windows/Caches` directory scaffolding under isolated `LOCALAPPDATA`.
 
 This narrows the exact-package startup/storage evidence, but it is not the required full privacy gate. Idle microphone listening, real ASR/D1 inference, download behavior, multiple sites, payload inspection, Windows-wide telemetry, and a complete clean-profile scan remain untested. Release remains **NOT CLEARED**.
+
+## 2026-12-03 current-source package startup probe (CI 47106554798)
+
+Windows CI run [47106554798](https://github.com/Unjuno/lightbrowse/actions/runs/47106554798), source `3cfe7a9f9fa0ea98340952bbfc8bce30f5fca22e`, built `main.exe` SHA-256 `b62abed38c9bea6c3982c2e3d7da708d49801e4bda2950986a6a891d5474b028` (`NotSigned`). The exact packaged application ran for 20 seconds with the microphone disabled, exited normally (code 0), and the report recorded no process-owned established TCP endpoint, no local UDP endpoint, and no file under its isolated app/model/temp roots before, during, or after. The report is in audit artifact `lightbrowse-windows-audit-47106554798`.
+
+This is only an idle, microphone-disabled package-startup check. It does not observe active microphone capture, ASR/D1 inference, model downloads, arbitrary browsing or page-resource traffic, TLS contents, transient connections, UDP remote destinations, other processes, or storage outside the monitored roots. It does not clear the full privacy gate; repeat a broader audit on the final signed candidate.
+
+## 2026-12-05 Japanese source active-audio spot checks
+
+Ran two short checks on source commit `21372fad96bb78b105068c08175c17dcc5911f9f` using Windows SAPI through the physical speaker into the selected USB microphone, production-routed ASR, local D1, and a local-only fixture. `ダウンロードのページを開いて` selected and executed one click; the independent browser verifier confirmed the Downloads fixture URL. `こんにちは。今日はいい天気ですね。` was ignored with no selected or executed action. Both processes exited normally. Each isolated app/temp root had 0 files before, during, and after; tracked ASR model files were unchanged. The positive run sampled one established TCP connection to `127.0.0.1:9932` (local D1); the non-command run sampled none. Neither run observed a UDP local endpoint. No transcript or waveform was persisted.
+
+Reports are outside Git: `D:/CodexData/Lightbrowse/active-source-voice-audit-ja-v2-20261205/active-source-privacy-report.json` (SHA-256 `fd91e3ad103783b50bd2d0f17a7a6384fec1231596065ad788cb8bc529bb2e0c`) and `D:/CodexData/Lightbrowse/active-source-voice-audit-ja-negative-v2-20261205/active-source-privacy-report.json` (SHA-256 `31cca4c94c7c3ece4839292c7f3c137f774c273a545b872e991168cb2a67aa3d`). This is two synthetic source-tree spot checks, not human speech acceptance or exact-package privacy clearance. Socket sampling was every 250 ms and cannot rule out transient connections, UDP remote destinations, TLS contents, unrelated process traffic, or writes outside the isolated roots. The complete active-use privacy gate remains **NOT CLEARED**.
+
+## 2026-12-06 current-source exact-package idle probe (CI 47550332075)
+
+Windows workflow [47550332075](https://github.com/Unjuno/lightbrowse/actions/runs/47550332075) built source `97472fad7b74687076c6a6d1b3a4a771beb3e154`. Its exact `main.exe` SHA-256 is `0d425274abc3443ec7eeae4ed3f019da201a7cc23369b686220038cece36e108`; Authenticode is `NotSigned`. The 20-second probe ran with `--no-microphone` on the default page, exited normally with code 0, and recorded no process-owned established TCP connections, no UDP local endpoints, and no files before/during/after in its isolated app-data/model/temp roots. The compact audit is at `D:/CodexData/Lightbrowse/audit-47550332075/lightbrowse-package-privacy-probe.json`.
+
+This verifies only that isolated idle path. It does not cover continuous listening, ASR/D1 inference, model setup/download, user-requested browsing or site resources, brief sockets, UDP remote addresses, TLS payloads, OS traffic, or storage outside the monitored roots. The result is not active-use exact-package clearance; the package is unsigned and does not correspond to a public release candidate. Repeat broader capture on the final signed build.
+
+## 2026-12-06 exact current-source package idle probe (CI 47566814502)
+
+The unsigned review package for PR merge `320b23054bb6c3948466e54e585b2d44c8934da8` (product branch head `ebc2a4f91b7737d914cd436cc8411a41f84a6f58`) passed a normal-close 20-second `about:blank` probe with microphone disabled. The packaged executable SHA-256 is `0dacf85f31bb01b03eeb29ed61d2d8406a0ddfff02b4bfb1f4cef4a63f185a57`, Authenticode `NotSigned`. It exited normally with code 0, without forced termination, and the 250 ms sampler found zero established process-owned TCP connections and zero UDP local endpoints. Isolated AppData, LocalAppData, and model-store snapshots contained zero files before, during, and after launch. The report is retained outside Git at `D:/CodexData/Lightbrowse/audit-47566814502/lightbrowse-package-privacy-probe.json` (SHA-256 `0e9ea090346ed63bbfbcc37453728bae6a756166753ac8948a0181f4152470dd`).
+
+This closes only this exact package's microphone-disabled default-page check. It does not cover microphone-active listening, ASR/D1 inference, model installation/download, arbitrary website network traffic, transient connections, TLS data, UDP remote destinations, other processes, or storage outside the monitored roots. Active-mode exact-package privacy remains open; this candidate is unsigned and not cleared for public distribution.
+
+## 2026-12-06 latest review package idle and install evidence (CI 47568542532)
+
+The latest Windows review workflow [47568542532](https://github.com/Unjuno/lightbrowse/actions/runs/47568542532) passed packaged WebEngine/JavaScript/render smoke, clean-folder launch, isolated per-user install/launch/uninstall, and model-store preservation checks. Its 20-second package privacy probe used `about:blank` with the microphone disabled; it recorded zero sampled process-owned endpoints, zero local UDP endpoints, and zero files in the monitored isolated app-data/model/temp roots. The audit is retained outside Git under `D:/CodexData/Lightbrowse/windows-audit-47568542532/`.
+
+This is useful idle-path evidence only. It does not observe the default active-listening mode, real-time ASR/D1 inference, model acquisition, arbitrary websites, browser downloads, short-lived connections, TLS destinations/content, other processes, or all Windows storage locations. No privacy pass is claimed for active use; the exact package is unsigned and not cleared for public distribution.

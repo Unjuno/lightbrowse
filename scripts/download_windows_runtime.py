@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
+import uuid
 from pathlib import Path, PurePosixPath
 import tempfile
 import urllib.request
@@ -71,6 +73,12 @@ def _download_and_install(root: Path, backend: str) -> Path:
     if backend not in RUNTIME_URLS:
         raise ValueError("backend must be 'cpu' or 'vulkan'")
     target = root / RUNTIME_TARGETS[backend]
+    root_resolved = root.resolve()
+    requested_staging = os.environ.get("LIGHTBROWSE_SETUP_STAGING_DIR")
+    staging_root = Path(requested_staging).resolve() if requested_staging else root_resolved
+    if staging_root != root_resolved and root_resolved not in staging_root.parents:
+        raise ValueError("Setup staging directory must stay inside the model store")
+    staging_root.mkdir(parents=True, exist_ok=True)
     digest = RUNTIME_SHA256[backend]
     if target.exists():
         stamp = target / MARKER
@@ -86,16 +94,18 @@ def _download_and_install(root: Path, backend: str) -> Path:
                 if license_digest != RUNTIME_LICENSE_SHA256[backend]:
                     raise ValueError(f"Existing {backend} llama.cpp license failed SHA-256 verification")
             else:
-                with tempfile.TemporaryDirectory(dir=root) as temporary:
+                with tempfile.TemporaryDirectory(dir=staging_root) as temporary:
                     staged_license = Path(temporary) / RUNTIME_LICENSE_FILENAME
                     _download_verified_license(backend, staged_license)
                     staged_license.replace(license_path)
             print(f"{backend} runtime already installed in {target}")
             return target
-        raise FileExistsError(f"Existing {backend} runtime has no matching installer record: {target}")
+        # Preserve legacy or user-placed files instead of overwriting or blocking
+        # setup forever. The replacement is fully downloaded and hash-checked
+        # before this directory is moved aside.
 
     root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=root) as temporary:
+    with tempfile.TemporaryDirectory(dir=staging_root) as temporary:
         work = Path(temporary)
         archive = work / "runtime.zip"
         urllib.request.urlretrieve(RUNTIME_URLS[backend], archive)
@@ -115,8 +125,31 @@ def _download_and_install(root: Path, backend: str) -> Path:
         runtime_dir = servers[0].parent
         (runtime_dir / MARKER).write_text(digest + "\n", encoding="ascii")
         staged_license.replace(runtime_dir / RUNTIME_LICENSE_FILENAME)
-        runtime_dir.rename(target)
+        backup = None
+        if target.exists():
+            backup = target.with_name(f"{target.name}.unverified-{uuid.uuid4().hex[:12]}")
+            try:
+                target.rename(backup)
+            except OSError as exc:
+                raise FileExistsError(
+                    f"The existing {backend} runtime is unverified and could not be moved safely. "
+                    f"Close Lightbrowse and retry; the original files remain at {target}"
+                ) from exc
+        try:
+            runtime_dir.rename(target)
+        except OSError:
+            if backup is not None and backup.exists() and not target.exists():
+                try:
+                    backup.rename(target)
+                except OSError as restore_exc:
+                    raise RuntimeError(
+                        f"Runtime install failed and automatic restore also failed; "
+                        f"the original files remain at {backup}"
+                    ) from restore_exc
+            raise
     print(f"Installed {backend} runtime in {target}")
+    if backup is not None:
+        print(f"Preserved the previous unverified runtime at {backup}; remove it only after review")
     return target
 
 

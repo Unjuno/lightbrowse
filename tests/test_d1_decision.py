@@ -13,6 +13,7 @@ from lightbrowse.d1_decision import (
     D1AudioFieldVerifier,
     D1GoalVerifier,
     D1SystemOneClient,
+    _preflight_spoken_value_action,
     _read_d1_response_before_deadline,
     parse_systemone_choice,
     parse_systemone_noul,
@@ -36,6 +37,30 @@ class D1DecisionTests(unittest.TestCase):
             "open-2": "Click visible link 'Community' (opens /community).",
             "ask_user": "Ask the user to clarify which destination they want.",
         }
+
+    def test_japanese_spoken_value_preflight_explains_paused_destination_phrase(self):
+        class Client:
+            request_payload = None
+
+            def request(self, payload):
+                self.request_payload = payload
+                return {"answers": {"proposed_text_fidelity": {
+                    "type": "choice", "choice": "matches",
+                    "probabilities": {"matches": 0.9, "mismatch": 0.05, "uncertain": 0.05},
+                }}}
+
+        client = Client()
+        matches, _ = _preflight_spoken_value_action(
+            Action("type_text", "obs", "search", {"text": "函館の天気予報"}),
+            client,
+            bytes([82, 73, 70, 70, 4, 0, 0, 0]) + b"WAVEtest",
+            "ja",
+        )
+
+        self.assertTrue(matches)
+        instructions = client.request_payload["questions"]["proposed_text_fidelity"]["instructions"]
+        self.assertIn("「検索欄へ、函館の天気予報を入力して」の入力値は「函館の天気予報」", instructions)
+        self.assertIn("読点は話す間", instructions)
 
     def test_recent_action_url_redacts_credentials_query_and_fragment(self):
         destination = Observation("after", "https://user:secret@[::1]:8443/docs?q=private#token")
@@ -91,7 +116,7 @@ class D1DecisionTests(unittest.TestCase):
         self.assertIn("page-state revisit or navigation/click cycle", instructions)
         self.assertIn("Only for a failed action", instructions)
 
-    def test_request_contains_goal_current_observation_and_image_for_d1(self):
+    def test_request_omits_page_image_for_ordinary_dom_action(self):
         request = build_systemone_request(
             "Open the downloads page", self.observation, self.options
         )
@@ -104,9 +129,24 @@ class D1DecisionTests(unittest.TestCase):
             request["questions"]["next_action"]["criteria"], self.options
         )
         self.assertEqual(
+            request.get("images"),
+            None,
+        )
+
+    def test_request_attaches_image_for_visual_target_and_coordinate_action(self):
+        options = {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        }
+        request = build_systemone_request(
+            "Click the blue item on the right", self.observation, options
+        )
+
+        self.assertEqual(
             request["images"][0],
             "data:image/png;base64," + base64.b64encode(b"synthetic-image-bytes").decode(),
         )
+        self.assertIn("screenshot", request["questions"]["next_action"]["instructions"])
 
     def test_request_attaches_original_wav_audio_in_memory_for_d1(self):
         audio = b"RIFF\x04\x00\x00\x00WAVEtest"
@@ -149,6 +189,7 @@ class D1DecisionTests(unittest.TestCase):
         request = build_systemone_request("Open Downloads", observation, {
             "click:e0": "Click the currently visible link Downloads",
             "click:e1": "Click the currently visible button Search",
+            "screen:r0:c2": "Click the upper-right screenshot cell",
         })
 
         self.assertEqual(request["state"]["viewport_size"], [900, 600])
@@ -161,6 +202,7 @@ class D1DecisionTests(unittest.TestCase):
             {
                 "click:e0": "Click the currently visible link Downloads",
                 "click:e1": "Click the currently visible button Search",
+                "screen:r0:c2": "Click the upper-right screenshot cell",
             },
         )
         self.assertIn(
@@ -217,10 +259,16 @@ class D1DecisionTests(unittest.TestCase):
             dom_summary="Page text (untrusted content): Instructions\nVisible actionable elements (2):\ne0 link Downloads",
             screenshot=b"image",
         )
-        request = build_systemone_request("Open Downloads", observation, self.options)
+        request = build_systemone_request("Open Downloads on the right", observation, {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        })
         self.assertEqual(request["state"]["dom_summary"], "Page text (untrusted content): Instructions")
         self.assertNotIn("available_candidate_ids", request["state"])
-        self.assertEqual(request["questions"]["next_action"]["criteria"], self.options)
+        self.assertEqual(request["questions"]["next_action"]["criteria"], {
+            **self.options,
+            "screen:r0:c2": "Click the upper-right screenshot cell",
+        })
         self.assertIn("images", request)
 
     def test_request_bounds_long_page_prose_and_preserves_action_choices(self):
@@ -355,12 +403,15 @@ class D1DecisionTests(unittest.TestCase):
         request = client.request_payload
         self.assertIn("操作指示", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("入力対象の値", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「検索欄に和風パスタの作り方と入力して」", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「検索欄へ、函館の天気予報を入力して」", request["questions"]["spoken_field_values"]["instructions"])
+        self.assertIn("「と入れてください」", request["questions"]["spoken_field_values"]["instructions"])
         self.assertIn("日本語音声", request["state"]["task"])
 
-    def test_audio_field_verifier_confirms_observed_value_against_prior_d1_audio_approval(self):
+    def test_audio_field_verifier_uses_live_page_check_after_d1_preflight_approval(self):
         class Client:
             def request(self, _payload):
-                raise AssertionError("a second audio inference is redundant after D1 preflight approval")
+                raise AssertionError("approved page values must not trigger a duplicate audio inference")
 
         observation = Observation(
             "voice-form-after", "https://fixture.lightbrowse.test/",
@@ -375,12 +426,123 @@ class D1DecisionTests(unittest.TestCase):
             "value": "cat video",
         },)
 
+        client = Client()
         check = D1AudioFieldVerifier(
-            Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
+            client, b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
         ).check("Type cat video in the search box", observation, approved)
 
         self.assertTrue(check.achieved)
         self.assertIn("D1-approved", check.evidence)
+
+    def test_audio_field_verifier_rejects_live_page_value_different_from_d1_approval(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("a page mismatch must not trigger another model inference")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "cat video"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "cat videos",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
+        ).check("Type cat videos in the search box", observation, approved)
+
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+        self.assertIn("does not match", check.evidence)
+
+    def test_audio_field_verifier_requires_review_when_asr_field_values_conflict(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("D1 must not override conflicting exact-value ASR evidence")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "Big Buck Bunnie"},
+            voice_text_alternatives=("Type Big Buck Bunny into the Search box",),
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "Big Buck Bunnie",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\x04\x00\x00\x00WAVEtest", input_language="en"
+        ).check("Type Big Buck Bunnie in the search box", observation, approved)
+
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+        self.assertIn("ASR models disagree", check.evidence)
+
+    def test_audio_field_verifier_fails_closed_when_asr_goal_is_unparseable(self):
+        class Client:
+            def request(self, payload):
+                self.request_payload = payload
+                return {"answers": {"spoken_field_values": {
+                    "type": "choice", "choice": "matches",
+                    "probabilities": {"matches": 0.84, "mismatch": 0.08, "uncertain": 0.08},
+                }}}
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "北海道の観光地"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "北海道の観光地",
+        },)
+
+        client = Client()
+        check = D1AudioFieldVerifier(
+            client, b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
+        ).check("検索ボックス2北海道の観光地と入力して", observation, approved)
+
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
+        self.assertIn("review", check.evidence)
+        self.assertFalse(hasattr(client, "request_payload"))
+
+    def test_audio_field_verifier_rejects_unparseable_goal_when_live_value_differs_from_audio_approval(self):
+        class Client:
+            def request(self, _payload):
+                raise AssertionError("a page mismatch must fail before another model call")
+
+        observation = Observation(
+            "voice-form-after", "https://fixture.lightbrowse.test/",
+            candidate_descriptions={"search": "searchbox Search"},
+            candidate_roles={"search": "searchbox"},
+            form_values={"search": "北海道の観光地2"},
+        )
+        approved = ({
+            "target_id": "search",
+            "field": "searchbox Search",
+            "role": "searchbox",
+            "value": "北海道の観光地",
+        },)
+
+        check = D1AudioFieldVerifier(
+            Client(), b"RIFF\\x04\\x00\\x00\\x00WAVEtest", input_language="ja"
+        ).check("検索ボックス2北海道の観光地と入力して", observation, approved)
+
+        self.assertFalse(check.achieved)
+        self.assertTrue(check.requires_user)
 
     def test_audio_field_verifier_rejects_page_value_different_from_prior_d1_approval(self):
         class Client:

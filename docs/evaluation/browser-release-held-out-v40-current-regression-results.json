@@ -1,0 +1,89 @@
+{
+  "cases": 50,
+  "categories": 12,
+  "by_environment": {
+    "local": {
+      "cases": 36,
+      "passed": 36,
+      "success_rate": 1.0
+    },
+    "public": {
+      "cases": 14,
+      "passed": 14,
+      "success_rate": 1.0
+    }
+  },
+  "by_category": {
+    "history": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    },
+    "keyboard": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    },
+    "media_playback": {
+      "cases": 1,
+      "passed": 1,
+      "success_rate": 1.0
+    },
+    "navigation": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    },
+    "option_selection": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    },
+    "public_form_entry": {
+      "cases": 3,
+      "passed": 3,
+      "success_rate": 1.0
+    },
+    "public_link_navigation": {
+      "cases": 2,
+      "passed": 2,
+      "success_rate": 1.0
+    },
+    "public_navigation": {
+      "cases": 3,
+      "passed": 3,
+      "success_rate": 1.0
+    },
+    "public_scroll": {
+      "cases": 3,
+      "passed": 3,
+      "success_rate": 1.0
+    },
+    "public_search": {
+      "cases": 2,
+      "passed": 2,
+      "success_rate": 1.0
+    },
+    "scroll": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    },
+    "text_entry": {
+      "cases": 6,
+      "passed": 6,
+      "success_rate": 1.0
+    }
+  },
+  "local": {
+    "cases": 36,
+    "passed": 36
+  },
+  "public": {
+    "cases": 14,
+    "passed": 14
+  },
+  "false_completions": 0,
+  "invalid_model_traces": 0,
+  "passed": true
+}

@@ -20,6 +20,7 @@ _ASR_MODELS = {
     "base": (ASR_REPO, ASR_REVISION),
     "small": (ASR_SMALL_REPO, ASR_SMALL_REVISION),
 }
+ASR_MODEL_SNAPSHOTS = tuple(_ASR_MODELS.values())
 
 
 class MissingASRModel(FileNotFoundError):
@@ -40,6 +41,19 @@ def installed_asr_model(cache: Path) -> str:
     if all((snapshot / filename).is_file() for filename in ASR_FILES):
         return str(snapshot)
     raise MissingASRModel(f"Pinned ASR snapshot is missing or incomplete: {snapshot}")
+
+
+def installed_asr_verifier_model(cache: Path) -> str:
+    """Resolve the other pinned multilingual ASR snapshot for transcript cross-checking."""
+    primary_repo, _primary_revision = configured_asr_model()
+    verifier_name = "base" if primary_repo == ASR_SMALL_REPO else "small"
+    repo, revision = _ASR_MODELS[verifier_name]
+    snapshot = cache / ("models--" + repo.replace("/", "--")) / "snapshots" / revision
+    if all((snapshot / filename).is_file() for filename in ASR_FILES):
+        return str(snapshot)
+    raise MissingASRModel(
+        f"Pinned ASR cross-check snapshot is missing or incomplete: {snapshot}"
+    )
 
 
 def installed_japanese_asr_model(cache: Path) -> str:

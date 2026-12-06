@@ -16,14 +16,33 @@ from .agent_loop import GoalCheck, Observation
 
 
 _URL = re.compile(r"https?://[^\s<>\"'「」『』]+", re.IGNORECASE)
+_SPOKEN_DOT = re.compile(r"\s*\b(?:dot)\b\s*|\s*ドット\s*", re.IGNORECASE)
+_SPOKEN_SLASH = re.compile(
+    r"\s*\b(?:forward\s+slash|slash)\b\s*|\s*スラッシュ\s*", re.IGNORECASE
+)
+_URL_DOMAIN_PATH = re.compile(
+    r"(?<![\w@])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}"
+    r"(?:/[a-z0-9][a-z0-9._~!$&'()*+,;=:@%-]*)*",
+    re.IGNORECASE,
+)
+_SPOKEN_URL_ACTION = re.compile(
+    r"\b(?:go\s+to|open|navigate\s+to|visit)\b|"
+    r"(?:を|へ|に)?(?:開いて|開く|移動して|アクセスして|表示して)",
+    re.IGNORECASE,
+)
+_SPOKEN_URL_NEGATION = re.compile(
+    r"\b(?:do\s+not|don't|never)\b|しないで|しなくていい|するな|ないで",
+    re.IGNORECASE,
+)
 _EN_SEARCH = re.compile(
-    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:for\s+)?(.+?)"
+    r"^\s*(?:please\s+)?(?:search|look\s+up)\s+"
+    r"(?:(?:the\s+web|the\s+internet|online)\s+for\s+)?(?:for\s+)?(.+?)"
     r"(?:\s+on\s+(?:youtube|google|wikipedia|the\s+web))?\s*$",
     re.IGNORECASE,
 )
 _EN_SEARCH_PROVIDER = re.compile(
     r"^\s*(?:please\s+)?(?:search|look\s+up)\s+(?:(?:on|in)\s+)?"
-    r"(youtube|google|wikipedia)\s+for\s+(.+?)"
+    r"(youtube|google|wikipedia)\s+(?:for\s+)?(.+?)"
     r"(?:\s+and\s+(?:open\s+(?:that(?:\s+page)?|it|the\s+page)|"
     r"play\s+(?:it|the\s+video|a\s+matching\s+video)))?\s*$",
     re.IGNORECASE,
@@ -37,14 +56,44 @@ _EN_FIND_PAGE = re.compile(
     r"^(?:please\s+)?find\s+(?:and\s+open\s+)?(.+?)(?:\s+(?:online|on\s+the\s+web))?[.!?]*$",
     re.IGNORECASE,
 )
+_EN_MEDIA_FIND = re.compile(
+    r"^(?:please\s+)?(?:find|look\s+for)\s+.+?\b(?:video|clip|song|track|audio|music)\b"
+    r".{0,60}?\b(?:related\s+to|about|featuring|of)\s+['\"“](.+?)['\"”]"
+    r"(?:\s*,?\s*(?:open|play|start)\b.*?)?[.!?]*$",
+    re.IGNORECASE,
+)
 _JA_SEARCH = re.compile(r"(.+?)を(?:ウェブ)?検索(?:して(?:ください|下さい)?|する|ください)?[。.!！]?\s*$")
-_JA_SEARCH_SITE = re.compile(r"^(YouTube|Google|Wikipedia)(?:の検索で|で)", re.IGNORECASE)
+_JA_SEARCH_SITE = re.compile(
+    r"^\s*(YouTube|ユーチューブ|ゆーちゅーぶ|Google|グーグル|Wikipedia|ウィキペディア)"
+    r"\s*(?:の検索\s*で|で)",
+    re.IGNORECASE,
+)
+_JA_SEARCH_SITE_CANONICAL = {
+    "youtube": "youtube",
+    "ユーチューブ": "youtube",
+    "ゆーちゅーぶ": "youtube",
+    "google": "google",
+    "グーグル": "google",
+    "wikipedia": "wikipedia",
+    "ウィキペディア": "wikipedia",
+}
 _EN_SEARCH_SITE = re.compile(r"\bon\s+(youtube|google|wikipedia)[.!]?\s*$", re.IGNORECASE)
 SEARCH_HOSTS = {
     "youtube": "www.youtube.com",
     "google": "www.google.com",
     "wikipedia": "ja.wikipedia.org",
 }
+SEARCH_RESULT_HOSTS = frozenset({
+    "google.com", "www.google.com", "bing.com", "www.bing.com",
+    "duckduckgo.com", "www.duckduckgo.com", "html.duckduckgo.com",
+    "search.yahoo.com", "www.youtube.com", "en.wikipedia.org", "ja.wikipedia.org",
+})
+_EN_TITLED_LINK_OPEN = re.compile(
+    r"^(?:please\s+)?(?:open|click|follow)\s+(?:the\s+)?"
+    r"(?:[A-Za-z][\w.-]*\s+)*(?:link|entry|item)\s+titled\s+"
+    r"['\"\u201c](?P<target>.+?)['\"\u201d][.!]?\s*$",
+    re.IGNORECASE,
+)
 _EN_OPEN = re.compile(
     r"(?:open|visit|go\s+to|navigate\s+to)\s+(?:the\s+)?(?P<target>.+?)"
     r"(?:\s+(?:page|website|site))?"
@@ -145,12 +194,13 @@ _JA_TEXT_ENTRY = re.compile(r"[「『\"](.+?)[」』\"]を(.+?)(?:に入力|に�
 _JA_FIELD_VALUE = re.compile(r"(.+?)(?:に|へ)[「『\"](.+?)[」』\"]を(?:入力|記入)(?:して|してください)?")
 _JA_UNQUOTED_VALUE_FIELD_ENTRY = re.compile(
     r"^([^。！？!?、]+?)を([^。！？!?、]+?(?:欄|ボックス|フィールド|エディター|エリア))"
-    r"(?:に|へ)(?:入力|記入|書き込んで?|記載)(?:して(?:ください|下さい|おいて|おく|ね)?|ください|下さい)?"
+    r"(?:に|へ)(?:入力|記入|入れ|書き込んで?|記載)"
+    r"(?:して(?:ください|下さい|おいて|おく|ね)?|て(?:ください|下さい|おいて|おく|ね)?|ください|下さい)?"
     r"[。.!！]?\s*$"
 )
 _JA_DICTATED_FIELD_VALUE = re.compile(
-    r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と|を)?\s*(?:入力|記入)"
-    r"(?:して(?:ください|下さい|おいて|おく|ね)?|する)?[。.!！]?\s*$"
+    r"^((?:[^。!?、]+)?(?:欄|ボックス|フィールド|エディター|エリア))\s*(?:に|へ)\s*([^。!?、]+?)\s*(?:と|を)?\s*(?:入力|記入|入れ)"
+    r"(?:して(?:ください|下さい|おいて|おく|ね)?|て(?:ください|下さい|おいて|おく|ね)?|する)?[。.!！]?\s*$"
 )
 _JA_SELECT_OPTION = re.compile(
     r"[「『]([^」』]+)[」』]を([^。！？]+?)(?:で|から|として)選(?:択して|んで)(?:ください)?[。.!！]?"
@@ -173,7 +223,7 @@ _JA_SUBMISSION_CONFIRMATION = re.compile(
 )
 _MEDIA_GOALS = (
     (re.compile(r"一時停止|止めて|停止して|\bpause\b|\bstop\s+(?:the\s+)?(?:video|audio|playback)\b", re.I), "paused", True),
-    (re.compile(r"再生して|再開して|\bplay\b|\bresume\b|(?:曲|音楽).{0,8}(?:かけて|流して)|(?:かけて|流して).{0,8}(?:曲|音楽)", re.I), "paused", False),
+    (re.compile(r"再生して|再開して|\bplay\b|\bresume\b|\bstart\s+playback\b|(?:曲|音楽).{0,8}(?:かけて|流して)|(?:かけて|流して).{0,8}(?:曲|音楽)", re.I), "paused", False),
     (re.compile(r"ミュート|消音|音を消して|\bmute\b", re.I), "muted", True),
     (re.compile(r"ミュート解除|音を出して|\bunmute\b", re.I), "muted", False),
 )
@@ -200,8 +250,11 @@ def explicit_media_volume(goal: str) -> int | None:
     percent = int(match.group(1))
     return percent if percent <= 100 else None
 _SCROLL_BOTTOM = re.compile(
-    r"(?:scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"
-    r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?end"
+    r"(?:(?:go|move)\s+all\s+the\s+way\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
+    r"scroll\s+all\s+the\s+way\s+down(?:\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end))?|"
+    r"scroll\s+down\s+to\s+(?:the\s+)?(?:very\s+)?(?:bottom|end)|"
+    r"scroll\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?bottom|"
+    r"(?:reach|go|move|scroll)\s+(?:all\s+the\s+way\s+)?(?:to\s+)?(?:the\s+)?(?:very\s+)?(?:bottom|end)"
     r"(?:\s+of\s+(?:the\s+)?(?:page|document|report|log|plan|guide|list|article))?|"
     r"bottom\s+of\s+(?:the\s+)?page|"
     r"一番下までスクロール|最下部までスクロール|ページの一番下(?:まで|に)|"
@@ -242,9 +295,25 @@ def _clean_url(value: str) -> str:
 
 def explicit_url(goal: str) -> str | None:
     matches = _URL.findall(goal)
-    if len(matches) != 1:
+    if len(matches) == 1:
+        url = _clean_url(matches[0])
+    elif not matches:
+        # Spoken URLs often arrive from ASR as "python.org slash downloads"
+        # or "python dot org slash downloads". Normalize only when an explicit
+        # URL marker and a navigation verb are present; this does not choose the
+        # action or infer a destination from ordinary named-page requests.
+        if not (_SPOKEN_DOT.search(goal) or _SPOKEN_SLASH.search(goal)):
+            return None
+        if not _SPOKEN_URL_ACTION.search(goal) or _SPOKEN_URL_NEGATION.search(goal):
+            return None
+        normalized = _SPOKEN_DOT.sub(".", goal)
+        normalized = _SPOKEN_SLASH.sub("/", normalized)
+        spoken_matches = _URL_DOMAIN_PATH.findall(normalized)
+        if len(spoken_matches) != 1:
+            return None
+        url = "https://" + _clean_url(spoken_matches[0])
+    else:
         return None
-    url = _clean_url(matches[0])
     try:
         return url if urlsplit(url).hostname else None
     except ValueError:
@@ -285,6 +354,7 @@ def explicit_search_query(goal: str) -> str | None:
         _JA_SEARCH.search(text)
         or _EN_SEARCH_FIELD_ENTRY.search(text)
         or _EN_SEARCH.search(text)
+        or _EN_MEDIA_FIND.search(text)
         or _EN_FIND_PAGE.search(text)
     )
     if not match:
@@ -299,13 +369,28 @@ def explicit_search_site(goal: str) -> str | None:
     provider_match = _EN_SEARCH_PROVIDER.search(text)
     if provider_match:
         return provider_match.group(1).casefold()
+    if _EN_MEDIA_FIND.search(text) and re.search(r"\byoutube\b", text, re.IGNORECASE):
+        return "youtube"
     match = _JA_SEARCH_SITE.match(text) or _EN_SEARCH_SITE.search(text)
-    return match.group(1).casefold() if match and explicit_search_query(text) else None
+    if not match or not explicit_search_query(text):
+        return None
+    site = match.group(1).casefold()
+    return _JA_SEARCH_SITE_CANONICAL.get(site, site)
+
+
+def with_approved_search_query(goal: str, search_site: str, approved_query: str) -> str:
+    """Use an audio-approved ASR value only for the explicitly requested provider search."""
+    if not search_site or not approved_query or explicit_search_site(goal) != search_site:
+        return goal
+    current_query = explicit_search_query(goal)
+    if not current_query:
+        return goal
+    return goal.replace(current_query, approved_query, 1)
 
 
 def named_open_target(goal: str) -> str | None:
     text = goal.strip()
-    match = _EN_OPEN.search(text)
+    match = _EN_TITLED_LINK_OPEN.fullmatch(text) or _EN_OPEN.search(text)
     if not match:
         match = _JA_OPEN.search(text)
     if not match:
@@ -406,23 +491,54 @@ def needs_form_values(goal: str) -> bool:
     )
 
 
+def is_form_entry_only_goal(goal: str) -> bool:
+    """Whether an audio-approved current field value alone can satisfy the goal."""
+    text = goal.strip()
+    if not text:
+        return False
+    has_entry = bool(
+        re.search(r"\b(?:type|enter|fill|write)\b", text, re.I)
+        or re.search(r"(?:入力|記入|書き込|書き入)", text)
+    )
+    has_target = bool(
+        re.search(r"\b(?:search\s+(?:query\s+)?(?:box|field|bar)|text\s+(?:box|field)|"
+                  r"message\s+(?:box|field)|input\s+(?:box|field)|editor|textbox|field|box)\b", text, re.I)
+        or re.search(r"(?:欄|ボックス|フィールド|エディター|エリア)", text)
+    )
+    if not (has_entry and has_target):
+        return False
+    # A dictated value is only a sufficient postcondition for a simple entry
+    # request. Composite tasks still need the full live goal verifier to pass.
+    compound = re.search(
+        r"\b(?:then|after\s+that|and\s+then|submit|send|post|publish|save|open|click|"
+        r"play|pause|navigate|scroll|go\s+back)\b|"
+        r"(?:その後|してから|次に|再生|送信|投稿|公開|保存|クリック|押して|開いて|移動|スクロール|戻って)",
+        text,
+        re.I,
+    )
+    return compound is None
+
+
 def is_select_all_request(goal: str) -> bool:
-    return re.fullmatch(
+    focused_editable = r"(?:the )?focused(?: [a-z0-9-]+){0,5} (?:textbox|text field|field)(?: \d+)?"
+    pattern = (
         r"(?:please )?(?:(?:select|highlight) all(?: the)? text"
-        r"(?: in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))?"
-        r"|(?:select|highlight) every character"
-        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field)"
-        r"|(?:select|highlight) the (?:entire|complete|full) (?:value|text)"
-        r" in (?:the )?focused (?:[a-z0-9-]+ )?(?:textbox|text field|field))"
-        r"|(?:(?:入力欄|入力ボックス|入力フィールド|テキスト欄|テキストボックス|テキストフィールド)"
-        r"(?:の(?:中の?)?|内(?:の)?)?)?"
-        r"(?:(?:文字|テキスト|中身|内容))?(?:を)?(?:すべて|全部|全て|全)選択(?:して|してください)?",
+        + r"(?: in " + focused_editable + r")?"
+        + r"|(?:select|highlight) every character in " + focused_editable
+        + r"|(?:select|highlight) the (?:entire|complete|full) (?:value|text) in "
+        + focused_editable + r")"
+        + r"|(?:(?:入力欄|入力ボックス|入力フィールド|テキスト欄|テキストボックス|テキストフィールド)"
+        + r"(?:の(?:中の?)?|内(?:の)?)?)?"
+        + r"(?:(?:文字|テキスト|中身|内容))?(?:を)?(?:すべて|全部|全て|全)選択(?:して|してください)?"
+    )
+    return re.fullmatch(
+        pattern,
         goal.strip().rstrip(".。!！"),
         re.I,
     ) is not None
 
 
-def _history_step(goal: str) -> int:
+def explicit_history_step(goal: str) -> int:
     prompt = goal.strip().rstrip("。.!！").strip()
     if re.fullmatch(
         r"(?:ブラウザ[ー]?で)?(?:前のページに戻って|直前のページを表示して|一つ前のページに戻って|"
@@ -433,6 +549,7 @@ def _history_step(goal: str) -> int:
         r"直前に表示していたページへ戻(?:って|して)|"
         r"一つ前に開いていたページに戻(?:って|して)|"
         r"前に表示していたページに戻(?:って|して))(?:ください)?|"
+        r"(?:以前のウェブページへ戻って|この一つ前のページへ戻って|さっきのページに戻って)(?:ください)?|"
         r"(?:please )?(?:go back(?: to the previous page| to the page visited immediately before this one)?|"
         r"go to the previous page in my browsing history|go back one step in my browsing history|"
         r"step back one item in the browser history|"
@@ -450,12 +567,21 @@ def _history_step(goal: str) -> int:
         r"take me back to the page i was on just before this one|"
         r"show the page i was on right before this one|"
         r"return to where i was just before this page|"
-        r"go back to where i was before this page)", prompt, re.I,
+        r"go back to where i was before this page|"
+        r"return to the page opened before the current one|"
+        r"please restore the page that preceded this one|"
+        r"take me back to the page open before i navigated here|"
+        r"show me the browser page that was active just before i arrived here|"
+        r"please take me back to the page i had open immediately before this one|"
+        r"return to the page titled '.+'; it was open immediately before this one)", prompt, re.I,
     ):
         return -1
     if re.fullmatch(r"(?:ブラウザ[ー]?で)?次のページに進んで(?:ください)?|(?:please )?go forward(?: to the next page)?", prompt, re.I):
         return 1
     return 0
+
+
+_history_step = explicit_history_step
 
 
 class LiveGoalVerifier:
@@ -536,7 +662,7 @@ class LiveGoalVerifier:
             matched = abs(seek.position - expected) < 0.25
             return GoalCheck(matched, f"observed seek matches the requested direction and distance: {matched}")
 
-        history_step = _history_step(goal)
+        history_step = explicit_history_step(goal)
         if history_step:
             adjacent_url = observation.previous_history_url if history_step < 0 else observation.next_history_url
             if first_observation and observation.history_index is not None and adjacent_url:
@@ -672,12 +798,9 @@ class LiveGoalVerifier:
                         "explicit submission confirmation appeared in a visible status/alert "
                         f"after the request began: {newly_visible}",
                     )
-                # A successful form submission commonly navigates or replaces the
-                # form, leaving no field value or status node to inspect. Treat a
-                # completed, successful navigation to a different page as an
-                # independently observable postcondition. Same-URL AJAX submits
-                # still need a newly visible status confirmation; otherwise the
-                # verifier must not claim success.
+                # Navigation alone does not prove a submission succeeded: many
+                # sites redirect to validation or error pages. Require visible
+                # success evidence from the resulting page instead.
                 navigated_after_submit = (
                     bool(self._initial_url)
                     and observation.url != self._initial_url
@@ -685,11 +808,30 @@ class LiveGoalVerifier:
                     and not observation.page_load_failed
                     and not observation.url.startswith(("about:", "data:"))
                 )
-                if navigated_after_submit:
-                    return GoalCheck(True, "submission was followed by a successful page navigation")
+                page_feedback = " ".join((
+                    observation.title,
+                    *observation.status_messages,
+                    observation.dom_summary,
+                )).casefold()
+                failure_feedback = re.search(
+                    r"\b(error|failed|failure|invalid|try again|please correct|not sent)\b"
+                    r"|エラー|失敗|無効|入力し直|修正してください|送信できません",
+                    page_feedback,
+                )
+                success_feedback = re.search(
+                    r"\b(thank you|success(?:fully)?|message sent|sent successfully|"
+                    r"submitted successfully|changes saved|saved successfully)\b"
+                    r"|ありがとうございます|送信しました|投稿しました|保存しました|完了しました",
+                    page_feedback,
+                )
+                if navigated_after_submit and success_feedback and not failure_feedback:
+                    return GoalCheck(
+                        True,
+                        "submission success text is visible after a completed page navigation",
+                    )
                 return GoalCheck(
                     False,
-                    "the requested submission has no new success status or completed navigation to verify it",
+                    "the requested submission has no new explicit or visible success evidence",
                     verifiable=True,
                 )
             expected_value, requested_target = text_entry
@@ -737,8 +879,17 @@ class LiveGoalVerifier:
             if observation.is_loading or observation.page_load_failed:
                 return GoalCheck(False, "named destination has not loaded successfully")
             location = urlsplit(observation.url)
-            if location.hostname == SEARCH_HOSTS["youtube"] and location.path.rstrip("/") == "/results":
-                return GoalCheck(False, "YouTube search results are open; the requested destination has not been opened")
+            search_params = parse_qs(location.query)
+            is_search_results = (
+                (location.hostname or "").casefold() in SEARCH_RESULT_HOSTS
+                and (
+                    location.path.casefold().rstrip("/") in {"/search", "/results", "/html", "/web", "/w/index.php"}
+                    or (location.hostname or "").casefold() in {"duckduckgo.com", "www.duckduckgo.com"}
+                )
+                and bool(set(search_params) & {"q", "query", "search", "search_query"})
+            )
+            if is_search_results:
+                return GoalCheck(False, "search results are open; the requested destination has not been opened")
             page_identity = " ".join(
                 f"{observation.url} {observation.title}".casefold().split()
             )
@@ -780,7 +931,7 @@ class LiveGoalVerifier:
                 requested_roles.add("audio")
             if re.search(r"曲|音楽", media_goal):
                 requested_roles.update({"audio", "video"})
-            media_values = []
+            matching_media_states = []
             for key, state in observation.candidate_media_state.items():
                 role = observation.candidate_roles.get(key)
                 if requested_roles and role and role not in requested_roles:
@@ -790,12 +941,19 @@ class LiveGoalVerifier:
                     label = description.partition(" media_state=")[0].partition(" ")[2]
                     if self._normalize_status(label) != requested_label:
                         continue
+                matching_media_states.append(state)
+            if len(matching_media_states) > 1:
+                primary_states = [state for state in matching_media_states if state.get("primary") is True]
+                if len(primary_states) == 1:
+                    matching_media_states = primary_states
+                else:
+                    return GoalCheck(False, "multiple visible media elements match the request", verifiable=False)
+            media_values = []
+            for state in matching_media_states:
                 value = state.get(property_name)
                 if destination and property_name == "paused" and expected is False and state.get("clockAdvanced") is not True:
                     value = None
                 media_values.append(value)
-            if len(media_values) > 1:
-                return GoalCheck(False, "multiple visible media elements match the request", verifiable=False)
             actual = media_values[0] if len(media_values) == 1 else None
             if property_name == "volume":
                 matched = type(actual) in (float, int) and abs(actual - expected) < 0.001

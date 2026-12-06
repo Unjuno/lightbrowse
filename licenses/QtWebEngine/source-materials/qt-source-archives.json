@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "note": "Hash-pinned upstream source archives corresponding to Qt components in the reviewed Windows package. This list does not establish complete legal compliance or binary-to-source correspondence by itself.",
+  "archives": [
+    {
+      "filename": "qtwebengine-everywhere-src-6.140.0.tar.xz",
+      "version": "6.140.0",
+      "component": "Qt WebEngine and Qt PDF",
+      "url": "https://download.qt.io/official_releases/qtwebengine/6.140/6.140.0/src/qtwebengine-everywhere-src-6.140.0.tar.xz",
+      "sha256": "82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3"
+    },
+    {
+      "filename": "pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt for Python / PySide6",
+      "url": "https://download.qt.io/official_releases/QtForPython/pyside6/PySide6-6.12.0-src/pyside-setup-everywhere-src-6.12.0.tar.xz",
+      "sha256": "099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751"
+    },
+    {
+      "filename": "qtbase-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt Core, Gui, Network, OpenGL, PrintSupport, Test, Widgets",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtbase-everywhere-src-6.12.0.tar.xz",
+      "sha256": "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307"
+    },
+    {
+      "filename": "qtdeclarative-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt Qml, QmlMeta, QmlModels, QmlWorkerScript, Quick, QuickWidgets",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtdeclarative-everywhere-src-6.12.0.tar.xz",
+      "sha256": "311f3a2603e1973bb59baef9dfa740a376de713157d4782ee043681e889c9260"
+    },
+    {
+      "filename": "qtimageformats-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt image format plugins",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtimageformats-everywhere-src-6.12.0.tar.xz",
+      "sha256": "0943132b5db8de6b6a7f1d162682173e8763c7ed94e80fd39113292845f67762"
+    },
+    {
+      "filename": "qtsvg-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt SVG",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtsvg-everywhere-src-6.12.0.tar.xz",
+      "sha256": "e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331"
+    },
+    {
+      "filename": "qtpositioning-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt Positioning",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtpositioning-everywhere-src-6.12.0.tar.xz",
+      "sha256": "b060d410fac7413b05a0e7938bbf3325f7ad08d7df14af3956270f0696e76763"
+    },
+    {
+      "filename": "qtwebchannel-everywhere-src-6.12.0.tar.xz",
+      "version": "6.12.0",
+      "component": "Qt WebChannel",
+      "url": "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtwebchannel-everywhere-src-6.12.0.tar.xz",
+      "sha256": "9afdfb64855b33c1cc16a4fdce69a556876f0d5b9df79d88de7306ffa2dca327"
+    }
+  ]
+}

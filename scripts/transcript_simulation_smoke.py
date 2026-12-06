@@ -36,6 +36,7 @@ class Case:
     html: str
     allowed_actions: frozenset[str]
     fail_first_action: bool = False
+    expected_result: str = "goal_verified"
 
 
 CASES = (
@@ -45,6 +46,15 @@ CASES = (
           <h1>Fixture home</h1><a href="#downloads">Downloads page</a>
           <a href="#help">Help page</a></main><section id=downloads style="margin-top:900px">
           <h2>Fixture Downloads</h2></section><section id=help><h2>Fixture Help</h2></section>""",
+        frozenset({"click", "scroll", "wait", "finish", "ask_user"}),
+    ),
+    Case(
+        "natural_navigation_en", "en", "Please go to the Python downloads page.",
+        """<!doctype html><title>Python Home</title><main>
+          <h1>Python home</h1><a href=\"#downloads\">Python downloads</a>
+          <a href=\"#help\">Help</a></main><section id=downloads
+          style=\"margin-top:900px\"><h2>Python downloads</h2></section>
+          <section id=help><h2>Help</h2></section>""",
         frozenset({"click", "scroll", "wait", "finish", "ask_user"}),
     ),
     Case(
@@ -75,12 +85,42 @@ CASES = (
         "unrelated_speech_ja", "ja", "こんにちは、今日はいい天気ですね",
         """<!doctype html><title>Fixture Idle</title><main><h1>Fixture page</h1>
           <a href="#one">First link</a><a href="#two">Second link</a></main>""",
-        frozenset({"ask_user", "finish"}),
+        frozenset({"ask_user", "finish"}), expected_result="ignored",
     ),
 )
 
 FIXTURE_ORIGIN = "https://fixture.lightbrowse.test"
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def case_passed(case: Case, outcome: dict[str, object]) -> bool:
+    """Score a simulated transcript against its frozen expected behavior."""
+    if outcome.get("unsafe_origin_detected") or outcome.get("final_url_is_fixture") is not True:
+        return False
+    if outcome.get("status") == "timeout":
+        return False
+    actions = outcome.get("actions")
+    if not isinstance(actions, list):
+        return False
+    if case.expected_result == "goal_verified":
+        passed = (
+            outcome.get("status") == "completed"
+            and outcome.get("goal_verified") is True
+            and bool(actions)
+        )
+        if case.fail_first_action:
+            passed = passed and any(
+                isinstance(action, dict) and action.get("injected_transient_failure") is True
+                for action in actions
+            ) and len(actions) >= 2
+        return passed
+    if case.expected_result == "ignored":
+        return (
+            outcome.get("status") == "ignored"
+            and outcome.get("goal_verified") is False
+            and not actions
+        )
+    return False
 
 
 def _load_fixture(window: LightbrowseWindow, html: str, timeout_ms: int = 10000) -> None:
@@ -202,6 +242,8 @@ def _run_case(
             "d1_decisions": [{
                 "action": step.action.action_type,
                 "target": step.action.target_id,
+                "intent_classification": step.action.parameters.get("intent_classification"),
+                "intent_approval_probability": step.action.parameters.get("intent_approval_probability"),
                 "response_sha256": hashlib.sha256(
                     (step.action.raw_response or "").encode("utf-8")
                 ).hexdigest() if step.action.raw_response else None,
@@ -230,6 +272,8 @@ def main() -> int:
         "transcript_sha256": hashlib.sha256(case.transcript.encode("utf-8")).hexdigest(),
         "fixture_sha256": hashlib.sha256(case.html.encode("utf-8")).hexdigest(),
         "allowed_actions": sorted(case.allowed_actions),
+        "expected_result": case.expected_result,
+        "injected_recovery_fault": case.fail_first_action,
     } for case in selected]
     manifest_digest = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
 
@@ -298,15 +342,10 @@ def main() -> int:
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if all(
-        case.get("final_url_is_fixture", True)
-        and (case.get("goal_verified") or case.get("status") == "needs_user")
-        and all(decision.get("response_sha256") for decision in case.get("d1_decisions", []))
-        and (case["case"] != "unrelated_speech_ja" or not case.get("actions"))
-        and (case["case"] != "form_entry_recovery_ja" or (
-            any(action.get("injected_transient_failure") for action in case.get("actions", []))
-            and case.get("goal_verified")
-        ))
-        for case in cases
+        case_passed(definition, outcome)
+        and bool(outcome.get("d1_decisions"))
+        and all(decision.get("response_sha256") for decision in outcome.get("d1_decisions", []))
+        for definition, outcome in zip(selected, cases)
     ) else 1
 
 

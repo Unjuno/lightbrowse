@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import time
+from urllib.parse import urlsplit
 import wave
 from pathlib import Path
 
@@ -26,9 +27,14 @@ try:
 except ImportError:  # Direct `python scripts/live_tts_microphone_smoke.py` execution.
     from d1_form_action_smoke import load_fixture
 from lightbrowse.agent_loop import ActionResult
-from lightbrowse.asr_assets import installed_asr_model, installed_japanese_asr_model
-from lightbrowse.app import LightbrowseWindow
+from lightbrowse.asr_assets import (
+    installed_asr_model,
+    installed_asr_verifier_model,
+    installed_japanese_asr_model,
+)
+from lightbrowse.app import LightbrowseWindow, resolve_models_directory
 from lightbrowse.d1_decision import D1SystemOneClient
+from lightbrowse.live_goal_verifier import form_value_postconditions
 from lightbrowse.speech import (
     ASRResult,
     LanguageRoutedSpeechRecognizer,
@@ -37,7 +43,11 @@ from lightbrowse.speech import (
     resample_pcm,
 )
 from lightbrowse.voice_evaluation import (
-    asr_backend_label, is_allowed_local_search_smoke_action, spoken_fixture_passed,
+    asr_backend_label, is_allowed_local_search_smoke_action,
+    is_allowed_youtube_search_smoke_action, microphone_input_level_sufficient,
+    spoken_fixture_passed,
+    youtube_search_url_matches, is_allowed_navigation_smoke_action,
+    navigation_fixture_passed, transcript_review_pending,
 )
 
 
@@ -49,12 +59,29 @@ PROMPTS = {
 }
 
 
-def resolve_expected_value(language: str, explicit_value: str | None, *, custom_input: bool) -> str:
+def resolve_smoke_asr_store(asr_store: Path | None = None) -> Path:
+    """Resolve ASR assets from the app's configured model store by default."""
+    if asr_store is not None:
+        return asr_store.resolve(strict=True)
+    return resolve_models_directory() / "asr"
+
+
+def resolve_expected_value(
+    language: str,
+    explicit_value: str | None,
+    *,
+    custom_input: bool,
+    kind: str = "positive",
+) -> str:
     """Keep a custom prompt or replayed WAV bound to its own independent oracle."""
+    if kind not in {"positive", "negative"}:
+        raise ValueError("voice fixture kind must be positive or negative")
     if explicit_value is not None:
         if not explicit_value.strip():
             raise ValueError("--expected-value must not be empty")
         return explicit_value
+    if kind == "negative":
+        return ""
     if custom_input:
         raise ValueError("--expected-value is required when using --audio-file or --prompt")
     return "cat video" if language == "en" else "猫の動画"
@@ -167,6 +194,34 @@ def _read_pcm16_mono_16khz(path: Path) -> np.ndarray:
     return resample_pcm(samples, source_rate, 16000)
 
 
+def run_voice_test_app(app, window, replay_samples, file_input_stream) -> None:
+    """Start listening under the correct physical or injected input source."""
+    if replay_samples is None:
+        window._start_microphone()
+        app.exec()
+        return
+    with (
+        patch("sounddevice.query_devices", return_value={"default_samplerate": 16000}),
+        patch("sounddevice.InputStream", file_input_stream),
+    ):
+        window._start_microphone()
+        app.exec()
+
+
+def smoke_deadline_reached(
+    *,
+    run_started_at: float,
+    input_started_at: float | None,
+    now: float,
+    startup_timeout: float,
+    task_timeout: float,
+) -> bool:
+    """Give cold local ASR initialization its own deadline before scoring input."""
+    if input_started_at is None:
+        return now - run_started_at >= startup_timeout
+    return now - input_started_at >= task_timeout
+
+
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -174,6 +229,10 @@ def main() -> int:
     parser.add_argument("--language", choices=("en", "ja"), required=True)
     parser.add_argument("--kind", choices=("positive", "negative"), required=True)
     parser.add_argument("--timeout", type=float, default=100.0)
+    parser.add_argument(
+        "--startup-timeout", type=float, default=300.0,
+        help="Maximum time to initialize the local listener/D1 before input starts",
+    )
     parser.add_argument("--rate", type=int, default=0, help="SAPI speech rate from -10 (slow) to 10 (fast)")
     parser.add_argument("--volume", type=int, default=45, help="SAPI output volume from 0 to 100")
     parser.add_argument("--voice", help="Override the installed Windows SAPI voice for this language")
@@ -187,6 +246,14 @@ def main() -> int:
     parser.add_argument("--audio-file", type=Path,
                         help="Replay a generated PCM WAV through the app's in-memory microphone stream")
     parser.add_argument("--expected-value", help="Exact fixture field value expected for this prompt or recording")
+    parser.add_argument(
+        "--youtube-search", action="store_true",
+        help="Run the actual microphone-to-D1-to-YouTube-search path instead of the local form fixture",
+    )
+    parser.add_argument(
+        "--navigation-fixture", action="store_true",
+        help="Run a spoken link-navigation task on a local fixture; only the named fixture link can be clicked",
+    )
     parser.add_argument("--asr-backend", choices=("whisper", "reazon-ja", "routed"), default="routed",
                         help="Use Whisper only, Reazon Japanese only, or the production language router")
     parser.add_argument("--auto-dispatch", action="store_true",
@@ -210,11 +277,26 @@ def main() -> int:
             args.language,
             args.expected_value,
             custom_input=args.audio_file is not None or args.prompt is not None,
+            kind=args.kind,
         )
     except ValueError as exc:
         parser.error(str(exc))
+    if (args.youtube_search or args.navigation_fixture) and args.kind != "positive":
+        parser.error("navigation and YouTube smoke tasks require --kind positive")
+    if args.youtube_search and args.navigation_fixture:
+        parser.error("--youtube-search and --navigation-fixture are mutually exclusive")
+    if args.youtube_search and (args.prompt is None or args.expected_value is None):
+        parser.error("--youtube-search requires an explicit --prompt and --expected-value")
+    if args.navigation_fixture:
+        if args.prompt is None or args.expected_value is None:
+            parser.error("--navigation-fixture requires an explicit --prompt and --expected-value")
+        allowed_target = "ダウンロード" if args.language == "ja" else "python downloads"
+        if args.expected_value.casefold().strip() != allowed_target.casefold():
+            parser.error(f"--navigation-fixture target for {args.language} must be {allowed_target!r}")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
+    input_started_at: list[float | None] = [None]
+    input_finished_at: list[float | None] = [None]
 
     class _FileInputStream:
         def __init__(self, *, samplerate: int, callback, **_kwargs):
@@ -237,10 +319,13 @@ def main() -> int:
                 for frame in self.frames:
                     if not self.running:
                         break
+                    if input_started_at[0] is None:
+                        input_started_at[0] = time.monotonic()
                     if frame.size < 480:
                         frame = np.pad(frame, (0, 480 - frame.size))
                     self.callback(frame.reshape(-1, 1), frame.size, None, None)
                     time.sleep(frame.size / 16000)
+                input_finished_at[0] = time.monotonic()
 
             self.thread = threading.Thread(target=feed, daemon=True)
             self.thread.start()
@@ -296,11 +381,7 @@ def main() -> int:
             parser.error("reazon-ja is only valid for Japanese smoke prompts")
         window._asr = _ReazonJapaneseDiagnostic()
     elif args.asr_backend == "routed":
-        asr_store = (
-            args.asr_store.resolve(strict=True)
-            if args.asr_store is not None
-            else Path(__file__).resolve().parents[1] / ".models" / "asr"
-        )
+        asr_store = resolve_smoke_asr_store(args.asr_store)
         model_path = (
             args.asr_model_path.resolve(strict=True)
             if args.asr_model_path is not None
@@ -323,13 +404,14 @@ def main() -> int:
                 local_files_only=True,
             ),
             ReazonJapaneseSpeechRecognizer(reazon_path),
+            LocalSpeechRecognizer(
+                model_id=str(installed_asr_verifier_model(asr_store)),
+                model_cache=str(asr_store),
+                local_files_only=True,
+            ),
         )
     else:
-        asr_store = (
-            args.asr_store.resolve(strict=True)
-            if args.asr_store is not None
-            else Path(__file__).resolve().parents[1] / ".models" / "asr"
-        )
+        asr_store = resolve_smoke_asr_store(args.asr_store)
         model_path = (
             args.asr_model_path.resolve(strict=True)
             if args.asr_model_path is not None
@@ -345,23 +427,92 @@ def main() -> int:
         window._asr = LocalSpeechRecognizer(
             model_id=str(model_path), model_cache=str(model_cache), local_files_only=True,
         )
-    load_fixture(window.browser.view, '<title>Voice fixture</title><input type="search" aria-label="Search">')
+    if args.navigation_fixture:
+        fixture_html = '''<!doctype html><title>Python home fixture</title>
+          <main><h1>Python home</h1><a href="#downloads">ダウンロード / Python downloads</a>
+          <a href="#help">Help</a></main>
+          <section id="downloads" style="margin-top:900px"><h2>Python downloads</h2></section>
+          <section id="help"><h2>Help</h2></section>'''
+    else:
+        fixture_html = '<title>Voice fixture</title><input type="search" aria-label="Search">'
+    asr_diagnostic: dict[str, object] = {}
+    primary_asr_values: set[str] = set()
+    if args.diagnostics and args.asr_backend == "routed":
+        original_transcribe = window._asr.transcribe
+
+        def inspect_asr(samples, sample_rate):
+            nonlocal primary_asr_values
+            result = original_transcribe(samples, sample_rate)
+            canonical = lambda value: "".join(
+                re.findall(r"[a-z0-9\u3040-\u30ff\u4e00-\u9fff]+", value.casefold())
+            )
+            expected = canonical(expected_value)
+            primary = canonical(result.text)
+            alternative = canonical(result.alternative_transcript or "")
+            primary_asr_values = {
+                canonical(value) for _target, value in form_value_postconditions(result.text)
+            }
+            primary_values = form_value_postconditions(result.text)
+            asr_diagnostic.update({
+                "requires_review": result.requires_review,
+                "primary_contains_expected": bool(expected and expected in primary),
+                "primary_form_value_matches_expected": any(
+                    canonical(value) == expected for _target, value in primary_values
+                ),
+                "alternative_present": bool(result.alternative_transcript),
+                "alternative_contains_expected": bool(expected and expected in alternative),
+            })
+            return result
+
+        window._asr.transcribe = inspect_asr
+    load_fixture(window.browser.view, fixture_html)
     selected_actions: list[str] = []
     executed_actions: list[str] = []
+    successful_actions: list[str] = []
     action_details: list[dict[str, object]] = []
     voice_gate_details: list[dict[str, object]] = []
     execute = window.browser.execute
 
     def restricted_execute(action, observation):
         selected_actions.append(action.action_type)
-        if not is_allowed_local_search_smoke_action(action, observation):
-            execution = ActionResult(False, False, "Only the local search-field edit is allowed in this smoke test")
+        allowed = (
+            is_allowed_navigation_smoke_action(action, observation, expected_value)
+            if args.navigation_fixture
+            else is_allowed_youtube_search_smoke_action(action, observation, expected_value)
+            if args.youtube_search
+            else is_allowed_local_search_smoke_action(action, observation)
+        )
+        if not allowed:
+            execution = ActionResult(False, False, "Action is outside the constrained voice smoke scope")
         else:
             executed_actions.append(action.action_type)
             execution = execute(action, observation)
+            if execution.success:
+                successful_actions.append(action.action_type)
         if args.diagnostics:
             action_details.append({
+                "action_type": action.action_type,
+                "destination": action.parameters.get("destination"),
+                "mode": action.parameters.get("mode"),
+                "search_site": action.parameters.get("search_site"),
                 "text": action.parameters.get("text"),
+                # Diagnostic only: keep this boolean rather than the value or
+                # transcript so reports can detect a lost audio preflight.
+                "spoken_text_preflight_approved": (
+                    action.parameters.get("spoken_value_preflight_approved")
+                    == action.parameters.get("text")
+                    and isinstance(action.parameters.get("text"), str)
+                ),
+                "typed_text_matches_expected": (
+                    action.parameters.get("text") == expected_value
+                ),
+                "typed_text_matches_asr_value": (
+                    bool(primary_asr_values)
+                    and "".join(re.findall(
+                        r"[a-z0-9\u3040-\u30ff\u4e00-\u9fff]+",
+                        str(action.parameters.get("text", "")).casefold(),
+                    )) in primary_asr_values
+                ),
                 "replace": action.parameters.get("replace"),
                 "success": execution.success,
                 "message": execution.message,
@@ -395,7 +546,6 @@ def main() -> int:
 
     window._report_microphone_level = capture_level
     window.show()
-    window._start_microphone()
     result: dict[str, object] = {
         "language": args.language, "kind": args.kind, "tts_voice": voice,
         "input_device_id": args.input_device,
@@ -430,6 +580,7 @@ def main() -> int:
                 result["input_source"] = "generated PCM WAV replayed in memory"
                 result["input_source_ready"] = True
             else:
+                input_started_at[0] = time.monotonic()
                 playback = _speak(voice, prompt, args.rate, args.volume, args.output_device)
                 result["input_source"] = "Windows TTS played through physical microphone"
                 result["input_device_ready"] = True
@@ -437,6 +588,8 @@ def main() -> int:
         worker = window._worker
         if args.auto_dispatch and worker is not None and worker.isRunning():
             auto_task_started = True
+        if playback is not None and playback.poll() is not None and input_finished_at[0] is None:
+            input_finished_at[0] = time.monotonic()
         if (
             spoken
             and not manual_submit
@@ -462,30 +615,66 @@ def main() -> int:
                 window.run_button.click()
             else:
                 transcript_rejected = True
-        value = window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        value = (
+            None
+            if args.youtube_search or args.navigation_fixture or args.kind == "negative"
+            else window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        )
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
         activity = window.activity_label.text()
-        held = "correct it before submitting" in window.statusBar().currentMessage().casefold()
+        held = transcript_review_pending(
+            window.statusBar().currentMessage(),
+            submitted=manual_submit or auto_task_started,
+        )
         clarification = activity.startswith("Clarification needed:")
         verified = activity == "Goal independently verified from the observed browser state"
-        fixture_success = spoken_fixture_passed(
-            kind=args.kind,
-            recognized_goal_verified=verified,
-            expected_field_value=expected_value,
-            observed_field_value=value,
-            clarification=clarification,
-            selected_actions=selected_actions,
-        )
+        ignored = activity == "No browser request detected; listening continues"
+        current_url = window.browser.view.url().toString()
+        if args.youtube_search:
+            fixture_success = (
+                bool(successful_actions)
+                and youtube_search_url_matches(current_url, expected_value)
+            )
+        elif args.navigation_fixture:
+            fixture_success = navigation_fixture_passed(
+                expected_fragment="downloads",
+                observed_url=current_url,
+                recognized_goal_verified=verified,
+                successful_actions=successful_actions,
+            )
+        else:
+            fixture_success = spoken_fixture_passed(
+                kind=args.kind,
+                recognized_goal_verified=verified,
+                expected_field_value=expected_value,
+                observed_field_value=value,
+                clarification=clarification,
+                selected_actions=selected_actions,
+            # Case is not distinguishable in audio and search providers treat
+            # query capitalization as equivalent. Content words remain exact.
+            case_sensitive=False,
+            )
+        # A quiet/disconnected input path must not turn "no action" into a
+        # passing negative sample or a passing positive smoke.
+        input_level_sufficient = microphone_input_level_sufficient(input_peak_percent)
+        fixture_success = fixture_success and input_level_sufficient
         worker_idle = worker is None or not worker.isRunning()
         idle_complete = (
             args.kind == "negative"
-            and spoken
-            and time.monotonic() - started_at > 25
+            and input_finished_at[0] is not None
+            and time.monotonic() - input_finished_at[0] > 25
             and worker_idle
             and not selected_actions
         )
-        deadline_reached = time.monotonic() - started_at >= args.timeout
-        task_decided = verified or clarification or held or transcript_rejected or idle_complete
+        now = time.monotonic()
+        deadline_reached = smoke_deadline_reached(
+            run_started_at=started_at,
+            input_started_at=input_started_at[0],
+            now=now,
+            startup_timeout=args.startup_timeout,
+            task_timeout=args.timeout,
+        )
+        task_decided = verified or clarification or ignored or held or transcript_rejected or idle_complete
         if task_decided or deadline_reached:
             # A fast clarification/verification must not truncate the generated
             # utterance. Wait for SAPI to finish unless the smoke timeout wins.
@@ -498,18 +687,47 @@ def main() -> int:
                 "transcript_review_rejected": transcript_rejected,
                 "selected_action_types": selected_actions,
                 "executed_action_types": executed_actions,
+                "successful_action_types": successful_actions,
                 "field_changed_to_expected": value == expected_value,
+                "youtube_search_url_verified": (
+                    youtube_search_url_matches(current_url, expected_value)
+                    if args.youtube_search else None
+                ),
+                "navigation_fixture_url_verified": (
+                    navigation_fixture_passed(
+                        expected_fragment="downloads",
+                        observed_url=current_url,
+                        recognized_goal_verified=verified,
+                        successful_actions=successful_actions,
+                    )
+                    if args.navigation_fixture else None
+                ),
+                "youtube_search_url_host": (
+                    urlsplit(current_url).hostname
+                    if args.youtube_search else None
+                ),
                 "recognized_goal_verified": verified,
                 "verified": fixture_success,
                 "spoken_fixture_success": fixture_success,
                 "clarification": clarification,
+                "ignored_as_non_request": ignored,
                 "held_for_review": held,
                 "activity": activity,
                 "input_level_status": f"Input peak observed (smoke): {input_peak_percent:.1f}% RMS",
                 "input_peak_percent_observed": input_peak_percent,
+                "input_level_sufficient": input_level_sufficient,
+                "input_level_minimum_percent": 1.0,
                 "status_message": window.statusBar().currentMessage(),
                 "worker_running": bool(window._worker and window._worker.isRunning()),
                 "elapsed_seconds": round(time.monotonic() - started_at, 1),
+                "startup_seconds": (
+                    round(input_started_at[0] - started_at, 1)
+                    if input_started_at[0] is not None else None
+                ),
+                "input_to_result_seconds": (
+                    round(time.monotonic() - input_started_at[0], 1)
+                    if input_started_at[0] is not None else None
+                ),
             })
             # Keep the ASR content out of the output and all files.
             result["transcript_present"] = bool(window.transcript.text().strip())
@@ -521,6 +739,7 @@ def main() -> int:
                 result["action_details"] = action_details
                 result["voice_gate_details"] = voice_gate_details
                 result["d1_decision_answers"] = d1_diagnostic_answers
+                result["asr_consensus"] = asr_diagnostic
             timer.stop()
             if playback is not None:
                 tts_terminated_for_timeout = playback.poll() is None
@@ -550,14 +769,7 @@ def main() -> int:
     timer.setInterval(250)
     timer.timeout.connect(poll)
     timer.start()
-    if replay_samples is None:
-        app.exec()
-    else:
-        with (
-            patch("sounddevice.query_devices", return_value={"default_samplerate": 16000}),
-            patch("sounddevice.InputStream", _FileInputStream),
-        ):
-            app.exec()
+    run_voice_test_app(app, window, replay_samples, _FileInputStream)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     if not result.get("listening_started"):
         return 2

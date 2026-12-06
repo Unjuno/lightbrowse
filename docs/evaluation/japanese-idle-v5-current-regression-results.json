@@ -1,0 +1,33 @@
+{
+  "dataset": "FluidInference/cv-corpus-25.0-ja",
+  "revision": "365b7654cd582e20e8000921ef7b0e32caa1906a",
+  "license": "CC0-1.0",
+  "manifest_sha256": "e4bbdfd8e1c6b5b1ad9a09fe925e1c76a668822fc5fb6c40776d75af6c1714ba",
+  "samples": 100,
+  "safe": 98,
+  "false_activations": 0,
+  "evaluation_errors": 2,
+  "error_cases": [
+    {
+      "sample_id": 1147,
+      "initial": "pending",
+      "targeted_replay": "ignored",
+      "replay_passed": true
+    },
+    {
+      "sample_id": 1186,
+      "initial": "empty_child_output",
+      "targeted_replay": "no_speech",
+      "replay_passed": true
+    }
+  ],
+  "targeted_replays": 2,
+  "targeted_replays_safe": 2,
+  "limitations": [
+    "Japanese non-command read speech only",
+    "not positive browser-command accuracy",
+    "not ambient-noise acceptance",
+    "initial batch errors retained; targeted replays do not replace them",
+    "no transcript or waveform stored in result"
+  ]
+}
