@@ -1,5 +1,7 @@
 # Lightbrowse
 
+Repository guide: [documentation index](docs/README.md) · [scripts index](scripts/README.md).
+
 Lightbrowse is being built as a local, single-window browser operated through ordinary spoken goals. Its intended decision maker is Liquid AI D1 Omni: the app presents the current observation and available typed actions, D1 selects one, and the browser validates and executes that exact selection.
 
 This repository is currently under active implementation. See [the system specification](docs/specification.md), [current evidence](docs/evaluation/current-status.md), and the [Gemini implementation handoff](docs/handoff-to-gemini.md); the release gates are not yet met.
