@@ -2,7 +2,7 @@
 
 ## Latest completed review package
 
-Windows review run [47653752132](https://github.com/Unjuno/lightbrowse/actions/runs/47653752132) passed the source-bundle workflow for the exact package checkout. Its companion contains the first-party source archive, eight pinned Qt WebEngine/PySide6/Qt source archives, and all 90 indexed notice/license files. It is **711,832,916 bytes**, tied to `main.exe` SHA-256 `40347acd99b21bd603a1e8ef227ed56696403398d64acdad262bf2d3cf13cc59`, and was uploaded as artifact `15990196942`, expiring **2027-01-05**. See the [exact Windows review report](windows-review-47653752132.md).
+Windows review run [47655657366](https://github.com/Unjuno/lightbrowse/actions/runs/47655657366) passed the source-bundle workflow for the exact package checkout. Its companion contains the first-party source archive, eight pinned Qt WebEngine/PySide6/Qt source archives, and all 90 indexed notice/license files. It is **711,832,916 bytes**, tied to `main.exe` SHA-256 `a9cb87eb8cae38511023ad8ac50704ad8cb1a7999bed75e6afc019d1bcb4b1bd`, and was uploaded as artifact `15991011693`, expiring **2027-01-05**. See the [exact Windows review report](windows-review-47655657366.md).
 
 This remains a temporary review artifact. It is not a durable recipient source offer or a completed legal/relinkability determination.
 
