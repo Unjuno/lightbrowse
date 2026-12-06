@@ -65,11 +65,10 @@ class LocalAssetProvisioningTests(unittest.TestCase):
             original_argv = sys.argv
             observed = []
             progress = []
+            def fake_child(command, **kwargs):
+                observed.append((kwargs["env"]["LIGHTBROWSE_SETUP_CHILD"], command[2:], kwargs))
 
-            def fake_run_path(path, *, run_name):
-                observed.append((Path(path).name, list(sys.argv), run_name))
-
-            with patch("lightbrowse.provisioning.runpy.run_path", side_effect=fake_run_path):
+            with patch("lightbrowse.provisioning.run_cancellable_process", side_effect=fake_child):
                 provision_local_assets(
                     model_dir,
                     root=root / "source",
@@ -79,15 +78,15 @@ class LocalAssetProvisioningTests(unittest.TestCase):
 
             self.assertIs(sys.argv, original_argv)
             self.assertEqual([item[0] for item in observed], list(SETUP_SCRIPTS))
-            self.assertTrue(all(item[2] == "__main__" for item in observed))
             self.assertEqual(
-                observed[0][1][-4:],
+                observed[0][1],
                 ["--model-dir", str(model_dir.resolve()), "--backend", "cpu"],
             )
             self.assertTrue(all(
                 item[1][-2:] == ["--model-dir", str(model_dir.resolve())]
                 for item in observed[1:]
             ))
+            self.assertEqual(observed[0][2]["env"]["LIGHTBROWSE_SETUP_CHILD"], SETUP_SCRIPTS[0])
             self.assertEqual(len(progress), len(SETUP_SCRIPTS) + 1)
 
     def test_vulkan_backend_is_passed_only_to_runtime_setup(self):
@@ -98,11 +97,10 @@ class LocalAssetProvisioningTests(unittest.TestCase):
             for name in SETUP_SCRIPTS:
                 (setup / name).write_text("pass\n", encoding="utf-8")
             observed = []
+            def fake_child(command, **kwargs):
+                observed.append((kwargs["env"]["LIGHTBROWSE_SETUP_CHILD"], command[2:]))
 
-            def fake_run_path(path, *, run_name):
-                observed.append((Path(path).name, list(sys.argv)))
-
-            with patch("lightbrowse.provisioning.runpy.run_path", side_effect=fake_run_path):
+            with patch("lightbrowse.provisioning.run_cancellable_process", side_effect=fake_child):
                 provision_local_assets(
                     root / "models",
                     root=root / "source",

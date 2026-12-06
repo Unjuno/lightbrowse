@@ -150,6 +150,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         window = LightbrowseWindow.__new__(LightbrowseWindow)
         window.setup_models_button = Mock()
         window.activity_label = Mock()
+        window.cancel_setup_button = Mock()
         window.models_dir = Path("C:/isolated/Lightbrowse/models")
         window.root = Path("C:/isolated/Lightbrowse")
         dialog = Mock()
@@ -176,8 +177,44 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker.progress.connect.assert_called_once_with(window.activity_label.setText)
         worker.succeeded.connect.assert_called_once_with(window._on_model_setup_succeeded)
         worker.failure.connect.assert_called_once_with(window._on_model_setup_failed)
+        worker.cancelled.connect.assert_called_once_with(window._on_model_setup_cancelled)
         window.setup_models_button.setEnabled.assert_called_once_with(False)
+        window.cancel_setup_button.setVisible.assert_called_once_with(True)
         worker.start.assert_called_once_with()
+
+    def test_cancel_button_requests_worker_stop_and_preserves_retryable_ui(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        worker = Mock()
+        worker.isRunning.return_value = True
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window._setup_worker = worker
+        window.cancel_setup_button = Mock()
+        window.activity_label = Mock()
+
+        LightbrowseWindow._cancel_model_setup(window)
+
+        worker.cancel.assert_called_once_with()
+        window.cancel_setup_button.setEnabled.assert_called_once_with(False)
+        window.activity_label.setText.assert_called_once_with(
+            "Stopping model downloads; resumable data is kept"
+        )
+
+    def test_cancelled_setup_reenables_setup_for_retry(self):
+        from lightbrowse.app import LightbrowseWindow
+
+        window = LightbrowseWindow.__new__(LightbrowseWindow)
+        window.cancel_setup_button = Mock()
+        window.setup_models_button = Mock()
+        window.activity_label = Mock()
+
+        LightbrowseWindow._on_model_setup_cancelled(window)
+
+        window.setup_models_button.setEnabled.assert_called_once_with(True)
+        window.setup_models_button.setText.assert_called_once_with("Retry model setup")
+        window.activity_label.setText.assert_called_once_with(
+            "Model setup cancelled; resumable downloads are kept"
+        )
 
     def test_microphone_level_keeps_quiet_nonzero_input_visible(self):
         from lightbrowse.app import LightbrowseWindow

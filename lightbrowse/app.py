@@ -63,7 +63,7 @@ from .live_goal_verifier import (
     with_approved_search_query,
 )
 from .model_assets import resolve_d1_model_assets
-from .provisioning import provision_local_assets
+from .provisioning import ProvisioningCancelled, provision_local_assets
 from .qt_browser import QtBrowser, create_off_the_record_profile
 from .speech import (
     ASRResult,
@@ -632,12 +632,17 @@ class _AssetSetupWorker(QThread):
     progress = Signal(str)
     succeeded = Signal()
     failure = Signal(str)
+    cancelled = Signal()
 
     def __init__(self, model_dir: Path, root: Path, parent=None, *, runtime_backend: str = "cpu") -> None:
         super().__init__(parent)
         self.model_dir = model_dir
         self.root = root
         self.runtime_backend = runtime_backend
+        self._cancel_requested = threading.Event()
+
+    def cancel(self) -> None:
+        self._cancel_requested.set()
 
     def run(self) -> None:
         try:
@@ -646,8 +651,11 @@ class _AssetSetupWorker(QThread):
                 root=self.root,
                 progress=self.progress.emit,
                 runtime_backend=self.runtime_backend,
+                cancellation=self._cancel_requested,
             )
             self.succeeded.emit()
+        except ProvisioningCancelled:
+            self.cancelled.emit()
         except Exception as exc:
             self.failure.emit(f"Local model setup failed: {exc}")
 
@@ -745,6 +753,9 @@ class LightbrowseWindow(QMainWindow):
         model_row = QHBoxLayout()
         model_row.addWidget(self.model_label)
         model_row.addWidget(self.setup_models_button)
+        self.cancel_setup_button = QPushButton("Cancel download")
+        self.cancel_setup_button.setVisible(False)
+        model_row.addWidget(self.cancel_setup_button)
         model_row.addWidget(self.activity_label, 1)
 
         self.view = QWebEngineView()
@@ -772,6 +783,7 @@ class LightbrowseWindow(QMainWindow):
         self.run_button.clicked.connect(self._run_transcript_now)
         self.cancel_pending_button.clicked.connect(self._cancel_pending_voice_goal)
         self.setup_models_button.clicked.connect(self._confirm_and_setup_models)
+        self.cancel_setup_button.clicked.connect(self._cancel_model_setup)
         self.mic_button.clicked.connect(self._toggle_microphone)
         self.transcript.textEdited.connect(self._on_transcript_edit)
         self.view.urlChanged.connect(lambda url: self.address.setText(url.toString()))
@@ -1117,6 +1129,8 @@ class LightbrowseWindow(QMainWindow):
             return
         runtime_backend = "vulkan" if runtime_choice.startswith("Vulkan") else "cpu"
         self.setup_models_button.setEnabled(False)
+        self.cancel_setup_button.setVisible(True)
+        self.cancel_setup_button.setEnabled(True)
         self.activity_label.setText(f"Preparing local {runtime_backend} model downloads")
         self._setup_worker = _AssetSetupWorker(
             self.models_dir, self.root, self, runtime_backend=runtime_backend
@@ -1124,20 +1138,42 @@ class LightbrowseWindow(QMainWindow):
         self._setup_worker.progress.connect(self.activity_label.setText)
         self._setup_worker.succeeded.connect(self._on_model_setup_succeeded)
         self._setup_worker.failure.connect(self._on_model_setup_failed)
+        self._setup_worker.cancelled.connect(self._on_model_setup_cancelled)
         self._setup_worker.start()
+
+    @Slot()
+    def _cancel_model_setup(self) -> None:
+        worker = getattr(self, "_setup_worker", None)
+        if worker is None or not worker.isRunning():
+            return
+        self.cancel_setup_button.setEnabled(False)
+        self.activity_label.setText("Stopping model downloads; resumable data is kept")
+        worker.cancel()
 
     @Slot()
     def _on_model_setup_succeeded(self) -> None:
         self.setup_models_button.setText("Local models ready")
         self.setup_models_button.setEnabled(False)
+        self.cancel_setup_button.setVisible(False)
+        self.cancel_setup_button.setEnabled(False)
         self.activity_label.setText("Local models are ready; starting D1 and microphone")
         self._load_d1()
         self._start_microphone()
 
     @Slot(str)
     def _on_model_setup_failed(self, message: str) -> None:
+        self.cancel_setup_button.setVisible(False)
+        self.cancel_setup_button.setEnabled(False)
         self.setup_models_button.setEnabled(True)
         self._show_error(message)
+
+    @Slot()
+    def _on_model_setup_cancelled(self) -> None:
+        self.cancel_setup_button.setVisible(False)
+        self.cancel_setup_button.setEnabled(False)
+        self.setup_models_button.setEnabled(True)
+        self.setup_models_button.setText("Retry model setup")
+        self.activity_label.setText("Model setup cancelled; resumable downloads are kept")
 
     def _toggle_microphone(self) -> None:
         with self._mic_lifecycle_lock:
@@ -1343,7 +1379,7 @@ class LightbrowseWindow(QMainWindow):
         setup_worker = getattr(self, "_setup_worker", None)
         if setup_worker is not None and setup_worker.isRunning():
             self.statusBar().showMessage(
-                "Model downloads are still running. Wait for setup to finish before closing."
+                "Model downloads are running. Use Cancel download and wait for it to stop before closing."
             )
             event.ignore()
             return
@@ -1357,6 +1393,18 @@ class LightbrowseWindow(QMainWindow):
 
 
 def main() -> int:
+    if "--provision-local-assets-child" in sys.argv:
+        from .provisioning import SETUP_SCRIPTS, setup_script_directory
+        child_index = sys.argv.index("--provision-local-assets-child")
+        args = sys.argv[child_index + 1:]
+        script_name = os.environ.pop("LIGHTBROWSE_SETUP_CHILD", "")
+        if script_name not in SETUP_SCRIPTS:
+            raise SystemExit("Invalid packaged model setup request")
+        script = setup_script_directory(ROOT) / script_name
+        sys.argv = [str(script), *args]
+        import runpy
+        runpy.run_path(str(script), run_name="__main__")
+        return 0
     app = QApplication(sys.argv)
     app.setApplicationName("Lightbrowse")
     if "--packaged-first-run-smoke-test" in sys.argv:

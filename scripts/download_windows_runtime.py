@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import uuid
 from pathlib import Path, PurePosixPath
 import tempfile
@@ -72,6 +73,12 @@ def _download_and_install(root: Path, backend: str) -> Path:
     if backend not in RUNTIME_URLS:
         raise ValueError("backend must be 'cpu' or 'vulkan'")
     target = root / RUNTIME_TARGETS[backend]
+    requested_staging = os.environ.get("LIGHTBROWSE_SETUP_STAGING_DIR")
+    staging_root = Path(requested_staging).resolve() if requested_staging else root
+    root_resolved = root.resolve()
+    if staging_root != root_resolved and root_resolved not in staging_root.parents:
+        raise ValueError("Setup staging directory must stay inside the model store")
+    staging_root.mkdir(parents=True, exist_ok=True)
     digest = RUNTIME_SHA256[backend]
     if target.exists():
         stamp = target / MARKER
@@ -87,7 +94,7 @@ def _download_and_install(root: Path, backend: str) -> Path:
                 if license_digest != RUNTIME_LICENSE_SHA256[backend]:
                     raise ValueError(f"Existing {backend} llama.cpp license failed SHA-256 verification")
             else:
-                with tempfile.TemporaryDirectory(dir=root) as temporary:
+                with tempfile.TemporaryDirectory(dir=staging_root) as temporary:
                     staged_license = Path(temporary) / RUNTIME_LICENSE_FILENAME
                     _download_verified_license(backend, staged_license)
                     staged_license.replace(license_path)
@@ -98,7 +105,7 @@ def _download_and_install(root: Path, backend: str) -> Path:
         # before this directory is moved aside.
 
     root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=root) as temporary:
+    with tempfile.TemporaryDirectory(dir=staging_root) as temporary:
         work = Path(temporary)
         archive = work / "runtime.zip"
         urllib.request.urlretrieve(RUNTIME_URLS[backend], archive)
