@@ -184,7 +184,7 @@ def freeze(source: Path, output: Path, repository: Path, version: int) -> str:
         ("contextvars", "weakref", "ast") if version == 63 else
         ("gettext", "shlex", "linecache") if version == 64 else
         ("inspect", "tokenize", "traceback") if version == 65 else
-        ("pprint", "shutil", "textwrap")
+        ("pprint", "shutil", "unicodedata")
     )
     for index, page in enumerate(scroll_pages, 1):
         url = f"https://docs.python.org/3/library/{page}.html"
