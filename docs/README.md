@@ -26,7 +26,7 @@ Use these files as the maintained entry points. Dated reports preserve historica
 - [Privacy review](packaging/privacy-review.md).
 - [Corresponding source bundle](packaging/corresponding-source-bundle.md).
 - [Code signing policy](packaging/code-signing-policy.md).
-- [Latest Windows package report](packaging/windows-review-47703592182.md).
+- [Latest detailed Windows package report](packaging/windows-review-47703592182.md). The newer workflow run [47707913434](https://github.com/Unjuno/lightbrowse/actions/runs/47707913434) rebuilt the unsigned review package after documentation updates; its CI result is summarized in the [roadmap](../ROADMAP.md).
 - [Fresh external model-store provisioning review](packaging/fresh-model-store-review-2026-12-07.md).
 - Previous package report and [2026-12-07 microphone follow-up](packaging/windows-review-47655657366.md#2026-12-07-exact-package-microphone-follow-up).
 - Earlier `windows-review-<run-id>.md` files are per-build audit snapshots. Keep them for provenance; do not use them to override newer results.
