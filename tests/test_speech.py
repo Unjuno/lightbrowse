@@ -11,6 +11,7 @@ from lightbrowse.asr_assets import (
     ASR_FILES, ASR_MODEL_ENV, ASR_REPO, ASR_REVISION,
     JAPANESE_ASR_FILES, JAPANESE_ASR_REPO, JAPANESE_ASR_REVISION,
     MissingASRModel, configured_asr_model, installed_asr_model,
+    installed_asr_verifier_model,
     installed_japanese_asr_model,
 )
 
@@ -83,6 +84,15 @@ class ASRModelProvisioningTests(unittest.TestCase):
             for name in ASR_FILES:
                 (snapshot / name).touch()
             self.assertEqual(installed_asr_model(cache), str(snapshot))
+
+    def test_asr_cross_check_resolves_the_other_pinned_snapshot(self):
+        with TemporaryDirectory() as directory, patch.dict(os.environ, {ASR_MODEL_ENV: "small"}):
+            cache = Path(directory)
+            snapshot = cache / "models--Systran--faster-whisper-base" / "snapshots" / ASR_REVISION
+            snapshot.mkdir(parents=True)
+            for name in ASR_FILES:
+                (snapshot / name).touch()
+            self.assertEqual(installed_asr_verifier_model(cache), str(snapshot))
 
 
 class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
@@ -183,11 +193,78 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
             def transcribe(self, _samples, _sample_rate):
                 raise AssertionError("Japanese backend must not run for English")
 
-        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+        class EnglishVerifier:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type cat video", "en", 0.98, 0.3, -0.1, 0.0)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese(), EnglishVerifier()).transcribe(
             np.ones(160, dtype=np.float32), 16000
         )
         self.assertEqual(result.text, "Type cat video")
-        self.assertEqual(result.inference_seconds, 0.4)
+        self.assertEqual(result.inference_seconds, 0.7)
+        self.assertFalse(result.requires_review)
+
+    def test_conflicting_english_asr_values_require_review_before_hands_free_dispatch(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type Big Buck Bunnie into the Search box", "en", 0.99, 0.4, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise AssertionError("Japanese backend must not run for English")
+
+        class EnglishVerifier:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type Big Buck Bunny into the Search box", "en", 0.98, 1.8, -0.1, 0.0)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese(), EnglishVerifier()).transcribe(
+            np.ones(16000, dtype=np.float32), 16000
+        )
+
+        self.assertTrue(result.requires_review)
+        self.assertEqual(result.alternative_transcript, "Type Big Buck Bunny into the Search box")
+        self.assertAlmostEqual(result.inference_seconds, 2.2)
+        self.assertFalse(is_auto_submit_confident(result))
+
+    def test_english_word_boundary_disagreement_requires_review(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type BigBuck Bunny into the Search box", "en", 0.99, 0.4)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise AssertionError("Japanese backend must not run for English")
+
+        class EnglishVerifier:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("Type Big Buck Bunny into the Search box", "en", 0.98, 1.8)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese(), EnglishVerifier()).transcribe(
+            np.ones(16000, dtype=np.float32), 16000
+        )
+
+        self.assertTrue(result.requires_review)
+        self.assertEqual(result.alternative_transcript, "Type Big Buck Bunny into the Search box")
+        self.assertFalse(is_auto_submit_confident(result))
+
+    def test_japanese_asr_consensus_ignores_spacing_between_cjk_words(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索欄 に 猫の動画 と入力", "ja", 0.98, 0.4)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索欄に猫の動画と入力", "ja", 1.0, 0.3)
+
+        class EnglishVerifier:
+            def transcribe(self, _samples, _sample_rate):
+                raise AssertionError("English verifier must not run for Japanese")
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese(), EnglishVerifier()).transcribe(
+            np.ones(16000, dtype=np.float32), 16000
+        )
+
+        self.assertFalse(result.requires_review)
 
     def test_japanese_backend_failure_blocks_automatic_language_routing(self):
         class Multilingual:

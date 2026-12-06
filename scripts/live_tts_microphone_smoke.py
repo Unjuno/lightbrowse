@@ -27,9 +27,14 @@ try:
 except ImportError:  # Direct `python scripts/live_tts_microphone_smoke.py` execution.
     from d1_form_action_smoke import load_fixture
 from lightbrowse.agent_loop import ActionResult
-from lightbrowse.asr_assets import installed_asr_model, installed_japanese_asr_model
+from lightbrowse.asr_assets import (
+    installed_asr_model,
+    installed_asr_verifier_model,
+    installed_japanese_asr_model,
+)
 from lightbrowse.app import LightbrowseWindow
 from lightbrowse.d1_decision import D1SystemOneClient
+from lightbrowse.live_goal_verifier import form_value_postconditions
 from lightbrowse.speech import (
     ASRResult,
     LanguageRoutedSpeechRecognizer,
@@ -396,6 +401,11 @@ def main() -> int:
                 local_files_only=True,
             ),
             ReazonJapaneseSpeechRecognizer(reazon_path),
+            LocalSpeechRecognizer(
+                model_id=str(installed_asr_verifier_model(asr_store)),
+                model_cache=str(asr_store),
+                local_files_only=True,
+            ),
         )
     else:
         asr_store = (
@@ -426,6 +436,36 @@ def main() -> int:
           <section id="help"><h2>Help</h2></section>'''
     else:
         fixture_html = '<title>Voice fixture</title><input type="search" aria-label="Search">'
+    asr_diagnostic: dict[str, object] = {}
+    primary_asr_values: set[str] = set()
+    if args.diagnostics and args.asr_backend == "routed":
+        original_transcribe = window._asr.transcribe
+
+        def inspect_asr(samples, sample_rate):
+            nonlocal primary_asr_values
+            result = original_transcribe(samples, sample_rate)
+            canonical = lambda value: "".join(
+                re.findall(r"[a-z0-9\u3040-\u30ff\u4e00-\u9fff]+", value.casefold())
+            )
+            expected = canonical(expected_value)
+            primary = canonical(result.text)
+            alternative = canonical(result.alternative_transcript or "")
+            primary_asr_values = {
+                canonical(value) for _target, value in form_value_postconditions(result.text)
+            }
+            primary_values = form_value_postconditions(result.text)
+            asr_diagnostic.update({
+                "requires_review": result.requires_review,
+                "primary_contains_expected": bool(expected and expected in primary),
+                "primary_form_value_matches_expected": any(
+                    canonical(value) == expected for _target, value in primary_values
+                ),
+                "alternative_present": bool(result.alternative_transcript),
+                "alternative_contains_expected": bool(expected and expected in alternative),
+            })
+            return result
+
+        window._asr.transcribe = inspect_asr
     load_fixture(window.browser.view, fixture_html)
     selected_actions: list[str] = []
     executed_actions: list[str] = []
@@ -463,6 +503,16 @@ def main() -> int:
                     action.parameters.get("spoken_value_preflight_approved")
                     == action.parameters.get("text")
                     and isinstance(action.parameters.get("text"), str)
+                ),
+                "typed_text_matches_expected": (
+                    action.parameters.get("text") == expected_value
+                ),
+                "typed_text_matches_asr_value": (
+                    bool(primary_asr_values)
+                    and "".join(re.findall(
+                        r"[a-z0-9\u3040-\u30ff\u4e00-\u9fff]+",
+                        str(action.parameters.get("text", "")).casefold(),
+                    )) in primary_asr_values
                 ),
                 "replace": action.parameters.get("replace"),
                 "success": execution.success,
@@ -690,6 +740,7 @@ def main() -> int:
                 result["action_details"] = action_details
                 result["voice_gate_details"] = voice_gate_details
                 result["d1_decision_answers"] = d1_diagnostic_answers
+                result["asr_consensus"] = asr_diagnostic
             timer.stop()
             if playback is not None:
                 tts_terminated_for_timeout = playback.poll() is None

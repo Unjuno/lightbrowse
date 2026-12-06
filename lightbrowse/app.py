@@ -36,7 +36,12 @@ from PySide6.QtWidgets import (
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from .agent_loop import AgentLoop, Action, ActionResult, GoalCheck, LoopResult, LoopStatus, Observation
-from .asr_assets import MissingASRModel, installed_asr_model, installed_japanese_asr_model
+from .asr_assets import (
+    MissingASRModel,
+    installed_asr_model,
+    installed_asr_verifier_model,
+    installed_japanese_asr_model,
+)
 from .browser_actions import offer_browser_actions
 from .d1_decision import (
     D1AudioFieldVerifier,
@@ -806,6 +811,7 @@ class LightbrowseWindow(QMainWindow):
                 cache = resolve_models_directory(self.root) / "asr"
                 try:
                     model_id = installed_asr_model(cache)
+                    verifier_model_id = installed_asr_verifier_model(cache)
                     japanese_model_dir = installed_japanese_asr_model(cache)
                 except MissingASRModel:
                     self._show_missing_asr()
@@ -817,6 +823,9 @@ class LightbrowseWindow(QMainWindow):
                 self._asr = LanguageRoutedSpeechRecognizer(
                     LocalSpeechRecognizer(model_id=model_id, model_cache=cache, local_files_only=True),
                     ReazonJapaneseSpeechRecognizer(japanese_model_dir),
+                    LocalSpeechRecognizer(
+                        model_id=verifier_model_id, model_cache=cache, local_files_only=True
+                    ),
                 )
             asr = self._asr
             self._mic_session += 1

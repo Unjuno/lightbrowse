@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from huggingface_hub import snapshot_download
-from lightbrowse.asr_assets import ASR_FILES, configured_asr_model
+from lightbrowse.asr_assets import ASR_FILES, ASR_MODEL_SNAPSHOTS, configured_asr_model
 
 
 def main():
@@ -14,11 +14,14 @@ def main():
         repo, revision = configured_asr_model()
     except ValueError as exc:
         parser.error(str(exc))
-    snapshot = snapshot_download(
-        repo, revision=revision, allow_patterns=list(ASR_FILES),
-        cache_dir=args.model_dir.expanduser().resolve() / "asr",
-    )
-    print(f"ASR weights ready in {snapshot}")
+    cache_dir = args.model_dir.expanduser().resolve() / "asr"
+    requested = {(repo, revision), *ASR_MODEL_SNAPSHOTS}
+    for repo, revision in sorted(requested):
+        snapshot = snapshot_download(
+            repo, revision=revision, allow_patterns=list(ASR_FILES),
+            cache_dir=cache_dir,
+        )
+        print(f"ASR weights ready in {snapshot}", flush=True)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ Start with `docs/specification.md` for invariants, action/observation contracts,
 
 ## Release work still open
 
-0. **Do not merge or release until the form false-completion below is resolved.** A current-source synthetic English form replay said “Type Big Buck Bunny into the Search box.” The final field differed from the known spoken value while the app displayed success. Replaying the same prompt after a second D1 audio-verification call still produced the false success (USB mic input 27, 6.0% RMS). The harness's independent oracle rejected it. Repeating the same D1 inference is not independent verification. Design and test a separate signal (for example, an independently decoded ASR transcript checked against the observed field, or an explicit user confirmation flow); do not claim the current patch fixes this. Evidence: [synthetic form dictation evaluation](evaluation/current-source-synthetic-form-dictation-2026-12-06.md#follow-up-correlated-audio-approval-caused-false-completion).
+0. **Keep the release gate open for speech/form correctness.** A synthetic English form command collapsed “Big Buck” into “BigBuck”; the app first claimed completion for the resulting exact-field mismatch. Repeating the same D1 audio check did not catch it. The current source compares pinned faster-whisper-small and faster-whisper-base hypotheses and preserves Latin word boundaries in consensus. These are two sizes of the same Whisper model family, so this is a useful disagreement check, not statistically independent evidence. On the reproduced USB-mic case, the models now disagree, so hands-free mode asks for clarification and makes zero browser changes. This fixes the exposed case only; shared recognizer errors and held-out human accuracy remain unmeasured. Review the added model download size/startup cost and run the full multilingual and no-command evaluations. Evidence: [synthetic form dictation evaluation](evaluation/current-source-synthetic-form-dictation-2026-12-06.md#follow-up-correlated-audio-approval-caused-false-completion).
 1. Fix and independently measure the physical mic → ASR → D1 → action path. The latest smoke reached D1 but clarified instead of acting; do not call this an acoustic or voice pass.
 2. Meet the specification's held-out bilingual human positive-command and separate negative-speech gates using data whose terms permit the intended evaluation. TTS and read-speech corpora are development/regression evidence only.
 3. Audit active listening, inference, browsing, network endpoints, and storage on the exact final package with the microphone enabled.
@@ -53,6 +53,10 @@ Start with `docs/specification.md` for invariants, action/observation contracts,
 7. Build and rerun all acceptance/release checks on the exact same final artifact before publishing.
 
 Do not weaken the thresholds in `specification.md` or describe a review package as a public release.
+
+## Optimization handoff
+
+The user prioritizes completing and preserving the system structure before deeper optimization. Treat this repository state as the structural baseline for a later Google/Gemini optimization pass. Preserve the model-led action boundary, fresh observation after each action, independent goal verification, and fail-closed voice handling. Any latency or model change must be measured against the frozen gates and then a new disjoint evaluation set; do not substitute rules for D1 or mark the release ready from these targeted regressions.
 
 ## Useful local checks
 

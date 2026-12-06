@@ -364,16 +364,24 @@ class ReazonJapaneseSpeechRecognizer:
 
 
 class LanguageRoutedSpeechRecognizer:
-    """Use Whisper for language routing and Reazon-first Japanese transcripts."""
+    """Route Japanese through Reazon and require two Whisper hypotheses for English."""
 
-    def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
+    def __init__(
+        self,
+        multilingual: LocalSpeechRecognizer,
+        japanese: ReazonJapaneseSpeechRecognizer,
+        english_verifier: LocalSpeechRecognizer | None = None,
+    ) -> None:
         self.multilingual = multilingual
         self.japanese = japanese
+        self.english_verifier = english_verifier
 
     def warm_up(self) -> None:
-        # English-only sessions should not load the additional Japanese model.
-        # Reazon loads on first Japanese utterance in ``transcribe``.
+        # Reazon loads only for Japanese; the second English model is
+        # warmed before listening so model loading does not stall a command.
         self.multilingual.warm_up()
+        if self.english_verifier is not None:
+            self.english_verifier.warm_up()
 
     def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
         begin = getattr(self.multilingual, "begin_transcription", None)
@@ -386,10 +394,34 @@ class LanguageRoutedSpeechRecognizer:
                 return ASRResult("", "", 0.0, 0.0, None, None)
             detected = session.detected_result()
         if detected.language.casefold() not in {"ja", "jpn"}:
-            return (
+            primary = (
                 self.multilingual.finish_transcription(session)
                 if session is not None
                 else detected
+            )
+            if primary.language.casefold() not in {"en", "eng"}:
+                return primary
+            if self.english_verifier is None:
+                return replace(primary, requires_review=True)
+            try:
+                verifier = self.english_verifier.transcribe(samples, sample_rate)
+            except Exception:
+                return replace(primary, requires_review=True)
+            if not verifier.text.strip() or verifier.language.casefold() not in {"en", "eng"}:
+                return replace(
+                    primary,
+                    inference_seconds=primary.inference_seconds + verifier.inference_seconds,
+                    requires_review=True,
+                    alternative_transcript=verifier.text or None,
+                )
+            conflict = _normalize_transcript_for_consensus(primary.text) != _normalize_transcript_for_consensus(
+                verifier.text
+            )
+            return replace(
+                primary,
+                inference_seconds=primary.inference_seconds + verifier.inference_seconds,
+                requires_review=conflict,
+                alternative_transcript=verifier.text if conflict else None,
             )
         primary = (
             self.multilingual.finish_transcription(session)
@@ -445,12 +477,20 @@ class LanguageRoutedSpeechRecognizer:
 
 
 def _normalize_transcript_for_consensus(text: str) -> str:
-    """Ignore casing and punctuation while preserving distinct spoken words."""
-    return "".join(
-        character.casefold()
-        for character in text
-        if not character.isspace() and unicodedata.category(character)[0] not in {"P", "S", "Z"}
-    )
+    """Ignore case/punctuation and Japanese spacing, but preserve English word boundaries."""
+    characters = list(text.casefold())
+    normalized: list[str] = []
+    for index, character in enumerate(characters):
+        if character.isspace():
+            previous = next((item for item in reversed(characters[:index]) if not item.isspace()), "")
+            following = next((item for item in characters[index + 1 :] if not item.isspace()), "")
+            if previous.isascii() and previous.isalnum() and following.isascii() and following.isalnum():
+                if not normalized or normalized[-1] != " ":
+                    normalized.append(" ")
+            continue
+        if unicodedata.category(character)[0] not in {"P", "S", "Z"}:
+            normalized.append(character)
+    return "".join(normalized).strip()
 
 
 class VoiceActivitySegmenter:

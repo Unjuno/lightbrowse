@@ -1009,9 +1009,10 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         failed_listener, resumed_listener = Mock(), Mock()
         with (
             patch("lightbrowse.app.installed_asr_model", side_effect=["repo-id", "local-snapshot"]) as resolve,
+            patch("lightbrowse.app.installed_asr_verifier_model", return_value="verifier-model") as resolve_verifier,
             patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model") as resolve_ja,
-            patch("lightbrowse.app.LocalSpeechRecognizer", side_effect=[missing, installed]) as create_asr,
-            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
+            patch("lightbrowse.app.LocalSpeechRecognizer", side_effect=[missing, Mock(), installed, Mock()]) as create_asr,
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese, _english_verifier: multilingual),
             patch("lightbrowse.app.ContinuousVoiceListener", side_effect=[failed_listener, resumed_listener]),
             patch("lightbrowse.app.threading.Thread") as thread,
             patch.object(window, "_report_microphone_error") as report,
@@ -1026,9 +1027,11 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             window._warm_and_start_microphone(*thread.call_args.kwargs["args"])
             resumed_listener.start.assert_called_once()
             self.assertEqual(resolve.call_count, 2)
+            self.assertEqual(resolve_verifier.call_count, 2)
             self.assertEqual(resolve_ja.call_count, 2)
-            self.assertEqual(create_asr.call_args.kwargs["model_id"], "local-snapshot")
-            self.assertTrue(create_asr.call_args.kwargs["local_files_only"])
+            self.assertEqual(create_asr.call_args_list[2].kwargs["model_id"], "local-snapshot")
+            self.assertEqual(create_asr.call_args_list[3].kwargs["model_id"], "verifier-model")
+            self.assertTrue(create_asr.call_args_list[2].kwargs["local_files_only"])
 
     def test_pausing_while_asr_warms_prevents_microphone_from_opening(self):
         warmup_started = threading.Event()
@@ -1058,9 +1061,10 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         with (
             patch("lightbrowse.app.installed_asr_model", return_value="en-model"),
+            patch("lightbrowse.app.installed_asr_verifier_model", return_value="en-verifier"),
             patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model"),
             patch("lightbrowse.app.LocalSpeechRecognizer", return_value=FakeASR()),
-            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese, _english_verifier: multilingual),
             patch("lightbrowse.app.ContinuousVoiceListener", FakeListener),
         ):
             window._start_microphone()

@@ -937,7 +937,7 @@ class D1GoalVerifier:
 
 
 class D1AudioFieldVerifier:
-    """Compare a live dictated field with original audio after exact target checks."""
+    """Check live dictated field values against D1-approved input evidence."""
 
     def __init__(
         self, client: D1SystemOneClient, audio_wav: bytes, *, input_language: str | None = None
@@ -1065,13 +1065,13 @@ class D1AudioFieldVerifier:
             f"D1 compared the observed field value with original speech (match probability={match_probability:.3f})",
         )
 
+    @staticmethod
     def _check_d1_approved_page_values(
-        self,
         goal: str,
         observation: Observation,
         approved_values: Sequence[Mapping[str, Any]],
     ) -> GoalCheck:
-        """Check that the live field still matches D1's typed value before audio recheck."""
+        """Verify the live field still matches the D1-approved value and target."""
         conditions = form_value_postconditions(goal)
         if not approved_values:
             return GoalCheck(
@@ -1206,11 +1206,25 @@ class D1AudioFieldVerifier:
                 "the observed goal omits one or more D1-approved spoken field values",
                 requires_user=True,
             )
-        # The D1 preflight and the typed text share the same model decision, so
-        # matching the DOM to that decision is not independent verification.
-        # Re-check the current field against the original audio without giving
-        # the model the potentially mistranscribed ASR goal.
-        return self.check(goal, observation)
+        primary_values = sorted(
+            " ".join(value.split()).casefold() for _target, value in conditions
+        )
+        for alternative in observation.voice_text_alternatives:
+            alternative_conditions = form_value_postconditions(alternative)
+            alternative_values = sorted(
+                " ".join(value.split()).casefold()
+                for _target, value in alternative_conditions
+            )
+            if not alternative_values or alternative_values != primary_values:
+                return GoalCheck(
+                    False,
+                    "English ASR models disagree on the dictated field value; review the text",
+                    requires_user=True,
+                )
+        return GoalCheck(
+            True,
+            "current page fields match the D1-approved values and targets",
+        )
 
 
 def _safe_model_url(url: str) -> str:
