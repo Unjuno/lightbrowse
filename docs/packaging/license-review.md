@@ -6,6 +6,14 @@ Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/475778
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-06 exact-source Windows review with corresponding-source staging
+
+Manual Windows review run [47587597526](https://github.com/Unjuno/lightbrowse/actions/runs/47587597526) completed successfully on source `2339a2d7bcec75e83033d985edad4e8577a6769a`. The locked tests and package build passed, as did Qt WebEngine SDK staging, packaged smoke, clean-folder launch, isolated per-user install/launch/uninstall, model-store preservation, and uninstaller safeguards. The exact package contains **592 files / 589,112,917 bytes**; `main.exe` SHA-256 is `eb4e73f884e1361ef1264496eb5b723025f9891031aef99500dad5d1258c1b75` and Authenticode is **NotSigned**. All **90/90** indexed notice/license materials were independently verified by path, size, and SHA-256. Audit directory: `D:/CodexData/Lightbrowse/audit-47587597526/`.
+
+The run staged Qt WebEngine 6.140.0, PySide6/Qt 6.12.0, and QtBase, QtDeclarative, QtImageFormats, QtSvg, QtPositioning, and QtWebChannel sources. Source-companion artifact ID `15961054135` has GitHub digest `sha256:210bc2e9e0db18f952c1c8efbb79168d32308887fccbf4d0e00845d1ec14ce1d` and 30-day retention. The Qt WebEngine and PySide source archive SHA-256 values are `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3` and `099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751`; the six module hashes and package summary are in `lightbrowse-review-package-summary.txt` in the audit artifact.
+
+This proves that the workflow can stage the pinned materials for this candidate; the time-limited artifact is not a durable recipient source offer and does not prove exact binary-to-source correspondence, applicable license alternatives, recipient replacement/relink/install information, or Microsoft runtime redistribution eligibility. The 20-second package probe had the microphone disabled and only observed idle startup/default-page behavior; active-use privacy remains open. The package is unsigned and not cleared for public distribution.
+
 ## Project license versus D1 model terms (2026-12-05)
 
 The repository's `LICENSE` covers Lightbrowse's source under Apache-2.0. It does not license the separately acquired D1 weights. The selected `LiquidAI/d1-Omni-2B-GGUF` artifacts identify LFM Open License v1.0; the pinned downloader requires accepting that license before acquisition, and the UI discloses that commercial use by a legal entity with annual revenue at or above USD 10 million is not granted. The model is not bundled in the Windows package. Do not describe the weights as Apache-2.0 or make an unrestricted-use claim for the D1-powered product.
