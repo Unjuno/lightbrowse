@@ -34,6 +34,6 @@ WAVs and transcript-free summaries remain outside Git. The YouTube search WAVs a
 ## Verification and release status
 
 - Full local suite: **725 passed, 134 subtests passed**.
-- Windows PR workflow for this source: [47608308339](https://github.com/Unjuno/lightbrowse/actions/runs/47608308339) is running; package results will be added after completion.
+- Windows workflow [47608308339](https://github.com/Unjuno/lightbrowse/actions/runs/47608308339) was cancelled when GitHub prioritized the newer PR merge check. The current PR check [47609693551](https://github.com/Unjuno/lightbrowse/actions/runs/47609693551) and a manual review build with source-companion staging [47609736355](https://github.com/Unjuno/lightbrowse/actions/runs/47609736355) are running for the updated PR head.
 - Browser/recovery acceptance remains separately recorded as 50/50 browser tasks and 30/30 recovery tasks in [the fresh evaluation report](current-source-fresh-browser-recovery-2026-12-06.md).
 - Bilingual human browser-command acceptance, exact-package active-listening privacy, full redistribution/source clearance, and trusted signing remain open. This work does not make the package publicly releasable.
