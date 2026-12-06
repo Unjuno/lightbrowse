@@ -1,5 +1,11 @@
 # Privacy and network review
 
+## 2026-12-06 active-listener source smoke
+
+On product source `bb6a81972e064cf599e097df14c7464c5a0736bc` (same product code as the current review package; later changes only updated evaluation/packaging documentation), two generated SAPI prompts were replayed in memory through the production listener, routed ASR, loopback D1, browser dispatcher, and independent local navigation fixture. Japanese and English cases both reached the declared destination by a D1-selected click in 11.4 s and 9.7 s. There were no files in isolated roaming/local/temp roots before, during, or after either run. The audit sampled no process-tree TCP/UDP endpoints; the separately running D1 server was not in that process tree, and the HTTP requests are expected to use the validated loopback endpoint. Machine-readable reports and generated WAVs are outside Git at `D:/CodexData/Lightbrowse/privacy-active-source-2339a2d/`.
+
+This was synthetic PCM input to the source-tree harness, not physical microphone capture or the exact packaged binary. It covered only a local fixture, not external browsing, model provisioning, or all network/storage paths. The short polling interval can miss transient sockets; other processes and unmonitored storage are outside scope. This result supplements the exact-package idle probe but does not close active-use privacy for the release package.
+
 ## 2026-12-06 current unsigned Windows package 47577858569
 
 Workflow [47577858569](https://github.com/Unjuno/lightbrowse/actions/runs/47577858569) built source `4de531ea91e9acdb0604cadad456a41e69cabd8c`, with exact `main.exe` SHA-256 `ba6f4588e47ab8dfc3d7aa9127a917da43b0a74f68fca1988cc1da4a3b8c8643` (Authenticode **NotSigned**). The bounded 20-second exact-package probe used `--no-microphone` and the default blank page; it exited normally, sampled no endpoints, and found no files in the isolated monitored roots. This remains only an idle-start check. It does not cover continuous listening, ASR/D1 inference, model provisioning, normal page navigation, transient TCP/remote UDP, TLS contents, or storage outside the monitored roots. Exact-package active-use privacy remains open; details are in `D:/CodexData/Lightbrowse/windows-audit-47577858569/lightbrowse-package-privacy-probe.json`.
