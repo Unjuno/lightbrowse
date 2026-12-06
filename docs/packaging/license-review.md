@@ -1,5 +1,11 @@
 # Windows candidate license and notice review
 
+## 2026-12-06 local corresponding-source bundle assembly
+
+Added a repeatable source-bundle builder and hash-pinned Qt archive manifest. For Windows review executable SHA-256 `41f3bb3ecfbda34b862bdc7b2cc03fbc2dcb01c5512e17b872317b793ba9598e`, it assembled eight verified Qt WebEngine/PySide6/Qt module source archives and 90 exact-package license/notice files. The ZIP is **701,192,572 bytes**, SHA-256 `f75536d0fa9376ae7b244c846e05ca15051b2744fa58559c0a5d648a3dab4942`, held outside Git at `D:/CodexData/Lightbrowse/source-companion-47622173221-code-8d5.zip`. Its metadata associates product source `8d5b7472e186c758a90d20a409314751ca4fde38` and build checkout `1b824850f0e3c7e8ae8fb85c844cba0d52052e2f`. The bundle ZIP, all eight internal source hashes, and 90 included notice files were independently verified. Details: [bundle preparation report](corresponding-source-bundle.md).
+
+This provides locally assembled, integrity-checked source materials only. It is not published on a project-controlled durable release endpoint, and the binary does not yet provide a recipient-facing offer pointing to it. Complete binary/source correspondence, build/relink and installation-information tests, additional third-party inputs, and legal applicability remain open. **Distribution remains NOT CLEARED.**
+
 ## 2026-12-06 latest manual source-companion run
 
 Workflow [47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) built source `c455d3c9f61842353b74387249e8e01ef82fbdf2`, passed 718 locked tests, and staged the pinned Qt WebEngine, PySide6/Qt, and Qt module source archives. The source companion is artifact `15967696194`, SHA-256 `8517b068b7c2c8e2302aa86c8d3eb8b1aded5991cfc59e3d0edcae514efcbd3b`, with 30-day retention. The package had 592 files; `main.exe` SHA-256 is `e8913ee1644db3670a976edfbfbd0e7a6b7ee36295d685cd317930e91cc9e099` and Authenticode is **NotSigned**. All 90 indexed notice/license materials were included and hash-checked. Details: [Windows review report](windows-review-47601059014.md).

@@ -161,7 +161,7 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
 
         self.assertIn("licenses/QtWebEngine/source-materials/** text eol=lf", attributes)
         self.assertEqual(actual_paths, {item["path"] for item in manifest})
-        self.assertEqual(len(manifest), 16)
+        self.assertEqual(len(manifest), 17)
         for item in manifest:
             payload = (root / item["path"]).read_bytes()
             self.assertEqual(len(payload), item["bytes"], item["path"])
@@ -175,6 +175,19 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Python\\components.json", workflow)
         self.assertIn("lightbrowse-native-pe-inventory.csv", workflow)
         self.assertIn("lightbrowse-license-materials", workflow)
+
+    def test_every_package_review_builds_a_full_source_companion(self):
+        workflow = (ROOT / ".github" / "workflows" / "windows-review.yml").read_text(encoding="utf-8")
+        source_stage = workflow.split("- name: Prepare hash-verified Qt module and binding sources", 1)[1].split("- name:", 1)[0]
+        source_bundle = workflow.split("- name: Build exact corresponding-source bundle", 1)[1].split("- name:", 1)[0]
+        source_upload = workflow.split("- name: Upload exact corresponding-source bundle", 1)[1].split("- name:", 1)[0]
+
+        self.assertNotIn("if: github.event_name", source_stage)
+        self.assertIn("git archive --format=tar", source_bundle)
+        self.assertIn("build_corresponding_source_bundle.py", source_bundle)
+        self.assertIn("--first-party-source-archive", source_bundle)
+        self.assertNotIn("if: github.event_name", source_upload)
+        self.assertIn("retention-days: 30", source_upload)
 
 
 if __name__ == "__main__":
