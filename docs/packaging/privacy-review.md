@@ -1,5 +1,9 @@
 # Privacy and network review
 
+## 2026-12-07 latest unsigned package startup probe
+
+The latest structural-refactor package from [Windows review 47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182) passed the workflow's exact-package startup network/storage probe. The probe used the review workflow's isolated monitored roots; it is not evidence for active microphone use, ASR/D1 inference, model acquisition, ordinary website browsing, transient connections, TLS contents, or storage outside those roots. The package report and temporary audit artifact are indexed [here](windows-review-47703592182.md). Exact-package active-use privacy remains **OPEN**; this unsigned build is not cleared for distribution.
+
 ## 2026-12-06 exact-package active microphone attempt
 
 The exact review package from [run 47601059014](https://github.com/Unjuno/lightbrowse/actions/runs/47601059014) was launched with isolated `APPDATA`, `LOCALAPPDATA`, `TEMP`, and `TMP` roots and its existing model store configured externally. During one SAPI-to-physical-speaker search attempt, the package showed its microphone listening at 44.1 kHz and D1 ready, but did **not** accept the request: it stayed at `about:blank`, displayed “No browser request detected,” and performed no browser action. Its process samples observed only loopback TCP to the local D1 service; all three isolated storage roots remained empty before, during, and after. Ambient non-command speech appeared transiently in the editable recognition field but was not dispatched; audio and transcript were not saved. Details are in [the probe report](../evaluation/current-package-active-mic-probe-2026-12-06.md), with the transcript-free audit at `D:/CodexData/Lightbrowse/exact-package-active-audit-47601059014/`.

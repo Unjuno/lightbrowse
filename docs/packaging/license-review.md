@@ -1,5 +1,9 @@
 # Windows candidate license and notice review
 
+## 2026-12-07 latest unsigned package assembly
+
+Windows review workflow [47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182) passed on package source `aa927afd5bffecd3cc8b33da7db513ab8a1128b6`. It successfully built the unsigned review package, staged hash-verified Qt WebEngine runtime and Qt/PySide sources, generated the package inventory, and created a corresponding-source artifact. The temporary artifacts and their digests are recorded in [the package report](windows-review-47703592182.md). This is build and inventory evidence, not legal clearance. Exact binary/source correspondence, recipient relinking and installation-information obligations, durable source delivery, model terms, Microsoft runtime redistribution rights, and complete component-specific license review remain open. **Distribution remains NOT CLEARED.**
+
 ## 2026-12-06 latest exact corresponding-source Windows review
 
 Windows review workflow [47655657366](https://github.com/Unjuno/lightbrowse/actions/runs/47655657366) passed **748 tests** and successfully produced a source companion from the exact package checkout. The bundle contains the first-party source tar, eight hash-verified Qt WebEngine/PySide/Qt module source archives, and all 90 indexed package notice/license files. It is **711,832,916 bytes**; the run ties it to `main.exe` SHA-256 `a9cb87eb8cae38511023ad8ac50704ad8cb1a7999bed75e6afc019d1bcb4b1bd`. GitHub artifact `15991011693` expires **2027-01-05**. Independently checked package notice/license material matched **90/90** indexed paths, sizes, and hashes. Details: [Windows review report](windows-review-47655657366.md).

@@ -2,6 +2,8 @@
 
 Status: **RELEASE BLOCKER — no trusted signing service or publisher certificate is configured**
 
+The latest Windows review workflow is [47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182), for package source `aa927afd5bffecd3cc8b33da7db513ab8a1128b6`. It produced an explicitly unsigned review package; the artifact digest and retention are recorded in [the package report](windows-review-47703592182.md). This does not change the signing status or establish a release-signing route.
+
 Lightbrowse must publish Windows installers and executables with an Authenticode signature issued by a publicly trusted code-signing certificate or an explicitly approved open-source signing service. A self-signed certificate is not sufficient. Until that path is active and verified, Windows outputs are review artifacts only and must not be presented as release downloads.
 
 ## Release signing controls
