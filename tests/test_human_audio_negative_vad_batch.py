@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import json
 import hashlib
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from human_audio_negative_vad_batch import _build_parser, _is_false_activation
@@ -101,6 +102,43 @@ class HumanAudioNegativeVADBatchTests(unittest.TestCase):
         self.assertEqual(args.dataset_name, "TheAgenticDataCompany/open-yap-1k audio_previews/Sample")
         self.assertEqual(args.dataset_revision, "cae5c0617b2e225422076599ef99516b73c637e3")
         self.assertEqual(args.dataset_license, "CC-BY-4.0 (evaluation only; attribution required)")
+
+    def test_clip_evaluator_uses_the_production_language_routed_asr(self):
+        with (
+            patch.object(batch, "installed_asr_model", return_value="whisper-small") as whisper_asset,
+            patch.object(batch, "installed_japanese_asr_model", return_value="reazon-ja") as japanese_asset,
+            patch.object(batch, "LocalSpeechRecognizer") as whisper,
+            patch.object(batch, "ReazonJapaneseSpeechRecognizer") as reazon,
+            patch.object(batch, "LanguageRoutedSpeechRecognizer") as routed,
+        ):
+            recognizer, assets = batch._build_production_asr(Path("models"))
+
+        whisper_asset.assert_called_once_with(Path("models"))
+        japanese_asset.assert_called_once_with(Path("models"))
+        whisper.assert_called_once_with(
+            model_id="whisper-small", model_cache=Path("models"), local_files_only=True,
+        )
+        reazon.assert_called_once_with("reazon-ja")
+        routed.assert_called_once_with(whisper.return_value, reazon.return_value)
+        self.assertIs(recognizer, routed.return_value)
+        self.assertEqual(assets, {
+            "route": "production_language_router",
+            "multilingual_model": "whisper-small",
+            "japanese_model": "reazon-ja",
+        })
+
+    def test_clip_evaluator_can_override_only_multilingual_router_asset(self):
+        with (
+            patch.object(batch, "installed_asr_model") as whisper_asset,
+            patch.object(batch, "installed_japanese_asr_model", return_value="reazon-ja"),
+            patch.object(batch, "LocalSpeechRecognizer"),
+            patch.object(batch, "ReazonJapaneseSpeechRecognizer"),
+            patch.object(batch, "LanguageRoutedSpeechRecognizer"),
+        ):
+            _, assets = batch._build_production_asr(Path("models"), "whisper-test")
+
+        whisper_asset.assert_not_called()
+        self.assertEqual(assets["multilingual_model"], "whisper-test")
 
 
 if __name__ == "__main__":

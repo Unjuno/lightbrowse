@@ -86,6 +86,9 @@ AUTO_MICROPHONE_DECISION_CONTEXT = (
     "still be incidental speech or contain recognition errors. Decide from the words and current browser state "
     "whether they clearly ask for a browser action. A clear direct or goal-oriented browser request is actionable "
     "even though submission was automatic; a greeting, unrelated statement, or genuinely unclear request is not. "
+    "A bare phrase or statement is not a browser request, even if it could be typed into a search box. "
+    "For example, ‘札幌スクーリングへ行く’ is only a spoken statement: do not infer a request to search, type, "
+    "or navigate from it. Wait for the user to ask for a browser task. "
     "Choose an action for a clear request, and ask_user when intent cannot be determined."
 )
 

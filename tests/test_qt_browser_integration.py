@@ -257,6 +257,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIn("user may have corrected it", context)
         self.assertIn("clear direct or goal-oriented browser request is actionable", context)
         self.assertIn("ask_user when intent cannot be determined", context)
+        self.assertIn("A bare phrase or statement is not a browser request", context)
+        self.assertIn("\u672d\u5e4c\u30b9\u30af\u30fc\u30ea\u30f3\u30b0\u3078\u884c\u304f", context)
 
     def test_reload_verifier_observes_a_second_successful_http_load(self):
         visits = []

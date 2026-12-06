@@ -214,7 +214,7 @@ def navigation_fixture_passed(
 def is_allowed_youtube_search_smoke_action(
     action: Action, observation: Observation, expected_query: str
 ) -> bool:
-    """Restrict a live voice smoke to the exact requested YouTube search."""
+    """Allow only exact-query navigation or searchbox steps for a YouTube smoke."""
     if action.observation_id != observation.observation_id:
         return False
     if action.action_type == "wait":
@@ -225,16 +225,48 @@ def is_allowed_youtube_search_smoke_action(
             and not isinstance(milliseconds, bool)
             and 100 <= milliseconds <= 5000
         )
-    if action.action_type != "navigate":
+    expected = _canonical_search_text(expected_query)
+    if not expected:
         return False
-    parameters = action.parameters
-    return (
-        parameters.get("mode") == "search"
-        and parameters.get("search_site") == "youtube"
-        and isinstance(parameters.get("destination"), str)
-        and _canonical_search_text(parameters["destination"]) == _canonical_search_text(expected_query)
-        and bool(_canonical_search_text(expected_query))
-    )
+    if action.action_type == "navigate":
+        parameters = action.parameters
+        return (
+            parameters.get("mode") == "search"
+            and parameters.get("search_site") == "youtube"
+            and isinstance(parameters.get("destination"), str)
+            and _canonical_search_text(parameters["destination"]) == expected
+        )
+
+    target = action.target_id
+    if target is None or target not in observation.candidates:
+        return False
+    if observation.candidate_roles.get(target) != "searchbox":
+        return False
+    if action.action_type == "click":
+        visible_searchboxes = [
+            candidate for candidate in observation.candidates
+            if observation.candidate_roles.get(candidate) == "searchbox"
+            and observation.candidate_visible.get(candidate, True)
+        ]
+        return len(visible_searchboxes) == 1 and visible_searchboxes[0] == target
+    if action.action_type == "type_text":
+        parameters = action.parameters
+        return (
+            observation.focused_candidate == target
+            and parameters.get("replace") is True
+            and isinstance(parameters.get("text"), str)
+            and _canonical_search_text(parameters["text"]) == expected
+        )
+    if action.action_type == "submit_search":
+        parameters = action.parameters
+        current_value = observation.form_values.get(target, "")
+        return (
+            observation.focused_candidate == target
+            and isinstance(parameters.get("query"), str)
+            and _canonical_search_text(parameters["query"]) == expected
+            and _canonical_search_text(current_value) == expected
+        )
+    return False
 
 
 def youtube_search_url_matches(url: str, expected_query: str) -> bool:

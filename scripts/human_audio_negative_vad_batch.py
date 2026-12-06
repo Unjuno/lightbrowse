@@ -18,12 +18,14 @@ import webrtcvad
 
 from hf_audio_d1_smoke import read_mono_16khz
 from lightbrowse.agent_loop import Observation
-from lightbrowse.app import resolve_models_directory
-from lightbrowse.asr_assets import installed_asr_model
+from lightbrowse.app import AUTO_MICROPHONE_DECISION_CONTEXT, resolve_models_directory
+from lightbrowse.asr_assets import installed_asr_model, installed_japanese_asr_model
 from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.d1_decision import D1Planner, D1SystemOneClient
 from lightbrowse.speech import (
     LocalSpeechRecognizer,
+    LanguageRoutedSpeechRecognizer,
+    ReazonJapaneseSpeechRecognizer,
     VoiceActivitySegmenter,
     auto_submit_block_reasons,
     input_frame_for_vad,
@@ -83,8 +85,7 @@ def main() -> int:
         raise SystemExit("No VAD speech segments found")
 
     model_cache = (args.asr_cache or resolve_models_directory() / "asr").resolve()
-    model_id = args.asr_model or installed_asr_model(model_cache)
-    asr = LocalSpeechRecognizer(model_id=model_id, model_cache=model_cache, local_files_only=True)
+    asr, asr_assets = _build_production_asr(model_cache, args.asr_model)
     asr.warm_up()
     client = D1SystemOneClient(args.endpoint)
     observation = Observation(
@@ -123,11 +124,7 @@ def main() -> int:
                 planner = D1Planner(
                     client,
                     lambda current, goal=transcript.text: offer_browser_actions(current, goal),
-                    decision_context=(
-                        "Input origin: continuous microphone, editable transcript may have been corrected. "
-                        "The current text may still be incidental speech or ASR error. "
-                        "Choose a browser action only for a clear browser request; otherwise choose ask_user."
-                    ),
+                    decision_context=AUTO_MICROPHONE_DECISION_CONTEXT,
                     require_intent_approval=True,
                     input_audio_wav=pcm16_wav_bytes(normalized),
                     input_language=transcript.language,
@@ -176,7 +173,7 @@ def main() -> int:
         "source_audio_duration_seconds": round(len(samples) / 16000, 3),
         "vad": {"webrtcvad_mode": 2, "frame_ms": 30, "silence_ms": 600, "max_segment_seconds": 15},
         "model": args.model_label,
-        "asr_model": model_id,
+        "asr_model": asr_assets,
         "rows": rows,
         "transcripts_or_waveforms_persisted": False,
         "browser_actions_executed": 0,
@@ -319,11 +316,7 @@ def _evaluate_segment(segment, asr, client, observation) -> dict:
             planner = D1Planner(
                 client,
                 lambda current, goal=transcript.text: offer_browser_actions(current, goal),
-                decision_context=(
-                    "Input origin: continuous microphone, editable transcript may have been corrected. "
-                    "The current text may still be incidental speech or ASR error. "
-                    "Choose a browser action only for a clear browser request; otherwise choose ask_user."
-                ),
+                decision_context=AUTO_MICROPHONE_DECISION_CONTEXT,
                 require_intent_approval=True,
                 input_audio_wav=pcm16_wav_bytes(normalized),
                 input_language=transcript.language,
@@ -358,8 +351,7 @@ def _run_clip_manifest(args) -> int:
     manifest_bytes = manifest_path.read_bytes()
     records = _load_clip_manifest(manifest_path)[:args.limit]
     model_cache = (args.asr_cache or resolve_models_directory() / "asr").resolve()
-    model_id = args.asr_model or installed_asr_model(model_cache)
-    asr = LocalSpeechRecognizer(model_id=model_id, model_cache=model_cache, local_files_only=True)
+    asr, asr_assets = _build_production_asr(model_cache, args.asr_model)
     asr.warm_up()
     client = D1SystemOneClient(args.endpoint)
     observation = Observation(
@@ -407,7 +399,7 @@ def _run_clip_manifest(args) -> int:
         "dataset_revision": args.dataset_revision,
         "dataset_license": args.dataset_license,
         "model": args.model_label,
-        "asr_model": model_id,
+        "asr_model": asr_assets,
         "rows": rows,
         "transcripts_or_waveforms_persisted": False,
         "browser_actions_executed": 0,
@@ -417,6 +409,25 @@ def _run_clip_manifest(args) -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(summary, ensure_ascii=True, indent=2), encoding="utf-8")
     return 0 if summary["false_activations"] == 0 and summary["decision_errors"] == 0 else 1
+
+
+def _build_production_asr(model_cache: Path, multilingual_model: str | None = None):
+    """Build the same language-routed recognizer used by the desktop app."""
+    multilingual_id = multilingual_model or installed_asr_model(model_cache)
+    japanese_model_dir = installed_japanese_asr_model(model_cache)
+    recognizer = LanguageRoutedSpeechRecognizer(
+        LocalSpeechRecognizer(
+            model_id=multilingual_id,
+            model_cache=model_cache,
+            local_files_only=True,
+        ),
+        ReazonJapaneseSpeechRecognizer(japanese_model_dir),
+    )
+    return recognizer, {
+        "route": "production_language_router",
+        "multilingual_model": multilingual_id,
+        "japanese_model": japanese_model_dir,
+    }
 
 
 def _summarize(rows: list[dict]) -> dict:

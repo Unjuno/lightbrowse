@@ -238,6 +238,42 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             }), observation, "cats"
         ))
 
+    def test_youtube_search_smoke_allows_only_exact_searchbox_substeps(self):
+        observation = Observation(
+            observation_id="obs-1", url="https://fixture.lightbrowse.test/",
+            candidates=("search-1", "other-1"),
+            candidate_descriptions={"search-1": "searchbox Search", "other-1": "textbox Name"},
+            candidate_roles={"search-1": "searchbox", "other-1": "textbox"},
+            focused_candidate="search-1",
+            form_values={"search-1": "cats"},
+        )
+
+        self.assertTrue(is_allowed_youtube_search_smoke_action(
+            Action("click", observation_id="obs-1", target_id="search-1"),
+            observation, "cats",
+        ))
+        self.assertTrue(is_allowed_youtube_search_smoke_action(
+            Action("type_text", observation_id="obs-1", target_id="search-1",
+                   parameters={"text": "cats", "replace": True}),
+            observation, "cats",
+        ))
+        self.assertTrue(is_allowed_youtube_search_smoke_action(
+            Action("submit_search", observation_id="obs-1", target_id="search-1",
+                   parameters={"query": "cats"}),
+            observation, "cats",
+        ))
+        for action in (
+            Action("click", observation_id="obs-1", target_id="other-1"),
+            Action("type_text", observation_id="obs-1", target_id="search-1",
+                   parameters={"text": "dogs", "replace": True}),
+            Action("submit_search", observation_id="obs-1", target_id="search-1",
+                   parameters={"query": "dogs"}),
+            Action("type_text", observation_id="obs-1", target_id="other-1",
+                   parameters={"text": "cats", "replace": True}),
+            Action("click", observation_id="stale", target_id="search-1"),
+        ):
+            self.assertFalse(is_allowed_youtube_search_smoke_action(action, observation, "cats"))
+
     def test_youtube_search_smoke_allows_bounded_wait_only_while_page_is_loading(self):
         loading = Observation(observation_id="obs-1", url="https://www.youtube.com/results", is_loading=True)
         ready = Observation(observation_id="obs-1", url="https://www.youtube.com/results", is_loading=False)
