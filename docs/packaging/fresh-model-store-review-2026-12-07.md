@@ -14,6 +14,8 @@ The tested root was `D:/CodexData/Lightbrowse/fresh-model-provision-20261207/mod
 
 The focused source tests `tests.test_download_asr` and `tests.test_setup_windows_models` passed (6 tests). Their setup orchestration cases use stubbed downloader subprocesses; the real ASR and CPU-runtime acquisition described above was run separately against the initially empty external store.
 
+For a tiny offline smoke, Windows SAPI generated one English and one Japanese prompt and the production `LanguageRoutedSpeechRecognizer` processed the WAVs from this store. English text matched exactly (“Open the Python downloads page”). Japanese was detected as Japanese and returned the intended phrase, but normalized the English name “Python” to katakana “パイソン”; this was not an exact-text match. Each is one synthetic utterance, not an accuracy estimate, browser action, or held-out human-speech result. Raw WAVs are outside Git in the external model-store directory.
+
 ## D1 and scope limits
 
 The automated setup sequence still prompts for explicit D1 Omni LFM Open License v1.0 acceptance before any model/runtime downloads. The D1 weights and projector were not downloaded into this fresh store and the terms were not accepted as part of this check. Therefore this does **not** verify complete end-user model setup, D1 inference from a clean profile, the packaged setup UI, or active-use privacy. The model store is outside Git at `D:/CodexData/Lightbrowse/fresh-model-provision-20261207/`.
