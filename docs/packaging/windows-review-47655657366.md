@@ -18,6 +18,10 @@ Artifacts: [Windows workflow](https://github.com/Unjuno/lightbrowse/actions/runs
 
 The 20-second exact-package probe disabled the microphone, used the default page, and closed normally. It sampled no process-owned TCP/UDP-local endpoints and found no files in the monitored isolated application/model/temp roots. It does **not** cover active microphone capture, ASR/D1 inference, model download, browsing, transient connections, UDP remote destinations, TLS contents, or storage outside the monitored roots. It is not active-use privacy clearance or proof of clean-profile model provisioning.
 
+## Local artifact spot-check
+
+The downloaded 589,430,284-byte artifact was extracted and checked locally. The package contains 592 files; `main.exe` matches the CI SHA-256 above, and Windows reports Authenticode **NotSigned**. The package-license verifier matched all **90** indexed materials and their references (37 Python components, 60 license-file references). The packaged UI launched and loaded `https://example.com/` with the `Example Domain` document. For this isolated launch, the microphone stayed unavailable: the UI reported that the local speech-recognition model was missing. No files were found after close in the isolated roaming AppData, LocalAppData, or TEMP roots. Network endpoints were not sampled during this manual launch, so it does not add active-use privacy evidence. The model-install dialog disclosed a 2.17 GB D1 Omni download, original-language Japanese/English input to local D1, and the LFM Open License's commercial-use limit; the download was cancelled without accepting the license.
+
 ## Still open
 
 Held-out human Japanese/English speech acceptance, exact-package active-microphone privacy, packaged clean-profile model download and inference, component-specific redistribution/relink clearance, a durable corresponding-source offer, and trusted signing remain open. The package is unsigned and is not approved for public distribution.
