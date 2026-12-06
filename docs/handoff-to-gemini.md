@@ -1,0 +1,74 @@
+# Lightbrowse handoff for Gemini
+
+Updated: 2026-12-06. This is an implementation handoff, not a claim that Lightbrowse is release-ready.
+
+## Goal
+
+Build a lightweight, single-window desktop browser that accepts natural Japanese and English speech hands-free. The local D1 decision model must choose each browser action from the current observation. The browser executes only that typed choice, observes the result again, and stops only when an independent goal verifier confirms success or asks the user for clarification. Typed instructions remain available for development and recovery. The project is not a YouTube-only controller.
+
+## Current evidence
+
+- Browser acceptance v65: **50/50** on its frozen set (36 local, 14 public; 12 categories), zero false completions and invalid traces; evaluated on source `ebc2a4f`.
+- Recovery acceptance v38: **30/30** on its frozen set, zero invalid faults, repeated same-observation actions, invalid traces, and false completions; evaluated on source `ebc2a4f`.
+- Source suite: **725 tests and 134 subtests passed** on reviewed source `8a9796b`.
+- Exact-source Windows review [47612790383](https://github.com/Unjuno/lightbrowse/actions/runs/47612790383) passed package build/audit, browser rendering, clean-folder launch, per-user installation/launch/uninstall, Start Menu, model-store preservation, and license-material checks for source `8a9796bb9f97da2577b142b76081ede77ad9584c`. The review executable is **unsigned**.
+- Physical microphone path is **not accepted**. The most recent explicitly routed USB-mic TTS smoke showed an input level, reached ASR and D1, then D1 requested clarification. No browser action occurred. No audio waveform or transcript was saved.
+
+These are bounded acceptance/regression checks, not proof of arbitrary-site reliability or voice release acceptance. The detailed source-of-truth status is [current-status.md](evaluation/current-status.md), and product requirements are in [specification.md](specification.md).
+
+## Architecture entry points
+
+| Component | Source |
+| --- | --- |
+| Qt application, UI, microphone lifecycle and wiring | `lightbrowse/app.py` |
+| VAD/audio capture and speech preprocessing | `lightbrowse/speech.py` |
+| D1 Omni typed-choice adapter and action validation | `lightbrowse/d1_decision.py` |
+| Browser action enumeration and typed action contracts | `lightbrowse/browser_actions.py` |
+| Observe → decide → execute → observe loop and recovery | `lightbrowse/agent_loop.py` |
+| Qt WebEngine observation/execution | `lightbrowse/qt_browser.py` |
+| Independent goal contracts/verifier | `lightbrowse/goal_contracts.py`, `lightbrowse/live_goal_verifier.py` |
+| Model/runtime setup and consent/provisioning | `lightbrowse/provisioning.py`, `lightbrowse/model_assets.py`, `lightbrowse/asr_assets.py`, `scripts/setup_windows_models.py` |
+| Acceptance utilities | `scripts/score_browser_holdout.py`, `scripts/create_recovery_holdout_v38.py`, `scripts/score_voice_holdout.py` |
+
+Start with `docs/specification.md` for invariants, action/observation contracts, privacy expectations, and release thresholds. `AGENTS.md` describes repository workflows; follow it together with project-level test and security requirements.
+
+## Non-negotiable behavior
+
+1. D1 decides the action. Deterministic code may enumerate choices, validate freshness/schema, execute the selected action, and independently verify the goal. It must not silently replace a missing, malformed, or ambiguous D1 decision with a task-specific rule.
+2. Take a fresh observation after each action. Bind element IDs and coordinates to that observation; reject stale targets.
+3. The independent verifier, not D1's `finish` choice, determines success.
+4. Keep audio local and transient. Never store raw audio, credentials, or unrestricted form contents in routine traces. Keep transcript diagnostics content-free unless a user explicitly opts in.
+5. Keep the frozen v65/v38 manifests and result files unchanged. Any tuning that touches decision behavior needs newly frozen, disjoint acceptance cases.
+6. A failed or uncertain speech request must ask for correction/clarification and perform no browser action. A visible transcript and microphone pause control are required.
+
+## Release work still open
+
+1. Fix and independently measure the physical mic → ASR → D1 → action path. The latest smoke reached D1 but clarified instead of acting; do not call this an acoustic or voice pass.
+2. Meet the specification's held-out bilingual human positive-command and separate negative-speech gates using data whose terms permit the intended evaluation. TTS and read-speech corpora are development/regression evidence only.
+3. Audit active listening, inference, browsing, network endpoints, and storage on the exact final package with the microphone enabled.
+4. Verify clean-profile first-run model consent and download/setup; current local model caches are not proof of a fresh install.
+5. Complete binary/component license applicability, durable Qt/Chromium corresponding-source and recipient replacement/relink information, Microsoft runtime terms, and D1/runtime distribution terms.
+6. Obtain trusted Windows signing. The current review package is `NotSigned`.
+7. Build and rerun all acceptance/release checks on the exact same final artifact before publishing.
+
+Do not weaken the thresholds in `specification.md` or describe a review package as a public release.
+
+## Useful local checks
+
+From the repository root on Windows:
+
+```powershell
+.\.venv\Scripts\python -m unittest discover -v
+git diff --check
+```
+
+The documented release workflow and individual benchmark commands live in `docs/evaluation/current-status.md`, `docs/packaging-windows.md`, and the referenced `scripts/`. Use generated/in-memory speech for repeatable development checks. For physical mic checks, report only stage/status and aggregate level by default; do not print or persist recognized text.
+
+## Repository/review context
+
+- Repository: `Unjuno/lightbrowse`
+- Working branch at handoff: `codex/search-phrase-fix-20261205`
+- Current reviewed product source: `8a9796bb9f97da2577b142b76081ede77ad9584c`
+- Windows review report: [windows-review-47612790383.md](packaging/windows-review-47612790383.md)
+- Human dataset terms review: [human-speech-dataset-review-2026-12-06.md](evaluation/human-speech-dataset-review-2026-12-06.md)
+- Latest physical mic diagnostic: [current-source-physical-speaker-mic-smoke-2026-12-06.md](evaluation/current-source-physical-speaker-mic-smoke-2026-12-06.md)
