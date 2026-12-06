@@ -1,0 +1,25 @@
+# Repository layout
+
+This page explains where maintained code and evidence live. Start from the root [README](../README.md) for setup, [the documentation index](README.md) for project guidance, and [the scripts index](../scripts/README.md) for executable tooling.
+
+## Tracked structure
+
+| Path | Contents | Maintenance rule |
+| --- | --- | --- |
+| `lightbrowse/` | Application, browser adapter, typed action contract, D1 client, speech and provisioning code | Product source. Keep behavior boundaries documented in `docs/specification.md`. |
+| `lightbrowse/d1_*.py` | D1 choice protocol, loopback transport, goal/value verification, and one-step planner | `d1_decision.py` is the compatibility facade; implementation belongs in the responsibility-specific module. |
+| `tests/` | Unit, integration, package, and release-gate checks | Tests are grouped by the component or gate they exercise. |
+| `scripts/` | Setup/build commands, evaluation runners, and diagnostics | Keep command paths stable: workflows, tests, and historical reports call these paths directly. The index distinguishes supported entry points from diagnostics and versioned generators. |
+| `docs/` | Specification, architecture, current status, and dated evidence | Use `docs/README.md` and `docs/evaluation/current-status.md` as entry points. Dated reports and frozen manifests/results preserve provenance; do not rename, regenerate, or overwrite them to make a score look current. |
+| `licenses/` | Third-party notices, license texts, and package source materials | Preserve source paths and checksums used by package audits. |
+| `.github/workflows/` | CI and Windows package review workflow | Update path filters whenever tracked build inputs move. |
+| `.codex/agents/` | Project-specific AgentMD model profiles | These are intentional repository configuration, not local cache. |
+| Root project files | Packaging metadata, lock files, app entry point, roadmap, and first-party license | Keep user-facing setup in `README.md`; detailed distribution steps belong in `docs/packaging-windows.md`. |
+
+## Local and generated files
+
+Model weights and runtime assets belong in `.models/` or an external model store. Virtual environments, caches, package build outputs, test coverage, and locally built wheels are ignored by Git. Raw recordings and user data must stay outside the repository. Never add generated package output or temporary benchmark results to the frozen evidence tree.
+
+## Before moving or removing files
+
+Search the repository for references from tests, packaging scripts, workflow path filters, and dated reports. Historical evaluation artifacts are intentionally retained even when a newer version exists. If a file is genuinely obsolete, remove it only after updating live references and recording why its evidence is no longer needed.

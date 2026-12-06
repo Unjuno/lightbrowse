@@ -729,7 +729,7 @@ class D1DecisionTests(unittest.TestCase):
         client = D1SystemOneClient()
         response = BytesIO(b"private-request-content")
         error = HTTPError(client.endpoint, 400, "Bad request", {}, response)
-        with patch("lightbrowse.d1_decision.local_d1_opener") as opener:
+        with patch("lightbrowse.d1_client.local_d1_opener") as opener:
             opener.return_value.open.side_effect = error
             with self.assertRaisesRegex(RuntimeError, "^D1 local server returned HTTP 400$"):
                 client.request({})
@@ -741,7 +741,7 @@ class D1DecisionTests(unittest.TestCase):
             b'{"error":"Private page text: secret marker. Prompt has 4,525 input tokens; n_batch is 4,096."}'
         )
         error = HTTPError(client.endpoint, 500, "Server error", {}, response)
-        with patch("lightbrowse.d1_decision.local_d1_opener") as opener:
+        with patch("lightbrowse.d1_client.local_d1_opener") as opener:
             opener.return_value.open.side_effect = error
             with self.assertRaises(RuntimeError) as caught:
                 client.request({"private_test_marker": "secret marker"})
@@ -759,7 +759,7 @@ class D1DecisionTests(unittest.TestCase):
                 return self.chunks.pop(0)
 
         with patch(
-            "lightbrowse.d1_decision.time.monotonic",
+            "lightbrowse.d1_client.time.monotonic",
             side_effect=[0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9],
         ):
             result = _read_d1_response_before_deadline(StreamingResponse(), 2.0)
@@ -771,7 +771,7 @@ class D1DecisionTests(unittest.TestCase):
             def read1(self, _size):
                 return b"x"
 
-        with patch("lightbrowse.d1_decision.time.monotonic", side_effect=[0.0, 0.6, 1.1]):
+        with patch("lightbrowse.d1_client.time.monotonic", side_effect=[0.0, 0.6, 1.1]):
             with self.assertRaisesRegex(TimeoutError, "total deadline"):
                 _read_d1_response_before_deadline(StreamingResponse(), 1.0)
 

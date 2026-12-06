@@ -5,6 +5,7 @@ Use these files as the maintained entry points. Dated reports preserve historica
 ## Start here
 
 - [Product/system specification](specification.md): scope, architecture invariants, and acceptance gates.
+- [Repository layout](repository-layout.md): where source, tools, evidence, and local outputs belong.
 - [Current evidence and open gates](evaluation/current-status.md): newest results first, followed by dated history.
 - [Implementation roadmap](../ROADMAP.md): milestones and release state.
 - [Architecture decision: browser engine](architecture/browser-engine.md).

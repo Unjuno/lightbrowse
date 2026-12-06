@@ -13,7 +13,10 @@ Lightbrowse is a lightweight, single-window desktop browser operated through nat
 | Desktop UI and lifecycle | Qt window, settings, microphone state, transcript/review, cancellation | `lightbrowse/app.py` |
 | Audio capture and preprocessing | Local microphone capture, VAD and speech preparation | `lightbrowse/speech.py` |
 | Speech recognition | Local Japanese/English ASR routing and transcript quality checks | `lightbrowse/speech.py`, `lightbrowse/app.py` |
-| Decision model | D1 Omni requests, typed choice parsing and validation | `lightbrowse/d1_decision.py` |
+| Decision model protocol | D1 request construction, offered-choice parsing, and observation-bound choice helpers | `lightbrowse/d1_protocol.py` |
+| Decision model transport | Loopback-only `/v1/systemone` HTTP client and bounded response handling | `lightbrowse/d1_client.py` |
+| Decision verification | Independent goal and original-audio field-value checks | `lightbrowse/d1_verification.py` |
+| Decision planner | One-step D1 action selection and trace finalization | `lightbrowse/d1_planner.py` |
 | Action contract | Enumerate browser-level and page-level actions against one observation | `lightbrowse/browser_actions.py` |
 | Agent loop | Observe → D1 decision → validate → execute → fresh observation → recovery | `lightbrowse/agent_loop.py` |
 | Browser adapter | Qt WebEngine DOM/accessibility observation, screenshot and action execution | `lightbrowse/qt_browser.py` |
@@ -21,7 +24,7 @@ Lightbrowse is a lightweight, single-window desktop browser operated through nat
 | Models and setup | Model inventory, consent, download/provisioning, local runtime | `lightbrowse/model_assets.py`, `lightbrowse/asr_assets.py`, `lightbrowse/provisioning.py`, `scripts/setup_windows_models.py` |
 | Evaluation | Frozen browser/recovery/voice manifests and scoring tools | `scripts/score_browser_holdout.py`, `scripts/create_recovery_holdout_v39.py`, `scripts/score_voice_holdout.py`, `scripts/validate_browser_holdout_manifest.py` |
 
-The principal architecture and behavior contract is [`specification.md`](specification.md), with the engine/profile decision recorded in [`architecture/browser-engine.md`](architecture/browser-engine.md). Windows packaging and privacy evidence are indexed in [`evaluation/current-status.md`](evaluation/current-status.md) and [`packaging-windows.md`](packaging-windows.md).
+The stable `lightbrowse.d1_decision` import path remains as a compatibility facade for the split decision modules. The principal architecture and behavior contract is [`specification.md`](specification.md), with the engine/profile decision recorded in [`architecture/browser-engine.md`](architecture/browser-engine.md). Windows packaging and privacy evidence are indexed in [`evaluation/current-status.md`](evaluation/current-status.md) and [`packaging-windows.md`](packaging-windows.md).
 
 ## Current measured baseline
 

@@ -1,3 +1,9 @@
+## 2026-12-07 structural organization and D1 module split
+
+The D1 implementation has been split from one 184 KB module into `d1_protocol.py` (typed choice/request contract), `d1_client.py` (loopback-only transport), `d1_verification.py` (goal and audio-backed value verification), and `d1_planner.py` (one-step action selection). `d1_decision.py` remains a statically imported compatibility facade so existing application, script, and test imports continue to work and packaging tools can discover every module. The script and documentation indexes now point to stable repository entry points, and generated local build/cache outputs are ignored.
+
+After the split, the full source suite passed **750 tests**. The final facade/import cleanup then passed the focused D1, planner, and app-endpoint set (**204 tests**). A Windows wheel was built outside the repository and inspected; it contains the facade and all four implementation modules. This verifies source tests and Python wheel inclusion, not the Nuitka Windows executable or release package. Existing human-speech, active-use privacy, fresh-package setup, third-party redistribution/relink, durable source delivery, and trusted-signing gates remain open; this structural change does not make the release ready.
+
 ## 2026-12-07 exact-package microphone follow-up
 
 The pinned faster-whisper-base verifier snapshot was absent from the isolated model store used for the previous package UI probe. It was downloaded to an external development model store (Hugging Face `Systran/faster-whisper-base`, pinned revision `ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66`; model-card license MIT); all three configured ASR resolvers (small primary, base verifier, Japanese Reazon) resolved in that development store. This does **not** establish that the packaged first-run installer provisions these snapshots.

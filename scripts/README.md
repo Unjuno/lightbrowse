@@ -1,6 +1,6 @@
 # Script index
 
-Scripts stay at the repository root because tests, packaging rules, and documented commands reference these stable paths. Do not move or delete historical generators without updating references and preserving provenance.
+Scripts stay at the repository root because tests, packaging rules, and documented commands reference these stable paths. See the [repository layout guide](../docs/repository-layout.md) before moving files. Do not move or delete historical generators without updating references and preserving provenance.
 
 ## Main maintenance commands
 
