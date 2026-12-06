@@ -1,5 +1,7 @@
 ## 2026-12-06 current PR head: frozen acceptance and Windows package review
 
+Current PR head `fee5f9cb1795e9b727563b2b80c3d7006266b4cb` contains documentation-only changes after product source `7a2d70bb639b7ef05f8b17bb967e441e5e68d106`. Windows run [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed dependency/lock checks and the **739-test** source suite; unsigned package construction is still in progress. The local full suite also passed 739 tests. Do not count a package or privacy review until that workflow finishes successfully.
+
 ## 2026-12-06 corresponding-source Windows CI verified
 
 Workflow [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320) completed successfully for checkout `29398c2e8743cfc524cb85ae8ef0d1ff7751fb12`: **734 tests**, Windows package/render smoke, install/uninstall checks, and the exact corresponding-source bundle all passed. The CI bundle includes the exact first-party checkout, eight hash-pinned Qt/PySide source archives, and 90 license/notice files; its SHA-256 is `2b76f5bd19df3bfadf7e417467162e61dc1419e0e3b2876c9d1eb1cfd4394526` and it is tied to `main.exe` SHA-256 `720fb664cf94271b77f2d67813a34271788153801f6e8b2d181f4f27bc40d4d0`. The corresponding-source artifact is temporary (expires 2027-01-05), not durable release hosting. The unsigned package and no-microphone privacy probe still leave the previously listed release blockers open. See [Windows review 47626428320](../packaging/windows-review-47626428320.md).

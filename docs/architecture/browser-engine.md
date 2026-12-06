@@ -3,18 +3,23 @@
 ## Decision
 
 - Build a lightweight custom browser shell; do not fork a full browser distribution.
-- Initial target: Windows.
+- Windows is the initial target; keep the architecture portable to macOS and Linux, with a separate build for each operating system.
 - Browser engine: Qt WebEngine (Chromium-based).
 - Application language and bindings: Python with the official PySide6 Qt for Python bindings.
-- Build separately for each operating system. A Windows binary is not expected to run on macOS or Linux.
-- Keep the first version small and verify YouTube search and playback on Windows.
+- Keep the first version small. YouTube search and playback have been verified in the Windows source application; that is a smoke result, not a broad site-compatibility claim.
 
 ## Data and automation boundaries
 
 - Use an off-the-record Qt WebEngine profile so cookies, cache, and browsing data stay in memory and are discarded when the app exits.
-- Do not include a password manager or persist login sessions.
-- Add navigation and command restrictions to reduce accidental sign-in or other unintended actions by voice control.
-- Treat the profile behavior and supported video playback as items to verify in the first working prototype.
+- Do not include password management, credential autofill, or saved login sessions. Users may sign in during a session; the temporary profile discards that session when the application exits.
+- Do not block sign-in or add a special voice-command policy for login. The model-led general browser may perform the actions the user requests, while normal action validation, fresh observation, and independent goal verification still apply.
+- The Windows integration suite verifies memory-only cookies/cache and that a new temporary profile does not reuse site storage. Exact-package active-use privacy remains a separate release check.
+
+## Structural verification
+
+- The Windows source suite passed **739 tests** on the current product source; the current Windows package review is still in progress.
+- The frozen browser acceptance and recovery suites passed **50/50** and **30/30** respectively. They cover bounded task sets, not arbitrary websites.
+- The full release gate status, model and audio evidence, and package limitations are maintained in [`docs/evaluation/current-status.md`](../evaluation/current-status.md).
 
 ## Licensing status
 

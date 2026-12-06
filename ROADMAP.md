@@ -4,20 +4,21 @@ The normative requirements and release gates are in [`docs/specification.md`](do
 
 Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) and the live gate table in [`docs/specification.md`](docs/specification.md#10-evaluation-requirements) for evidence and open gates.
 
-### Release work status — 2026-12-05
+### Release work status — 2026-12-06
 
 | Gate | Latest result | Status |
 | --- | --- | --- |
-| Held-out browser evaluation | v50 on clean source `06cbe7d`: 36/36 local, 14/14 public, 50/50 overall across 12 categories; 0 false completions and 0 invalid traces. | Numeric gate passed for this bounded set |
-| Held-out recovery evaluation | v27 on the same clean source: 30/30 recoveries; 0 false completions, invalid traces, invalid faults, or no-progress repeats. | Numeric gate passed for this bounded fault set |
-| Browser actions and recovery | Search, forms, text editing, scroll, keyboard, media, and recovery have independent task evidence. A current Japanese TTS homophone case now recovers to an audio-verified ASR alternative and stops after one successful search. | Synthetic and bounded; broader arbitrary-site use remains unproven |
-| Windows review package | Exact-source review [47461895348](https://github.com/Unjuno/lightbrowse/actions/runs/47461895348) for `c1f5afa` passed 677 locked tests, package smoke, isolated per-user install/launch/uninstall, and source/notice hash checks. Package: 592 files / 589,016,661 bytes; `main.exe` is **NotSigned**. Privacy probe was 20-second, no-microphone only. | Build/install checks pass; privacy and legal scope partial; unsigned review artifact only |
-| Human bilingual speech | No qualifying held-out human command set/results. SAPI and other synthetic microphone checks are development regressions only. | Open |
-| Exact-package privacy | Package audit [47461895348](https://github.com/Unjuno/lightbrowse/actions/runs/47461895348) observed 20-second startup with microphone disabled: no sampled endpoints or files in monitored roots. Active microphone, inference, model download, arbitrary browsing, transient network and unmonitored storage remain unmeasured on the package. | Partial; active-use review open |
-| Third-party licensing and notices | First-party Apache-2.0 and package notice/source inventories are staged and hash-checked. Distribution eligibility, complete Qt/Chromium source/relink obligations, and model/runtime terms still need final clearance. | Open |
-| Trusted signing | No valid trusted code-signing identity is configured; unsigned review build cannot meet the signed release condition. | Open |
+| Held-out browser evaluation | v66: 36/36 local, 14/14 public, 50/50 overall across 12 categories; 0 false completions and 0 invalid traces. | Numeric gate passed for this bounded set |
+| Held-out recovery evaluation | v39: 30/30 deliberate recoveries; 0 false completions, invalid traces, invalid faults, or same-observation repeats. | Numeric gate passed for this bounded fault set |
+| Browser actions and recovery | Search, navigation, forms, text editing, scroll, keyboard, media, multi-step goals, and injected-failure recovery have D1-selected action and independent verifier evidence. | Structure and frozen numeric gates pass; arbitrary-site behavior remains unproven |
+| Windows review package | Exact-source review [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320) passed 734 locked tests, package/render smoke, isolated install/launch/uninstall, and corresponding-source staging. Package is unsigned; source artifact expires 2027-01-05. The exact-package privacy probe disabled the microphone. | Review build passes; active privacy, durable source delivery, legal scope, and signing remain open |
+| Current PR package run | Workflow [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed dependency/lock checks and the 739-test Windows source suite; unsigned package construction is in progress. | Not a completed package review yet |
+| Human bilingual speech | No qualifying held-out human positive command set/results. Physical microphone and synthetic speech trials are diagnostic regressions only. | Open |
+| Exact-package privacy | Latest complete package audit ran with microphone disabled. Active microphone, inference, model download, arbitrary browsing, transient network, and unmonitored storage remain unmeasured on the package. | Open |
+| Third-party licensing and notices | Package notice/source inventories are staged and hash-checked. Distribution eligibility, complete Qt/Chromium source/relink obligations, durable source offer, and model/runtime terms still need final clearance. | Open |
+| Trusted signing | No trusted code-signing identity is configured; review builds are unsigned. | Open |
 
-The frozen browser and recovery numeric gates pass on the same clean source revision, and the exact-source Windows review package passes build and installation checks. Public release remains **NOT READY** until the human bilingual speech gate, full distribution review, active-use privacy, clean model provisioning, and trusted signing are satisfied. Do not publish a binary while any gate remains open. See the [detailed current evidence](docs/evaluation/current-status.md).
+The frozen browser and recovery numeric gates pass. The current PR head's Windows source suite passes, while its package build is still running. Public release remains **NOT READY** until the human bilingual speech gate, full distribution review, active-use privacy, clean model provisioning, and trusted signing are satisfied. Do not publish a binary while any gate remains open. See the [detailed current evidence](docs/evaluation/current-status.md).
 ## Milestone 0 — Reproducible project and specification
 
 - Keep the user goal, always-listening interaction, local inference, model-led decisions, and final release gates in the system specification.

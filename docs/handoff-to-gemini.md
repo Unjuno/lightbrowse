@@ -21,7 +21,7 @@ Lightbrowse is a lightweight, single-window desktop browser operated through nat
 | Models and setup | Model inventory, consent, download/provisioning, local runtime | `lightbrowse/model_assets.py`, `lightbrowse/asr_assets.py`, `lightbrowse/provisioning.py`, `scripts/setup_windows_models.py` |
 | Evaluation | Frozen browser/recovery/voice manifests and scoring tools | `scripts/score_browser_holdout.py`, `scripts/create_recovery_holdout_v39.py`, `scripts/score_voice_holdout.py`, `scripts/validate_browser_holdout_manifest.py` |
 
-The principal architecture and behavior contract is [`specification.md`](specification.md). Windows packaging and privacy evidence are indexed in [`evaluation/current-status.md`](evaluation/current-status.md) and [`packaging-windows.md`](packaging-windows.md).
+The principal architecture and behavior contract is [`specification.md`](specification.md), with the engine/profile decision recorded in [`architecture/browser-engine.md`](architecture/browser-engine.md). Windows packaging and privacy evidence are indexed in [`evaluation/current-status.md`](evaluation/current-status.md) and [`packaging-windows.md`](packaging-windows.md).
 
 ## Current measured baseline
 
@@ -31,7 +31,7 @@ The principal architecture and behavior contract is [`specification.md`](specifi
 - A fresh isolated model store passed six text-injected production-loop tasks (Japanese/English navigation, Japanese form entry, injected-failure recovery, English scroll, and unrelated Japanese speech with zero actions). See [`current-source-fresh-model-provision-2026-12-06.md`](evaluation/current-source-fresh-model-provision-2026-12-06.md). Text injection is not acoustic evidence.
 - Physical speaker-to-microphone checks are mixed. English navigation succeeded in one hands-free smoke; Japanese behavior varied and sometimes asked for clarification. JP/EN conversational speech tests made zero browser actions. These targeted runs do not satisfy human-speech acceptance.
 - Latest complete Windows corresponding-source review: workflow [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320), 734 tests passed and the exact-checkout Qt/PySide source companion uploaded. That artifact expires 2027-01-05. It is not a durable source offer or a signed public package.
-- Current-head Windows workflow [47634661122](https://github.com/Unjuno/lightbrowse/actions/runs/47634661122) passed the locked **739-test** source suite; unsigned package construction is still in progress. The local full suite also passed **739 tests**. The handoff-document refresh itself does not change product code.
+- Current-head Windows workflow [47635218238](https://github.com/Unjuno/lightbrowse/actions/runs/47635218238) passed the locked **739-test** source suite; unsigned package construction is still in progress. The local full suite also passed **739 tests**. The handoff and architecture-document refreshes do not change product code.
 
 The authoritative, timestamped evidence and open blockers are in [`evaluation/current-status.md`](evaluation/current-status.md). Do not copy older counts from historical reports as current values.
 
