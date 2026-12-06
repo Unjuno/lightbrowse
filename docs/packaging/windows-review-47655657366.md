@@ -27,3 +27,9 @@ On a second launch, `llama-server.exe` was observed listening on loopback `127.0
 ## Still open
 
 Held-out human Japanese/English speech acceptance, exact-package active-microphone privacy, packaged clean-profile model download and inference, component-specific redistribution/relink clearance, a durable corresponding-source offer, and trusted signing remain open. The package is unsigned and is not approved for public distribution.
+
+## 2026-12-07 exact-package microphone follow-up
+
+The pinned faster-whisper-base verifier snapshot was absent from the isolated model store used for the previous package UI probe. It was downloaded to an external development model store (Hugging Face `Systran/faster-whisper-base`, pinned revision `ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66`; model-card license MIT) and all three configured ASR resolvers (small primary, base verifier, Japanese Reazon) resolved successfully there. This does not establish that the packaged first-run flow downloads/provisions these snapshots.
+
+The exact review executable was relaunched with that external store and D1 reached `model ready`; the UI reached `Microphone: listening (44100 Hz)`. The first test used the system-default input; Windows showed approximately 0.2% RMS and no request. After pausing, selecting `マイク (USB Condenser Microphone) — Windows WASAPI`, and resuming, a physical speaker TTS replay could not be completed as a reliable test; no browser request or page action was observed. The app was closed and process PID 38820 was stopped after its close control did not take effect; afterward no process remained on loopback port 9932. This is not a passing acoustic test. It indicates the packaged device-selection/waiting path needs a controlled repeat, and the close-control behavior also needs investigation. No external endpoints were sampled; active-use privacy remains open.
