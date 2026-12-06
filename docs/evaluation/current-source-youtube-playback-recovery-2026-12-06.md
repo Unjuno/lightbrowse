@@ -10,9 +10,9 @@ The harness injects one failed result on the first such play action. It then req
 
 ## Result
 
-The corrected evaluation passed once against the public Big Buck Bunny YouTube video. D1 navigated to the target, received an injected failure on the visible play button, then on a fresh observation selected the media player's play operation. The independent verifier found `paused=False`; result was `completed`, `verified=true`, and `recovered_after_new_observation=true` in approximately 4.7 seconds. No account action or form submission occurred.
+The corrected evaluation passed against the public Big Buck Bunny YouTube video in both normal and recovery modes. Normal mode navigated to the target, clicked the visible play button, and passed the independent `paused=False` check in approximately 4.7 seconds. With a failure injected, D1 first received a failed result for the visible play button, then selected the media player's play operation on a fresh observation; the same independent check passed in approximately 4.7 seconds with `recovered_after_new_observation=true`. No account action or form submission occurred.
 
-The result is one targeted recovery regression, not a statistical recovery rate and not part of a new held-out acceptance set. The target-site UI can change; this narrow scope should fail closed if its expected visible play affordance changes.
+These are two targeted regressions (one normal path and one injected recovery), not a statistical recovery rate and not part of a new held-out acceptance set. The target-site UI can change; this narrow scope should fail closed if its expected visible play affordance changes.
 
 ## Verification
 
