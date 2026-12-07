@@ -77,8 +77,8 @@ def build_manifest() -> dict:
 def validate_unique(manifest: dict) -> None:
     root = Path(__file__).resolve().parents[3]
     seen = set()
-    current_path = root / "docs/evaluation/recovery-held-out-v16.json"
-    for path in (root / "docs/evaluation").glob("recovery-held-out-v*.json"):
+    current_path = root / "docs/evaluation/data/recovery-held-out-v16.json"
+    for path in (root / "docs/evaluation/data").glob("recovery-held-out-v*.json"):
         if path.resolve() == current_path.resolve():
             continue
         try:
@@ -101,7 +101,7 @@ def validate_unique(manifest: dict) -> None:
 def main() -> None:
     manifest = build_manifest()
     root = Path(__file__).resolve().parents[3]
-    path = root / "docs/evaluation/recovery-held-out-v16.json"
+    path = root / "docs/evaluation/data/recovery-held-out-v16.json"
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {path}")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")

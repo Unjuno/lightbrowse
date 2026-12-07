@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    source = json.loads(Path("docs/evaluation/browser-release-held-out-v7.json").read_text(encoding="utf-8"))
+    source = json.loads(Path("docs/evaluation/data/browser-release-held-out-v7.json").read_text(encoding="utf-8"))
     cases = copy.deepcopy(source["cases"])
     by_category: dict[str, list[dict]] = {}
     for case in cases:
@@ -136,7 +136,7 @@ def main() -> None:
         "policy": "Frozen before model evaluation. 36 local and 14 public tasks across eight categories, disjoint from earlier manifests by goals, field values, route bodies, public destinations, and YouTube item. Every task is independently checked.",
         "cases": cases,
     }
-    output = Path("docs/evaluation/browser-release-held-out-v8.json")
+    output = Path("docs/evaluation/data/browser-release-held-out-v8.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     output.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

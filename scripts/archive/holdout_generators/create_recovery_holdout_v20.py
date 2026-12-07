@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = ROOT / "docs/evaluation/recovery-held-out-v20.json"
+OUTPUT = ROOT / "docs/evaluation/data/recovery-held-out-v20.json"
 UNITS = (
     "Aster ridge pump control", "Birch harbor cargo seal", "Copperfield greenhouse vent",
     "Dawnline station signal cabinet", "Eaglebrook clinic oxygen cart", "Fernhill archive map case",
@@ -65,7 +65,7 @@ def build_manifest() -> dict:
         "cases": cases,
     }
     prior = set()
-    for path in (ROOT / "docs/evaluation").glob("recovery-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("recovery-held-out-v*.json"):
         if path == OUTPUT:
             continue
         try:

@@ -11,7 +11,7 @@ from create_browser_holdout_v27 import BASE as V24_BASE, transform as make_v27
 
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v28.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v28.json"
 FRESH = (
     ("Rotor alignment kit R82", "Transmission relay packet V64"),
     ("boiler-room service notes", "north tower repair notes"),
@@ -140,7 +140,7 @@ def _set_public_url(case, url, *, start):
 
 def _validate_contracts(manifest):
     seen_goals = {}
-    for prior_path in sorted((ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json")):
+    for prior_path in sorted((ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json")):
         if prior_path.resolve() == OUTPUT.resolve():
             continue
         prior = json.loads(prior_path.read_text(encoding="utf-8"))

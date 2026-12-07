@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v37.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v39.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v37.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v39.json"
 
 TEXT_TASKS = (
     ("Cedar clinic visitor register", "Notify the west desk before noon", "Enter 'Notify the west desk before noon' in the Cedar clinic visitor register."),
@@ -155,7 +155,7 @@ def build_manifest() -> dict:
 
 def validate_unique_goals(manifest: dict) -> None:
     seen = set()
-    for path in (ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path.resolve() == OUTPUT.resolve() or path.name == "browser-release-held-out-v38.json":
             continue
         try:

@@ -9,8 +9,8 @@ from urllib.parse import quote_plus
 
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v28.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v29.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v28.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v29.json"
 
 TEXT_TASKS = (
     ("West loading-bay maintenance notes", "Relay inspection note Q29",
@@ -264,7 +264,7 @@ def build_manifest() -> dict:
 
 def _validate_unique_goals(manifest: dict) -> None:
     seen: dict[str, str] = {}
-    for path in sorted((ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json")):
+    for path in sorted((ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json")):
         if path.resolve() == OUTPUT.resolve():
             continue
         if path.name.endswith("-results.json"):

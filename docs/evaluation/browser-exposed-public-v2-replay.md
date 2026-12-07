@@ -9,7 +9,7 @@ On 2026-11-28, the current local D1 Omni 2B Q8_0 endpoint and hierarchical decis
 Reproduce from the repository root with a local D1 endpoint running:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_local_browser_evaluation.py docs\evaluation\browser-public-canonical-held-out-v2.json .models\browser-public-v2-replay-result.json
+.\.venv\Scripts\python.exe scripts\run_local_browser_evaluation.py docs\evaluation\data\browser-public-canonical-held-out-v2.json .models\browser-public-v2-replay-result.json
 ```
 
 The output path must not already exist. This smoke does not measure search, forms, playback, recovery, or arbitrary multi-step tasks. It cannot satisfy the public-page release gate because the cases are exposed and cover only direct URL navigation.

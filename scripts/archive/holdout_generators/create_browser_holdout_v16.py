@@ -10,7 +10,7 @@ from pathlib import Path
 
 def main() -> None:
     previous = json.loads(
-        Path("docs/evaluation/browser-release-held-out-v14.json").read_text(encoding="utf-8")
+        Path("docs/evaluation/data/browser-release-held-out-v14.json").read_text(encoding="utf-8")
     )
     cases = copy.deepcopy(previous["cases"])
     by_category: dict[str, list[dict]] = {}
@@ -168,7 +168,7 @@ def main() -> None:
         ),
         "cases": cases,
     }
-    output = Path("docs/evaluation/browser-release-held-out-v16.json")
+    output = Path("docs/evaluation/data/browser-release-held-out-v16.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     output.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

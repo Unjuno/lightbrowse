@@ -7,8 +7,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v24.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v27.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v24.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v27.json"
 
 # Replace the task text and exact values throughout goals, fixtures, and independent
 # contracts. The operation categories remain fixed so v27 can be compared to the

@@ -151,7 +151,7 @@ def main() -> None:
         "policy": "Frozen before model evaluation. 36 local and 14 public tasks across eight categories. Every task has an independently checked postcondition; public pages are HTTPS and read-only except explicit YouTube playback. The task corpus is disjoint from earlier browser holdouts.",
         "cases": cases,
     }
-    path = Path("docs/evaluation/browser-release-held-out-v7.json")
+    path = Path("docs/evaluation/data/browser-release-held-out-v7.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     path.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

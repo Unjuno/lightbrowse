@@ -161,7 +161,7 @@ def main() -> None:
                    "title evidence are unique. Validate contracts, destination preflight and exact-overlap audit before run."),
         "cases": cases,
     }
-    path = Path(__file__).resolve().parents[3] / "docs/evaluation/browser-release-held-out-v21.json"
+    path = Path(__file__).resolve().parents[3] / "docs/evaluation/data/browser-release-held-out-v21.json"
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {path} ({len(cases)} cases)")
 

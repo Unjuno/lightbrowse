@@ -8,7 +8,7 @@
 - [Voice dataset assessment](voice-dataset-assessment.md) and [dataset review](voice-dataset-review.md) — corpus suitability and rights findings.
 - [Speech data suitability](speech-data-suitability.md) — reviewed sources and usage boundaries.
 - [Voice smoke notes](voice-smokes-2026-12-01.md) — synthetic development regressions, not human acceptance.
-Versioned browser and recovery JSON fixtures and their generators are retained here for reproducibility. Their numbered versions are historical inputs, not necessarily current acceptance sets. Use the current status ledger to identify the latest accepted runs; full result traces remain outside Git.
+Machine-readable evaluation artifacts are grouped under [`data/`](data/): versioned browser and recovery manifests, sanitized score summaries, and package/dependency audit snapshots. Their numbered versions are historical inputs, not necessarily current acceptance sets. Use the current status ledger to identify the latest accepted runs; full result traces remain outside Git. Historical generators are in [`scripts/archive/holdout_generators/`](../../scripts/archive/holdout_generators/).
 
 ## Evaluation entry points
 

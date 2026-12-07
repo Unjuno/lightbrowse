@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 def main() -> None:
-    source = json.loads(Path("docs/evaluation/browser-release-held-out-v8.json").read_text(encoding="utf-8"))
+    source = json.loads(Path("docs/evaluation/data/browser-release-held-out-v8.json").read_text(encoding="utf-8"))
     by_category: dict[str, list[dict]] = {}
     for case in source["cases"]:
         case["id"] = case["id"].replace("v7-", "v13-")
@@ -135,7 +135,7 @@ def main() -> None:
         "policy": "New 50-case held-out evaluation frozen before execution on this revision. Contains 36 local and 14 public tasks across eight categories, with novel local inputs, page evidence, public destinations, and a novel YouTube search. Public URLs preflighted before freeze. The D1 model may select any matching video; success requires a YouTube watch URL, matching subject in title, and independent playback-clock advancement. Every completion is independently checked.",
         "cases": source["cases"],
     }
-    output = Path("docs/evaluation/browser-release-held-out-v13.json")
+    output = Path("docs/evaluation/data/browser-release-held-out-v13.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     output.write_bytes(raw)
     print(f"{len(manifest['cases'])} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

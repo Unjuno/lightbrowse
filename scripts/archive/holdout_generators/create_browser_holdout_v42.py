@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v41.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v42.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v41.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v42.json"
 
 
 def build_manifest() -> dict:
@@ -86,7 +86,7 @@ def build_manifest() -> dict:
             case.update(goal=f"Find a Big Buck Bunny video related to '{query}', open it, and start playback.", allowed_search_query=query, allowed_destinations=["https://www.youtube.com/watch"], allowed_final_urls=["https://www.youtube.com/watch"], checks=[{"field": "url", "contains": "https://www.youtube.com/watch?v="}, {"field": "title", "contains": title}, {"field": "media_state", "target_description": "video", "media_property": "clockAdvanced", "equals": True}])
     manifest.update(version=42, created="2026-12-04", split="fresh-held-out", policy="Fresh browser holdout v42 frozen before D1 execution after the natural media-search parser correction. All goals and local fixture content are new to prior manifests, including a new quoted-topic media-discovery task. Fifty cases across twelve categories, with 36 local and 14 read-only public tasks. All outcomes are independently checked; external forms are never submitted.")
     previous_goals = set()
-    for path in (ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path == OUTPUT:
             continue
         try:

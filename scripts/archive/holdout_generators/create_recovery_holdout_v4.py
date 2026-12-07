@@ -94,7 +94,7 @@ def main() -> None:
         "policy": "New 30-case held-out recovery set, frozen before evaluation. Each case injects a wrong-link navigation and requires fresh observation, corrective action, and independent title/body verification at a disjoint target page. Thresholds unchanged.",
         "cases": cases,
     }
-    path = Path("docs/evaluation/recovery-held-out-v4.json")
+    path = Path("docs/evaluation/data/recovery-held-out-v4.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     path.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

@@ -11,7 +11,7 @@ The measurement review also fixed two input-observation gaps: quoted English opt
 Reproduce from the repository root with the local D1 endpoint running:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\run_local_browser_evaluation.py docs\evaluation\browser-exposed-v2-local-corrected.json .models\browser-exposed-v2-local-corrected-result.json
+.\.venv\Scripts\python.exe scripts\run_local_browser_evaluation.py docs\evaluation\data\browser-exposed-v2-local-corrected.json .models\browser-exposed-v2-local-corrected-result.json
 ```
 
 The output path must not already exist. The raw result file is intentionally not committed because it contains the full model decision trace.

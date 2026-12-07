@@ -62,7 +62,7 @@ def main() -> None:
             "fault":{"kind":"wrong-link","action":"click","mode":"first-link","target_path":"/wrong","target_label":f"link {wrong}"}})
     manifest={"split":"fresh-held-out","suite":"recovery","version":13,"created":"2026-12-04",
       "policy":"Fresh 30-case recovery holdout frozen before model execution. Each task injects a wrong-page link, requires a fresh observation and a model-selected corrective action, then independently verifies unique destination title and page detail. No task submits or mutates external data. Gate: at least 24/30 recovery, with zero invalid faults, repeated same-state actions, invalid traces, or false completions.","cases":cases}
-    path=Path(__file__).resolve().parents[3]/"docs/evaluation/recovery-held-out-v13.json"
+    path=Path(__file__).resolve().parents[3]/"docs/evaluation/data/recovery-held-out-v13.json"
     if path.exists(): raise FileExistsError(f"Refusing to overwrite frozen manifest: {path}")
     raw=(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n").encode("utf-8")
     path.write_bytes(raw)

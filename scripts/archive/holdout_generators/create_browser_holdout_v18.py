@@ -170,7 +170,7 @@ def main() -> None:
         ),
         "cases": cases,
     }
-    output = Path("docs/evaluation/browser-release-held-out-v18.json")
+    output = Path("docs/evaluation/data/browser-release-held-out-v18.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     output.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

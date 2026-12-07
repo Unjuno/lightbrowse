@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EVALUATION = ROOT / "docs" / "evaluation"
+EVALUATION = ROOT / "docs" / "evaluation" / "data"
 
 
 class SanitizedHoldoutScoreTests(unittest.TestCase):

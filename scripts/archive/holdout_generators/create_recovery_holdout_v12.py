@@ -87,7 +87,7 @@ def main() -> None:
         ),
         "cases": cases,
     }
-    path = Path(__file__).resolve().parents[3] / "docs/evaluation/recovery-held-out-v12.json"
+    path = Path(__file__).resolve().parents[3] / "docs/evaluation/data/recovery-held-out-v12.json"
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {path}")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")

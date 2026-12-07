@@ -6,8 +6,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v42.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v43.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v42.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v43.json"
 
 
 def replace(value):
@@ -102,7 +102,7 @@ def build_manifest() -> dict:
     )
 
     prior_goals: set[str] = set()
-    for path in (ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path == OUTPUT:
             continue
         try:

@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v43.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v44.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v43.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v44.json"
 
 
 def replace_batch(value):
@@ -85,7 +85,7 @@ def build_manifest() -> dict:
     )
 
     previous_goals: set[str] = set()
-    for path in (ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path == OUTPUT:
             continue
         try:

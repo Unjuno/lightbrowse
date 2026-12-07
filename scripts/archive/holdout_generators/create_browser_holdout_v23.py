@@ -224,7 +224,7 @@ def main() -> None:
         ),
         "cases": cases,
     }
-    path = ROOT / "docs/evaluation/browser-release-held-out-v23.json"
+    path = ROOT / "docs/evaluation/data/browser-release-held-out-v23.json"
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {path}")

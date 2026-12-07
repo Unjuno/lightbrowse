@@ -67,7 +67,7 @@ def main() -> None:
                    "faults, repeated same-state actions, invalid model traces, or false completions."),
         "cases": cases,
     }
-    path = Path(__file__).resolve().parents[3] / "docs/evaluation/recovery-held-out-v10.json"
+    path = Path(__file__).resolve().parents[3] / "docs/evaluation/data/recovery-held-out-v10.json"
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite frozen manifest: {path}")
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -7,8 +7,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v40.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v41.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v40.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v41.json"
 
 TEXT = (
     ("Hillcrest equipment handover", "Store the spare key in cabinet seven", "Write 'Store the spare key in cabinet seven' in the Hillcrest equipment handover."),
@@ -125,7 +125,7 @@ def build_manifest() -> dict:
             case.update(goal=f"Find a {title} video related to '{query}', open it, and start playback.", allowed_search_query=query, allowed_destinations=["https://www.youtube.com/watch"], allowed_final_urls=["https://www.youtube.com/watch"], checks=[{"field": "url", "contains": "https://www.youtube.com/watch?v="}, {"field": "title", "contains": title}, {"field": "media_state", "target_description": "video", "media_property": "clockAdvanced", "equals": True}])
     manifest.update(version=41, created="2026-12-04", split="fresh-held-out", suite="browser-release", policy="New 50-case browser holdout frozen before D1 evaluation. Goal text, local fixture labels and record details, public documentation targets, search queries and text-entry values are disjoint from prior browser manifests. Twelve categories; outcomes are independently checked; external forms are never submitted.")
     previous_goals = set()
-    for path in (ROOT / "docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT / "docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path == OUTPUT:
             continue
         try:

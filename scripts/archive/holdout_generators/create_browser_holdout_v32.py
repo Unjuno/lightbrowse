@@ -8,8 +8,8 @@ from pathlib import Path
 from urllib.parse import quote_plus
 
 ROOT = Path(__file__).resolve().parents[3]
-BASE = ROOT / "docs/evaluation/browser-release-held-out-v31.json"
-OUTPUT = ROOT / "docs/evaluation/browser-release-held-out-v32.json"
+BASE = ROOT / "docs/evaluation/data/browser-release-held-out-v31.json"
+OUTPUT = ROOT / "docs/evaluation/data/browser-release-held-out-v32.json"
 
 TEXT_TASKS = (
     ("Maple waterworks shift handover", "North gate pressure stable at 37 psi", "Enter 'North gate pressure stable at 37 psi' in the Maple waterworks shift handover."),
@@ -154,7 +154,7 @@ def build_manifest() -> dict:
 
 def _validate_unique_goals(manifest: dict) -> None:
     seen: dict[str,str] = {}
-    for path in (ROOT/"docs/evaluation").glob("browser-release-held-out-v*.json"):
+    for path in (ROOT/"docs/evaluation/data").glob("browser-release-held-out-v*.json"):
         if path.resolve()==OUTPUT.resolve() or path.name.endswith("-results.json"): continue
         try: prior=json.loads(path.read_text(encoding="utf-8"))
         except (OSError,json.JSONDecodeError): continue

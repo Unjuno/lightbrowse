@@ -94,7 +94,7 @@ def main() -> None:
         "policy": "Frozen before model evaluation. Every case injects a wrong-link navigation from a directory page and requires a fresh observation, a corrective action, and independent title/body verification at a distinct target page. Goals, targets, and page evidence are disjoint from earlier recovery sets.",
         "cases": cases,
     }
-    path = Path("docs/evaluation/recovery-held-out-v3.json")
+    path = Path("docs/evaluation/data/recovery-held-out-v3.json")
     raw = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     path.write_bytes(raw)
     print(f"{len(cases)} cases; SHA-256 {hashlib.sha256(raw).hexdigest()}")

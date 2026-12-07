@@ -167,7 +167,7 @@ def main() -> None:
                    "and exact-overlap audit before any model execution; independent page/player contracts decide completion."),
         "cases": cases,
     }
-    destination = Path(__file__).resolve().parents[3] / "docs/evaluation/browser-release-held-out-v20.json"
+    destination = Path(__file__).resolve().parents[3] / "docs/evaluation/data/browser-release-held-out-v20.json"
     destination.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Wrote {destination} ({len(cases)} tasks)")
 
