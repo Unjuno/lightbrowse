@@ -2,7 +2,7 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest PR package candidate is run [47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774), so the native review queue remains bound to that older package. See the [release status](../evaluation/current-status.md) for the gate summary.
+The latest PR package candidate is run [47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817); its audit record is below. The latest package ZIP independently matched file-for-file remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774). The native review queue now follows run 47937307817's CI-generated inventory, while clearly recording that the new ZIP has not been independently extracted and matched. See the [release status](../evaluation/current-status.md) for the gate summary.
 
 ## 2026-12-08 latest PR package candidate (run 47937307817)
 

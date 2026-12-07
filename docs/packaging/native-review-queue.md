@@ -6,27 +6,27 @@ This is a technical review queue for the exact Windows review package below. It 
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774), manually dispatched on 2026-12-08 |
-| Source commit | `0c2d3b7f98ddfadf8afb75d5220ef8ff17cd216c` |
-| Package executable | `main.exe`, SHA-256 `a22ed617aa1ab7c30dc416b341fd39265bea52079ceac7b38b199178db56a57a` |
-| Package inventory | 592 files / 589,119,939 bytes; CSV SHA-256 `033df94c03bfa803c9748609b086b8f866e4c7219752460d1dec2bb0bcda7657` |
-| Native PE inventory | 115 rows; CSV SHA-256 `e8028131edaeeddd2960866fecfe23de830b5c503dd85ebe425a1d8ba80fadd0` |
-| Candidate crosswalk | CSV SHA-256 `7a0494914e4a0faf0316d889495270bc56726a46e913a985ca4569d60ec110cc`; all 115 rows say `UNREVIEWED` |
+| Workflow | [Windows review run 47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817), PR build completed 2026-12-08 |
+| Source commit | `1638e2266a22ab76dc15897493ec542b2ebcfcae` |
+| Package executable | `main.exe`, SHA-256 `f6aec569cb4641bc7dfbc6b5017d718f0cb281d6884e12978e7d9bd2c384d98f` |
+| Package inventory | 592 files / 589,119,939 bytes; CSV SHA-256 `9b6223182fd97ea2e5e6fd0f88fbeba524facccda7fe9859ba8c06cd2f2c4ad0` |
+| Native PE inventory | 115 rows; CSV SHA-256 `90932145192142293ad8286c9f8097889bdace1dc2393c068ab2a3f8f20634e7` |
+| Candidate crosswalk | CSV SHA-256 `e4afcebd3729cf161d9f717c68489db66edd41ae888577fd24adcbc753560bd6`; all 115 rows say `UNREVIEWED` |
 | License-material index | 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0` |
-| Python component manifest | `components.json`, SHA-256 recorded in the audit artifact; 37 components, no missing license files or expressions |
-| Audit artifact | `lightbrowse-windows-audit-47905406774`, GitHub artifact ID `16098362686`; local copy used for this queue: `D:\CodexData\Lightbrowse\audit-47905406774\` |
-| Package artifact | `lightbrowse-windows-review-47905406774`, artifact ID `16099782406`; expires 2026-12-14 20:11 UTC |
-| Corresponding-source artifact | `lightbrowse-qt-module-source-companion-47905406774`, artifact ID `16100175994`; expires 2027-01-06 20:10 UTC |
+| Python component manifest | `components.json`, SHA-256 `ae544b36642a673d465c66812f35c912ba3be42509e76d2c55ffad8695f7cc61`; 37 components, no missing license files or expressions |
+| Audit artifact | `lightbrowse-windows-audit-47937307817`, GitHub artifact ID `16113572713`; local copy used for this queue: `D:\CodexData\Lightbrowse\run-47937307817-audit\` |
+| Package artifact | `lightbrowse-windows-review-47937307817`, artifact ID `16114235226`; expires 2026-12-14 22:56 UTC |
+| Corresponding-source artifact | Not staged by this PR workflow run |
 
-The package, audit, and Qt/PySide corresponding-source artifacts are temporary GitHub Actions artifacts, not a durable source offer. Their exact contents must be retained or reacquired and re-hashed before relying on them later. The package artifact expires 2026-12-14; the audit and source companion expire 2027-01-06.
+The package and audit artifacts are temporary GitHub Actions artifacts, not a durable source offer. Their exact contents must be retained or reacquired and re-hashed before relying on them later. The package artifact expires 2026-12-14; the audit expires 2027-01-06.
 
-**Binding warning:** this detailed per-file queue remains bound to run **47905406774** above, the latest package independently extracted and matched file-for-file. A newer PR audit exists for run [47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817), but that 592-file package has not been independently extracted and matched. Do not apply this queue's package hashes or per-file dispositions to the newer executable until the exact package is matched and the queue is rebound.
+**Binding limitation:** this queue is bound to the latest CI-generated package inventory, not an independently extracted ZIP. The latest package artifact was not downloaded for file-by-file verification. Compared with the prior independently matched package from run [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774), the CI inventory differs only at `main.exe`; the native crosswalk agrees with the prior regenerated SPDX candidate crosswalk for all native rows, while carrying the current `main.exe` hash. This comparison corroborates continuity of the audit inputs, not integrity of the latest ZIP. All candidate rows remain unreviewed.
 
-The complete package artifact was downloaded and independently matched against this run's inventory: **592/592** files, zero missing/extra/mismatched files, 589,119,939 total bytes; all **90/90** license-material files matched their indexed hashes. ZIP SHA-256: `9de905f7d89acb1a9e164339f75dc1553ce3aecf8ca059cdaf3041e818ed9061`. This verifies artifact integrity and audit binding only; it does not change the **UNREVIEWED** license status of any native row.
+The prior package artifact from run 47905406774 was independently matched against its inventory: **592/592** files, zero missing/extra/mismatched files; all **90/90** license-material files matched their indexed hashes. Its ZIP SHA-256 was `9de905f7d89acb1a9e164339f75dc1553ce3aecf8ca059cdaf3041e818ed9061`. That verifies the prior artifact only; it does not establish integrity or legal clearance for the current package.
 
 ### Regenerated crosswalk from package-specific Qt SPDX
 
-I regenerated the crosswalk outside the package and repository using the same exact package inventory and native PE inventory: `D:/CodexData/Lightbrowse/native-component-crosswalk-47905406774-spdx.csv` (SHA-256 `9e56097293b1c72239e4987ee355179556a1de3f1a81d5ee8d4e91d00d8f8b7`). The generator now reads only the package's versioned `licenses/QtWebEngine/SPDX/qtwebengine-6.140.0.spdx.json` for matching Qt WebEngine file/package records. It adds candidate expressions for `qt6webenginecore.dll`, `qt6webenginewidgets.dll`, and `QtWebEngineProcess.exe`; the regenerated crosswalk has 115 rows, 91 with an expression and 24 without one. Every row remains **UNREVIEWED**. The old crosswalk embedded in the CI audit artifact is unchanged and retains the hash above.
+The current CI crosswalk uses the package's versioned `licenses/QtWebEngine/SPDX/qtwebengine-6.140.0.spdx.json` for matching Qt WebEngine file/package records. It adds candidate expressions for `qt6webenginecore.dll`, `qt6webenginewidgets.dll`, and `QtWebEngineProcess.exe`; the crosswalk has 115 rows, 91 with an expression and 24 without one. Every row remains **UNREVIEWED**. A row-by-row comparison with the prior regenerated SPDX candidate crosswalk found only the expected `main.exe` hash difference.
 
 The Qt-generated SPDX file identifies the Qt Build System as its creator and supplies those exact file/package records. Its related Qt Chromium SPDX record warns that licensing/copyright information might be incomplete. These expressions are therefore stronger traceable leads for three binaries, not a complete dependency inventory, applicability determination, or permission to redistribute. The 24 blank-expression rows and 7 blank-notice-path rows remain open; all native rows still require review.
 
