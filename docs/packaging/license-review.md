@@ -2,7 +2,20 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest PR package candidate is run [47926504479](https://github.com/Unjuno/lightbrowse/actions/runs/47926504479); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774). See the [release status](../evaluation/current-status.md) for the gate summary.
+The latest PR package candidate is run [47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774), so the native review queue remains bound to that older package. See the [release status](../evaluation/current-status.md) for the gate summary.
+
+## 2026-12-08 latest PR package candidate (run 47937307817)
+
+GitHub Actions run [47937307817](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817) succeeded for PR head `4f85f5b8ab3ab39ae59dda6fd7b96e49a0e4d882`; its package report binds to merge/source commit `1638e2266a22ab76dc15897493ec542b2ebcfcae`. The locked Windows suite, process-tree regression, unsigned package build, WebEngine/runtime staging, packaged rendering smoke, clean-folder launch, per-user install/launch/uninstall, and package inventory passed. Qt/PySide corresponding-source staging was skipped.
+
+- Package inventory: 592 files / 589,119,939 bytes; CSV SHA-256 `9b6223182fd97ea2e5e6fd0f88fbeba524facccda7fe9859ba8c06cd2f2c4ad0`.
+- `main.exe`: SHA-256 `f6aec569cb4641bc7dfbc6b5017d718f0cb281d6884e12978e7d9bd2c384d98f`; Authenticode **NotSigned**.
+- Native PE inventory: 115 rows; CSV SHA-256 `90932145192142293ad8286c9f8097889bdace1dc2393c068ab2a3f8f20634e7`.
+- Generated crosswalk: 115 rows; CSV SHA-256 `e4afcebd3729cf161d9f717c68489db66edd41ae888577fd24adcbc753560bd6`; 24 license-expression candidates and 7 notice paths are blank; all rows remain **UNREVIEWED**.
+- License-material index: 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0`.
+- Package artifact `16114235226` expires **2026-12-14 22:56 UTC**; audit artifact `16113572713` expires **2027-01-06 22:56 UTC**. The package artifact was not independently extracted and matched.
+
+The exact-package 20-second probe used `--no-microphone`, exited normally, and observed no sampled endpoints, child processes, or monitored-root files. This does not cover active listening, ASR/D1, model download, browsing, or user text. Audit files are at `D:/CodexData/Lightbrowse/run-47937307817-audit/`. This unsigned candidate audit does not supersede the older independently matched package binding, provide legal clearance, or close the source-offer, active-use privacy, or signing gates.
 
 ## 2026-12-08 latest PR package candidate (run 47926504479)
 
