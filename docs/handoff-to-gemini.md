@@ -1,6 +1,6 @@
 # Lightbrowse structural baseline and optimization handoff
 
-Updated: 2026-12-06. This document describes the current implementation baseline. It is not a release approval or a claim of arbitrary-site reliability.
+Updated: 2026-12-07. This document describes the current implementation baseline. It is not a release approval or a claim of arbitrary-site reliability.
 
 ## Product goal
 
@@ -11,6 +11,8 @@ Lightbrowse is a lightweight, single-window desktop browser operated through nat
 | Layer | Responsibility | Entry point |
 | --- | --- | --- |
 | Desktop UI and lifecycle | Qt window, settings, microphone state, transcript/review, cancellation | `lightbrowse/app.py` |
+| Background work | Model setup and browser-goal workers; queued UI/browser request bridge | `lightbrowse/workers.py` |
+| Model/runtime lifecycle | Writable model-store resolution, runtime discovery, local inference-server lifecycle | `lightbrowse/model_runtime.py` |
 | Audio capture and preprocessing | Local microphone capture, VAD and speech preparation | `lightbrowse/speech.py` |
 | Speech recognition | Local Japanese/English ASR routing and transcript quality checks | `lightbrowse/speech.py`, `lightbrowse/app.py` |
 | Decision model protocol | D1 request construction, offered-choice parsing, and observation-bound choice helpers | `lightbrowse/d1_protocol.py` |
@@ -19,7 +21,8 @@ Lightbrowse is a lightweight, single-window desktop browser operated through nat
 | Decision planner | One-step D1 action selection and trace finalization | `lightbrowse/d1_planner.py` |
 | Action contract | Enumerate browser-level and page-level actions against one observation | `lightbrowse/browser_actions.py` |
 | Agent loop | Observe → D1 decision → validate → execute → fresh observation → recovery | `lightbrowse/agent_loop.py` |
-| Browser adapter | Qt WebEngine DOM/accessibility observation, screenshot and action execution | `lightbrowse/qt_browser.py` |
+| Page-side scripts | Fixed DOM observation and frame traversal payloads | `lightbrowse/browser_scripts.py` |
+| Browser adapter | Qt WebEngine lifecycle, observation dispatch, screenshot and typed-action execution | `lightbrowse/qt_browser.py` |
 | Independent completion | Verify observable postconditions, separately from D1's `finish` choice | `lightbrowse/goal_contracts.py`, `lightbrowse/live_goal_verifier.py` |
 | Models and setup | Model inventory, consent, download/provisioning, local runtime | `lightbrowse/model_assets.py`, `lightbrowse/asr_assets.py`, `lightbrowse/provisioning.py`, `scripts/setup_windows_models.py` |
 | Evaluation | Frozen browser/recovery/voice manifests and scoring tools | `scripts/score_browser_holdout.py`, `scripts/create_recovery_holdout_v39.py`, `scripts/score_voice_holdout.py`, `scripts/validate_browser_holdout_manifest.py` |
@@ -34,9 +37,9 @@ The stable `lightbrowse.d1_decision` import path remains as a compatibility faca
 - A fresh isolated model store passed six text-injected production-loop tasks (Japanese/English navigation, Japanese form entry, injected-failure recovery, English scroll, and unrelated Japanese speech with zero actions). See [`current-source-fresh-model-provision-2026-12-06.md`](evaluation/current-source-fresh-model-provision-2026-12-06.md). Text injection is not acoustic evidence.
 - Physical speaker-to-microphone checks are mixed. Two targeted synthetic hands-free YouTube search prompts (one English, one Japanese) each reached the independently verified results URL through the selected physical speaker and USB microphone. Other Japanese prompts have asked for clarification, and Japanese repeat behavior has varied. JP/EN conversational speech tests made zero browser actions. These targeted runs do not satisfy human-speech acceptance.
 - Earlier complete Windows corresponding-source review: workflow [47626428320](https://github.com/Unjuno/lightbrowse/actions/runs/47626428320), 734 tests passed and the exact-checkout Qt/PySide source companion uploaded. That artifact expires 2027-01-05. It is not a durable source offer or a signed public package.
-- Latest Windows workflow [47655657366](https://github.com/Unjuno/lightbrowse/actions/runs/47655657366) passed **748 tests**, packaged render smoke, clean-folder launch, per-user install/uninstall, license-material checks, and exact corresponding-source staging. Its 592-file package is unsigned; the 20-second exact-package probe disabled the microphone; source delivery is a temporary artifact. See [the exact review report](packaging/windows-review-47655657366.md) and [`evaluation/current-status.md`](evaluation/current-status.md).
-- Windows workflow [47696582360](https://github.com/Unjuno/lightbrowse/actions/runs/47696582360) subsequently passed **750 tests** and produced a new unsigned review package. Its inventory shows the packaged `setup\\download_asr.py` hash matches current source. The privacy probe still disabled the microphone; clean-profile asset download/inference remains unverified. See [the exact package report](packaging/windows-review-47696582360.md).
-- Since that package, `scripts/download_asr.py` was hardened to verify both pinned multilingual snapshots before reporting success. The full current-source suite passes **750 tests**; updated Windows packaging and exact-package first-run verification remain pending.
+- Latest detailed completed Windows package/source audit: workflow [47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182), with a documentation-only package rebuild in [47707913434](https://github.com/Unjuno/lightbrowse/actions/runs/47707913434). Both produced unsigned review artifacts; the detailed report is [here](packaging/windows-review-47703592182.md), and temporary CI artifacts are not durable public delivery.
+- Current source commit `94312a518cbf9b5c4986f9cccc572cd040aa4c4e` has **750 passing local source tests**, **73 passing Qt browser integration tests**, and a wheel audit confirming the extracted `browser_scripts.py` ships beside `qt_browser.py`. Windows review workflow [47723069921](https://github.com/Unjuno/lightbrowse/actions/runs/47723069921) is in progress; no package result is claimed yet.
+- `scripts/download_asr.py` verifies both pinned multilingual snapshots before reporting success. Clean-profile model setup and inference in the exact package remain unverified.
 - Performance optimization is deferred to Gemini. Focus future changes on structural correctness and the remaining release gates.
 - 2026-12-07 exact-package follow-up: a separate pinned faster-whisper-base verifier snapshot was missing from the isolated first-setup model store. It was downloaded and resolved alongside the pinned small and Japanese snapshots in an external development model store; this does **not** show that the packaged first-run installer obtains it. The exact review package started with D1 ready and reached microphone-listening state after its external model store was configured. During a physical speaker-to-microphone attempt the package stayed at 0.2% RMS and no request was detected; selecting the USB WASAPI device in the UI was possible, but the app was then closed before a valid acoustic end-to-end result. The package process and loopback `127.0.0.1:9932` listener were stopped/absent afterward. This is a setup/device-selection diagnostic, not speech acceptance or active-use privacy clearance. Details: [`windows-review-47655657366.md`](packaging/windows-review-47655657366.md).
 - Multi-field voice-form verification keeps incomplete forms in an intermediate state, validates selected options against the original audio before dispatch, and includes the selected label in the audio-backed postcondition.
