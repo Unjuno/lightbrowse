@@ -16,5 +16,10 @@
 ## Evidence and operations
 
 - [Evaluation index](evaluation/README.md) — current status, benchmark protocols, and frozen data.
+- [Evaluation data index](evaluation/data/README.md) — manifest/result naming, immutability, and data handling rules.
 - [Packaging index](packaging/README.md) — license, privacy, and signing reviews.
 - [Windows packaging guide](packaging-windows.md) — current build and install workflow; dated evidence is kept separately.
+
+## Third-party materials
+
+- [`../licenses/README.md`](../licenses/README.md) — staged license material inventory and review boundaries.
