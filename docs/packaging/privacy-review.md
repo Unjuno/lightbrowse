@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-07 latest exact CI package idle probe (run 47778003471)
+
+The Windows workflow built exact source `d8428f3eeb1e6d078e6008c53fdf81ae45189c4a`; `main.exe` SHA-256 is `e3320b4d5312aac663ed8d0ac4731e389077218ac78386284ea0cf9b64b1d98e`. Its 20-second startup probe ran with `--no-microphone`, requested normal close, and exited with code 0. It sampled no process-owned established TCP endpoints or UDP local endpoints and found no files in the isolated monitored roots. The model-store count was zero. The privacy report run ID, source commit, executable hash, and full package inventory CSV hash all match the package summary; the workflow's binding verifier passed. Audit files are outside Git at `D:/CodexData/Lightbrowse/windows-audit-47778003471/`.
+
+This is only an idle startup probe. It does not observe continuous listening, ASR/D1 inference, model acquisition, page traffic, transient sockets, UDP remote destinations, TLS contents, other processes, or unmonitored persistence. Active-use privacy remains **NOT CLEARED**.
+
 ## 2026-12-07 active-use diagnostic and provenance finding
 
 The 90-second active package report for workflow `47743190570` records an enabled microphone, but the selected USB microphone was not verified and the maximum sampled signal was only 0.2% RMS. The app stayed on `about:blank`, did not reach the Python Downloads page, and left a one-byte D1 server lock file after exit. It used a pre-existing 7.7 GB model store whose metadata did not change. No audio or transcript was recorded. This is a failed diagnostic, not a privacy pass or task-completion result.
