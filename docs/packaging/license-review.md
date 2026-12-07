@@ -17,7 +17,7 @@ GitHub Actions run [47937307817](https://github.com/Unjuno/lightbrowse/actions/r
 
 The exact-package 20-second probe used `--no-microphone`, exited normally, and observed no sampled endpoints, child processes, or monitored-root files. This does not cover active listening, ASR/D1, model download, browsing, or user text. Audit files are at `D:/CodexData/Lightbrowse/run-47937307817-audit/`. This unsigned candidate audit does not supersede the older independently matched package binding, provide legal clearance, or close the source-offer, active-use privacy, or signing gates.
 
-## 2026-12-08 latest PR package candidate (run 47926504479)
+## 2026-12-08 previous PR package candidate (run 47926504479)
 
 GitHub Actions run [47926504479](https://github.com/Unjuno/lightbrowse/actions/runs/47926504479) succeeded for PR head `41e9b160a3217c3b1d217b80b4212191cc9f3e96`; the workflow built merge/source commit `899e60b98113ad7177810bd8367994b8c1206c0a`. The full locked source suite, process-tree privacy regression, unsigned Windows package build, WebEngine/runtime staging, startup probe, and package inventory passed. The run skipped Qt/PySide corresponding-source staging.
 
@@ -43,7 +43,7 @@ GitHub Actions run [47923148188](https://github.com/Unjuno/lightbrowse/actions/r
 
 The identity-bound 20-second `--no-microphone` probe reports no sampled endpoints, remaining child processes, or monitored-root files, but it explicitly does not sample microphone use, model download, D1 inference, or browsing; it is not a complete privacy audit. The audit bundle is at `D:/CodexData/Lightbrowse/run-47923148188-artifacts/`. This PR candidate supersedes the 47918360529 PR package, but does not supersede the independently matched package or clear any license, active-use privacy, source-offer, or signing gate.
 
-## 2026-12-08 latest PR package candidate (run 47918360529)
+## 2026-12-08 previous PR package candidate (run 47918360529)
 
 GitHub Actions run [47918360529](https://github.com/Unjuno/lightbrowse/actions/runs/47918360529) succeeded for PR head `be26e023a714ddce4024d15a9f8a88c0504e985d`; the workflow built merge/source commit `d3ccdbb92a8c17f0f6b25ccea3939b5a3b255017`. The full locked source suite, process-tree regression, unsigned Windows package build, WebEngine/runtime staging, startup/render and clean-user install/uninstall smoke, package inventory, and 20-second idle probe passed. This is the newest PR candidate package audit, not an independently extracted or fully privacy-verified release package.
 
