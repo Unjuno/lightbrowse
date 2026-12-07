@@ -1,3 +1,9 @@
+## 2026-12-07 latest Windows review package
+
+Windows review workflow [47724816702](https://github.com/Unjuno/lightbrowse/actions/runs/47724816702) completed successfully for PR head `fca6c87f862d27650ef8f0575cc6a98c1bdef199`; all **750 locked tests** passed, the unsigned Windows package built, its 594-file inventory and 90 indexed license/notice files were checked, and the exact corresponding-source bundle was produced. The 20-second empty-store startup probe observed zero process-owned TCP endpoints and zero files under its monitored roots, with normal exit. It had the microphone disabled and used `about:blank`, so this is not active-use privacy evidence. Artifacts are temporary. See the [review report](../packaging/windows-review-47724816702.md).
+
+Human-spoken bilingual acceptance, exact-package active-use privacy, complete D1 first-run provisioning, third-party redistribution/relink clearance, durable source delivery, and trusted signing remain open. Release remains **NOT READY**.
+
 ## 2026-12-07 page-script module extraction
 
 Commit `94312a518cbf9b5c4986f9cccc572cd040aa4c4e` moved the unchanged page-side observation and frame-traversal JavaScript from `lightbrowse/qt_browser.py` into `lightbrowse/browser_scripts.py`; the repository layout guide now records this boundary. The moved script text was compared byte-for-byte with its previous source. The Qt browser integration suite passed **73 tests**, the complete local source suite passed **750 tests**, and an external wheel audit confirmed both modules are included in the distribution wheel.
