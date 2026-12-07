@@ -53,9 +53,23 @@ Run the automated suite with:
 .\.venv\Scripts\python -m unittest discover -v
 ```
 
-The Windows dependency lock includes the pinned pytest development runner so a fresh locked environment can also run the suite with `.\.venv\Scripts\python -m pytest -q`.
+For a reproducible development and test environment, use `uv.lock`. `uv sync` installs the project and the `dev` dependency group; add the `dev` extra for the pinned pytest runner and other project extras:
 
-The currently verified Windows CPU dependency set is recorded in `requirements-lock-win.txt` and was clean-installed and tested on CPython 3.14.10; the full suite also passes on CPython 3.11.9. The lock installs the project with `-e .`; refresh it only after a clean install and the full suite.
+```powershell
+uv sync --locked --extra dev
+uv run --locked pytest -q
+```
+
+See the [uv sync documentation](https://docs.astral.sh/uv/concepts/projects/sync/) for how locked dependencies, extras, and the default `dev` group are selected.
+
+`requirements-lock-win.txt` is a pinned Windows runtime-dependency export; it excludes development dependencies and the project itself. To install it with pip, install the project separately:
+
+```powershell
+.\.venv\Scripts\python -m pip install -r requirements-lock-win.txt
+.\.venv\Scripts\python -m pip install -e .
+```
+
+The locked Windows CPU dependency set was clean-installed and tested on CPython 3.14.10; the full suite also passes on CPython 3.11.9. Refresh lock files only after a clean install and the full suite.
 
 An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see [Windows packaging notes](packaging-windows.md). It excludes all local model/runtime assets and is not cleared for redistribution.
 
