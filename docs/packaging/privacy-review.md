@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-07 latest exact-source CI package idle probe (run 47784410884)
+
+The hosted Windows workflow built exact source `7059dc750a08ce420291c5f7f65096a008da21cd`; the package summary reports a 592-file / 589,019,983-byte unsigned package and `main.exe` SHA-256 `3810ecef642eca32103dde0716ac6bed3f96b70c33215e5399fb5da6cb5ffe96`. The 20-second probe ran the exact executable with `--no-microphone`; it closed normally with exit code 0 and recorded no sampled process-owned established TCP endpoints, UDP local endpoints, or files in its isolated monitored roots. The run, source revision, executable hash, and inventory hash agree.
+
+The probe is limited to idle startup on the default page. It does not exercise microphone capture, ASR/D1, model provisioning, active browsing, transient sockets, UDP remote destinations, TLS contents, other processes, or persistence outside the monitored roots. It does not clear active-use privacy. The audit bundle is outside Git at `D:/CodexData/Lightbrowse/windows-audit-47784410884/`; the exact full review package is a separate 589 MB CI artifact. See the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47784410884) and the [current release status](../evaluation/current-status.md).
+
 ## 2026-12-07 latest exact CI package idle probe (run 47778003471)
 
 The Windows workflow built exact source `d8428f3eeb1e6d078e6008c53fdf81ae45189c4a`; `main.exe` SHA-256 is `e3320b4d5312aac663ed8d0ac4731e389077218ac78386284ea0cf9b64b1d98e`. Its 20-second startup probe ran with `--no-microphone`, requested normal close, and exited with code 0. It sampled no process-owned established TCP endpoints or UDP local endpoints and found no files in the isolated monitored roots. The model-store count was zero. The privacy report run ID, source commit, executable hash, and full package inventory CSV hash all match the package summary; the workflow's binding verifier passed. Audit files are outside Git at `D:/CodexData/Lightbrowse/windows-audit-47778003471/`.

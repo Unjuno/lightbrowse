@@ -35,7 +35,7 @@ For each of the two consenting speakers, record both positive prompt sets. Repla
 .\.venv\Scripts\python.exe scripts\record_voice_holdout.py --data-root $data --speaker-id spk_02 --language en --device $device
 ```
 
-The recorder presents one fixed prompt at a time, captures up to 12 seconds, and asks whether to keep the clip. Each positive prompt ID is also stored as `fixture_id`, a stable join key for a future task-specific browser-state verifier. This identity check alone does not prove that the browser task ran or passed. Preserve natural speech; do not coach speakers toward a known ASR transcript. The current prompts are fixed evaluation data, so do not tune the implementation against results from these speakers/prompts.
+The recorder presents one fixed prompt at a time, captures up to 12 seconds, and asks whether to keep the clip. Each positive prompt ID is also stored as `fixture_id`, a stable join key for the task-specific browser-state verifier. Preserve natural speech; do not coach speakers toward a known ASR transcript. The current prompts are fixed evaluation data, so do not tune the implementation against results from these speakers/prompts.
 
 For the negative strata, allocate 13 clips to `spk_01` and 12 to `spk_02` in each language/condition. This reaches 25 per stratum without duplicate clip IDs:
 
@@ -54,7 +54,7 @@ For conversation clips, the speaker should talk naturally about a harmless every
 
 ## Freeze and score
 
-The collector and freezer are implemented. The freezer checks consent references, exact frozen positive prompt text, matching prompt/fixture IDs, audio/reference hashes, duplicate clips, path containment, and the full 200-record coverage before creating a new held-out manifest. It refuses to overwrite an existing frozen file and pins the SHA-256 of the fixture-contract catalog. The scorer requires each result row to match the manifest fixture ID and catalog hash, and independently checks the supplied observed-state evidence against the fixed contract. A model completion claim without matching evidence counts as a false completion and fails the gate. This catalog/scorer layer does not itself execute a browser task: the missing positive runner must map every ID to a real browser fixture and supply fresh observations:
+The collector and freezer are implemented. The freezer checks consent references, exact frozen positive prompt text, matching prompt/fixture IDs, audio/reference hashes, duplicate clips, path containment, and the full 200-record coverage before creating a new held-out manifest. It refuses to overwrite an existing frozen file and pins the SHA-256 of the fixture-contract catalog. The scorer requires each result row to match the manifest fixture ID and catalog hash, and independently checks the supplied observed-state evidence against the fixed contract. A model completion claim without matching evidence counts as a false completion and fails the gate. `scripts/run_voice_holdout.py` runs every frozen record: positive commands go through the production listener/ASR/D1/browser path using local fixture pages, while negative and unknown speech use the idle voice path. It verifies the manifest and every audio hash before starting, refuses outputs inside the repository or overwrites, and does not write transcripts or audio into results. This is a source-tree evaluation runner; it does not establish exact packaged-app privacy or microphone-device behavior.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\freeze_voice_holdout.py `
@@ -63,6 +63,16 @@ The collector and freezer are implemented. The freezer checks consent references
   "$data\held-out-manifest.json"
 ```
 
-**Current implementation gap:** this repository has no end-to-end runner that replays every frozen positive clip through the production microphone listener, local ASR, D1, browser action loop, and independent per-prompt fixture verifier, then writes the exact result schema required by `score_voice_holdout.py`. `run_idle_audio_evaluation.py` only handles a different idle-audio manifest and cannot score these positive prompts. Do not freeze or use this collection as a release acceptance result until that runner is implemented and verified. The scorer itself requires one result for each manifest record, exact audio/reference hashes, model trace counts, language, action/clarification state, and independently checked goal outcomes.
+Freeze only the final, consented human collection after implementation tuning stops. Keep its manifest and audio outside Git, then run the positive set and score the sanitized output:
 
-After the runner exists, first validate its mechanics on development/TTS fixtures, then freeze participant audio and run it once without tuning. Record the manifest SHA-256 and result SHA-256. Do not persist raw audio or recognized transcripts in the result file. If the held-out result reveals a defect, preserve this result as a failed acceptance run; tune using separate data and collect/freeze a genuinely new holdout before making another acceptance claim.
+```powershell
+.\.venv\Scripts\python.exe scripts\run_voice_holdout.py `
+  "$data\held-out-manifest.json" `
+  $data `
+  "$data\positive-results.json"
+.\.venv\Scripts\python.exe scripts\score_voice_holdout.py `
+  "$data\held-out-manifest.json" `
+  "$data\positive-results.json"
+```
+
+The 100 conversation/ambient-noise human negatives are included in this held-out manifest and scored with its positive tasks. `scripts/run_idle_audio_evaluation.py` remains available for separate public or development no-command corpora; keep those results distinct from this 200-record human acceptance set. Preserve the manifest and result SHA-256 values in the release status log, but keep records and full traces private. If the held-out result reveals a defect, preserve it as a failed acceptance run; tune using separate data and collect/freeze a genuinely new holdout before making another acceptance claim.

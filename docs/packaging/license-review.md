@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-07 latest exact package inventory (run 47784410884)
+
+The hosted review workflow built source `7059dc750a08ce420291c5f7f65096a008da21cd`. Its package has 592 files / 589,019,983 bytes; `main.exe` SHA-256 `3810ecef642eca32103dde0716ac6bed3f96b70c33215e5399fb5da6cb5ffe96` and Authenticode **NotSigned**. The audit artifact (`D:/CodexData/Lightbrowse/windows-audit-47784410884/`) includes a 115-file native inventory and candidate crosswalk with zero unresolved/ambiguous mappings. All 115 rows remain explicitly **UNREVIEWED**. It indexes 90 staged license files, 37 Python components, and 60 Python license references; I independently checked all 90 staged file sizes and SHA-256 values against the index (zero missing files or mismatches).
+
+The workflow hash-staged Qt WebEngine 6.140.0 and corresponding Qt/PySide sources. The source companion is a 30-day CI artifact, not a durable public source offer. Source archive hashes and the compact audit bundle digest are recorded in [the evaluation history](../evaluation/history.md#2026-12-07-exact-source-windows-review-run-47784410884). This establishes current package identity and notice/source-material integrity only. Native binary license applicability, Qt/Chromium correspondence, recipient replacement/relink instructions and durable source delivery, Microsoft runtime redistribution eligibility, model/runtime terms, and trusted signing remain unresolved. Do not distribute this package.
+
 ## Native-component crosswalk structure
 
 The repository now contains `scripts/create_native_component_crosswalk.py`. It verifies each native executable/DLL/extension's path, byte size, and SHA-256 against the exact extracted package and its package inventory, then links it to candidate Python-component, runtime, or first-party notice records. Windows review workflow `47773299671` successfully emitted this CSV with the PE inventory and notice index for its exact package.
