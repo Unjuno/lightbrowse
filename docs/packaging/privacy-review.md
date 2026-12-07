@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-08 latest exact-package idle probe (run 47849215056)
+
+The hosted workflow built exact source `c11fb8e15051f2d7d0a63c9f4849a76a75f27a62`; the package contains 592 files / 589,100,879 bytes and `main.exe` SHA-256 `dee12be8a466570b27b5f1dde880364fa3b883cac15094b404e5baa7bd36459d`. The exact artifact was independently downloaded and all 592 package paths, sizes, and hashes matched its delivered inventory. The 20-second probe with `--no-microphone` exited normally and found no sampled process TCP/UDP-local endpoints, surviving child processes, or files under the isolated monitored roots.
+
+This remains an idle-startup probe only; it does not cover listening, ASR/D1, provisioning, browsing, transient network activity, or unmonitored storage. An attempt to launch the extracted review executable interactively from the external audit directory was rejected by the execution environment policy, so no active-use package probe was performed. Do not treat the idle result as active-use privacy clearance. See the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47849215056) and [current status](../evaluation/current-status.md).
+
 ## 2026-12-07 latest exact-source CI package idle probe (run 47796829382)
 
 The hosted Windows workflow built exact source `249532939a980aced20ddba093ebfa99a18d85ea`; the package summary reports a 592-file / 589,030,223-byte unsigned package and `main.exe` SHA-256 `73e346ab8d43657870d4b3b96e01712a72abd4f153762a9f113bd13df4cfed23`. An independent local comparison matched all 592 extracted files to the delivered inventory by relative path, size, and SHA-256. The exact executable ran for 20 seconds with `--no-microphone`, closed normally with exit code 0, and the identity-bound report recorded no sampled process endpoints or files under the isolated monitored roots. Audit materials are outside Git at `D:/CodexData/Lightbrowse/audit-47796829382/`; see the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47796829382) and [current release status](../evaluation/current-status.md).
