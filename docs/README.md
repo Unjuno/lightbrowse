@@ -18,7 +18,7 @@
 - [Evaluation index](evaluation/README.md) — current status, benchmark protocols, and frozen data.
 - [Evaluation data index](evaluation/data/README.md) — manifest/result naming, immutability, and data handling rules.
 - [Packaging index](packaging/README.md) — license, privacy, and signing reviews.
-- [Windows packaging guide](packaging-windows.md) — current build and install workflow; dated evidence is kept separately.
+- [Windows packaging guide](packaging/windows-guide.md) — current build and install workflow; dated evidence is kept separately.
 
 ## Third-party materials
 

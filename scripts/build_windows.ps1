@@ -265,7 +265,7 @@ try {
         throw 'The Japanese ASR ONNX Runtime library is missing from the standalone folder.'
     }
     Write-Output "Built: $app"
-    Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging-windows.md.'
+    Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging/windows-guide.md.'
 }
 finally {
     Get-ChildItem Env: | Where-Object { -not $originalEnvironment.ContainsKey($_.Name) } | ForEach-Object {

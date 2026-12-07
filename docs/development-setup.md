@@ -64,7 +64,7 @@ See the [uv sync documentation](https://docs.astral.sh/uv/concepts/projects/sync
 
 The locked Windows CPU dependency set was clean-installed and tested on CPython 3.14.10; the full suite also passes on CPython 3.11.9. Refresh lock files only after a clean install and the full suite.
 
-An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see the [Windows packaging guide](packaging-windows.md). It excludes all local model/runtime assets and is not cleared for redistribution.
+An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see the [Windows packaging guide](packaging/windows-guide.md). It excludes all local model/runtime assets and is not cleared for redistribution.
 
 For headless Qt WebEngine test runs, disable GPU compositing to avoid intermittent white captures from the offscreen renderer:
 
