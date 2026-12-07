@@ -28,6 +28,20 @@ I regenerated the crosswalk outside the package and repository using the same ex
 
 The Qt-generated SPDX file identifies the Qt Build System as its creator and supplies those exact file/package records. Its related Qt Chromium SPDX record warns that licensing/copyright information might be incomplete. These expressions are therefore stronger traceable leads for three binaries, not a complete dependency inventory, applicability determination, or permission to redistribute. The 24 blank-expression rows and 7 blank-notice-path rows remain open; all native rows still require review.
 
+### Exact files still missing candidate data
+
+The following paths are taken from the regenerated crosswalk bound to this package's inventory. Their candidate labels are generated leads only.
+
+| Missing field | Exact package paths |
+| --- | --- |
+| License-expression candidate (Qt; 17) | `qt6core.dll`, `qt6gui.dll`, `qt6network.dll`, `qt6opengl.dll`, `qt6pdf.dll`, `qt6positioning.dll`, `qt6printsupport.dll`, `qt6qml.dll`, `qt6qmlmeta.dll`, `qt6qmlmodels.dll`, `qt6qmlworkerscript.dll`, `qt6quick.dll`, `qt6quickwidgets.dll`, `qt6svg.dll`, `qt6test.dll`, `qt6webchannel.dll`, `qt6widgets.dll` |
+| License-expression candidate (Microsoft; 6) | `msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_2.dll`, `numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` |
+| License-expression candidate (Intel; 1) | `libiomp5md.dll` |
+| Notice path (Microsoft; 6) | `msvcp140.dll`, `msvcp140_1.dll`, `msvcp140_2.dll`, `numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll`, `vcruntime140.dll`, `vcruntime140_1.dll` |
+| Notice path (Intel; 1) | `libiomp5md.dll` |
+
+The 17 Qt paths need exact module ownership and applicable Qt licensing/source evidence; the 6 Microsoft paths need exact redistributable provenance and permission/notice evidence; the Intel path needs package/version and license-notice provenance. Do not fill these fields from publisher signatures alone.
+
 ## Candidate file groups
 
 Counts below are generated candidate labels from the crosswalk, not confirmed ownership or license conclusions.
