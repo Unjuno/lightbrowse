@@ -2,6 +2,10 @@
 
 This file preserves the dated run-by-run record that previously made `current-status.md` difficult to navigate. The authoritative release decision and open gates are summarized in [current-status.md](current-status.md). Historical scores are not fresh acceptance results unless the entry explicitly says so.
 
+## 2026-12-07 command-speech corpus rights review
+
+Reviewed new primary sources for the still-open human voice gate. FutureBeeAI advertises a Japanese command corpus with 20,000+ recordings and 50+ speakers; its published purchased-data policy allows internal testing/product development but prohibits redistributing the corpus. The public page offers a free evaluation sample, while exact sample terms and price are not stated; no sample was downloaded and no vendor contacted. Meta Fair-speech offers English assistant commands, but access requires its limited-purpose agreement for model robustness/fairness evaluation; no terms were accepted. Fluent Speech Commands is useful English spoken commands, but its public license expressly excludes commercial testing, benchmarking, industrial research, and product development, so it is not eligible for this product gate. Details and direct primary-source links are in [voice-dataset-review.md](voice-dataset-review.md#2026-12-07-command-speech-license-follow-up). No new audio, agreement, or expense was incurred.
+
 ## 2026-12-07 fresh browser and recovery acceptance v51/v28
 
 Created and froze new task manifests before running D1, then evaluated clean candidate source `dd66f971008dc94a5bf64b5aa019c12277aafd1f` (`source_dirty: false`) with D1 Omni 2B Q8_0. Browser v51 passed **49/50** overall: local **36/36** and public **13/14 (92.9%)**, across **12 categories**. The independent scorer reported **0 false completions** and **0 invalid model traces**. Recovery v28 passed **30/30**, with **0 invalid faults, 0 repeated no-progress actions, 0 invalid traces, and 0 false completions**. Both fixed release thresholds are met for these bounded task sets.

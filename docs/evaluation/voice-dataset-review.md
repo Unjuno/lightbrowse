@@ -2,6 +2,16 @@
 
 Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
 
+## 2026-12-07 command-speech license follow-up
+
+The [FutureBeeAI Japanese wake-word and command dataset](https://www.futurebeeai.com/dataset/wake-words-and-commands-dataset/wake-words-and-commands-japanese-japan) is a closer Japanese candidate than read-speech corpora: its publisher describes 20,000+ scripted command recordings from 50+ native speakers, including normal/fast speech and quiet, traffic, and background-talker conditions. Its published [data license policy](https://www.futurebeeai.com/policies/ai-data-license-agreement) says the standard purchased license permits internal AI/ML testing and product development, but prohibits sharing or public distribution of the dataset. The dataset page offers a free sample for evaluation before purchase; pricing and exact sample terms are not stated in the public page. No sample was downloaded, no vendor contacted, and no terms accepted. It remains a procurement/rights lead rather than acceptance evidence; it also lacks browser-specific commands.
+
+Meta's [Fair-speech dataset](https://ai.meta.com/datasets/speech-fairness-dataset/) contains human-recorded English digital-assistant commands (26,471 utterances, 593 speakers), but its published [download agreement](https://ai.meta.com/datasets/speech-fairness-downloads/) grants use for measuring or evaluating robustness and algorithmic fairness of AI/ML models in speech applications. The full terms must be accepted to access it, and the stated purpose is narrower than a general browser-task semantic accuracy benchmark. No agreement was accepted and no data was downloaded; do not count it toward the positive release gate yet.
+
+The [Fluent Speech Commands Public License](https://fluent.ai/wp-content/uploads/2021/04/Fluent_Speech_Commands_Public_License.pdf) explicitly restricts use to noncommercial and academic purposes and excludes commercial testing, benchmarking, industrial research, and product development. Despite its useful English command format, it is not eligible for Lightbrowse release acceptance under the current planned use.
+
+These sources do not provide a ready-to-use, rights-cleared bilingual acceptance set. A paid Japanese command sample may be useful if its exact evaluation rights and cost are acceptable; Meta may support a narrower English robustness analysis after agreement review. Neither path is authorized or counted in the current scores.
+
 ## 2026-12-07 follow-up on newer Japanese speech sources
 
 The current Mozilla Data Collective card for [Common Voice Scripted Speech 27.0 Japanese](https://mozilladatacollective.com/datasets/cmu5xbhnf00fmnq07z9p3aa70) identifies CC0-1.0, an ASR/read-speech task, and explicitly forbids speaker re-identification and re-hosting. Its 2026-09-11 corpus release has many human speakers, but its scripted sentence corpus does not contain the fixed browser-goal utterances. It remains suitable only for separately labeled ASR or non-command diagnostics, not positive semantic acceptance.
