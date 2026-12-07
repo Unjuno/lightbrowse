@@ -458,7 +458,7 @@ jobs:
 
       - name: Upload compact package audit report
         if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-windows-audit-${{ github.run_id }}
           path: |
@@ -474,7 +474,7 @@ jobs:
 
       - name: Upload exact corresponding-source bundle
         if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-corresponding-source-${{ github.run_id }}
           path: ${{ runner.temp }}/lightbrowse-corresponding-source-${{ github.run_id }}.zip
@@ -484,7 +484,7 @@ jobs:
 
       - name: Upload unsigned Windows review package
         if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-windows-review-${{ github.run_id }}
           path: |
@@ -497,7 +497,7 @@ jobs:
 
       - name: Upload package build diagnostics
         if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-package-build-logs-${{ github.run_id }}
           path: ${{ runner.temp }}/lightbrowse-review-build/lightbrowse-package-build.*.log
