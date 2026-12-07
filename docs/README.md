@@ -19,7 +19,7 @@ Use these files as the maintained entry points. Dated reports preserve historica
 - [Evaluation evidence index](evaluation/README.md): current gates, frozen sets, speech evidence, and retention rules.
 - [Browser/recovery and speech current status](evaluation/current-status.md).
 - [Human speech data eligibility review](evaluation/human-speech-dataset-review-2026-12-06.md).
-- [Human speech data-source review](evaluation/speech-data-source-review-2026-12-06.md), including both 2026-12-07 follow-up searches.
+- [Human speech data-source review](evaluation/speech-data-source-review-2026-12-06.md), including the 2026-12-07 source and license follow-ups.
 - [Speech prompt sets](evaluation/japanese-voice-recording-prompts.md) and [English prompts](evaluation/english-voice-recording-prompts.md).
 - [YouTube search/playback development report](evaluation/youtube-search-playback-dev-2026-12-06.md).
 - Other dated `evaluation/*.md` files are run reports; consult `current-status.md` before citing historical results as current.
