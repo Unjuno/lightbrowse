@@ -2,11 +2,13 @@
 
 Lightbrowse is being built as a local, single-window browser operated through ordinary spoken goals. Its intended decision maker is Liquid AI D1 Omni: the app presents the current observation and available typed actions, D1 selects one, and the browser validates and executes that exact selection.
 
-This repository is currently under active implementation. See [the system specification](docs/specification.md) and [current evidence](docs/evaluation/current-status.md); the release gates are not yet met.
+This repository is under active implementation. See the [documentation map](docs/README.md), [system specification](docs/specification.md), [architecture overview](docs/architecture/system-overview.md), and [current release evidence](docs/evaluation/current-status.md); the release gates are not yet met.
 
 Unless a file says otherwise, Lightbrowse's first-party source code is licensed under [Apache-2.0](LICENSE). This license does not replace the separate terms for Qt, Chromium, model weights, or other third-party components. The current Windows executable is not cleared for distribution; see the [license and notice review](docs/packaging/license-review.md) and [Windows code-signing policy](docs/packaging/code-signing-policy.md).
 
 ## Development setup
+
+See the [script index](scripts/README.md) for setup, packaging, and evaluation tools.
 
 Windows 11 and CPython 3.14.10 are the currently verified Windows baseline; the source declares compatibility with CPython 3.11–3.14. A microphone is needed for voice input. Install into a project-local virtual environment:
 
@@ -95,3 +97,13 @@ Use `--expected navigate` for an explicitly actionable search instruction. Both 
 ```
 
 The sample should be unrelated to browser use, so the expected model choice is `ask_user`; the script does not open the microphone. Start the local D1 `/v1/systemone` server first. This single negative smoke and the test suite do not satisfy the held-out voice/browser gates. See [current evidence](docs/evaluation/current-status.md) for known failures and remaining release requirements.
+
+## Repository map
+
+- `lightbrowse/` — browser app, speech and model integration, action loop, and goal verification.
+- `tests/` — automated unit and integration tests; start with the [test index](tests/README.md).
+- `scripts/` — setup, packaging, audits, and evaluation tools; start with the [script index](scripts/README.md).
+- `docs/` — product specification, architecture, evaluation evidence, and release reviews; start with the [documentation map](docs/README.md).
+- `licenses/` — first-party license and staged third-party license materials. Review the [redistribution status](docs/packaging/license-review.md) before packaging.
+
+Keep model weights in ignored `.models/`, and keep participant recordings, consent records, and full evaluation traces outside the Git checkout.

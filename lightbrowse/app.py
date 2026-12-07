@@ -212,6 +212,14 @@ def _d1_server_start_lock(port: int, deadline: float, cancelled: threading.Event
         if time.monotonic() >= deadline:
             raise TimeoutError("Timed out waiting for another Lightbrowse model startup")
 
+    if os.name == "nt":
+        try:
+            with _windows_d1_server_mutex(port, deadline, cancelled):
+                yield
+        finally:
+            thread_lock.release()
+        return
+
     lock_path = Path(tempfile.gettempdir()) / f"lightbrowse-d1-server-{port}.lock"
     descriptor = None
     process_lock_held = False
@@ -222,12 +230,8 @@ def _d1_server_start_lock(port: int, deadline: float, cancelled: threading.Event
         while not cancelled.is_set():
             try:
                 os.lseek(descriptor, 0, os.SEEK_SET)
-                if os.name == "nt":
-                    import msvcrt
-                    msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
-                else:
-                    import fcntl
-                    fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                import fcntl
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 process_lock_held = True
                 break
             except (OSError, BlockingIOError):
@@ -243,15 +247,50 @@ def _d1_server_start_lock(port: int, deadline: float, cancelled: threading.Event
             if descriptor is not None:
                 if process_lock_held:
                     os.lseek(descriptor, 0, os.SEEK_SET)
-                    if os.name == "nt":
-                        import msvcrt
-                        msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
-                    else:
-                        import fcntl
-                        fcntl.flock(descriptor, fcntl.LOCK_UN)
+                    import fcntl
+                    fcntl.flock(descriptor, fcntl.LOCK_UN)
                 os.close(descriptor)
         finally:
             thread_lock.release()
+
+
+@contextmanager
+def _windows_d1_server_mutex(port: int, deadline: float, cancelled: threading.Event):
+    """Use a kernel mutex on Windows so model startup leaves no temp lock file."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    kernel32.WaitForSingleObject.restype = wintypes.DWORD
+    kernel32.ReleaseMutex.argtypes = (wintypes.HANDLE,)
+    kernel32.ReleaseMutex.restype = wintypes.BOOL
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    kernel32.CloseHandle.restype = wintypes.BOOL
+
+    handle = kernel32.CreateMutexW(None, False, f"Local\\Lightbrowse-D1-server-{port}")
+    if not handle:
+        raise ctypes.WinError(ctypes.get_last_error())
+    acquired = False
+    try:
+        while not cancelled.is_set():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Timed out waiting for another Lightbrowse model startup")
+            wait_ms = min(100, max(1, int(remaining * 1000)))
+            result = kernel32.WaitForSingleObject(handle, wait_ms)
+            if result in (0x00000000, 0x00000080):  # WAIT_OBJECT_0 / WAIT_ABANDONED
+                acquired = True
+                break
+            if result != 0x00000102:  # WAIT_TIMEOUT
+                raise ctypes.WinError(ctypes.get_last_error())
+        yield
+    finally:
+        if acquired:
+            kernel32.ReleaseMutex(handle)
+        kernel32.CloseHandle(handle)
 
 
 @dataclass
@@ -435,7 +474,7 @@ class _AgentWorker(QThread):
         self, goal: str, client: D1SystemOneClient, translate_goal,
         decision_context: str | None = None, input_audio_wav: bytes | None = None,
         input_language: str | None = None, input_requires_review: bool = False,
-        input_alternative_transcript: str | None = None, parent=None,
+        input_alternative_transcript: str | None = None, goal_verifier=None, parent=None,
     ) -> None:
         super().__init__(parent)
         self.goal = goal
@@ -446,6 +485,7 @@ class _AgentWorker(QThread):
         self.input_language = input_language
         self.input_requires_review = input_requires_review
         self.input_alternative_transcript = input_alternative_transcript
+        self.goal_verifier = goal_verifier
         self._cancel_requested = threading.Event()
         self._verify_spoken_fields = False
 
@@ -467,7 +507,7 @@ class _AgentWorker(QThread):
 
     def run(self) -> None:
         try:
-            live_verifier = LiveGoalVerifier()
+            live_verifier = self.goal_verifier or LiveGoalVerifier()
             audio_field_verifier = (
                 D1AudioFieldVerifier(
                     self.client,
@@ -625,10 +665,14 @@ class _AssetSetupWorker(QThread):
 
 class LightbrowseWindow(QMainWindow):
     def __init__(
-        self, *, start_microphone: bool = True, root: Path = ROOT, smoke_test: bool = False
+        self, *, start_microphone: bool = True, root: Path = ROOT, smoke_test: bool = False,
+        goal_verifier=None,
     ) -> None:
         super().__init__()
         self.root = root
+        # Optional, in-process contract adapter used by isolated evaluation fixtures.
+        # Normal application launches always use LiveGoalVerifier.
+        self._evaluation_goal_verifier = goal_verifier
         self.setWindowTitle("Lightbrowse")
         self.resize(1200, 800)
         self._signals = _Signals(self)
@@ -1160,6 +1204,7 @@ class LightbrowseWindow(QMainWindow):
             input_language=input_language,
             input_requires_review=input_requires_review,
             input_alternative_transcript=input_alternative_transcript,
+            goal_verifier=self._evaluation_goal_verifier,
             parent=self,
         )
         self._worker.observation_requested.connect(self._service_observation)

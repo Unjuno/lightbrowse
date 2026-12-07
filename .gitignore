@@ -8,3 +8,4 @@ dist/
 build/
 deployment/
 Lightbrowse.dist/
+/artifacts/

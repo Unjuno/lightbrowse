@@ -4,9 +4,29 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 import math
+import unicodedata
 from urllib.parse import parse_qs, urlsplit
 
 from .agent_loop import Action, Observation
+
+
+def character_edit_distance(reference: str, hypothesis: str) -> int:
+    """Return code-point edit distance after Unicode compatibility normalization."""
+    if not isinstance(reference, str) or not isinstance(hypothesis, str):
+        raise TypeError("reference and hypothesis must be strings")
+    left = unicodedata.normalize("NFKC", reference)
+    right = unicodedata.normalize("NFKC", hypothesis)
+    previous = list(range(len(right) + 1))
+    for row, left_char in enumerate(left, 1):
+        current = [row]
+        for column, right_char in enumerate(right, 1):
+            current.append(min(
+                current[-1] + 1,
+                previous[column] + 1,
+                previous[column - 1] + (left_char != right_char),
+            ))
+        previous = current
+    return previous[-1]
 
 
 def microphone_input_level_sufficient(level_percent: float, minimum_percent: float = 1.0) -> bool:

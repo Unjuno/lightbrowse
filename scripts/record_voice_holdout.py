@@ -15,6 +15,8 @@ import sys
 from pathlib import Path, PurePosixPath
 import wave
 
+from lightbrowse.voice_fixtures import voice_fixture_contract
+
 
 LANGUAGE_PROMPTS = {
     "ja": ("japanese-voice-recording-prompts.md", "jp"),
@@ -106,7 +108,9 @@ def build_collection_record(
         prompt_ids = {prompt_id for prompt_id, _ in load_positive_prompts(language)}
         if prompt_id not in prompt_ids:
             raise ValueError(f"prompt_id must identify a frozen {language} prompt")
-        record.update({"prompt_id": prompt_id, "reference": reference})
+        voice_fixture_contract(prompt_id, language)
+        # Prompt IDs identify immutable, independently verified browser fixtures.
+        record.update({"prompt_id": prompt_id, "fixture_id": prompt_id, "reference": reference})
     elif kind == "negative":
         if negative_condition not in NEGATIVE_CONDITIONS:
             raise ValueError("negative recording requires conversation or ambient_noise condition")

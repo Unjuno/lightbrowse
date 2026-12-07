@@ -1,0 +1,16 @@
+
+# Documentation map
+
+## Project definition
+
+- [System specification](specification.md) — product goal, architecture, and normative release gates.
+- [System architecture overview](architecture/system-overview.md) — runtime components, ownership, and data boundaries.
+- [Implementation roadmap](../ROADMAP.md) — milestone sequence; release evidence is maintained separately.
+- [Browser engine decision](architecture/browser-engine.md) — Qt WebEngine and cross-platform rationale.
+- [AgentMD setup notes](agentmd-project-setup.md) — repository-level agent guidance integration.
+
+## Evidence and operations
+
+- [Evaluation index](evaluation/README.md) — current status, benchmark protocols, and frozen data.
+- [Packaging index](packaging/README.md) — license, privacy, and signing reviews.
+- [Windows packaging guide](packaging-windows.md) — build and install workflow.

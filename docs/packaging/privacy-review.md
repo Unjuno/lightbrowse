@@ -2,6 +2,16 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
+## 2026-12-07 active-use diagnostic and provenance finding
+
+The 90-second active package report for workflow `47743190570` records an enabled microphone, but the selected USB microphone was not verified and the maximum sampled signal was only 0.2% RMS. The app stayed on `about:blank`, did not reach the Python Downloads page, and left a one-byte D1 server lock file after exit. It used a pre-existing 7.7 GB model store whose metadata did not change. No audio or transcript was recorded. This is a failed diagnostic, not a privacy pass or task-completion result.
+
+The reported executable SHA-256 matches the CI package summary, but the report says source commit `920c6dd86f5b4fec528ca2811b0af090c5ddcf68` while that same workflow's package summary says `f84488104522c4a2e6bc6c03f38cf980a975402d`. Treat its source attribution as invalid. The Windows review workflow source now stamps the privacy JSON with the byte-exact full-package inventory CSV hash and runs `scripts/verify_package_audit_binding.py` to compare source commit, workflow ID, executable, all package files, and report. This code change has not yet been exercised by a new GitHub run. It improves report binding only; the automated probe still disables the microphone and does not close active-use privacy.
+
+A separate fresh-store provisioning diagnostic found the ASR model files, but `installed_in_clean_store` was false for the pinned llama.cpp runtime. The packaged first-run consent, complete downloads, and subsequent local operation remain unverified.
+
+The source tree now uses a per-session Windows named mutex for D1 startup serialization instead of creating a one-byte file in the system temporary directory. The multi-process regression test confirms competing processes still serialize and the Windows path leaves no lock file. This addresses the observed lock-file residue in source; it has not yet been confirmed in a newly built Windows package. The POSIX implementation still uses a persistent advisory-lock file because unlinking a cross-process lock file while waiters may hold its inode can split synchronization across inodes.
+
 ## 2026-12-05 current-source synthetic audio regression
 
 On clean product source `06cbe7dcdccdafe0321256319d017dbe9e0c0278`, replayed four generated PCM WAV fixtures through the production ASR router, hands-free D1 decision path, browser dispatcher, and independent local-page verifier. Japanese and English positive navigation each performed one click and reached the downloads fixture; Japanese and English conversational negatives were ignored with no browser actions. The harness kept audio in memory and emitted no waveform or transcript. This is source-tree synthetic regression evidence, not a human-speaker test and not a privacy audit of the packaged executable.
@@ -203,7 +213,7 @@ Windows review run [46378234657](https://github.com/Unjuno/lightbrowse/actions/r
 
 ## Current review build and evidence limits (2026-11-30)
 
-The latest Windows review run is [46427161923](https://github.com/Unjuno/lightbrowse/actions/runs/46427161923), with source commit `616895f5a0c6a8ee290acd94238af9efcdb84010`; it passed the package smoke, clean-folder copy, per-user installation/launch/uninstall, and uninstaller safety checks. It is unsigned and does not perform live listening or real browsing during CI. Its inventory and exact executable hash are in [current-status](../evaluation/current-status.md#2026-11-30-windows-review-package-run-46427161923). The previous exact-binary probes establish only limited no-microphone startup/storage behavior and a separate short microphone/local-inference smoke; neither used the same packaged revision or captured network/storage during inference. Do not combine them into a claim that the latest package has passed end-to-end privacy review. A complete capture against the final signed candidate remains open.
+The latest Windows review run is [46427161923](https://github.com/Unjuno/lightbrowse/actions/runs/46427161923), with source commit `616895f5a0c6a8ee290acd94238af9efcdb84010`; it passed the package smoke, clean-folder copy, per-user installation/launch/uninstall, and uninstaller safety checks. It is unsigned and does not perform live listening or real browsing during CI. Its inventory and exact executable hash are in [current-status](../evaluation/history.md#2026-11-30-windows-review-package-run-46427161923). The previous exact-binary probes establish only limited no-microphone startup/storage behavior and a separate short microphone/local-inference smoke; neither used the same packaged revision or captured network/storage during inference. Do not combine them into a claim that the latest package has passed end-to-end privacy review. A complete capture against the final signed candidate remains open.
 
 ## 2026-11-29 ONNX Runtime telemetry mitigation
 

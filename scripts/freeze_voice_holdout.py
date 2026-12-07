@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 import sys
 
 try:
+    from lightbrowse.voice_fixtures import VOICE_FIXTURE_CONTRACTS_SHA256, voice_fixture_contract
     from scripts.record_voice_holdout import LANGUAGE_PROMPTS, SPEAKER_ID, load_positive_prompts, validate_data_root
     from scripts.score_voice_holdout import (
         _MIN_NEGATIVE_PER_LANGUAGE_CONDITION,
@@ -25,6 +26,7 @@ try:
     )
 except ModuleNotFoundError:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from lightbrowse.voice_fixtures import VOICE_FIXTURE_CONTRACTS_SHA256, voice_fixture_contract
     from scripts.record_voice_holdout import LANGUAGE_PROMPTS, SPEAKER_ID, load_positive_prompts, validate_data_root
     from scripts.score_voice_holdout import (
         _MIN_NEGATIVE_PER_LANGUAGE_CONDITION,
@@ -109,7 +111,7 @@ def freeze_collection(
             "is_human_speech", "source_type", "rights_basis", "rights_reference",
             "reference_sha256",
         }
-        allowed_fields |= {"prompt_id", "reference"} if kind == "positive" else {"negative_condition"}
+        allowed_fields |= {"prompt_id", "fixture_id", "reference"} if kind == "positive" else {"negative_condition"}
         if set(record) != allowed_fields:
             raise ValueError(f"record {record_id} contains missing or unexpected fields; raw transcripts are not allowed")
         ids.add(record_id)
@@ -142,6 +144,9 @@ def freeze_collection(
             if (not isinstance(reference, str) or prompt_id not in frozen_prompt_text[language]
                     or reference != frozen_prompt_text[language][prompt_id]):
                 raise ValueError(f"record {record_id} does not match its frozen {language} prompt")
+            if record.get("fixture_id") != prompt_id:
+                raise ValueError(f"record {record_id} fixture_id must equal its frozen prompt_id")
+            voice_fixture_contract(prompt_id, language)
             positive_counts[language] += 1
             speaker_counts = positive_by_speaker[language]
             speaker_counts[speaker_id] = speaker_counts.get(speaker_id, 0) + 1
@@ -190,6 +195,7 @@ def freeze_collection(
     frozen = {
         "split": "held-out",
         "dataset_id": "lightbrowse-consented-human-voice-v1",
+        "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256,
         "frozen_at_utc": frozen_at or datetime.now(timezone.utc).isoformat(),
         "source_collection_sha256": hashlib.sha256(raw).hexdigest(),
         "records": validated,

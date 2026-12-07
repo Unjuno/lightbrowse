@@ -1,24 +1,6 @@
 # Lightbrowse System Specification
 
-## Release-gate status (2026-12-05)
-
-The latest fresh product acceptance was run against clean product source `12caf33079d555f87e7acf353772d8a15cccde5`: browser v47 passed **50/50** (36/36 local, 14/14 public, 12 categories) and recovery v25 passed **30/30**, with zero false completions, invalid traces, injected-fault errors, or repeated no-progress actions. The current source suite passes **678 tests and 130 subtests**. The latest Windows package review [47443073656](https://github.com/Unjuno/lightbrowse/actions/runs/47443073656) passed on product source `5565864daf762f75aa25d14abab3daa070e73e1b`; the current checkout adds documentation only. It built and staged the unsigned 592-file package, exercised clean-folder and per-user install/launch/uninstall, and checked license-material inventory integrity. Package size: 588,993,621 bytes; `main.exe` SHA-256: `55bd10cdb5bbf95f0bbd99d360480cf8a8f9a90b9763f81994b1f1aa33661cc2`.
-
-The current package's isolated 20-second startup probe had microphone disabled, no sampled TCP/UDP endpoints, and no files under monitored roots. It does not establish active-use privacy or legal distribution clearance. Public release remains **NOT READY** because held-out human bilingual command acceptance, full active-mode/final-package privacy, distribution/source/relink clearance, clean-machine model provisioning, and trusted signing remain open. Do not publish an unsigned review package.
-
-The project goal and implementation design below remain unchanged; this status supersedes older frozen-suite and package summaries that follow.
-
-Status: active implementation target; **NOT READY for release**. The current acceptance results and open items below supersede older historical entries in this document. The latest browser and recovery suites are v47/v25, not v26/v11. Detailed evidence is in `docs/evaluation/current-status.md`, `docs/packaging/license-review.md`, and `docs/packaging/privacy-review.md`.
-
-Latest development checks (2026-12-03): `scripts/transcript_simulation_smoke.py` injected five Japanese/English transcripts *after ASR* into the current app's hands-free callback with the local D1 Omni 2B Q8_0 server, production agent worker, Qt browser dispatch, and live postcondition verifier. A Japanese link click, Japanese form entry, form-entry retry after an injected transient fault, and English bottom scroll were independently verified; unrelated Japanese speech received `ask_user` with zero browser actions. A separate current-source microphone run routed Windows SAPI through the physical speaker to the USB microphone: Japanese/English synthetic positive prompts were entered and independently verified; Japanese/English conversational negatives produced no browser actions and asked for clarification. Both reports omit raw audio and transcript text. These development smokes are not held-out human speech evidence and do not establish semantic accuracy or a statistically meaningful false-activation rate.
-
-Additional local D1 recovery development checks on the same clean source commit passed three injected fault types using `scripts/d1_recovery_smoke.py`: transient click failure, stale-target rejection, and a deliberately wrong page followed by recovery; each ended with the requested destination independently verified after fresh observations. A separate `scripts/d1_form_action_smoke.py --case search_input --fail-first-input --live-verifier` run also recovered from one injected text-entry failure. These are small repeatable development checks, not the frozen 30-case recovery benchmark. The Qt WebEngine host logged D3D shared-image/context-loss warnings during two of the recovery checks, although their final state checks passed; packaged visual behavior still needs validation.
-
-Platform baseline: Windows 11; architecture should permit platform-specific builds on other desktop operating systems.
-
-Browser engine: Qt WebEngine through PySide6.
-
-Primary decision model: Liquid AI D1 Omni 2B Q8_0, running locally through its typed-choice interface; 600M remains an opt-in comparison model. This is a provisional engineering choice, not a release clearance.
+Status: active implementation target; **NOT READY for release**. Platform baseline: Windows 11 first, with platform-specific builds intended for other desktop operating systems. Browser engine: Qt WebEngine via PySide6. Decision model: Liquid AI D1 Omni 2B Q8_0 running locally; this is a provisional implementation choice, not distribution clearance. The normative requirements and release gates are defined here; current run evidence and remaining blockers are maintained in [`docs/evaluation/current-status.md`](evaluation/current-status.md).
 
 ## 1. Product goal
 
@@ -175,26 +157,11 @@ Minimum release gates:
 4. Every D1 decision in those tasks is attributable to a local model response in the trace. A rule-based fallback or test oracle selecting the action invalidates that case as a model evaluation.
 5. All automated tests pass; manual Windows smoke verifies microphone lifecycle, real audio playback, UI visibility, and packaged launch.
 
-Current gate status (2026-12-05; source and result provenance are in [`current-status.md`](evaluation/current-status.md)):
-
-| Gate | Latest evidence | Status |
-| --- | --- | --- |
-| Bilingual voice success ≥95% across ≥100 held-out human positive commands (≥50 per language, all 25 prompts from ≥2 speakers per language); unknown-speech actions and false activations below 1% on ≥100 separate negative clips | Synthetic SAPI regressions pass targeted commands. Existing human read-speech diagnostics are not browser commands and cannot satisfy the positive gate; [dataset review](evaluation/voice-dataset-review.md) found no qualifying public bilingual human browser-command corpus. | **Open / qualifying human command set absent** |
-| Browser goals ≥90% local and ≥80% public across ≥6 categories, zero false completion | Fresh frozen v47 on clean source `12caf330` scored **50/50** (36/36 local, 14/14 public) across 12 categories; zero false completions and invalid traces. See [current evidence](evaluation/current-status.md) and its frozen manifest/result hashes. | **Pass for this bounded task set** |
-| Deliberate recovery ≥80% over ≥30 cases | Fresh frozen recovery v25 on the same clean source scored **30/30**; invalid faults, same-observation repeats, invalid traces, and false completions were each 0. See [current evidence](evaluation/current-status.md) and its frozen manifest/result hashes. | **Pass for this bounded fault set** |
-| All model actions attributable to D1; no rule fallback in evaluation | Browser v47 and recovery v25 traces record the local D1 model response for each decision; independent state contracts determine task completion. | **Pass for these evaluations** |
-| Automated source suite and Windows package | The source suite passes **678 tests and 130 subtests**. Exact-source Windows review [47443073656](https://github.com/Unjuno/lightbrowse/actions/runs/47443073656) on product source `5565864` passed build, install/uninstall checks, and package smoke. | **Source/package checks pass; unsigned review build only** |
-| Microphone lifecycle and real audio path | Latest SAPI physical-route smoke produced 11.5–27.0% RMS across four prompts; positives passed and conversational negatives were clarified with no actions. The app's default virtual output route has previously yielded only 0.2% RMS. | **Acoustic path works with explicit device routing; human set open** |
-| Clean Windows installation and first-run model setup | Exact-source review `47443073656` passed clean-folder and isolated per-user install/launch/uninstall checks. A fresh external model store was provisioned separately; first-run provisioning inside the clean installed package remains unverified. | **Installer lifecycle passed; packaged model provisioning open** |
-| Final-package privacy/network behavior | Exact package `47443073656` passed only a 20-second `--no-microphone` startup probe. A separate synthetic source-tree active-path probe checked ASR→D1→fixture navigation and monitored files/sockets, but is not evidence for the installed binary; it sampled a loopback endpoint. Arbitrary browsing/page traffic, brief sockets, TLS payloads, remote endpoints, and all profile locations remain unverified. | **Partial evidence; full package audit open** |
-| Redistribution notices/source obligations | The current package's Qt/PySide source materials were staged and all 90 indexed license files matched recorded hashes. This does not establish binary/component applicability, recipient replacement/relink instructions, durable source offer, or MSVC/model/runtime redistribution eligibility. | **Open; public release blocked** |
-| Trusted Authenticode signature | Prior packages report `NotSigned`; no trusted certificate or signing service is configured. | **Open; public release blocked** |
-
-If these thresholds are not met, report the measured values and keep the release status NOT READY; do not reduce the thresholds to claim completion.
+Current run-by-run results and gate status are maintained in [`current-status.md`](evaluation/current-status.md). Keep this specification limited to stable requirements; update the status ledger when new evidence is collected. If thresholds are not met, report measured values and keep release NOT READY; do not reduce thresholds to claim completion.
 
 ### Release implementation order
 
-1. Preserve frozen browser v47 and recovery v25 manifests/results; do not tune or replay them as fresh evidence. They meet the numeric gates for the covered categories. Any subsequent tuning requires a newly frozen, disjoint acceptance set.
+1. Preserve every frozen manifest and result. Never tune against the final acceptance set or replay it as fresh evidence. Any subsequent tuning requires a newly frozen, disjoint acceptance set.
 2. Keep refining only on development data. If broader public media/form/editor coverage is added, freeze a new disjoint manifest with explicit task contracts, independent verifiers, D1 provenance, and category counts before its first run; do not weaken the existing thresholds. Run the declared acceptance suite against the exact release candidate before publishing, since current scores are source-level evaluations.
 3. Obtain an eligible held-out bilingual human speech set or separately consented recordings, then freeze and score it without tuning. Common Voice and TTS may support ASR/negative or regression slices only; do not count them as positive browser-command accuracy.
 4. On the exact candidate, complete first-run model consent/setup, microphone lifecycle, local inference, browsing, download, network, and post-exit storage checks on a clean Windows profile; retain a machine-readable result and endpoint attribution. Do not claim that the short no-microphone probe closes this gate.

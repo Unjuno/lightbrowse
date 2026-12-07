@@ -2,6 +2,12 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## Native-component crosswalk structure
+
+The repository now contains `scripts/create_native_component_crosswalk.py`. It verifies each native executable/DLL/extension's path, byte size, and SHA-256 against the exact extracted package and its package inventory, then links it to candidate Python-component, runtime, or first-party notice records. The Windows review workflow source now emits this CSV with the PE inventory and notice index. It has not yet run in a new GitHub workflow.
+
+For the prior package associated with workflow `47743190570`, a local review produced a 115-row candidate CSV at `D:/CodexData/Lightbrowse/native-component-crosswalk-47743190570-review-v2.csv`. All 115 package file identities matched; the updated rules reduced unclassified/ambiguous rows from 20 to zero, including combined `sherpa-onnx`/core and PortAudio/sounddevice candidates. **Every row remains `UNREVIEWED`**: candidate ownership and notice mapping do not determine which terms govern the binary, whether source/relink obligations are met, or whether redistribution is permitted. This is a review queue, not legal clearance; the next CI artifact must regenerate and retain the crosswalk for its own exact package.
+
 ## 2026-12-05 exact-source Windows package 47454143795
 
 The latest exact-source review [47454143795](https://github.com/Unjuno/lightbrowse/actions/runs/47454143795) passed on product source `06cbe7dcdccdafe0321256319d017dbe9e0c0278`. The unsigned package contains 592 files / 589,016,661 bytes; `main.exe` SHA-256 `3e7a9b492592f9c3729b2f53a80547ce5749a3f31bd6d5228b9f245e16bf09b7`, Authenticode **NotSigned**. The audit verified 90 staged license-material files against its index, 37 Python components, and 60 Python license references. The native inventory contains 115 PE files: 56 signed by Qt, 24 by the Python Software Foundation, 9 by Microsoft, 1 by Intel, and 25 unsigned (including first-party application binaries). Signatures and hash consistency are provenance/integrity evidence, not redistribution clearance.

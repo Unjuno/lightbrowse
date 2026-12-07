@@ -296,6 +296,7 @@ jobs:
             }
           }
           $inventory | Export-Csv -LiteralPath $inventoryPath -NoTypeInformation -Encoding utf8
+          $inventoryHash = (Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash.ToLowerInvariant()
           $application = Join-Path $package 'main.exe'
           $signature = Get-AuthenticodeSignature -LiteralPath $application
           $virtualKeyboardPayload = Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
@@ -371,8 +372,23 @@ jobs:
           Write-Output "Package inventory written: $inventoryPath"
           Write-Output "Package summary written: $summaryPath"
 
+          $privacyReportPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-package-privacy-probe.json'
+          $privacyReport = Get-Content -LiteralPath $privacyReportPath -Raw | ConvertFrom-Json
+          $privacyReport | Add-Member -NotePropertyName package_inventory_sha256 -NotePropertyValue $inventoryHash -Force
+          $privacyReport | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $privacyReportPath -Encoding utf8
+
           $nativeInventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-native-pe-inventory.csv'
           .\scripts\audit_native_package.ps1 -PackageRoot $package -OutputCsv $nativeInventoryPath
+          $nativeCrosswalkPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-native-component-crosswalk.csv'
+          & .\.venv\Scripts\python.exe .\scripts\create_native_component_crosswalk.py `
+            $package `
+            $inventoryPath `
+            $nativeInventoryPath `
+            (Join-Path $package 'licenses\Python\components.json') `
+            $nativeCrosswalkPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not bind the packaged native binaries to candidate component records.'
+          }
           $licenseAuditRoot = Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials'
           New-Item -ItemType Directory -Path $licenseAuditRoot | Out-Null
           $packageLicenses = Join-Path $package 'licenses'
@@ -394,6 +410,7 @@ jobs:
           }
           $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
           Write-Output "Native PE inventory written: $nativeInventoryPath"
+          Write-Output "Native component crosswalk written: $nativeCrosswalkPath (review required; not legal clearance)"
           Write-Output "License materials copied for review: $($licenseFiles.Count) files"
           & .\.venv\Scripts\python.exe .\scripts\verify_package_license_inventory.py `
             $package `
@@ -401,6 +418,14 @@ jobs:
             $licenseInventoryPath
           if ($LASTEXITCODE -ne 0) {
             throw 'Staged license files or Python component references do not match the built package.'
+          }
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_audit_binding.py `
+            $package `
+            $inventoryPath `
+            $summaryPath `
+            $privacyReportPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Privacy report provenance does not match the exact package inventory and source run.'
           }
 
       - name: Upload compact package audit report
@@ -413,6 +438,7 @@ jobs:
             ${{ runner.temp }}/lightbrowse-review-package-summary.txt
             ${{ runner.temp }}/lightbrowse-package-privacy-probe.json
             ${{ runner.temp }}/lightbrowse-native-pe-inventory.csv
+            ${{ runner.temp }}/lightbrowse-native-component-crosswalk.csv
             ${{ runner.temp }}/lightbrowse-license-materials-index.csv
             ${{ runner.temp }}/lightbrowse-license-materials/
           if-no-files-found: error

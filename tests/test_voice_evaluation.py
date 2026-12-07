@@ -7,8 +7,9 @@ import wave
 import numpy as np
 
 from lightbrowse.agent_loop import Action, Observation
+from lightbrowse.voice_fixtures import VOICE_FIXTURE_CONTRACTS_SHA256, voice_fixture_contract
 from lightbrowse.voice_evaluation import (
-    asr_backend_label, is_allowed_local_search_smoke_action,
+    asr_backend_label, character_edit_distance, is_allowed_local_search_smoke_action,
     idle_voice_outcome_passed, idle_voice_replay_ready, idle_voice_terminal_state,
     transcript_review_requested, transcript_review_pending,
     is_allowed_youtube_search_smoke_action, spoken_fixture_passed,
@@ -23,6 +24,15 @@ from scripts.live_tts_microphone_smoke import (
 
 
 class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
+    def test_character_edit_distance_uses_unicode_compatibility_normalization(self):
+        self.assertEqual(character_edit_distance("ＡＢＣ", "ABC"), 0)
+        self.assertEqual(character_edit_distance("春の便り", "春の頼り"), 1)
+        self.assertEqual(character_edit_distance("", "音声"), 2)
+
+    def test_character_edit_distance_rejects_non_text_values(self):
+        with self.assertRaises(TypeError):
+            character_edit_distance("reference", None)
+
     def test_navigation_smoke_allows_only_unique_current_named_fixture_link(self):
         observation = Observation(
             observation_id="obs-1", url="https://fixture.lightbrowse.test/",
@@ -374,7 +384,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(report["passed"])
 
     def test_voice_score_rejects_invalid_or_duplicate_trace_records(self):
-        manifest = {"split": "held-out", "records": [{"id": "one", "language": "en", "kind": "positive"}]}
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [{"id": "one", "language": "en", "kind": "positive"}]}
         results = {"manifest_sha256": "frozen", "results": [
             {"id": "one", "recognized_language": "en", "action_count": 1,
              "model_trace_count": 0, "d1_decision_count": 1,
@@ -390,7 +400,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertEqual(report["semantic_success"]["passed"], 0)
 
     def test_negative_speech_with_an_action_is_reported_as_false_activation(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "idle-ja", "language": "ja", "kind": "negative",
              "negative_condition": "conversation"},
         ]}
@@ -411,7 +421,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(report["passed"])
 
     def test_negative_speech_clarification_is_reported_as_false_activation(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "idle-en", "language": "en", "kind": "negative",
              "negative_condition": "conversation"},
         ]}
@@ -433,7 +443,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(report["passed"])
 
     def test_negative_transcript_review_is_reported_as_false_activation(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "idle-review", "language": "en", "kind": "negative",
              "negative_condition": "conversation"},
         ]}
@@ -453,7 +463,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(report["passed"])
 
     def test_positive_speech_without_action_is_a_scored_failure_even_if_ignored(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "en-clarify", "language": "en", "kind": "positive"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
@@ -498,7 +508,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         results = {"manifest_sha256": "frozen", "results": rows}
 
         _bind_integrity({"records": records}, results)
-        report = score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
+        report = score_voice_manifest({"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}, results, "frozen")
 
         self.assertTrue(report["passed"])
         self.assertEqual(report["positive_by_language"]["en"]["samples"], 50)
@@ -523,13 +533,52 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             "negative_samples_per_language_condition_minimum": 25,
             "false_activation_rate_exclusive_maximum": 0.01,
             "false_activations_allowed": 0,
+            "false_completions_allowed": 0,
         })
+        self.assertEqual(report["false_completions"], 0)
+        results["fixture_contracts_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "exact frozen voice fixture contracts"):
+            score_voice_manifest(
+                {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records},
+                results,
+                "frozen",
+            )
+        results["fixture_contracts_sha256"] = VOICE_FIXTURE_CONTRACTS_SHA256
+
+        positive_record = next(record for record in records if record["kind"] == "positive")
+        positive_row = next(row for row in rows if row["id"] == positive_record["id"])
+        positive_row["fixture_id"] = "wrong-fixture"
+        with self.assertRaisesRegex(ValueError, "Result fixture_id must match"):
+            score_voice_manifest({"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}, results, "frozen")
+        positive_row["fixture_id"] = positive_record["fixture_id"]
+        positive_row["fixture_evidence"] = {"url_path": "/wrong-page"}
+        false_completion_report = score_voice_manifest(
+            {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records},
+            results,
+            "frozen",
+        )
+        self.assertEqual(false_completion_report["false_completions"], 1)
+        self.assertFalse(false_completion_report["passed"])
+        positive_row["fixture_evidence"] = {
+            key: ({"seconds": value["seconds_between"][0], "at_zero": False}
+                  if isinstance(value, dict) and "seconds_between" in value else value)
+            for key, value in voice_fixture_contract("jp01", "ja").expected.items()
+        }
+        positive_row["held_for_review"] = True
+        review_required_report = score_voice_manifest(
+            {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records},
+            results,
+            "frozen",
+        )
+        self.assertEqual(review_required_report["semantic_success"]["passed"], 99)
+        self.assertEqual(review_required_report["positive_by_language"]["ja"]["passed"], 49)
+        positive_row["held_for_review"] = False
 
         for record in records:
             if record["kind"] == "positive":
                 record["speaker_id"] = "spk_single_person"
         with self.assertRaisesRegex(ValueError, "one positive recording per frozen prompt"):
-            score_voice_manifest({"split": "held-out", "records": records}, results, "frozen")
+            score_voice_manifest({"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}, results, "frozen")
 
         language_counts = {"ja": 0, "en": 0}
         for record in records:
@@ -538,9 +587,11 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
                 language_counts[language] += 1
                 prompt_prefix = "jp" if language == "ja" else "en"
                 record["prompt_id"] = f"{prompt_prefix}01"
+                record["fixture_id"] = record["prompt_id"]
                 record["speaker_id"] = f"spk_{language}_unique_{language_counts[language]}"
+        _bind_integrity({"records": records}, results)
         repeated_prompt_report = score_voice_manifest(
-            {"split": "held-out", "records": records}, results, "frozen"
+            {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}, results, "frozen"
         )
         self.assertFalse(repeated_prompt_report["passed"])
         self.assertEqual(repeated_prompt_report["positive_prompt_coverage"]["ja"]["prompts"], 1)
@@ -568,7 +619,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
                          "reference_characters": 5, "edit_distance": 0 if not is_idle else 1,
                          "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
 
-        manifest = {"split": "held-out", "records": records}
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}
         results = {"manifest_sha256": "frozen", "results": rows}
         _bind_integrity(manifest, results)
         report = score_voice_manifest(manifest, results, "frozen")
@@ -576,7 +627,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertFalse(report["passed"])
 
     def test_voice_gate_rejects_missing_negative_condition_labels(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "idle-ja", "language": "ja", "kind": "negative"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [{
@@ -616,7 +667,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
                          "clarification": False,
                          "reference_characters": 5, "edit_distance": 0,
                          "asr_seconds": 0.2, "end_to_end_seconds": 1.0})
-        manifest = {"split": "held-out", "records": records}
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": records}
         results = {"manifest_sha256": "frozen", "results": rows}
         _bind_integrity(manifest, results)
 
@@ -628,7 +679,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
         self.assertTrue(report["passed"])
 
     def test_voice_score_rejects_result_bound_to_another_audio_item(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "one", "language": "en", "kind": "positive"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
@@ -645,7 +696,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             score_voice_manifest(manifest, results, "frozen")
 
     def test_voice_score_rejects_synthetic_or_unverified_human_speech(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "synthetic", "language": "en", "kind": "positive"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
@@ -662,7 +713,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             score_voice_manifest(manifest, results, "frozen")
 
     def test_voice_score_rejects_identifying_speaker_labels(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "human-1", "language": "en", "kind": "positive", "speaker_id": "alice@example.com"},
         ]}
         results = {"manifest_sha256": "frozen", "results": [
@@ -679,7 +730,7 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
             score_voice_manifest(manifest, results, "frozen")
 
     def test_voice_score_rejects_duplicate_audio_under_different_ids(self):
-        manifest = {"split": "held-out", "records": [
+        manifest = {"split": "held-out", "fixture_contracts_sha256": VOICE_FIXTURE_CONTRACTS_SHA256, "records": [
             {"id": "human-1", "language": "en", "kind": "positive"},
             {"id": "human-2", "language": "en", "kind": "positive"},
         ]}
@@ -811,23 +862,28 @@ class SpokenVoiceFixtureOutcomeTests(unittest.TestCase):
 
 
 def _bind_integrity(manifest, results):
+    manifest.setdefault("fixture_contracts_sha256", VOICE_FIXTURE_CONTRACTS_SHA256)
+    results.setdefault("fixture_contracts_sha256", VOICE_FIXTURE_CONTRACTS_SHA256)
     by_id = {row["id"]: row for row in results["results"]}
     positive_counts_by_language = {"ja": 0, "en": 0}
     for record in manifest["records"]:
         sample_id = record["id"]
         record.setdefault("is_human_speech", True)
-        if "speaker_id" not in record:
-            language = record["language"]
-            if record.get("kind") == "positive":
-                positive_index = positive_counts_by_language[language]
-                prompt_index = positive_index // 2 + 1
-                speaker_index = positive_index % 2 + 1
-                positive_counts_by_language[language] += 1
-                prompt_prefix = "jp" if language == "ja" else "en"
-                record["prompt_id"] = f"{prompt_prefix}{prompt_index:02d}"
-                record["speaker_id"] = f"spk_{language}_{speaker_index}"
-            else:
-                record["speaker_id"] = f"spk_{language}_negative"
+        language = record["language"]
+        if record.get("kind") == "positive":
+            positive_index = positive_counts_by_language[language]
+            prompt_index = positive_index // 2 + 1
+            speaker_index = positive_index % 2 + 1
+            positive_counts_by_language[language] += 1
+            prompt_prefix = "jp" if language == "ja" else "en"
+            record.setdefault("prompt_id", f"{prompt_prefix}{prompt_index:02d}")
+            record.setdefault("speaker_id", f"spk_{language}_{speaker_index}")
+        else:
+            record.setdefault("speaker_id", f"spk_{language}_negative")
+        if record.get("kind") == "positive":
+            record.setdefault("fixture_id", record["prompt_id"])
+        else:
+            record.setdefault("fixture_id", None)
         record.setdefault("source_type", "user_recorded")
         record.setdefault("rights_basis", "speaker_consent")
         record.setdefault("rights_reference", "test-only-consent-fixture")
@@ -837,6 +893,14 @@ def _bind_integrity(manifest, results):
         record["reference_sha256"] = reference_hash
         by_id[sample_id]["audio_sha256"] = audio_hash
         by_id[sample_id]["reference_sha256"] = reference_hash
+        by_id[sample_id]["fixture_id"] = record["fixture_id"]
+        if record.get("kind") == "positive":
+            expected = voice_fixture_contract(record["fixture_id"], language).expected
+            by_id[sample_id]["fixture_evidence"] = {
+                key: ({"seconds": value["seconds_between"][0], "at_zero": False}
+                      if isinstance(value, dict) and "seconds_between" in value else value)
+                for key, value in expected.items()
+            }
 
 
 if __name__ == "__main__":

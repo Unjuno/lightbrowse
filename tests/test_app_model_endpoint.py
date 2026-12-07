@@ -498,6 +498,8 @@ class LocalD1EndpointTests(unittest.TestCase):
 
             self.assertEqual(child.wait(timeout=3), 0)
             self.assertTrue(acquired.exists())
+            if os.name == "nt":
+                self.assertFalse((Path(directory) / "lightbrowse-d1-server-49323.lock").exists())
 
     def test_default_models_directory_is_under_checkout(self):
         with patch.dict(os.environ, {}, clear=True):

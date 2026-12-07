@@ -9,6 +9,12 @@ import math
 import re
 from pathlib import Path
 
+from lightbrowse.voice_fixtures import (
+    VOICE_FIXTURE_CONTRACTS_SHA256,
+    verify_voice_fixture,
+    voice_fixture_contract,
+)
+
 
 _VOICE_LANGUAGES = ("ja", "en")
 _PROMPT_IDS = {
@@ -27,6 +33,9 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
     rows = results.get("results")
     if manifest.get("split") != "held-out" or results.get("manifest_sha256") != manifest_digest:
         raise ValueError("Results must identify the exact held-out speech manifest")
+    if (manifest.get("fixture_contracts_sha256") != VOICE_FIXTURE_CONTRACTS_SHA256
+            or results.get("fixture_contracts_sha256") != VOICE_FIXTURE_CONTRACTS_SHA256):
+        raise ValueError("Manifest and results must identify the exact frozen voice fixture contracts")
     if not isinstance(records, list) or not records or not isinstance(rows, list):
         raise ValueError("Manifest and result records must be nonempty lists")
     if any(not isinstance(record, dict) for record in records) or any(not isinstance(row, dict) for row in rows):
@@ -48,6 +57,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
     end_to_end_latencies: list[float] = []
     total_reference_characters = total_edits = 0
     invalid_traces = invalid_decisions = false_activations = negative_silent_ignores = 0
+    false_completions = 0
     semantic_passes = 0
     negative_samples_by_language = {language: 0 for language in _VOICE_LANGUAGES}
     negative_samples_by_condition = {condition: 0 for condition in _NEGATIVE_CONDITIONS}
@@ -76,6 +86,9 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             prompt_id = record.get("prompt_id")
             if prompt_id not in _PROMPT_IDS[language]:
                 raise ValueError(f"Positive speech must identify one of the frozen {language} prompt IDs")
+            if record.get("fixture_id") != prompt_id:
+                raise ValueError("Positive speech fixture_id must match its frozen prompt contract")
+            voice_fixture_contract(prompt_id, language)
             prompt_speaker_pair = (language, prompt_id, speaker_id)
             if prompt_speaker_pair in positive_prompt_speaker_pairs:
                 raise ValueError("Each speaker may contribute only one positive recording per frozen prompt")
@@ -100,6 +113,14 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
                 or not isinstance(rights_reference, str) or not rights_reference.strip()):
             raise ValueError("Held-out human speech must identify its consent or dataset-license basis")
         row = by_id[record["id"]]
+        if row.get("fixture_id") != record.get("fixture_id"):
+            raise ValueError("Result fixture_id must match the frozen speech record")
+        fixture_verified = False
+        if kind == "positive":
+            evidence = row.get("fixture_evidence")
+            fixture_verified = verify_voice_fixture(prompt_id, language, evidence)
+            if type(row.get("goal_verified")) is bool and row["goal_verified"] and not fixture_verified:
+                false_completions += 1
         for hash_name in ("audio_sha256", "reference_sha256"):
             digest = record.get(hash_name)
             if (not isinstance(digest, str) or len(digest) != 64
@@ -154,8 +175,9 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             negative_silent_ignores += 1
         if kind == "positive":
             correct_language = row.get("recognized_language") == language
-            succeeded = (correct_language and row["goal_verified"] and row["action_count"] > 0
-                         and trace_valid and decision_valid and not row["clarification"])
+            succeeded = (correct_language and fixture_verified and row["goal_verified"] and row["action_count"] > 0
+                         and trace_valid and decision_valid and not row["clarification"]
+                         and not row.get("held_for_review", False))
             semantic_passes += succeeded
         elif kind in ("negative", "unknown"):
             # These are evaluation outcomes, not malformed records: retain and
@@ -240,6 +262,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
         "negative_samples_per_language_condition_minimum": _MIN_NEGATIVE_PER_LANGUAGE_CONDITION,
         "false_activation_rate_exclusive_maximum": 0.01,
         "false_activations_allowed": 0,
+        "false_completions_allowed": 0,
     }
     passed = (len(records) >= requirements["positive_samples_total_minimum"]
               + requirements["negative_samples_total_minimum"]
@@ -253,6 +276,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
               and false_activation_rate is not None
               and false_activation_rate < requirements["false_activation_rate_exclusive_maximum"]
               and false_activations <= requirements["false_activations_allowed"]
+              and false_completions <= requirements["false_completions_allowed"]
               and invalid_traces == 0 and invalid_decisions == 0)
     return {
         "samples": len(records),
@@ -284,6 +308,7 @@ def score_voice_manifest(manifest: dict, results: dict, manifest_digest: str) ->
             "end_to_end": latency_summary(end_to_end_latencies, ordered_end_to_end),
         },
         "false_activations": false_activations,
+        "false_completions": false_completions,
         "false_activations_by_condition": false_activations_by_condition,
         "false_activation_rate": false_activation_rate,
         "negative_silent_ignores": negative_silent_ignores,

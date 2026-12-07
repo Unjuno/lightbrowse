@@ -2,6 +2,16 @@
 
 Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
 
+## 2026-12-07 follow-up on newer Japanese speech sources
+
+The current Mozilla Data Collective card for [Common Voice Scripted Speech 27.0 Japanese](https://mozilladatacollective.com/datasets/cmu5xbhnf00fmnq07z9p3aa70) identifies CC0-1.0, an ASR/read-speech task, and explicitly forbids speaker re-identification and re-hosting. Its 2026-09-11 corpus release has many human speakers, but its scripted sentence corpus does not contain the fixed browser-goal utterances. It remains suitable only for separately labeled ASR or non-command diagnostics, not positive semantic acceptance.
+
+The [Hadou Voice Dataset card](https://huggingface.co/datasets/hadou1225/Hadou-Voice-Dataset) describes Japanese recordings by one speaker, including AICA/ITA readings. It permits broad model and creative use but forbids redistributing the original or transformed recordings as a standalone dataset/asset pack. One speaker and non-browser scripts cannot satisfy the bilingual two-speaker positive gate.
+
+The [RIKEN Word Processor Operation Dialogue Speech Corpus](https://research.nii.ac.jp/src/en/RIKEN-DLG.html) is task-relevant Japanese speech: it includes requests to create documents and questions about word-processor operation, with 129 participants. Its publisher lists the corpus as **research purpose only**. It is therefore not eligible for this distribution-neutral product gate absent a separately granted use right, and its tasks do not cover the frozen browser prompts. The 2025 [DSLCMM paper](https://aclanthology.org/2025.iwsds-1.29/) describes Japanese multimodal human-system dialogues and gesture/facial-expression commands, but it does not establish a compatible browser-command task set or the exact audio redistribution terms needed here.
+
+These checks do not close the human-speech gate. No reviewed source provides eligible human-spoken Japanese and English examples aligned to the frozen browser goals. Do not download restricted corpora or count read/assistant dialogue as positive browser-command results. The consented in-project recording route remains available once its positive end-to-end runner is implemented.
+
 ## Finding
 
 No dataset reviewed here satisfies the full target of **natural human browser-command utterances in both Japanese and English**, with known speakers, sufficient language coverage, and rights compatible with the planned product evaluation. Existing public data can support narrower ASR or negative-speech diagnostics, but cannot be counted as the required positive browser-command set.
