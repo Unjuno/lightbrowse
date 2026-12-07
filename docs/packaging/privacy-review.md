@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
-## 2026-12-08 latest exact-package idle probe (run 47849215056)
+## 2026-12-08 latest PR exact-package idle probe (run 47862420667)
+
+The hosted workflow built PR merge ref `3b304f3a35edd5a9c8508b6f56840bec4abd850e` (head `387c7f510f3cedbe18c6114f6a90130378a5e8f2`). The package contains 592 files / 589,100,879 bytes; `main.exe` SHA-256 is `d29c3a6f0c2436c80700c2de33035a532e9dc7f59a66f4c9083523759ae42941`. The identity-bound 20-second probe with `--no-microphone` exited normally (0) and recorded no sampled process-owned TCP/UDP-local endpoints, child processes, or files in monitored roots. Audit JSON: `D:/CodexData/Lightbrowse/audit-47862420667/lightbrowse-package-privacy-probe.json`.
+
+This remains an idle-startup probe only; it does not cover listening, ASR/D1, provisioning, browsing, transient network activity, or unmonitored storage. The full 589 MB package was not fully downloaded for independent comparison. Do not treat the idle result as active-use privacy clearance. See the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47862420667) and [current status](../evaluation/current-status.md).
+
+## 2026-12-08 previous exact-package idle probe (run 47849215056)
 
 The hosted workflow built exact source `c11fb8e15051f2d7d0a63c9f4849a76a75f27a62`; the package contains 592 files / 589,100,879 bytes and `main.exe` SHA-256 `dee12be8a466570b27b5f1dde880364fa3b883cac15094b404e5baa7bd36459d`. The exact artifact was independently downloaded and all 592 package paths, sizes, and hashes matched its delivered inventory. The 20-second probe with `--no-microphone` exited normally and found no sampled process TCP/UDP-local endpoints, surviving child processes, or files under the isolated monitored roots.
 
