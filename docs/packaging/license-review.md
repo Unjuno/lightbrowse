@@ -2,6 +2,12 @@
 
 ## 2026-12-07 latest unsigned package assembly
 
+Windows review workflow [47724816702](https://github.com/Unjuno/lightbrowse/actions/runs/47724816702) completed successfully on PR head `fca6c87f862d27650ef8f0575cc6a98c1bdef199`; it passed 750 locked tests and built the current unsigned package and corresponding-source bundle. The inventory contains 594 files, 115 native PE files, 90 indexed license/notice files, 37 Python components, and 60 Python license references; the 90 license/notice files passed path/size/hash verification. `main.exe` SHA-256 is `e01a0cce1c58a312cac399f0c75b08ac5b382a5684c74c7f6d3086a67fa40db2`. The review artifacts are temporary and their digests and expiry dates are in the [package report](windows-review-47724816702.md).
+
+The 20-second exact-package probe used `about:blank`, an empty isolated model store, and disabled microphone access. It observed zero process-owned TCP endpoints and zero files under monitored roots after normal close; this is startup-only evidence, not active-use privacy coverage. Corresponding-source assembly and notice checks are not legal clearance. Exact component correspondence and license applicability, recipient relinking/replacement and installation-information obligations, durable source delivery, model terms, Microsoft runtime redistribution rights, complete component-specific review, and trusted signing remain open. **Distribution remains NOT CLEARED.**
+
+## 2026-12-07 previous unsigned package assembly
+
 Windows review workflow [47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182) passed on package source `aa927afd5bffecd3cc8b33da7db513ab8a1128b6`. It successfully built the unsigned review package, staged hash-verified Qt WebEngine runtime and Qt/PySide sources, generated the package inventory, and created a corresponding-source artifact. The temporary artifacts and their digests are recorded in [the package report](windows-review-47703592182.md). This is build and inventory evidence, not legal clearance. Exact binary/source correspondence, recipient relinking and installation-information obligations, durable source delivery, model terms, Microsoft runtime redistribution rights, and complete component-specific license review remain open. **Distribution remains NOT CLEARED.**
 
 ## 2026-12-06 latest exact corresponding-source Windows review
