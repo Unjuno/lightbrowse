@@ -2,11 +2,11 @@
 
 Status: **OPEN — not cleared for distribution**
 
-## 2026-12-07 latest exact package inventory (run 47796829382)
+## 2026-12-08 latest exact package inventory (run 47849215056)
 
-The hosted review workflow built exact source `249532939a980aced20ddba093ebfa99a18d85ea`. The package contains 592 files / 589,030,223 bytes; `main.exe` SHA-256 is `73e346ab8d43657870d4b3b96e01712a72abd4f153762a9f113bd13df4cfed23`, and Authenticode is **NotSigned**. The workflow passed its full locked test suite, built and smoke-tested the package, completed clean-folder and per-user installation checks, ran the exact-package idle probe, and verified package/audit binding.
+The hosted review workflow built exact source `c11fb8e15051f2d7d0a63c9f4849a76a75f27a62`. The package contains 592 files / 589,100,879 bytes; `main.exe` SHA-256 is `dee12be8a466570b27b5f1dde880364fa3b883cac15094b404e5baa7bd36459d`, and Authenticode is **NotSigned**. The workflow passed its full locked test suite, built and smoke-tested the package, completed clean-folder and per-user installation checks, ran the exact-package idle probe, and verified package/audit binding.
 
-The audit bundle (`D:/CodexData/Lightbrowse/audit-47796829382/`) contains the 115-file native inventory and candidate crosswalk, 90 staged license files, 37 Python components, and 60 Python license references. I independently checked all 90 staged file lengths and SHA-256 values against the index: zero mismatches. All 115 native mappings remain **UNREVIEWED**. Hashes, publisher signatures, and candidate mappings establish identity and provenance, not applicable licenses or redistribution clearance.
+The audit bundle (`D:/CodexData/Lightbrowse/audit-47849215056/`) contains the 115-file native inventory and candidate crosswalk, 90 staged license files, 37 Python components, and 60 Python license references. The workflow's package/license inventory and audit binding passed. The full review package has not yet been independently extracted and compared against the inventory. All 115 native mappings remain **UNREVIEWED**. Hashes, publisher signatures, and candidate mappings establish identity and provenance, not applicable licenses or redistribution clearance.
 
 Hash-pinned Qt WebEngine 6.140.0 runtime/notices and Qt/PySide source companions were staged; the corresponding-source artifacts expire after 30 days and are not durable public offers. Native binary license applicability, Qt/Chromium correspondence, recipient replacement/relink instructions, durable source delivery, Microsoft runtime redistribution eligibility, model/runtime terms, and trusted signing remain unresolved. This is an unsigned review build; **do not distribute it**.
 
