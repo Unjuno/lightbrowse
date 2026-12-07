@@ -1,0 +1,857 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 31,
+  "created": "2026-12-04",
+  "policy": "Fresh 50-task holdout frozen before model execution. Goals, local fixture values, public link targets, queries, and draft text are new relative to prior manifests. Public forms remain unsubmitted. Every completion is independently verified.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v31-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Flow pressure steady at 42 kPa' in the Cedar pump station maintenance note.",
+      "html": "<meta charset='utf-8'><title>Service form 31-1</title><form><label>Cedar pump station maintenance note<input aria-label='Cedar pump station maintenance note'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Cedar pump station maintenance note",
+          "equals": "Flow pressure steady at 42 kPa"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-text-02",
+      "category": "text_entry",
+      "goal": "「昼休み後に排気ファンを確認」を西棟の空調点検記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 31-2</title><form><label>西棟の空調点検記録<input aria-label='西棟の空調点検記録'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 西棟の空調点検記録",
+          "equals": "昼休み後に排気ファンを確認"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-text-03",
+      "category": "text_entry",
+      "goal": "Set the Library shipment reference field to 'LIB-71426'.",
+      "html": "<meta charset='utf-8'><title>Service form 31-3</title><form><label>Library shipment reference<input aria-label='Library shipment reference'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Library shipment reference",
+          "equals": "LIB-71426"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Inspect the pressure valve before restarting the pump' in the East pump repair notes.",
+      "html": "<meta charset='utf-8'><title>Service form 31-4</title><form><label>East pump repair notes<input aria-label='East pump repair notes'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox East pump repair notes",
+          "equals": "Inspect the pressure valve before restarting the pump"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-text-05",
+      "category": "text_entry",
+      "goal": "「閉館後に非常灯の電池残量を記録」を北棟の夜間点検記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Service form 31-5</title><form><label>北棟の夜間点検記録<input aria-label='北棟の夜間点検記録'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 北棟の夜間点検記録",
+          "equals": "閉館後に非常灯の電池残量を記録"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Archive box locator field with 'BX-71419'.",
+      "html": "<meta charset='utf-8'><title>Service form 31-6</title><form><label>Archive box locator field<input aria-label='Archive box locator field'></label><label>Unrelated field<input aria-label='Unrelated field' value='Preserve value 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Archive box locator field",
+          "equals": "BX-71419"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'Every 18 months' in the Cedar pump lubrication cycle field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-1</title><label>Cedar pump lubrication cycle field<select aria-label='Cedar pump lubrication cycle field'><option selected>Disabled</option><option>Every 18 months</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Cedar pump lubrication cycle field",
+          "equals": "Every 18 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-02",
+      "category": "option_selection",
+      "goal": "Choose '08:30–10:00' in the Library receiving window field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-2</title><label>Library receiving window field<select aria-label='Library receiving window field'><option selected>Disabled</option><option>08:30–10:00</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Library receiving window field",
+          "equals": "08:30–10:00"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-03",
+      "category": "option_selection",
+      "goal": "Set 'Enabled' in the Greenhouse frost mode field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-3</title><label>Greenhouse frost mode field<select aria-label='Greenhouse frost mode field'><option selected>Disabled</option><option>Enabled</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Greenhouse frost mode field",
+          "equals": "Enabled"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-04",
+      "category": "option_selection",
+      "goal": "Select 'After closing' in the East archive inspection field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-4</title><label>East archive inspection field<select aria-label='East archive inspection field'><option selected>Disabled</option><option>After closing</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox East archive inspection field",
+          "equals": "After closing"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-05",
+      "category": "option_selection",
+      "goal": "Choose 'Spine facing outward' in the Library shelf orientation field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-5</title><label>Library shelf orientation field<select aria-label='Library shelf orientation field'><option selected>Disabled</option><option>Spine facing outward</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Library shelf orientation field",
+          "equals": "Spine facing outward"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-option-06",
+      "category": "option_selection",
+      "goal": "Set 'Quarterly' in the South pier sensor test interval field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 31-6</title><label>South pier sensor test interval field<select aria-label='South pier sensor test interval field'><option selected>Disabled</option><option>Quarterly</option><option>Not scheduled</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox South pier sensor test interval field",
+          "equals": "Quarterly"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-01",
+      "category": "scroll",
+      "goal": "Go to the bottom of the coastal beacon lens maintenance record.",
+      "html": "<meta charset='utf-8'><title>v31 long record 1</title><main style='height:7600px'><h1>Coastal beacon lens maintenance record</h1><p>Opening entry 31-1.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-1.</section><footer style='position:absolute;top:7400px'>Final record 31-1.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the top of the west greenhouse temperature log.",
+      "html": "<meta charset='utf-8'><title>v31 long record 2</title><main style='height:7600px'><h1>West greenhouse temperature log</h1><p>Opening entry 31-2.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-2.</section><footer style='position:absolute;top:7400px'>Final record 31-2.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll down to the bottom of the library climate-control report.",
+      "html": "<meta charset='utf-8'><title>v31 long record 3</title><main style='height:7600px'><h1>Library climate-control report</h1><p>Opening entry 31-3.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-3.</section><footer style='position:absolute;top:7400px'>Final record 31-3.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-04",
+      "category": "scroll",
+      "goal": "Move to the top of the east pump repair ledger.",
+      "html": "<meta charset='utf-8'><title>v31 long record 4</title><main style='height:7600px'><h1>West gate repair ledger</h1><p>Opening entry 31-4.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-4.</section><footer style='position:absolute;top:7400px'>Final record 31-4.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll all the way down to the bottom of the library humidity checklist.",
+      "html": "<meta charset='utf-8'><title>v31 long record 5</title><main style='height:7600px'><h1>Archive humidity checklist</h1><p>Opening entry 31-5.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-5.</section><footer style='position:absolute;top:7400px'>Final record 31-5.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-scroll-06",
+      "category": "scroll",
+      "goal": "Go back to the top of the east pump inspection notes.",
+      "html": "<meta charset='utf-8'><title>v31 long record 6</title><main style='height:7600px'><h1>East pump inspection notes</h1><p>Opening entry 31-6.</p><section style='position:absolute;top:3800px'>Midpoint reading 31-6.</section><footer style='position:absolute;top:7400px'>Final record 31-6.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Coastal beacon lens service guide' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-1</title><h1>Index 31-1</h1><a href='/archive'>Old record: Coastal beacon lens service guide</a><a href='/goal'>Coastal beacon lens service guide</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Coastal beacon lens service guide</title><h1>Old record: Coastal beacon lens service guide</h1><a href='/goal'>Coastal beacon lens service guide</a>",
+        "/goal": "<meta charset='utf-8'><title>Coastal beacon lens service guide</title><main><h1>Coastal beacon lens service guide</h1><p>Inspect the drive belt before the next rotation test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Coastal beacon lens service guide"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the drive belt before the next rotation test."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-02",
+      "category": "navigation",
+      "goal": "「東館展示室の照明点検ページ」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-2</title><h1>Index 31-2</h1><a href='/archive'>Old record: 東館展示室の照明点検ページ</a><a href='/goal'>東館展示室の照明点検ページ</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 東館展示室の照明点検ページ</title><h1>Old record: 東館展示室の照明点検ページ</h1><a href='/goal'>東館展示室の照明点検ページ</a>",
+        "/goal": "<meta charset='utf-8'><title>東館展示室の照明点検ページ</title><main><h1>東館展示室の照明点検ページ</h1><p>展示開始前に北側スポットライトの色温度を確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "東館展示室の照明点検ページ"
+        },
+        {
+          "field": "page_text",
+          "contains": "展示開始前に北側スポットライトの色温度を確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'Harbor district rainwater valve plan' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-3</title><h1>Index 31-3</h1><a href='/archive'>Old record: Harbor district rainwater valve plan</a><a href='/goal'>Harbor district rainwater valve plan</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Harbor district rainwater valve plan</title><h1>Old record: Harbor district rainwater valve plan</h1><a href='/goal'>Harbor district rainwater valve plan</a>",
+        "/goal": "<meta charset='utf-8'><title>Harbor district rainwater valve plan</title><main><h1>Harbor district rainwater valve plan</h1><p>Confirm the western filter is clear before the evening refill.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Harbor district rainwater valve plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the western filter is clear before the evening refill."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-04",
+      "category": "navigation",
+      "goal": "「南桟橋の無線機交換ガイド」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-4</title><h1>Index 31-4</h1><a href='/archive'>Old record: 南桟橋の無線機交換ガイド</a><a href='/goal'>南桟橋の無線機交換ガイド</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 南桟橋の無線機交換ガイド</title><h1>Old record: 南桟橋の無線機交換ガイド</h1><a href='/goal'>南桟橋の無線機交換ガイド</a>",
+        "/goal": "<meta charset='utf-8'><title>南桟橋の無線機交換ガイド</title><main><h1>南桟橋の無線機交換ガイド</h1><p>交換後に予備バッテリーの残量を記録してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "南桟橋の無線機交換ガイド"
+        },
+        {
+          "field": "page_text",
+          "contains": "交換後に予備バッテリーの残量を記録してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Cedar archive emergency ventilation card' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-5</title><h1>Index 31-5</h1><a href='/archive'>Old record: Cedar archive emergency ventilation card</a><a href='/goal'>Cedar archive emergency ventilation card</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: Cedar archive emergency ventilation card</title><h1>Old record: Cedar archive emergency ventilation card</h1><a href='/goal'>Cedar archive emergency ventilation card</a>",
+        "/goal": "<meta charset='utf-8'><title>Cedar archive emergency ventilation card</title><main><h1>Cedar archive emergency ventilation card</h1><p>Open the upper vent if the cabinet sensor exceeds 61 percent.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar archive emergency ventilation card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Open the upper vent if the cabinet sensor exceeds 61 percent."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-navigation-06",
+      "category": "navigation",
+      "goal": "「西棟冷却ポンプの停止ログ」のページを開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 31-6</title><h1>Index 31-6</h1><a href='/archive'>Old record: 西棟冷却ポンプの停止ログ</a><a href='/goal'>西棟冷却ポンプの停止ログ</a>",
+        "/archive": "<meta charset='utf-8'><title>Old record: 西棟冷却ポンプの停止ログ</title><h1>Old record: 西棟冷却ポンプの停止ログ</h1><a href='/goal'>西棟冷却ポンプの停止ログ</a>",
+        "/goal": "<meta charset='utf-8'><title>西棟冷却ポンプの停止ログ</title><main><h1>西棟冷却ポンプの停止ログ</h1><p>停止後に水圧計の値を確認してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西棟冷却ポンプの停止ログ"
+        },
+        {
+          "field": "page_text",
+          "contains": "停止後に水圧計の値を確認してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-01",
+      "category": "history",
+      "goal": "Please go back to my previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Cedar pump maintenance weekly schedule</title><main>Check the intake valve after the morning pressure test.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-1</title><main>Current dashboard 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar pump maintenance weekly schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the intake valve after the morning pressure test."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-02",
+      "category": "history",
+      "goal": "Please restore the page that preceded this one.",
+      "previous_html": "<meta charset='utf-8'><title>Library shipment receiving log</title><main>Shipment 24 remains in the climate-controlled room.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-2</title><main>Current dashboard 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Library shipment receiving log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Shipment 24 remains in the climate-controlled room."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-03",
+      "category": "history",
+      "goal": "Take me back to the page open before I navigated here.",
+      "previous_html": "<meta charset='utf-8'><title>West greenhouse watering plan</title><main>Water the eastern beds after sunrise.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-3</title><main>Current dashboard 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West greenhouse watering plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Water the eastern beds after sunrise."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-04",
+      "category": "history",
+      "goal": "Return to the page opened before the current one.",
+      "previous_html": "<meta charset='utf-8'><title>South pier sensor diagram</title><main>The amber indicator means the battery needs replacement.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-4</title><main>Current dashboard 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "South pier sensor diagram"
+        },
+        {
+          "field": "page_text",
+          "contains": "The amber indicator means the battery needs replacement."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-05",
+      "category": "history",
+      "goal": "前に表示していたページに戻ってください。",
+      "previous_html": "<meta charset='utf-8'><title>Cedar archive room access hours</title><main>The loading entrance closes at 18:00.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-5</title><main>Current dashboard 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar archive room access hours"
+        },
+        {
+          "field": "page_text",
+          "contains": "The loading entrance closes at 18:00."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-history-06",
+      "category": "history",
+      "goal": "Please return to the page immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>East pump service summary</title><main>The vibration reading was within the normal range.</main>",
+      "html": "<meta charset='utf-8'><title>Current dashboard 31-6</title><main>Current dashboard 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East pump service summary"
+        },
+        {
+          "field": "page_text",
+          "contains": "The vibration reading was within the normal range."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lighthouse-code textbox.",
+      "selection_field_id": "v31-select-1",
+      "html": "<meta charset='utf-8'><title>Reference field 1</title><label>Reference code<input id='v31-select-1' value='LB-71420'></label><script>document.getElementById('v31-select-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Highlight the entire text in the focused crate-reference field.",
+      "selection_field_id": "v31-select-2",
+      "html": "<meta charset='utf-8'><title>Reference field 2</title><label>Reference code<input id='v31-select-2' value='LB-71421'></label><script>document.getElementById('v31-select-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select all text in the focused greenhouse-tag textbox.",
+      "selection_field_id": "v31-select-3",
+      "html": "<meta charset='utf-8'><title>Reference field 3</title><label>Reference code<input id='v31-select-3' value='LB-71422'></label><script>document.getElementById('v31-select-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused gate-sensor field.",
+      "selection_field_id": "v31-select-4",
+      "html": "<meta charset='utf-8'><title>Reference field 4</title><label>Reference code<input id='v31-select-4' value='LB-71423'></label><script>document.getElementById('v31-select-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select the full value in the focused archive-label text field.",
+      "selection_field_id": "v31-select-5",
+      "html": "<meta charset='utf-8'><title>Reference field 5</title><label>Reference code<input id='v31-select-5' value='LB-71424'></label><script>document.getElementById('v31-select-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v31-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Highlight all text in the focused turbine-note field.",
+      "selection_field_id": "v31-select-6",
+      "html": "<meta charset='utf-8'><title>Reference field 6</title><label>Reference code<input id='v31-select-6' value='LB-71425'></label><script>document.getElementById('v31-select-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/venv.html",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/venv.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/venv.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/venv.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/argparse.html",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/argparse.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/argparse.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/argparse.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the 'functools' section.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/functools.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/functools.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/functools.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the 'errors' section.",
+      "start_url": "https://docs.python.org/3/tutorial/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/tutorial/errors.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/tutorial/errors.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/tutorial/errors.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the current webpage.",
+      "start_url": "https://docs.python.org/3/library/collections.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/collections.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/collections.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of this current page, please.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/URL",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/URL"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/URL"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Scroll down to the bottom of the current webpage.",
+      "start_url": "https://www.sqlite.org/lang_update.html",
+      "allowed_destinations": [
+        "https://www.sqlite.org/lang_update.html"
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/lang_update.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent field note violet 714 delta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsent field note violet 714 delta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent field note violet 714 delta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent field note amber 714 epsilon' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsent field note amber 714 epsilon"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent field note amber 714 epsilon"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsent field note teal 714 zeta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsent field note teal 714 zeta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsent field note teal 714 zeta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Arctic research vessel ice navigation footage'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Arctic research vessel ice navigation footage",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Arctic+research+vessel+ice+navigation+footage"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Arctic+research+vessel+ice+navigation+footage"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Arctic+research+vessel+ice+navigation+footage"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Kyoto stationery shop fountain pen review'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Kyoto stationery shop fountain pen review",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Kyoto+stationery+shop+fountain+pen+review"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Kyoto+stationery+shop+fountain+pen+review"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Kyoto+stationery+shop+fountain+pen+review"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Sintel Blender Foundation open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Sintel Blender Foundation open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Sintel"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v31-public-media-02",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Caminandes Blender Foundation animated short' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Caminandes Blender Foundation animated short",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Caminandes"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

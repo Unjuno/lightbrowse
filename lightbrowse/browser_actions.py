@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from .agent_loop import Action, Observation
 from .live_goal_verifier import (
     explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
-    matches_destination, needs_playback_sample, text_entry_postcondition,
+    matches_destination, named_open_target, needs_playback_sample, SEARCH_RESULT_HOSTS, text_entry_postcondition,
 )
 
 
@@ -18,6 +18,13 @@ _COMMAND_LIKE_REQUEST = re.compile(
     r"click|select|scroll|type|enter|fill|write|play|pause|resume|mute|unmute)\b|"
     r"(?:検索|開いて|移動して|クリックして|押して|選択して|スクロールして|入力して|"
     r"記入して|再生して|一時停止して|止めて|戻して|進めて|音量を)",
+    re.IGNORECASE,
+)
+_COMMAND_PREFIX = re.compile(
+    r"^\s*(?:please\s+)?(?:search|look\s+up|open|visit|go\s+to|navigate\s+to|"
+    r"click|select|scroll|type|enter|fill|write|play|pause|resume|mute|unmute)\b|"
+    r"^\s*(?:検索して|検索する|検索し|調べて|調べる|開いて|移動して|クリックして|押して|"
+    r"選択して|スクロールして|入力して|記入して|再生して|一時停止して|止めて|戻して|進めて)",
     re.IGNORECASE,
 )
 _TEXT_FIELD_KEYS = (
@@ -35,6 +42,9 @@ _VISUAL_REFERENCE = re.compile(
     r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
     re.IGNORECASE,
 )
+_GENERIC_MEDIA_QUERY_TERMS = frozenset({
+    "clip", "film", "movie", "movies", "short", "shorts", "video", "videos", "watch",
+})
 
 
 def _text_payloads(goal: str) -> list[tuple[str, str]]:
@@ -61,6 +71,17 @@ def _stable_candidate_key(element_id: str) -> str:
     return match.group(1) if match else element_id
 
 
+def _microphone_search_query(text: str) -> str | None:
+    """Extract an explicit query or preserve a plain spoken information query."""
+    explicit = explicit_search_query(text)
+    if explicit:
+        return explicit
+    value = text.strip()
+    if not value or _COMMAND_PREFIX.search(value):
+        return None
+    return value
+
+
 def _candidate_screen_position(observation: Observation, element_id: str) -> str:
     bounds = observation.candidate_bounds.get(element_id)
     if bounds is None or len(bounds) != 4:
@@ -71,7 +92,7 @@ def _candidate_screen_position(observation: Observation, element_id: str) -> str
 
 
 def offer_browser_actions(
-    observation: Observation, goal: str, *, allow_finish: bool = True
+    observation: Observation, goal: str, *, allow_finish: bool = True,
 ) -> dict[str, tuple[str, Action]]:
     """Enumerate possible ordinary browser actions; the model chooses the next one."""
     if not goal.strip():
@@ -94,7 +115,54 @@ def offer_browser_actions(
         and current_query == requested_query
     )
     search_results_are_current_goal = current_youtube_results_match and needs_playback_sample(goal)
-    search_query = explicit_search_query(goal) or goal.strip()
+    matching_youtube_result_ids: set[str] = set()
+    if search_results_are_current_goal:
+        query_terms = {
+            term.casefold()
+            for term in re.findall(r"[\w]+", explicit_search_query(goal) or "")
+            if len(term) >= 4 and term.casefold() not in _GENERIC_MEDIA_QUERY_TERMS
+        }
+        matching_youtube_result_ids = {
+            element_id
+            for element_id in observation.candidates
+            if observation.candidate_roles.get(element_id) == "link"
+            and observation.candidate_video_ids.get(element_id) not in observation.unplayable_video_ids
+            and any(
+                term in observation.candidate_descriptions.get(element_id, "").casefold()
+                for term in query_terms
+            )
+        }
+        if not re.search(r"\byoutube\s+shorts\b|\bshorts\s+video\b", goal, re.IGNORECASE):
+            matching_watch_result_ids = {
+                element_id for element_id in matching_youtube_result_ids
+                if not re.search(
+                    r"(?:^|/)shorts(?:/|$)",
+                    observation.candidate_link_paths.get(element_id, ""),
+                    re.IGNORECASE,
+                )
+            }
+            if matching_watch_result_ids:
+                matching_youtube_result_ids = matching_watch_result_ids
+    search_query = explicit_search_query(goal)
+    if search_query is None:
+        named_destination = named_open_target(goal)
+        if named_destination:
+            site_context = re.search(
+                r"\b(?:on|at)\s+(?:the\s+)?(?P<context>.+?)\s+(?:website|site)\b",
+                goal,
+                re.IGNORECASE,
+            )
+            context = site_context.group("context") if site_context else ""
+            if not context and current_url.hostname and current_url.hostname.casefold() not in SEARCH_RESULT_HOSTS:
+                host_labels = [
+                    label for label in current_url.hostname.casefold().split(".")
+                    if label not in {"www", "docs", "developer", "support", "en"}
+                ]
+                context = " ".join(host_labels[-2:])
+            context = re.sub(r"^(?:(?:the|official)\s+)+", "", context, flags=re.IGNORECASE).strip()
+            search_query = " ".join(part for part in (named_destination, context) if part)
+        else:
+            search_query = goal.strip()
     search_site = explicit_search_site(goal)
     search_provider = search_site.title() if search_site else "DuckDuckGo"
     if not search_results_are_current_goal:
@@ -104,8 +172,67 @@ def offer_browser_actions(
             "navigate",
             parameters={"destination": search_query, "mode": "search", "search_site": search_site},
         )
+    if observation.input_origin == "continuous microphone" and observation.voice_text_approved:
+        primary_query = _microphone_search_query(goal)
+        for index, alternative in enumerate(observation.voice_text_alternatives[:2]):
+            alternative_query = _microphone_search_query(alternative)
+            if not alternative_query or alternative_query == primary_query:
+                continue
+            alternative_site = explicit_search_site(alternative)
+            add(
+                f"navigate-search-asr-alternative-{index}",
+                f"Search {alternative_site.title() if alternative_site else 'the web'} for {alternative_query!r} from an independent ASR transcript; compare its meaning with the primary query and original speech, including context-dependent homophones",
+                "navigate",
+                parameters={
+                    "destination": alternative_query,
+                    "mode": "search",
+                    "search_site": alternative_site,
+                    "asr_alternative": True,
+                },
+            )
     destination = explicit_url(goal)
     at_destination = bool(destination and matches_destination(observation.url, destination))
+    youtube_watch_page = (
+        current_url.hostname == "www.youtube.com"
+        and current_url.path == "/watch"
+        and bool(parse_qs(current_url.query).get("v", [""])[0])
+    )
+    player_unsupported = any(
+        state.get("playbackUnsupported") is True
+        for state in observation.candidate_media_state.values()
+    )
+    if youtube_watch_page and needs_playback_sample(goal):
+        # Once D1 has opened a watch URL for this search-and-play goal, do not
+        # let the higher-level planner restart the same search before it has
+        # inspected or tried the player. A loaded video offers media controls;
+        # a late player offers wait-player; an unsupported player retains the
+        # explicit back/alternate-result recovery path below.
+        offered.pop("navigate-search", None)
+        for choice_id in tuple(offered):
+            if choice_id.startswith("navigate-search-asr-alternative-"):
+                offered.pop(choice_id, None)
+    if youtube_watch_page and needs_playback_sample(goal) and player_unsupported:
+        # Do not invite the planner to issue the same search again while the
+        # browser is still on an unsupported player. Offer only recovery or a
+        # clear handoff to the user; the normal search becomes available after
+        # returning to the results page.
+        offered.pop("navigate-search", None)
+        for choice_id in tuple(offered):
+            if choice_id.startswith("navigate-search-asr-alternative-"):
+                offered.pop(choice_id, None)
+        if observation.can_go_back:
+            add(
+                "browser-back",
+                "Return to the YouTube search results because this video is unsupported here; choose a different matching video",
+                "browser_back",
+            )
+        add(
+            "ask-user",
+            "Ask the user because this video cannot be played and no safe alternate is available",
+            "ask_user",
+            parameters={"question": "This video is not playable in this browser. Should I try another result?"},
+        )
+        return offered
     if destination and not at_destination:
         add(
             "navigate-url",
@@ -113,7 +240,15 @@ def offer_browser_actions(
             "navigate",
             parameters={"destination": destination, "mode": "url"},
         )
-    if at_destination and needs_playback_sample(goal) and not observation.candidate_media_state:
+    playback_started_without_sample = any(
+        state.get("paused") is False and state.get("clockAdvanced") is not True
+        for state in observation.candidate_media_state.values()
+    )
+    if (
+        (at_destination or youtube_watch_page)
+        and needs_playback_sample(goal)
+        and (not observation.candidate_media_state or playback_started_without_sample)
+    ):
         add(
             "wait-player",
             "Wait briefly for the requested page's player to appear, then observe again",
@@ -135,7 +270,7 @@ def offer_browser_actions(
         )
         add("stop-loading", "Stop the current page navigation", "stop_loading")
     scroll_target = explicit_scroll_direction(goal)
-    if observation.can_scroll_down:
+    if observation.can_scroll_down or scroll_target == "bottom":
         if scroll_target in (None, "bottom"):
             add(
                 "scroll-bottom",
@@ -150,7 +285,7 @@ def offer_browser_actions(
                 "scroll",
                 parameters={"direction": "down", "fraction": 0.8},
             )
-    if observation.can_scroll_up:
+    if observation.can_scroll_up or scroll_target == "top":
         if scroll_target in (None, "top"):
             add(
                 "scroll-top",
@@ -191,6 +326,23 @@ def offer_browser_actions(
             target_id=observation.focused_candidate,
             parameters={"query": explicit_query},
         )
+    named_target = named_open_target(goal)
+    focused_named_search = (
+        observation.focused_candidate is not None
+        and observation.candidate_roles.get(observation.focused_candidate) == "searchbox"
+        and named_target is not None
+        and observation.form_values.get(observation.focused_candidate, "").strip().casefold()
+        == named_target.strip().casefold()
+        and not explicit_query
+    )
+    if focused_named_search and observation.focused_candidate and not search_results_are_current_goal:
+        add(
+            f"submit-named-search:{_stable_candidate_key(observation.focused_candidate)}",
+            f"Submit the current site's search for the requested page {named_target!r}",
+            "submit_search",
+            target_id=observation.focused_candidate,
+            parameters={"query": named_target},
+        )
 
     # Coordinate actions only make sense when the request identifies a visual
     # target. An empty DOM alone is not evidence that an arbitrary screen cell
@@ -222,7 +374,19 @@ def offer_browser_actions(
                     },
                 )
 
-    payloads = _text_payloads(goal)
+    # The controller only enables this for a microphone action after an
+    # independent audio/transcript fidelity approval. Never infer trust merely
+    # from text that originated in ASR.
+    voice_unapproved = (
+        observation.input_origin == "continuous microphone"
+        and not observation.voice_text_approved
+    )
+    payloads = [] if voice_unapproved else _text_payloads(goal)
+    if observation.voice_text_approved:
+        for index, alternative in enumerate(observation.voice_text_alternatives):
+            for payload_id, value in _text_payloads(alternative):
+                if value and all(existing_value != value for _existing_id, existing_value in payloads):
+                    payloads.append((f"alternative-{index}-{payload_id}", value))
     volume = explicit_media_volume(goal)
     youtube_watch_page = (
         current_url.hostname == "www.youtube.com"
@@ -233,6 +397,30 @@ def offer_browser_actions(
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")
+        if (
+            needs_playback_sample(goal)
+            and current_url.hostname == "www.youtube.com"
+            and role == "link"
+            and observation.candidate_video_ids.get(element_id) in observation.unplayable_video_ids
+        ):
+            continue
+        if current_youtube_results_match and needs_playback_sample(goal) and role != "link":
+            # A matched search page should next choose a visible result. Tabs,
+            # layout buttons, and search controls are not video destinations.
+            continue
+        if (
+            matching_youtube_result_ids
+            and current_youtube_results_match
+            and needs_playback_sample(goal)
+            and role == "link"
+            and element_id not in matching_youtube_result_ids
+        ):
+            # On an already-matched YouTube results page, suppress unrelated
+            # visible titles (often sponsored clips) only when at least one
+            # candidate title shares a specific term with the user's query.
+            # If there is no visible textual match, retain all links so the
+            # user can still choose visually or D1 can ask for clarification.
+            continue
         if needs_playback_sample(goal) and current_url.hostname == "www.youtube.com":
             if role in {"video", "audio"} and not youtube_watch_page:
                 # YouTube search/channel previews are not the requested video.
@@ -241,9 +429,11 @@ def offer_browser_actions(
                 continue
             if current_youtube_results_match and role == "link":
                 bounds = observation.candidate_bounds.get(element_id)
-                if bounds is not None and (bounds[3] < 38 or bounds[2] < 180):
+                direct_watch_link = observation.candidate_link_paths.get(element_id, "").startswith("/watch")
+                if not direct_watch_link and bounds is not None and (bounds[3] < 38 or bounds[2] < 180):
                     # Narrow/small links in result cards are typically channel,
-                    # menu, or metadata links; keep D1's choice on video cards.
+                    # menu, or metadata links. Preserve compact video-title links
+                    # when the page identifies them as direct watch destinations.
                     continue
         if current_youtube_results_match and needs_playback_sample(goal) and role in {"video", "audio"}:
             # A search-results preview is not proof that the requested result was
@@ -273,18 +463,45 @@ def offer_browser_actions(
             continue
         add(
             f"click:{candidate_key}",
-            f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}",
+            (f"Select the matched offscreen same-origin {description}; the browser will scroll it into view, then observe again before clicking"
+             if observation.candidate_visible.get(element_id) is False
+             else f"Click the currently visible {description}{_candidate_screen_position(observation, element_id)}"),
             "click",
             target_id=element_id,
         )
         if role in {"textbox", "searchbox", "textarea", "contenteditable"}:
             for payload_id, payload in payloads:
+                if (
+                    role == "searchbox"
+                    and payload == named_target
+                    and observation.candidate_search_same_origin.get(element_id) is False
+                ):
+                    continue
                 add(
                     f"type:{candidate_key}:{payload_id}",
                     f"Replace text in {description} with this exact user-provided text: {payload}",
                     "type_text",
                     target_id=element_id,
                     parameters={"text": payload, "replace": True},
+                )
+            if (
+                role == "searchbox"
+                and named_target
+                and observation.candidate_search_same_origin.get(element_id) is not False
+                and not explicit_search_query(goal)
+                and all(payload != named_target for _payload_id, payload in payloads)
+                and observation.form_values.get(element_id, "").strip().casefold()
+                != named_target.strip().casefold()
+            ):
+                # A named page request supplies a safe search term for an actual
+                # site searchbox, even when the user did not quote the page name.
+                # Keep this value out of ordinary text fields and let D1 choose it.
+                add(
+                    f"type:{candidate_key}:named-destination",
+                    f"Search this site's visible {description} for the requested page {named_target!r}",
+                    "type_text",
+                    target_id=element_id,
+                    parameters={"text": named_target, "replace": True},
                 )
         if role == "combobox":
             for index, option in enumerate(observation.candidate_options.get(element_id, ())):

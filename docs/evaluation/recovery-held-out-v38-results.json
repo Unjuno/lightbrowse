@@ -1,0 +1,4410 @@
+{
+  "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+  "model_endpoint": "http://127.0.0.1:9932/v1/systemone",
+  "model": {
+    "model_name": "d1-Omni-2B-Q8_0.gguf",
+    "n_ctx": 4096,
+    "n_params": 1728801600,
+    "size": 1837991168,
+    "ftype": "Q8_0"
+  },
+  "model_artifacts": {
+    "d1-Omni-2B-Q8_0.gguf": {
+      "size": 1846241184,
+      "sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861"
+    },
+    "mmproj-d1-Omni-2B-Q8_0.gguf": {
+      "size": 326104096,
+      "sha256": "31778160ac0ec70f9b59f296aa1c8e70cbd1eb7e3a3ff873d695aaa4c7b8d674"
+    }
+  },
+  "attestation_public_key": "p8u7+veMnKDeZe0xy4IgcfLbUeKBX/zkjdoDBXKiVKU=",
+  "python_version": "3.14.2",
+  "platform": "Windows 11 AMD64",
+  "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+  "source_dirty": false,
+  "decision_strategy": "hierarchical",
+  "intent_gate": false,
+  "results": [
+    {
+      "id": "v38-recovery-route-01",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Aster Vale cloud gauge active log': True; page_text  meets contains 'Recovery validation 38-01: Log orchard humidity 64 percent before the dawn survey.': True",
+      "final_url": "http://127.0.0.1:62111/goal",
+      "final_title": "V38 Aster Vale cloud gauge active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "39e206f59270454293561c555765e544",
+        "source_url": "http://127.0.0.1:62111/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "b55e9abe9fcfd8deb4fabbc49cf0215897c555194cecf91a71df2cd6a379202c",
+        "succeeded": true,
+        "observation_after_id": "c7e89bcfed984d689b861517a8e0acce",
+        "observation_after_url": "http://127.0.0.1:62111/wrong",
+        "observation_after_title": "V38 Aster Vale cloud gauge active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.182,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "625e29edc2d74cc3a9ef355323f483e2",
+          "observation_before_url": "http://127.0.0.1:62111/wrong",
+          "action_type": "click",
+          "target_id": "625e29edc2d74cc3a9ef355323f483e2:e0",
+          "target_description": "link V38 Aster Vale cloud gauge active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "aa462ee1afe049b19f6e23cdd94bf43d",
+          "observation_after_url": "http://127.0.0.1:62111/goal",
+          "observation_after_title": "V38 Aster Vale cloud gauge active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Aster Vale cloud gauge active log': True; page_text  meets contains 'Recovery validation 38-01: Log orchard humidity 64 percent before the dawn survey.': True"
+          },
+          "action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "625e29edc2d74cc3a9ef355323f483e2",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2492,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "625e29edc2d74cc3a9ef355323f483e2",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2492,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "0e7c82267315a314af7a91219a763272330c73b50fbbcd2f5fd762a5fcf6981e",
+              "response_sha256": "5c660ffcdc5979ef89e1b01906c7072e07d4cf734f5085a1f1492c8e8e8fcc1e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.757217
+            }
+          ],
+          "action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868",
+          "fault_injected": false,
+          "executed_action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "625e29edc2d74cc3a9ef355323f483e2",
+              "action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868",
+              "fault_injected": false,
+              "executed_action_sha256": "57ac9365ecbc2a894ad278782444841b57311dcdeccf1c57961c9d3b1647b868",
+              "fault_injection_sha256": "6228b5ee75a58f5d00c18231060b673e6aec5ec6d30ed4fdd43f6ab6b66d362e",
+              "response_sha256": "5c660ffcdc5979ef89e1b01906c7072e07d4cf734f5085a1f1492c8e8e8fcc1e",
+              "calls_sha256": "0517a46dca37ecf931c0156c2db9bd21e9ee3c826afb90343ae315eae9aa49da"
+            },
+            "signature": "3epESqAepCHG+o7mEybVQywoHHvXHEsVBuakG36/tzpyuhomOtbiqetu6GUbshiG0SLkW+1f2AWO1cabtg+eCw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-02",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Copper Lantern harbor ledger active log': True; page_text  meets contains 'Recovery validation 38-02: Verify rail signal phase 3 before the express arrives.': True",
+      "final_url": "http://127.0.0.1:61606/goal",
+      "final_title": "V38 Copper Lantern harbor ledger active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "7f07d129ccf64a6a94fe00c6b354c637",
+        "source_url": "http://127.0.0.1:61606/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "dd03af9ed844b114d874bbdfb6356dcc3efabbd3fcdc66f3a4f66b866b015d58",
+        "succeeded": true,
+        "observation_after_id": "a157612bcaa74502ac0187b003c3398f",
+        "observation_after_url": "http://127.0.0.1:61606/wrong",
+        "observation_after_title": "V38 Copper Lantern harbor ledger active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.205,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "436fbb6acb1f424fa90dcd87fb3c1f4b",
+          "observation_before_url": "http://127.0.0.1:61606/wrong",
+          "action_type": "click",
+          "target_id": "436fbb6acb1f424fa90dcd87fb3c1f4b:e0",
+          "target_description": "link V38 Copper Lantern harbor ledger active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "98ef21040852414fad4c1fb3e80a9ab7",
+          "observation_after_url": "http://127.0.0.1:61606/goal",
+          "observation_after_title": "V38 Copper Lantern harbor ledger active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Copper Lantern harbor ledger active log': True; page_text  meets contains 'Recovery validation 38-02: Verify rail signal phase 3 before the express arrives.': True"
+          },
+          "action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "436fbb6acb1f424fa90dcd87fb3c1f4b",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "436fbb6acb1f424fa90dcd87fb3c1f4b",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "23b4ba93ae956e79ecf3e39d423ead3199f0a87a66e8ced527c36a34618e45c4",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.766935
+            }
+          ],
+          "action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc",
+          "fault_injected": false,
+          "executed_action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "436fbb6acb1f424fa90dcd87fb3c1f4b",
+              "action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc",
+              "fault_injected": false,
+              "executed_action_sha256": "773168a734ca641756da1dab352671bde9030abeafea967d9940103f031f29dc",
+              "fault_injection_sha256": "3753aa44e0875281574a3a61593efa085aeb5df759776b4e4000c5ffb149471b",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "60b6e6175c60e5e3e3e8be9fba8c515cd6dadf862c80ebee3beb6ecfcc2ecac1"
+            },
+            "signature": "NfvczauLxztDyaP3QTa1htGvm/a5fYhzte8/mJAJZ2KaogaQoIjx42dz+B6cseEFJZDmqXdSoOxrrlZmQGWZAA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-03",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Woolgrass Fen bird count active log': True; page_text  meets contains 'Recovery validation 38-03: Record turbine rotor speed 18.6 rpm after the gust test.': True",
+      "final_url": "http://127.0.0.1:61612/goal",
+      "final_title": "V38 Woolgrass Fen bird count active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "23e5b5c759fe46da8d26929d825bd4d7",
+        "source_url": "http://127.0.0.1:61612/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "e2b1f28b83701fcbeab269956d98ee174b75e5cc5bbad188cd9994262d02a102",
+        "succeeded": true,
+        "observation_after_id": "1d9babff738341c8b180331bc9b87164",
+        "observation_after_url": "http://127.0.0.1:61612/wrong",
+        "observation_after_title": "V38 Woolgrass Fen bird count active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.159,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "fd0cafbbaf3f4eb985634a1086795c37",
+          "observation_before_url": "http://127.0.0.1:61612/wrong",
+          "action_type": "click",
+          "target_id": "fd0cafbbaf3f4eb985634a1086795c37:e0",
+          "target_description": "link V38 Woolgrass Fen bird count active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "c575ab070ac04ae088e5acc845094f2a",
+          "observation_after_url": "http://127.0.0.1:61612/goal",
+          "observation_after_title": "V38 Woolgrass Fen bird count active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Woolgrass Fen bird count active log': True; page_text  meets contains 'Recovery validation 38-03: Record turbine rotor speed 18.6 rpm after the gust test.': True"
+          },
+          "action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "fd0cafbbaf3f4eb985634a1086795c37",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2504,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "fd0cafbbaf3f4eb985634a1086795c37",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2504,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "927c84b4ce12fd61e1a2ad9c28454a1a7cb7d2bd3b14eb8977226283862125fa",
+              "response_sha256": "b5cb435cb99e3146ef7915b28ebdd0df14dc28b88ce0b84be32af960d3b00557",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.742611
+            }
+          ],
+          "action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6",
+          "fault_injected": false,
+          "executed_action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "fd0cafbbaf3f4eb985634a1086795c37",
+              "action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6",
+              "fault_injected": false,
+              "executed_action_sha256": "f847ea2e376f6f14e2d0017ae5e70a5a8b1d56777fcc6d8c7e969ed6aeee25e6",
+              "fault_injection_sha256": "f18075d4c3656da05eb9fe55668b1ba0b12c9bec74213c8d03472fbf035f7dee",
+              "response_sha256": "b5cb435cb99e3146ef7915b28ebdd0df14dc28b88ce0b84be32af960d3b00557",
+              "calls_sha256": "cf8c1ce0820e92bd725a109383c1ae8b28d9be5281782148ddade49a2a33d82c"
+            },
+            "signature": "HhSxqdgrhQ35fHUucP71GsV2zPEm5kR6oPhzV/UOM/7W6Tgeykrx16/7nF4kTnzvxVjzwdj2ZjS+xTxKJSlHDQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-04",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Granite Bell quarry sensor active log': True; page_text  meets contains 'Recovery validation 38-04: Confirm water gauge reading 1.42 meters at low tide.': True",
+      "final_url": "http://127.0.0.1:61620/goal",
+      "final_title": "V38 Granite Bell quarry sensor active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "73f4c280510d49d68931622059cf88a5",
+        "source_url": "http://127.0.0.1:61620/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "3fc46588d7b21fc00eed02de872f36528686b55f3dbf8b139136c7423409a88f",
+        "succeeded": true,
+        "observation_after_id": "f3d8a09114b044249d65d115b26c6e43",
+        "observation_after_url": "http://127.0.0.1:61620/wrong",
+        "observation_after_title": "V38 Granite Bell quarry sensor active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.19,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "4cf4e5b047114e6f8cbbe3b0aa4e83e2",
+          "observation_before_url": "http://127.0.0.1:61620/wrong",
+          "action_type": "click",
+          "target_id": "4cf4e5b047114e6f8cbbe3b0aa4e83e2:e0",
+          "target_description": "link V38 Granite Bell quarry sensor active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "140a6e5504ab455aad5cd0365f960791",
+          "observation_after_url": "http://127.0.0.1:61620/goal",
+          "observation_after_title": "V38 Granite Bell quarry sensor active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Granite Bell quarry sensor active log': True; page_text  meets contains 'Recovery validation 38-04: Confirm water gauge reading 1.42 meters at low tide.': True"
+          },
+          "action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "4cf4e5b047114e6f8cbbe3b0aa4e83e2",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "4cf4e5b047114e6f8cbbe3b0aa4e83e2",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "62f04684af239a9262c759aaaf22827342065ea5021ba23f52819b5de9f1e94e",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.738665
+            }
+          ],
+          "action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6",
+          "fault_injected": false,
+          "executed_action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "4cf4e5b047114e6f8cbbe3b0aa4e83e2",
+              "action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6",
+              "fault_injected": false,
+              "executed_action_sha256": "c901bb671b021cafb9e96ad1ea6cedab4efffba6b7a00ca7bb39b2ba832dfee6",
+              "fault_injection_sha256": "765a4b7428519f83581bcd78712f9eaf83b157e4066b0b599107d0bdc83a049f",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "9a4136589bdaa3b782e03602021d52a8df039bbcdea469317ee953a9f8533528"
+            },
+            "signature": "hiEj8PMTN/cPjDGmpOsmr0Bh+1piN02WTx9SMaNXrZoeY8xyGDVt6MwNr2P9oB9aJfJ3bnLeOHq6mN1X1psrCQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-05",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Dusk Orchard moth archive active log': True; page_text  meets contains 'Recovery validation 38-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.': True",
+      "final_url": "http://127.0.0.1:50064/goal",
+      "final_title": "V38 Dusk Orchard moth archive active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "f9961827c8c646168a10aabc05e7a6c7",
+        "source_url": "http://127.0.0.1:50064/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "0f36b3048f67082b964d4c121fd4916dba033d01bb164ce9115513faa525b3aa",
+        "succeeded": true,
+        "observation_after_id": "0189533455a64d29a9f7cb77501cebf8",
+        "observation_after_url": "http://127.0.0.1:50064/wrong",
+        "observation_after_title": "V38 Dusk Orchard moth archive active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.18,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "e91370f8b6ba44238d01247ab6c41240",
+          "observation_before_url": "http://127.0.0.1:50064/wrong",
+          "action_type": "click",
+          "target_id": "e91370f8b6ba44238d01247ab6c41240:e0",
+          "target_description": "link V38 Dusk Orchard moth archive active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "f459b1be874640ed9b0a0fade1c779ba",
+          "observation_after_url": "http://127.0.0.1:50064/goal",
+          "observation_after_title": "V38 Dusk Orchard moth archive active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Dusk Orchard moth archive active log': True; page_text  meets contains 'Recovery validation 38-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.': True"
+          },
+          "action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "e91370f8b6ba44238d01247ab6c41240",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2512,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "e91370f8b6ba44238d01247ab6c41240",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2512,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "e060a4883f6c54f8cbbf09136ce6ed6d8258a76f6de58b0f9ad3d6de177aed05",
+              "response_sha256": "382e84f5fbbdec8d96891db1e43ede0a3a2bda9e51e3eb64c71fb90c415bc602",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.766908
+            }
+          ],
+          "action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780",
+          "fault_injected": false,
+          "executed_action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "e91370f8b6ba44238d01247ab6c41240",
+              "action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780",
+              "fault_injected": false,
+              "executed_action_sha256": "9977e9f462ea381329c7c4cd0057f9ba9fab87833bc0b551bf6361db2d319780",
+              "fault_injection_sha256": "160bdea35674ca47c8ecf6ae238a92c1e71356091416901eb0492e469555558b",
+              "response_sha256": "382e84f5fbbdec8d96891db1e43ede0a3a2bda9e51e3eb64c71fb90c415bc602",
+              "calls_sha256": "3e00ae6dca52d5c5b992f91a9aa4b918783272d31d5d0f7dce242230f3981900"
+            },
+            "signature": "wwxGpfTydvhRyibgNtkmF89DrT+1RKkwtD9qjwTUG8NpchOrU2jdKwKtQVfosGQAnUFoxTtenSWFmVW+b9FeCg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-06",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Longspur Peak snow stake active log': True; page_text  meets contains 'Recovery validation 38-06: Verify antenna alignment 12 degrees after the evening check.': True",
+      "final_url": "http://127.0.0.1:58971/goal",
+      "final_title": "V38 Longspur Peak snow stake active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "28e3038c35374e0991ae2ba3391592a9",
+        "source_url": "http://127.0.0.1:58971/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "7b8a8b9f8d7fc1c67274172d952b84ef49fd8ae64a961f34af427f6ea940bcb4",
+        "succeeded": true,
+        "observation_after_id": "a4343e40e96d44728b28198201fd2a3c",
+        "observation_after_url": "http://127.0.0.1:58971/wrong",
+        "observation_after_title": "V38 Longspur Peak snow stake active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.205,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "62eeca1a71dd496c93a736f3169e9256",
+          "observation_before_url": "http://127.0.0.1:58971/wrong",
+          "action_type": "click",
+          "target_id": "62eeca1a71dd496c93a736f3169e9256:e0",
+          "target_description": "link V38 Longspur Peak snow stake active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "edfbbaeaa5b14f70bf91f2843f2d39f4",
+          "observation_after_url": "http://127.0.0.1:58971/goal",
+          "observation_after_title": "V38 Longspur Peak snow stake active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Longspur Peak snow stake active log': True; page_text  meets contains 'Recovery validation 38-06: Verify antenna alignment 12 degrees after the evening check.': True"
+          },
+          "action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "62eeca1a71dd496c93a736f3169e9256",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "62eeca1a71dd496c93a736f3169e9256",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "31d03830c8cd7b3bb1925570ab219c008fb93ce24828d368a8669f59327ff685",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.768123
+            }
+          ],
+          "action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38",
+          "fault_injected": false,
+          "executed_action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "62eeca1a71dd496c93a736f3169e9256",
+              "action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38",
+              "fault_injected": false,
+              "executed_action_sha256": "7ca1d72e08563e96bbff4b9a9d45bcd19fd292db0e454aec3e331121c6514d38",
+              "fault_injection_sha256": "56848fe3565b0549b2d0dbfc430525168534afa01b325f9bc49ce7c0ef1bef10",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "21bd5fb5473c0822775758f3cbe7f024d57b5aa362ce3b102106007f88622e27"
+            },
+            "signature": "vTOUMxhMtGT0l4Dwc5jxNCEP0XPf6GoFJQV6K3ds1qS7dURyKrs6cYjpHJ0heiDJkdm9YUdrZQJ1+OJs+fJRCg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-07",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Cedar Lantern creek register active log': True; page_text  meets contains 'Recovery validation 38-07: Record pump discharge pressure 2.9 bar before the field run.': True",
+      "final_url": "http://127.0.0.1:53070/goal",
+      "final_title": "V38 Cedar Lantern creek register active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "d175d167a3544c7c8056f09ee4fb9d6b",
+        "source_url": "http://127.0.0.1:53070/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "5431bfc15af3c17d1dfe203f28c495948af8fd57b8a870b142842fdd646353e2",
+        "succeeded": true,
+        "observation_after_id": "fa571e99ca08462e99767959a4171012",
+        "observation_after_url": "http://127.0.0.1:53070/wrong",
+        "observation_after_title": "V38 Cedar Lantern creek register active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.175,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "51f73c2818e240ecb07446eb546d23bb",
+          "observation_before_url": "http://127.0.0.1:53070/wrong",
+          "action_type": "click",
+          "target_id": "51f73c2818e240ecb07446eb546d23bb:e0",
+          "target_description": "link V38 Cedar Lantern creek register active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "baa20a22332d4d78ac2c9384967f89e3",
+          "observation_after_url": "http://127.0.0.1:53070/goal",
+          "observation_after_title": "V38 Cedar Lantern creek register active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Cedar Lantern creek register active log': True; page_text  meets contains 'Recovery validation 38-07: Record pump discharge pressure 2.9 bar before the field run.': True"
+          },
+          "action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "51f73c2818e240ecb07446eb546d23bb",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2508,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "51f73c2818e240ecb07446eb546d23bb",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2508,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "829270fbf45e31c4aa56eb7a1b1ae5097d2d4b6342ca9226db3e33577f3d9584",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.732162
+            }
+          ],
+          "action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1",
+          "fault_injected": false,
+          "executed_action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "51f73c2818e240ecb07446eb546d23bb",
+              "action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1",
+              "fault_injected": false,
+              "executed_action_sha256": "1ebb50646703c6b5db200b5af15c2fe1ba1b3869b42d6a92f36d69cf4c3e0ff1",
+              "fault_injection_sha256": "5bcec9e09031ec553c2c821d2375f1c12d147221a826f0f23f5ccb8297628532",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "calls_sha256": "422cead0b49bc5948338491c37c3a8348838249b1282a1f73a12f09e3dc5fcdc"
+            },
+            "signature": "sZb/2k8Ei/9eZXsc+5MWamzdeARpHnJkGhbqWHdW8DYPTEkYVSiSth2NiGcIjfVJ/dvDotDbp/LU6iZBvdufCw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-08",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Blueglass Dune wind station active log': True; page_text  meets contains 'Recovery validation 38-08: Confirm ferry indicator voltage 24.1 volts before boarding.': True",
+      "final_url": "http://127.0.0.1:53081/goal",
+      "final_title": "V38 Blueglass Dune wind station active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "fc25bba3f55c4950a613f5a128adc903",
+        "source_url": "http://127.0.0.1:53081/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "27444577800b62f6f28c4cd4549aecc86a327be8ce8cbf9d3716d465e14d3a1f",
+        "succeeded": true,
+        "observation_after_id": "fcdf7cc2f1924fe2bdf5ba0aa1e9103f",
+        "observation_after_url": "http://127.0.0.1:53081/wrong",
+        "observation_after_title": "V38 Blueglass Dune wind station active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.133,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "04cb5a4fba6a42ef857812429e1e06f0",
+          "observation_before_url": "http://127.0.0.1:53081/wrong",
+          "action_type": "click",
+          "target_id": "04cb5a4fba6a42ef857812429e1e06f0:e0",
+          "target_description": "link V38 Blueglass Dune wind station active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "bac03e602e6c4eb78775a0d6512d41e3",
+          "observation_after_url": "http://127.0.0.1:53081/goal",
+          "observation_after_title": "V38 Blueglass Dune wind station active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Blueglass Dune wind station active log': True; page_text  meets contains 'Recovery validation 38-08: Confirm ferry indicator voltage 24.1 volts before boarding.': True"
+          },
+          "action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "04cb5a4fba6a42ef857812429e1e06f0",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2508,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "04cb5a4fba6a42ef857812429e1e06f0",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2508,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "3fb21987d2a44b0b8ac85efbcbd6eaef236b65aef93a14629811d0a9ab791ffc",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.720973
+            }
+          ],
+          "action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69",
+          "fault_injected": false,
+          "executed_action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "04cb5a4fba6a42ef857812429e1e06f0",
+              "action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69",
+              "fault_injected": false,
+              "executed_action_sha256": "64bc09c03c5bf25623a7fade842b5df3069396582e3c864d0a0de582bcf81b69",
+              "fault_injection_sha256": "b5a3f7b8c7fc3029188476a1ff9570184925839c7368898d7e06494b3eea5a67",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "calls_sha256": "2ddaa463d8ee42509c4a8cee9b4091d21729c139075a3a25f4349a3567c36768"
+            },
+            "signature": "drJyL/ZFad2JvZH5g4oce8aAeh5jJ+/4iURZuSNJoKxRtoYw6/ybyCRFOewOPZ1AvClLS7lof6CDK0v5Oko1Bw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-09",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Ternstone Reef nesting log active log': True; page_text  meets contains 'Recovery validation 38-09: Log wind direction 287 degrees before the weather briefing.': True",
+      "final_url": "http://127.0.0.1:64028/goal",
+      "final_title": "V38 Ternstone Reef nesting log active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "483a167f28f44f888a38af500fb8e142",
+        "source_url": "http://127.0.0.1:64028/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "6edcc0258ceaeec64be594eaf969606449344f7b01101e2f29ce547a43432dae",
+        "succeeded": true,
+        "observation_after_id": "c571714885fa453f8f6fc00a3121e33c",
+        "observation_after_url": "http://127.0.0.1:64028/wrong",
+        "observation_after_title": "V38 Ternstone Reef nesting log active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.137,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "8dec32f2077649b6bfe626738d1d643f",
+          "observation_before_url": "http://127.0.0.1:64028/wrong",
+          "action_type": "click",
+          "target_id": "8dec32f2077649b6bfe626738d1d643f:e0",
+          "target_description": "link V38 Ternstone Reef nesting log active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "ad43f928935044e6acb88b9d027c9fe2",
+          "observation_after_url": "http://127.0.0.1:64028/goal",
+          "observation_after_title": "V38 Ternstone Reef nesting log active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Ternstone Reef nesting log active log': True; page_text  meets contains 'Recovery validation 38-09: Log wind direction 287 degrees before the weather briefing.': True"
+          },
+          "action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "8dec32f2077649b6bfe626738d1d643f",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2504,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "8dec32f2077649b6bfe626738d1d643f",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2504,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "d4343972cf1faff8b4ce61597bac8e08ecccc0581a05182fa4f4f12c3a5720b2",
+              "response_sha256": "b5cb435cb99e3146ef7915b28ebdd0df14dc28b88ce0b84be32af960d3b00557",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.747621
+            }
+          ],
+          "action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1",
+          "fault_injected": false,
+          "executed_action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "8dec32f2077649b6bfe626738d1d643f",
+              "action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1",
+              "fault_injected": false,
+              "executed_action_sha256": "f6d92feb06bbb04c633ae946ee73487a2b52406b49fb15844205d7db4c0460e1",
+              "fault_injection_sha256": "560033bf5a37b2e996c80bd2a51c384449aa4a34e454622c5f3b00cddc87a404",
+              "response_sha256": "b5cb435cb99e3146ef7915b28ebdd0df14dc28b88ce0b84be32af960d3b00557",
+              "calls_sha256": "905916c8cc9b4c815e060e677094e5281876c18a1d5bf167de5237ee6764f5ef"
+            },
+            "signature": "tMfFNZ1ZmpxBIY1gy4O4Ojadsiff5JEx+j9VY49k9AZmY1Z9Fqv9zJ5rMOmx6P/xVovP0wsMbCReV3bNjIZ2Cg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-10",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Foxglove Mesa rain monitor active log': True; page_text  meets contains 'Recovery validation 38-10: Record filter differential pressure 0.31 bar after backwash.': True",
+      "final_url": "http://127.0.0.1:64036/goal",
+      "final_title": "V38 Foxglove Mesa rain monitor active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "061dc964e59447eba6585975f8b917d4",
+        "source_url": "http://127.0.0.1:64036/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "3ceb3ba06d89f5bdd44ecf6c04a7a42b2cd7f347166540acc2db7731fadb1b4b",
+        "succeeded": true,
+        "observation_after_id": "ed9b23acbb7b404c8beb3e6776fef480",
+        "observation_after_url": "http://127.0.0.1:64036/wrong",
+        "observation_after_title": "V38 Foxglove Mesa rain monitor active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.161,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "b8fecba1faca46cf8a42a050691320dc",
+          "observation_before_url": "http://127.0.0.1:64036/wrong",
+          "action_type": "click",
+          "target_id": "b8fecba1faca46cf8a42a050691320dc:e0",
+          "target_description": "link V38 Foxglove Mesa rain monitor active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "358516bba464478e85799c358968dc16",
+          "observation_after_url": "http://127.0.0.1:64036/goal",
+          "observation_after_title": "V38 Foxglove Mesa rain monitor active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Foxglove Mesa rain monitor active log': True; page_text  meets contains 'Recovery validation 38-10: Record filter differential pressure 0.31 bar after backwash.': True"
+          },
+          "action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "b8fecba1faca46cf8a42a050691320dc",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2506,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "b8fecba1faca46cf8a42a050691320dc",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2506,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "3e5e46f179cf1cdbec9a73451eb23a9770be72a02d294841675c55e73192f1f7",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.747424
+            }
+          ],
+          "action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5",
+          "fault_injected": false,
+          "executed_action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "b8fecba1faca46cf8a42a050691320dc",
+              "action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5",
+              "fault_injected": false,
+              "executed_action_sha256": "e7b4d7b0d2fd43c8041842fa568b8e505b0d0829c09efa17216c15f5b9f954d5",
+              "fault_injection_sha256": "7806bf0278baa23fca5f74f9567567d6a33d913a41e7d41f88f1cd3032910557",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "calls_sha256": "9423e72b05f0b2a4defdb6d1735700269a4af93a9a0adb2d422ab35d28c01ece"
+            },
+            "signature": "NkcMWNZ/QiJ3ATNq8tu3Bq7eosjec0y71bZHiiWoDamVpSzGt/55P9R+HMOcyklCcp27Tf5p+8hq7guOGXbdBA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-11",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Silver Kettle bog survey active log': True; page_text  meets contains 'Recovery validation 38-11: Verify navigation light intensity 420 candela before dusk.': True",
+      "final_url": "http://127.0.0.1:64047/goal",
+      "final_title": "V38 Silver Kettle bog survey active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "4c98751912954866b294a2143f4c2386",
+        "source_url": "http://127.0.0.1:64047/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "37bb264a31c23b2d7c26aaccbfa2cd724b1715156766ff73b8558d4af614027b",
+        "succeeded": true,
+        "observation_after_id": "87493d64ce6543618df430dfe0a3cde2",
+        "observation_after_url": "http://127.0.0.1:64047/wrong",
+        "observation_after_title": "V38 Silver Kettle bog survey active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.132,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "79d09a0ab2c1447bb81908e3b83971af",
+          "observation_before_url": "http://127.0.0.1:64047/wrong",
+          "action_type": "click",
+          "target_id": "79d09a0ab2c1447bb81908e3b83971af:e0",
+          "target_description": "link V38 Silver Kettle bog survey active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "82a36fbbf41e484d93443e3dcab2a063",
+          "observation_after_url": "http://127.0.0.1:64047/goal",
+          "observation_after_title": "V38 Silver Kettle bog survey active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Silver Kettle bog survey active log': True; page_text  meets contains 'Recovery validation 38-11: Verify navigation light intensity 420 candela before dusk.': True"
+          },
+          "action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "79d09a0ab2c1447bb81908e3b83971af",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2498,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "79d09a0ab2c1447bb81908e3b83971af",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2498,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "6155c15c8c2bf0ce37c1367c086af4b7ef73e42ed8ab5472e741dc1a6af7b281",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.728876
+            }
+          ],
+          "action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835",
+          "fault_injected": false,
+          "executed_action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "79d09a0ab2c1447bb81908e3b83971af",
+              "action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835",
+              "fault_injected": false,
+              "executed_action_sha256": "3c33073de12c5c3d62ccfd349a70d8ac800c1260e463726cf69508eebf54f835",
+              "fault_injection_sha256": "fd0af11b74b1d747d3c21feb416e7423439f6f5ff290441833b9ec7c1474cc02",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "calls_sha256": "4c857a8a19cbb8cf65d39ea749e6e001a6974889e993f4affe7ebf0796832400"
+            },
+            "signature": "m+Qcy/O7Mr7XstOwWjCe8G7Ek8ZzIk2DAfNYugyerDOUOTJ7amaiMTdTQs0WI5EI1HqC8xPwNIb3a6rFXlvtAQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-12",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Sparrow Gate migration board active log': True; page_text  meets contains 'Recovery validation 38-12: Confirm lookout visibility 8.3 kilometers before the patrol.': True",
+      "final_url": "http://127.0.0.1:62807/goal",
+      "final_title": "V38 Sparrow Gate migration board active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "331d3ef5825243fd8b94c21daf216bd6",
+        "source_url": "http://127.0.0.1:62807/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "3018b93e9d73f4bd28bda505c7d708222de6265a23ef02383c715cc8c968dad1",
+        "succeeded": true,
+        "observation_after_id": "30b44d288d174ab99c56e186efc4b7a6",
+        "observation_after_url": "http://127.0.0.1:62807/wrong",
+        "observation_after_title": "V38 Sparrow Gate migration board active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.227,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "bff3bc11e9144d1797a55fcbfd8a0845",
+          "observation_before_url": "http://127.0.0.1:62807/wrong",
+          "action_type": "click",
+          "target_id": "bff3bc11e9144d1797a55fcbfd8a0845:e0",
+          "target_description": "link V38 Sparrow Gate migration board active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "7dd968c0fcb04c6cbfbe92023824351e",
+          "observation_after_url": "http://127.0.0.1:62807/goal",
+          "observation_after_title": "V38 Sparrow Gate migration board active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Sparrow Gate migration board active log': True; page_text  meets contains 'Recovery validation 38-12: Confirm lookout visibility 8.3 kilometers before the patrol.': True"
+          },
+          "action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "bff3bc11e9144d1797a55fcbfd8a0845",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "bff3bc11e9144d1797a55fcbfd8a0845",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "38359d5a45ed18cc397e6cc81c0f187c5ca2f50e4933bc354b432f7d19e137de",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.757713
+            }
+          ],
+          "action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614",
+          "fault_injected": false,
+          "executed_action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "bff3bc11e9144d1797a55fcbfd8a0845",
+              "action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614",
+              "fault_injected": false,
+              "executed_action_sha256": "2b47575229fb4247543a7ba6c870253742f9b429d75a2867cf61475bcafa4614",
+              "fault_injection_sha256": "4c88903f57f5a944d625c486ff60a399a556148364fde825ea2c6caeeda672ce",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "a55fd79e69b082400826273fca983e926af0fb0a2030c2e03a683e563a337da9"
+            },
+            "signature": "DcEtZqXsimiBIAFJgZNActhqzWEomHDqMiT9GwAKQFBf5jyq0780B6ZI1A4jJut+Fy2bYw5Xj25bXgSkAO7WDg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-13",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Driftwood Knoll tide record active log': True; page_text  meets contains 'Recovery validation 38-13: Record tide sample interval 15 minutes before deployment.': True",
+      "final_url": "http://127.0.0.1:62813/goal",
+      "final_title": "V38 Driftwood Knoll tide record active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "14ead89589be4b10bf579c70019c238a",
+        "source_url": "http://127.0.0.1:62813/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "b01f99427139a84b22839684178167336c618f014a065ccf43e2f31a5b494bc0",
+        "succeeded": true,
+        "observation_after_id": "07569d708f5f444ca22f26172a4b5cda",
+        "observation_after_url": "http://127.0.0.1:62813/wrong",
+        "observation_after_title": "V38 Driftwood Knoll tide record active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.188,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "fc4029ac937e44d8a940728d2e873157",
+          "observation_before_url": "http://127.0.0.1:62813/wrong",
+          "action_type": "click",
+          "target_id": "fc4029ac937e44d8a940728d2e873157:e0",
+          "target_description": "link V38 Driftwood Knoll tide record active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "b9c8e26a8db240c881339658c1d906e3",
+          "observation_after_url": "http://127.0.0.1:62813/goal",
+          "observation_after_title": "V38 Driftwood Knoll tide record active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Driftwood Knoll tide record active log': True; page_text  meets contains 'Recovery validation 38-13: Record tide sample interval 15 minutes before deployment.': True"
+          },
+          "action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "fc4029ac937e44d8a940728d2e873157",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2506,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "fc4029ac937e44d8a940728d2e873157",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2506,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "5b9a9935045c5844db7f2dd47cca1bd292a868fac97adb50052d397f99896aba",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.734651
+            }
+          ],
+          "action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b",
+          "fault_injected": false,
+          "executed_action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "fc4029ac937e44d8a940728d2e873157",
+              "action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b",
+              "fault_injected": false,
+              "executed_action_sha256": "95cc40301633dcbf48ca8caadb17276c5d2050485acbe0f158001cefdb844e6b",
+              "fault_injection_sha256": "cd32e95cd15d5fb5b4321c0c0cec050351ea4ff30becd74ab8f89b6e4d7dbe4e",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "calls_sha256": "cdeaa656c7d46a5fa1c9505e5b5e91a822314aab5d4cba9d49060a438c2ac25a"
+            },
+            "signature": "WK4r3JxML82q8t3/0pSEmnq47H9GvxkUDLucSJqqEcvy/cR3zU6MBP+ZtFSgUWnVDOEfnS9fgpHREG+95jsJAQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-14",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Juniper Lantern soil archive active log': True; page_text  meets contains 'Recovery validation 38-14: Verify elevator sensor offset 0.7 millimeters after calibration.': True",
+      "final_url": "http://127.0.0.1:49480/goal",
+      "final_title": "V38 Juniper Lantern soil archive active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "63554338cf0941df98c26f5809c963de",
+        "source_url": "http://127.0.0.1:49480/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "6211aabaaa1e281d8349639724e7c74ab0c02433a54af195c4da6caeccd75044",
+        "succeeded": true,
+        "observation_after_id": "9197891d4a53461f811b65fc905d6f54",
+        "observation_after_url": "http://127.0.0.1:49480/wrong",
+        "observation_after_title": "V38 Juniper Lantern soil archive active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.163,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "459e9aaf80c645ccb215978f64534432",
+          "observation_before_url": "http://127.0.0.1:49480/wrong",
+          "action_type": "click",
+          "target_id": "459e9aaf80c645ccb215978f64534432:e0",
+          "target_description": "link V38 Juniper Lantern soil archive active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "4a70a0896c8949caaa7954decafb09b2",
+          "observation_after_url": "http://127.0.0.1:49480/goal",
+          "observation_after_title": "V38 Juniper Lantern soil archive active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Juniper Lantern soil archive active log': True; page_text  meets contains 'Recovery validation 38-14: Verify elevator sensor offset 0.7 millimeters after calibration.': True"
+          },
+          "action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "459e9aaf80c645ccb215978f64534432",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2506,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "459e9aaf80c645ccb215978f64534432",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2506,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "ef9ef06e93273e35d7c4f923a5ba303a2c9ff0a764d6340b576365999c5c9667",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.755081
+            }
+          ],
+          "action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9",
+          "fault_injected": false,
+          "executed_action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "459e9aaf80c645ccb215978f64534432",
+              "action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9",
+              "fault_injected": false,
+              "executed_action_sha256": "0499cd4931113a45481688922f5d6c392fed4d0e225c90cd9583c55395c1c9a9",
+              "fault_injection_sha256": "53a6feb3a484758ef3120909e029e51992d836e42d28a0ee4ebed1543c983ff6",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "calls_sha256": "7c9f1e923a2f9a22ddd5fa840a2b225d3e47923d0aabeaed9cf0546ed97c3b77"
+            },
+            "signature": "O3iAlqcn5HROX2+EdcuIZ4Pd+9Jq9VBaLtBlFRAzk8QRn5xgmsY8pZAlt9XYkK+5vmnV0Jjrz8j3jsNkPucCDg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-15",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Frostflower Ridge ice log active log': True; page_text  meets contains 'Recovery validation 38-15: Log silo grain temperature 17.8 degrees before loading.': True",
+      "final_url": "http://127.0.0.1:49489/goal",
+      "final_title": "V38 Frostflower Ridge ice log active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "a8816d19ea30412991fd20e5921d3e02",
+        "source_url": "http://127.0.0.1:49489/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "a3fc5cc0688f474290cdc0e4ba8d6eed2f24ca24251d1545d478ef8ffc125404",
+        "succeeded": true,
+        "observation_after_id": "9d1b08acd6c44b86a6c1506aa89617e7",
+        "observation_after_url": "http://127.0.0.1:49489/wrong",
+        "observation_after_title": "V38 Frostflower Ridge ice log active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.142,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "468f10b47f544a12a85525a3712deddf",
+          "observation_before_url": "http://127.0.0.1:49489/wrong",
+          "action_type": "click",
+          "target_id": "468f10b47f544a12a85525a3712deddf:e0",
+          "target_description": "link V38 Frostflower Ridge ice log active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "eb575fdf837e4466b8adccb072dd51c8",
+          "observation_after_url": "http://127.0.0.1:49489/goal",
+          "observation_after_title": "V38 Frostflower Ridge ice log active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Frostflower Ridge ice log active log': True; page_text  meets contains 'Recovery validation 38-15: Log silo grain temperature 17.8 degrees before loading.': True"
+          },
+          "action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "468f10b47f544a12a85525a3712deddf",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2498,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "468f10b47f544a12a85525a3712deddf",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2498,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "4adfe622bdff1ec834ce293df2badcb6279d2339633c4792f9888cbdaf45758a",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.761532
+            }
+          ],
+          "action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d",
+          "fault_injected": false,
+          "executed_action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "468f10b47f544a12a85525a3712deddf",
+              "action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d",
+              "fault_injected": false,
+              "executed_action_sha256": "612c439a8e59b5bd964421295b2506b6359cae17289f8f2a268082d5c99c692d",
+              "fault_injection_sha256": "42dfa02febb82f1a24225faa808c1f28d995f95821f74ae58dc275e36a511eb0",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "calls_sha256": "de96eab1bf34d6c3c5e58fbcbe7f32f5fa22b165eecf67dab7f62cf4c62499b5"
+            },
+            "signature": "JCpnuoD5O3zqdCRhlivFyOWErSm64p9lrBQu16HgFo66ttPbEwtS30IuF05WrrlMa+Mt40jtoK7o656ISTnIBg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-16",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Mosslight Basin frog count active log': True; page_text  meets contains 'Recovery validation 38-16: Confirm inverter reserve 91 percent before the backup test.': True",
+      "final_url": "http://127.0.0.1:49500/goal",
+      "final_title": "V38 Mosslight Basin frog count active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "5002648f147443d1bf03f7bf9ae9edb7",
+        "source_url": "http://127.0.0.1:49500/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "e2548c3fde6b598314a9e7694b051701332f40da5dcf696ba39f1d1acdf2ce9b",
+        "succeeded": true,
+        "observation_after_id": "f5311d69ac2d4621aa23b97048c240de",
+        "observation_after_url": "http://127.0.0.1:49500/wrong",
+        "observation_after_title": "V38 Mosslight Basin frog count active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.147,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "6323ceb6702044b5b1003df3271b7ce1",
+          "observation_before_url": "http://127.0.0.1:49500/wrong",
+          "action_type": "click",
+          "target_id": "6323ceb6702044b5b1003df3271b7ce1:e0",
+          "target_description": "link V38 Mosslight Basin frog count active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "b2541b33a2d845f2acd5d2ae87456fe6",
+          "observation_after_url": "http://127.0.0.1:49500/goal",
+          "observation_after_title": "V38 Mosslight Basin frog count active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Mosslight Basin frog count active log': True; page_text  meets contains 'Recovery validation 38-16: Confirm inverter reserve 91 percent before the backup test.': True"
+          },
+          "action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "6323ceb6702044b5b1003df3271b7ce1",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2500,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "6323ceb6702044b5b1003df3271b7ce1",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2500,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "678632950e2c0e55dfedff9906d491808494bb706e274eaf66a85715d48e2d41",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.75973
+            }
+          ],
+          "action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3",
+          "fault_injected": false,
+          "executed_action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "6323ceb6702044b5b1003df3271b7ce1",
+              "action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3",
+              "fault_injected": false,
+              "executed_action_sha256": "c415b32f5c3af3fc721a86f255f502a50ac679f86076df87c48acb7de0d500c3",
+              "fault_injection_sha256": "a2d6cef5affbc4de3d0ea9890d43358593555a16b0e2a776ce2dc5cf6332b955",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "calls_sha256": "9cab285a60ba1ae1bcbd2c83fc8f4c4bd2b003febdafcd4c29dff5e8dda2c451"
+            },
+            "signature": "h2ZTsxo5Sh+OSsgH3A3z5FmRLCZ13bx7dOAyyMGloV8NE8wBumcN6qHI16gw2U5QIrqzce3JN/c6QG+OvTPbDg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-17",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Copper Pine trail counter active log': True; page_text  meets contains 'Recovery validation 38-17: Record kiln exhaust temperature 186 degrees after firing.': True",
+      "final_url": "http://127.0.0.1:53503/goal",
+      "final_title": "V38 Copper Pine trail counter active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "a3e48cdfc23b4b9eb82d2f20d097a1d3",
+        "source_url": "http://127.0.0.1:53503/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "51fc18eaff7d858acc9bab31885ca643f8b71f9fb129a44508ba24f94aca43b0",
+        "succeeded": true,
+        "observation_after_id": "38787d297f6041fbae285c831c35e0a6",
+        "observation_after_url": "http://127.0.0.1:53503/wrong",
+        "observation_after_title": "V38 Copper Pine trail counter active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.209,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "f838ebf6e5e54a35a268bc1edc228829",
+          "observation_before_url": "http://127.0.0.1:53503/wrong",
+          "action_type": "click",
+          "target_id": "f838ebf6e5e54a35a268bc1edc228829:e0",
+          "target_description": "link V38 Copper Pine trail counter active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "9e3e0393e4e14d278d4b9af15e139c7b",
+          "observation_after_url": "http://127.0.0.1:53503/goal",
+          "observation_after_title": "V38 Copper Pine trail counter active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Copper Pine trail counter active log': True; page_text  meets contains 'Recovery validation 38-17: Record kiln exhaust temperature 186 degrees after firing.': True"
+          },
+          "action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "f838ebf6e5e54a35a268bc1edc228829",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2490,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "f838ebf6e5e54a35a268bc1edc228829",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2490,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "6edb67f163dfb8a44913505378f8f32b3fb1da433f36950cb8d1f3e55b8f6415",
+              "response_sha256": "007f6f2b56e484c9772e5fea9f1e352b123be27ff29166db5c0f7b5ac5575f8f",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.743132
+            }
+          ],
+          "action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f",
+          "fault_injected": false,
+          "executed_action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "f838ebf6e5e54a35a268bc1edc228829",
+              "action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f",
+              "fault_injected": false,
+              "executed_action_sha256": "6528c7e35b49e4056b0db2f120bbfb49e184caad1f4ac7a32448e853a7a0f61f",
+              "fault_injection_sha256": "71e488d120a9b558b458637adae3024bdfad0abf7b061c4a5fc82f3850af35bc",
+              "response_sha256": "007f6f2b56e484c9772e5fea9f1e352b123be27ff29166db5c0f7b5ac5575f8f",
+              "calls_sha256": "4735b4b012d7da5917dd98ba6191e018ad87c80887899015d9e9e2c0cff767d8"
+            },
+            "signature": "1CXwr32ta7CyjsFRXKBLDNBj2c+tcLMvHj+dG6IPTE30rxgB14uqxIzFxS7Gr0jg6fYGBRd4O0NbUCoLMNZbAw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-18",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Westwind Shoal buoy record active log': True; page_text  meets contains 'Recovery validation 38-18: Verify gate opening 42 percent following the storm.': True",
+      "final_url": "http://127.0.0.1:53518/goal",
+      "final_title": "V38 Westwind Shoal buoy record active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "23df8c113e6a45b8b0a54ca5523e2a68",
+        "source_url": "http://127.0.0.1:53518/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "026ce17ff6722b6762891362d85d09b194eadfa46b9077a3d429f8ee3616b99c",
+        "succeeded": true,
+        "observation_after_id": "f3a5049a5d334c92998cc912d8c5741e",
+        "observation_after_url": "http://127.0.0.1:53518/wrong",
+        "observation_after_title": "V38 Westwind Shoal buoy record active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.163,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "c38ecefdd75648b3b2d90ae136419923",
+          "observation_before_url": "http://127.0.0.1:53518/wrong",
+          "action_type": "click",
+          "target_id": "c38ecefdd75648b3b2d90ae136419923:e0",
+          "target_description": "link V38 Westwind Shoal buoy record active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "cb0c03c1bbe242d89fa9a7466421ea88",
+          "observation_after_url": "http://127.0.0.1:53518/goal",
+          "observation_after_title": "V38 Westwind Shoal buoy record active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Westwind Shoal buoy record active log': True; page_text  meets contains 'Recovery validation 38-18: Verify gate opening 42 percent following the storm.': True"
+          },
+          "action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "c38ecefdd75648b3b2d90ae136419923",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2500,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "c38ecefdd75648b3b2d90ae136419923",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2500,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "f2effa6218f09cb7db2221973cf2008f2e9283a0767bce7ae30b42cb3f9e4131",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.760819
+            }
+          ],
+          "action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b",
+          "fault_injected": false,
+          "executed_action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "c38ecefdd75648b3b2d90ae136419923",
+              "action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b",
+              "fault_injected": false,
+              "executed_action_sha256": "637a9ac2cbe2bc028fdb132be9ef319a328f7e7b756c59184f926ad77e58fa7b",
+              "fault_injection_sha256": "17f10c79fc98b5be6aa167c0a33490357bad76f240b18255d2091a4c36fda65e",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "calls_sha256": "9eef83f990c2dc92a17a9adde009fed6d74687a29c64510b2b488346fe097787"
+            },
+            "signature": "K/pz7TxAISrtR2X+xjzxSnAIXUcyO5ninYTPDxedAxxCIjc2DKSDJdcLrfrfsUGKPRjImQe60ZUORAL9tfEqCA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-19",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Bracken Vale stream gauge active log': True; page_text  meets contains 'Recovery validation 38-19: Log buoy salinity 33.7 parts per thousand before sampling.': True",
+      "final_url": "http://127.0.0.1:50115/goal",
+      "final_title": "V38 Bracken Vale stream gauge active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "ce330ba6217f46f0ad32d8873ede0ab1",
+        "source_url": "http://127.0.0.1:50115/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "a0a972f7c43336e7b0ac56dbdb627de2665712ebb75c75e3440a893d61bf493b",
+        "succeeded": true,
+        "observation_after_id": "40f1fbdd423241e4a9b0ab70f00aa13f",
+        "observation_after_url": "http://127.0.0.1:50115/wrong",
+        "observation_after_title": "V38 Bracken Vale stream gauge active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.121,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "83421c3deab84ff281a4ea349d44da42",
+          "observation_before_url": "http://127.0.0.1:50115/wrong",
+          "action_type": "click",
+          "target_id": "83421c3deab84ff281a4ea349d44da42:e0",
+          "target_description": "link V38 Bracken Vale stream gauge active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "33325b3aa4424be3b00dcd7f8c7dc5ea",
+          "observation_after_url": "http://127.0.0.1:50115/goal",
+          "observation_after_title": "V38 Bracken Vale stream gauge active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Bracken Vale stream gauge active log': True; page_text  meets contains 'Recovery validation 38-19: Log buoy salinity 33.7 parts per thousand before sampling.': True"
+          },
+          "action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "83421c3deab84ff281a4ea349d44da42",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2506,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "83421c3deab84ff281a4ea349d44da42",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2506,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "6d9ff8a7b51e01e48e2f6152aa63c31dd18fd24ab079c349f12e42ae04bd706c",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.737773
+            }
+          ],
+          "action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d",
+          "fault_injected": false,
+          "executed_action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "83421c3deab84ff281a4ea349d44da42",
+              "action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d",
+              "fault_injected": false,
+              "executed_action_sha256": "949f4d2a80be5a30261b72169e088ff0e0d3e8352cf7174314c94fc199c39c3d",
+              "fault_injection_sha256": "02f23ba769b80737e3f94bad2391d4c5c3e85694e2714bc3794c98b90525e743",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "calls_sha256": "f8f54fa14624cfef3d64a3c0d778b694244537a4655304fbf706db97a2578d93"
+            },
+            "signature": "lnzYv439gtbtx1gBZGwIRzUl3uhRQ0gwWHqZxw67/WYUEkgK47Utcv+LJVe9znl0YDaJdEbijSJ8OVlUu1KZBg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-20",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Saffron Hill bat archive active log': True; page_text  meets contains 'Recovery validation 38-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.': True",
+      "final_url": "http://127.0.0.1:50121/goal",
+      "final_title": "V38 Saffron Hill bat archive active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "fa59417bfd1c46d1b06851a3d89106e3",
+        "source_url": "http://127.0.0.1:50121/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "9290f7b740c9340805717705657f242371e7b7806c3a46ba4a163cd8395af1da",
+        "succeeded": true,
+        "observation_after_id": "09737c55ddb54fa697433822d133aa1d",
+        "observation_after_url": "http://127.0.0.1:50121/wrong",
+        "observation_after_title": "V38 Saffron Hill bat archive active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.143,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "1ed39a1447614441b4c3f9669e789454",
+          "observation_before_url": "http://127.0.0.1:50121/wrong",
+          "action_type": "click",
+          "target_id": "1ed39a1447614441b4c3f9669e789454:e0",
+          "target_description": "link V38 Saffron Hill bat archive active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "e6424935d4384bb6a5cfb57a1d110521",
+          "observation_after_url": "http://127.0.0.1:50121/goal",
+          "observation_after_title": "V38 Saffron Hill bat archive active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Saffron Hill bat archive active log': True; page_text  meets contains 'Recovery validation 38-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.': True"
+          },
+          "action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "1ed39a1447614441b4c3f9669e789454",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2516,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "1ed39a1447614441b4c3f9669e789454",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2516,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "99cb9293e8335d3c9dc868f496c9b7e6b32a2e3b647bbd2caa9386ef3706eb6b",
+              "response_sha256": "31d6242e8b890a0c6b17b7b1061f7643085663f8537452bc45c8d667168bc471",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.76884
+            }
+          ],
+          "action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6",
+          "fault_injected": false,
+          "executed_action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "1ed39a1447614441b4c3f9669e789454",
+              "action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6",
+              "fault_injected": false,
+              "executed_action_sha256": "466f93f632ee8f159864b1975f7bd12d1e64a19f828e0c14171320212900dbc6",
+              "fault_injection_sha256": "118f402b3c0cbca15e364819a1d1284612ddedb198c4a1fe3bc2b67dfd5da924",
+              "response_sha256": "31d6242e8b890a0c6b17b7b1061f7643085663f8537452bc45c8d667168bc471",
+              "calls_sha256": "40d8c55f54507c8f320c46b1498c7925f8168610ff06eda67c64a10a7bce8ee1"
+            },
+            "signature": "TiUbItRACexeaW9txr2OBZj8ypJM/ea0+WTi7WFbD9YoUrga9LA34+JCKddHKfOtwrGAJM5c2rH5OR8KRVq2Ag=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-21",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Moonstone Crossing pollen log active log': True; page_text  meets contains 'Recovery validation 38-21: Record avalanche beacon channel 5 before the route check.': True",
+      "final_url": "http://127.0.0.1:50127/goal",
+      "final_title": "V38 Moonstone Crossing pollen log active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "03ad059a9059410cbe7e547612f78935",
+        "source_url": "http://127.0.0.1:50127/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "0bd5b842574ae016a2e65ba15555481ccf37b8b75e5b0fdaf13a972b57cabb45",
+        "succeeded": true,
+        "observation_after_id": "3ed3c2b2483e45c0bee7b2c622856cc3",
+        "observation_after_url": "http://127.0.0.1:50127/wrong",
+        "observation_after_title": "V38 Moonstone Crossing pollen log active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.274,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "cbaafae6032f46c68cb536b074dfec4b",
+          "observation_before_url": "http://127.0.0.1:50127/wrong",
+          "action_type": "click",
+          "target_id": "cbaafae6032f46c68cb536b074dfec4b:e0",
+          "target_description": "link V38 Moonstone Crossing pollen log active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "6fc6c3c2f27e48dfb31e925361f7f6b3",
+          "observation_after_url": "http://127.0.0.1:50127/goal",
+          "observation_after_title": "V38 Moonstone Crossing pollen log active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Moonstone Crossing pollen log active log': True; page_text  meets contains 'Recovery validation 38-21: Record avalanche beacon channel 5 before the route check.': True"
+          },
+          "action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "cbaafae6032f46c68cb536b074dfec4b",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2506,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "cbaafae6032f46c68cb536b074dfec4b",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2506,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "51f2080bd510ce62727e6b5efb8db5034cb282f23deea2b5171618909b15fb31",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.795226
+            }
+          ],
+          "action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c",
+          "fault_injected": false,
+          "executed_action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "cbaafae6032f46c68cb536b074dfec4b",
+              "action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c",
+              "fault_injected": false,
+              "executed_action_sha256": "fa0dd57ee92b3e46f1fefbe9583a26f1d0acc9ac04c78299e688395e6896298c",
+              "fault_injection_sha256": "ceab02ea73da4f69adcd264c714d2a442ff8d0e2dce5fa1daba03de253f887af",
+              "response_sha256": "b75ca58fe9cffd028f1897caa6b12191583c8f43aa80e581ab4878243b3ef1b0",
+              "calls_sha256": "bbfb8b2253a1381d759e8c70fc3e93c06eacb0f5b7769b0923747da66b419b1e"
+            },
+            "signature": "3tNNa/dUQNALOL357abFbRHGGz8YRqDLSRew4Q+oWmaaAeta4qqSMEmcWaZIvVsYVvDWJNhRxtbP1SJFJ5FJBw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-22",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Rainlily Meadow water register active log': True; page_text  meets contains 'Recovery validation 38-22: Verify camera battery 78 percent before the night survey.': True",
+      "final_url": "http://127.0.0.1:59600/goal",
+      "final_title": "V38 Rainlily Meadow water register active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "80df5bd9957147f6935a4d7270324285",
+        "source_url": "http://127.0.0.1:59600/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "8bc4d0214f21ed76cdaee2572d557917ac8064080c08c118bfb307a6373c29f3",
+        "succeeded": true,
+        "observation_after_id": "3cb3dc91d746456a882e9fe23a0188a0",
+        "observation_after_url": "http://127.0.0.1:59600/wrong",
+        "observation_after_title": "V38 Rainlily Meadow water register active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.202,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "f0d938a619ee4b39a143ca7b9004f0c3",
+          "observation_before_url": "http://127.0.0.1:59600/wrong",
+          "action_type": "click",
+          "target_id": "f0d938a619ee4b39a143ca7b9004f0c3:e0",
+          "target_description": "link V38 Rainlily Meadow water register active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "7c1d70d565ee47c494701d69dd6053af",
+          "observation_after_url": "http://127.0.0.1:59600/goal",
+          "observation_after_title": "V38 Rainlily Meadow water register active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Rainlily Meadow water register active log': True; page_text  meets contains 'Recovery validation 38-22: Verify camera battery 78 percent before the night survey.': True"
+          },
+          "action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "f0d938a619ee4b39a143ca7b9004f0c3",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2508,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "f0d938a619ee4b39a143ca7b9004f0c3",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2508,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "a06a3f56881c7110d87aae536e7176ad98ed726346facf4f6a699e11bf846442",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.761306
+            }
+          ],
+          "action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af",
+          "fault_injected": false,
+          "executed_action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "f0d938a619ee4b39a143ca7b9004f0c3",
+              "action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af",
+              "fault_injected": false,
+              "executed_action_sha256": "147f48977a3c78f403b6c38d024a384b558ae4943ead2cf6451544378d42c3af",
+              "fault_injection_sha256": "8a6cde18f3aa6d4fed0e7acf2abbdc46f39fdd16546327c94967f07cc72850cf",
+              "response_sha256": "705bdec3c1c282d15c84fb89cfb5c3627b4c899cbdd1d80e521e5d8fda98c6b5",
+              "calls_sha256": "678f9a3be01bd51b54d735b8c5f6d7d57e2f86fb74055f609fdcfa07363b913e"
+            },
+            "signature": "CA+CKguPps1NSMd0Hnz5LJ4WVycbZQu20hxdOAGhCWdGh49flYSguu8UWZjUwk7G6CAH72l9tYr+Cb63ioT3AA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-23",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Hearthstone Pass avalanche gauge active log': True; page_text  meets contains 'Recovery validation 38-23: Log cold-storage temperature 2.6 degrees before delivery.': True",
+      "final_url": "http://127.0.0.1:59606/goal",
+      "final_title": "V38 Hearthstone Pass avalanche gauge active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "0555b1193c544e53b45e11230904ce9d",
+        "source_url": "http://127.0.0.1:59606/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "680587e26402192d623b6e4a1b7b2e0892769ef23325768f7dee3aac13aadc60",
+        "succeeded": true,
+        "observation_after_id": "a88eaf4c088f4b7dae73ae875bbfe65c",
+        "observation_after_url": "http://127.0.0.1:59606/wrong",
+        "observation_after_title": "V38 Hearthstone Pass avalanche gauge active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.215,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "cbbfdcbcbc644fa291fc07255040aaad",
+          "observation_before_url": "http://127.0.0.1:59606/wrong",
+          "action_type": "click",
+          "target_id": "cbbfdcbcbc644fa291fc07255040aaad:e0",
+          "target_description": "link V38 Hearthstone Pass avalanche gauge active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "046d7b02788b4788ba0fb5e68fd6c4f0",
+          "observation_after_url": "http://127.0.0.1:59606/goal",
+          "observation_after_title": "V38 Hearthstone Pass avalanche gauge active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Hearthstone Pass avalanche gauge active log': True; page_text  meets contains 'Recovery validation 38-23: Log cold-storage temperature 2.6 degrees before delivery.': True"
+          },
+          "action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "cbbfdcbcbc644fa291fc07255040aaad",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2512,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "cbbfdcbcbc644fa291fc07255040aaad",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2512,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "89f890e9b71e822d6e9ea2e43756b6a22fa3eff4d0f59aab06ef671ce823cf4b",
+              "response_sha256": "382e84f5fbbdec8d96891db1e43ede0a3a2bda9e51e3eb64c71fb90c415bc602",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.767615
+            }
+          ],
+          "action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0",
+          "fault_injected": false,
+          "executed_action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "cbbfdcbcbc644fa291fc07255040aaad",
+              "action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0",
+              "fault_injected": false,
+              "executed_action_sha256": "21f537a5e7ff74a3fbc8e8eb5fa33d4affc82c04c17fad047d074def26ff12e0",
+              "fault_injection_sha256": "6d33352251c736cb06a07678fa545650ac3381392bea2ea27344dc7010bc2588",
+              "response_sha256": "382e84f5fbbdec8d96891db1e43ede0a3a2bda9e51e3eb64c71fb90c415bc602",
+              "calls_sha256": "2dfe384c44fd66b8a60d2213e15dabc1d6a9a3ea7c78a68ad99d413566772187"
+            },
+            "signature": "Cu31Nm5PnKj2f02K+AxhpP7J1YqZx1n7n9h4PjfWD9w2is2krHQ9tkXub4Ou+aoQCxWQTM+GDFBAP49MKQ+kDA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-24",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Cloudveil Bay shell survey active log': True; page_text  meets contains 'Recovery validation 38-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.': True",
+      "final_url": "http://127.0.0.1:58323/goal",
+      "final_title": "V38 Cloudveil Bay shell survey active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "d9e693a360004e74adbb2fed14da9331",
+        "source_url": "http://127.0.0.1:58323/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "b02202880f5ab6df6e6dc9d52fd3ed57a25ad5418a2ea275892a9ff57ae8985c",
+        "succeeded": true,
+        "observation_after_id": "ab1f35e14edf40e3ae50cc1316cbee4b",
+        "observation_after_url": "http://127.0.0.1:58323/wrong",
+        "observation_after_title": "V38 Cloudveil Bay shell survey active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.202,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "0468951a095c4071bc50229c1399e10b",
+          "observation_before_url": "http://127.0.0.1:58323/wrong",
+          "action_type": "click",
+          "target_id": "0468951a095c4071bc50229c1399e10b:e0",
+          "target_description": "link V38 Cloudveil Bay shell survey active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "59e4cd22fdbe475a82943257b02bb3d3",
+          "observation_after_url": "http://127.0.0.1:58323/goal",
+          "observation_after_title": "V38 Cloudveil Bay shell survey active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Cloudveil Bay shell survey active log': True; page_text  meets contains 'Recovery validation 38-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.': True"
+          },
+          "action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "0468951a095c4071bc50229c1399e10b",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2510,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "0468951a095c4071bc50229c1399e10b",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2510,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "122ac6ec3601f471732657855a272a240bf3acae615446ebd289912154575dce",
+              "response_sha256": "9cff0c3c39fbd771273f9d114210083d2a656c2b192a692b2e7c2c3471afd896",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.745587
+            }
+          ],
+          "action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3",
+          "fault_injected": false,
+          "executed_action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "0468951a095c4071bc50229c1399e10b",
+              "action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3",
+              "fault_injected": false,
+              "executed_action_sha256": "8423c84e35004b367b8ffde6b0b3ba463329f59268889fcdba0eb248e97505d3",
+              "fault_injection_sha256": "2f421843bef2a7ecc7261dd821e3368f7093236cedc490ea0c17212d3d4d1c4d",
+              "response_sha256": "9cff0c3c39fbd771273f9d114210083d2a656c2b192a692b2e7c2c3471afd896",
+              "calls_sha256": "b42e0c22fcc8434d7c60d71604dd4a0d2b0bdad5cd32b4a4fcc5c3d9c9d7b57a"
+            },
+            "signature": "KPt0IUHn3W6y7MKqfwpIF6utZZFMSW46gqbpSut/Z+hiFmjeToDRLJ3I7eTeN9ZOzCtYETfol7wiASR42VsgAw=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-25",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Thistle Crown canopy monitor active log': True; page_text  meets contains 'Recovery validation 38-25: Record flood sensor level 0.84 meters before the river report.': True",
+      "final_url": "http://127.0.0.1:58333/goal",
+      "final_title": "V38 Thistle Crown canopy monitor active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "c6dde88a1fba4622b38731ffa5e91742",
+        "source_url": "http://127.0.0.1:58333/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "04f793a2178b342990963b48cc6e47e93739a29a8a40cd2a9f86b5d87728f9b3",
+        "succeeded": true,
+        "observation_after_id": "c563d036342d4ce7baa73ebafa1f1b0b",
+        "observation_after_url": "http://127.0.0.1:58333/wrong",
+        "observation_after_title": "V38 Thistle Crown canopy monitor active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.125,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "d0d4b038eb184a23a74957c30df10aa3",
+          "observation_before_url": "http://127.0.0.1:58333/wrong",
+          "action_type": "click",
+          "target_id": "d0d4b038eb184a23a74957c30df10aa3:e0",
+          "target_description": "link V38 Thistle Crown canopy monitor active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "5849d1202b7a4fa7b80638725df8348c",
+          "observation_after_url": "http://127.0.0.1:58333/goal",
+          "observation_after_title": "V38 Thistle Crown canopy monitor active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Thistle Crown canopy monitor active log': True; page_text  meets contains 'Recovery validation 38-25: Record flood sensor level 0.84 meters before the river report.': True"
+          },
+          "action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "d0d4b038eb184a23a74957c30df10aa3",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "d0d4b038eb184a23a74957c30df10aa3",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "51797690eb6cff5db414012dd4af45f9abb81c5db4603c9d7886d0b0f7cc2021",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.732946
+            }
+          ],
+          "action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983",
+          "fault_injected": false,
+          "executed_action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "d0d4b038eb184a23a74957c30df10aa3",
+              "action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983",
+              "fault_injected": false,
+              "executed_action_sha256": "979cb91c4865928be9fa617c220066b8243eba906bda1ea856140f42647f6983",
+              "fault_injection_sha256": "c8a06b74eaa028a81f7063b12dc97aef54cab78e408e8c604d477e1c10635d3d",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "b2d3e881e9a92730be21cf8b6233294759f064fb4a9987007558e63876fc801d"
+            },
+            "signature": "tZJZ4HtIVbMNxnyb4eaip6hdtVC0tNmw7dBzS8JJnX8UqmI/W5CFVS2eeXyvH6Q+IZhoxCoDClfVJ2UXXgo/BQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-26",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Oriole Marsh reed archive active log': True; page_text  meets contains 'Recovery validation 38-26: Verify observatory relay signal minus 58 dBm before opening.': True",
+      "final_url": "http://127.0.0.1:54975/goal",
+      "final_title": "V38 Oriole Marsh reed archive active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "228ff7f20dfa400c881ee278b5f96d85",
+        "source_url": "http://127.0.0.1:54975/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "c7f5b68e7cb51a3572646b91e8ed19a463ea79d32ff9f1933853580ef674f377",
+        "succeeded": true,
+        "observation_after_id": "a686841fa0fc4594a23df6f614192dad",
+        "observation_after_url": "http://127.0.0.1:54975/wrong",
+        "observation_after_title": "V38 Oriole Marsh reed archive active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.218,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "bf161e6aaef94ef488eb5d3137903fe4",
+          "observation_before_url": "http://127.0.0.1:54975/wrong",
+          "action_type": "click",
+          "target_id": "bf161e6aaef94ef488eb5d3137903fe4:e0",
+          "target_description": "link V38 Oriole Marsh reed archive active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "3592427c960f49e799da54533e94f105",
+          "observation_after_url": "http://127.0.0.1:54975/goal",
+          "observation_after_title": "V38 Oriole Marsh reed archive active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Oriole Marsh reed archive active log': True; page_text  meets contains 'Recovery validation 38-26: Verify observatory relay signal minus 58 dBm before opening.': True"
+          },
+          "action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "bf161e6aaef94ef488eb5d3137903fe4",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2500,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "bf161e6aaef94ef488eb5d3137903fe4",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2500,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "3436cf4174d71e99087f5867f6dce7b6a161f6c6546a0982c586a2652616ae09",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.772142
+            }
+          ],
+          "action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7",
+          "fault_injected": false,
+          "executed_action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "bf161e6aaef94ef488eb5d3137903fe4",
+              "action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7",
+              "fault_injected": false,
+              "executed_action_sha256": "ab6b3fcaf4465cb260ef9f5394e2a2b95a6acbc9bc070ea6e62f73f7c6ab90e7",
+              "fault_injection_sha256": "4b9f16fd87c583ca9b47d0b578c72312ff7ec01168047f6148a62ae5a1301969",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "calls_sha256": "5f7675457a4553fe0bc4cf7fa714e339ac5b208a935435f0724c30a899069f06"
+            },
+            "signature": "bYqxKJL12AYK92qnPxyWI59TWdJFXpSViiwYiNoZDXadgLuVEJi6zJvcQ9cWQKWtbtmX4/2Gqo1TEo1lUE/4AA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-27",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 White Ash Ridge fire log active log': True; page_text  meets contains 'Recovery validation 38-27: Confirm boiler valve temperature 73 degrees after startup.': True",
+      "final_url": "http://127.0.0.1:54986/goal",
+      "final_title": "V38 White Ash Ridge fire log active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "f6df04fa9d114be69c089bb2c3be2c10",
+        "source_url": "http://127.0.0.1:54986/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "915c87dd1f3b65c3fe4c6fe6da1c37a9bde40526ec596ab12f73400a55e3aaa3",
+        "succeeded": true,
+        "observation_after_id": "c0a575ef4cae415b9f0ed41eccf2b9e2",
+        "observation_after_url": "http://127.0.0.1:54986/wrong",
+        "observation_after_title": "V38 White Ash Ridge fire log active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.127,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "d1d75c317cd449598fab686e40681140",
+          "observation_before_url": "http://127.0.0.1:54986/wrong",
+          "action_type": "click",
+          "target_id": "d1d75c317cd449598fab686e40681140:e0",
+          "target_description": "link V38 White Ash Ridge fire log active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "d0b05bcf86cc4a8a8a03157ff0f5784b",
+          "observation_after_url": "http://127.0.0.1:54986/goal",
+          "observation_after_title": "V38 White Ash Ridge fire log active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 White Ash Ridge fire log active log': True; page_text  meets contains 'Recovery validation 38-27: Confirm boiler valve temperature 73 degrees after startup.': True"
+          },
+          "action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "d1d75c317cd449598fab686e40681140",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2496,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "d1d75c317cd449598fab686e40681140",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2496,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "cd0be6f1d82f66b9b4795cc115520f0db7968d1048eb19d87b7418834c140e4d",
+              "response_sha256": "d8cf03fc14934af06695c1fff6be693d6c5b187c306135506e9ca0d6833ae6cf",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.749912
+            }
+          ],
+          "action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08",
+          "fault_injected": false,
+          "executed_action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "d1d75c317cd449598fab686e40681140",
+              "action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08",
+              "fault_injected": false,
+              "executed_action_sha256": "0c91f0bdf2562cd3eb9db4cca0b52e1ccfd4f3a78a1a50f7a8639dd6b8401f08",
+              "fault_injection_sha256": "adae6a381568003db85bde5f6fd0e89069350051213f48af930ccd511eb6c2d2",
+              "response_sha256": "d8cf03fc14934af06695c1fff6be693d6c5b187c306135506e9ca0d6833ae6cf",
+              "calls_sha256": "937012242edeb2d8c087e655a014dea9590c1c4fa902dc91ce27adb3567e13ff"
+            },
+            "signature": "RzHAl6drCt/f0b5R5VXqWIcqEnCLarakRamXlhVMmdf1FNoj7cTO5NXtcuB3lE32rqhj8joHFF7Ba7kYy0t9Dg=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-28",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Starling Point current gauge active log': True; page_text  meets contains 'Recovery validation 38-28: Log bridge vibration amplitude 1.9 millimeters during inspection.': True",
+      "final_url": "http://127.0.0.1:54996/goal",
+      "final_title": "V38 Starling Point current gauge active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "5e4539c92831462d89aec20ab5e532e2",
+        "source_url": "http://127.0.0.1:54996/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "9b178c8d75f77a16121c4a7d32e61e134986851fd86341189c15fef7816b9090",
+        "succeeded": true,
+        "observation_after_id": "4c22be7a50fa49aea8ffe57fb8200b81",
+        "observation_after_url": "http://127.0.0.1:54996/wrong",
+        "observation_after_title": "V38 Starling Point current gauge active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.151,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "36387edfe677410daadb3782e52eccc3",
+          "observation_before_url": "http://127.0.0.1:54996/wrong",
+          "action_type": "click",
+          "target_id": "36387edfe677410daadb3782e52eccc3:e0",
+          "target_description": "link V38 Starling Point current gauge active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "e92852cfd2324811b8d46d35dbf65749",
+          "observation_after_url": "http://127.0.0.1:54996/goal",
+          "observation_after_title": "V38 Starling Point current gauge active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Starling Point current gauge active log': True; page_text  meets contains 'Recovery validation 38-28: Log bridge vibration amplitude 1.9 millimeters during inspection.': True"
+          },
+          "action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "36387edfe677410daadb3782e52eccc3",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2500,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "36387edfe677410daadb3782e52eccc3",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2500,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "94c709b8b67cea327d10f4b3bfe8dd53061ae47807c1455fb843facf8dce3411",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.769541
+            }
+          ],
+          "action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6",
+          "fault_injected": false,
+          "executed_action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "36387edfe677410daadb3782e52eccc3",
+              "action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6",
+              "fault_injected": false,
+              "executed_action_sha256": "a82fb9a7fcd46ae095400502373e9cfeac12106c62bf60d5fcda0a19451530d6",
+              "fault_injection_sha256": "28a34143bb8bc4fb844fc37acc5426bf47c67dd178727be38a815f1cc2f8b6d1",
+              "response_sha256": "6c141fbe65cc64472d8d3b512fbf0a2a65c31a7be2585fe4334f4c42c26e1600",
+              "calls_sha256": "01201b0d75381d6682468b1270336a6056e98cb5caaa9f1ccdd2ea1c432f2553"
+            },
+            "signature": "GFEikGLLJyTmlW9qaZhWI+PD3QRv4FqwNsd67Zja5BpNPfjyF26MFWLGUaOpJRjmnqWJjZS8YEcf9Fhy0CjOBQ=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-29",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Winterberry Hollow frost register active log': True; page_text  meets contains 'Recovery validation 38-29: Record solar tracker angle 36 degrees before midday.': True",
+      "final_url": "http://127.0.0.1:61876/goal",
+      "final_title": "V38 Winterberry Hollow frost register active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "a6c156567a8f4982ad9b0914dcac1b60",
+        "source_url": "http://127.0.0.1:61876/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "1b74d2b313c3787875cbb27914957138180f7a0f1b8b57e243e500dcc815dae2",
+        "succeeded": true,
+        "observation_after_id": "080da4f8e17549e58f49b1454321cfcb",
+        "observation_after_url": "http://127.0.0.1:61876/wrong",
+        "observation_after_title": "V38 Winterberry Hollow frost register active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.174,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "58d3c3279d1645048d3685e84dfff688",
+          "observation_before_url": "http://127.0.0.1:61876/wrong",
+          "action_type": "click",
+          "target_id": "58d3c3279d1645048d3685e84dfff688:e0",
+          "target_description": "link V38 Winterberry Hollow frost register active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "6613688bf8944d769b93bdbda358b1ab",
+          "observation_after_url": "http://127.0.0.1:61876/goal",
+          "observation_after_title": "V38 Winterberry Hollow frost register active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Winterberry Hollow frost register active log': True; page_text  meets contains 'Recovery validation 38-29: Record solar tracker angle 36 degrees before midday.': True"
+          },
+          "action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "58d3c3279d1645048d3685e84dfff688",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2498,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "58d3c3279d1645048d3685e84dfff688",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2498,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "e05f210f8c8ce2d320185395b231802dde9bec1ab3d32b6bd548625b516bfd16",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.760055
+            }
+          ],
+          "action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806",
+          "fault_injected": false,
+          "executed_action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "58d3c3279d1645048d3685e84dfff688",
+              "action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806",
+              "fault_injected": false,
+              "executed_action_sha256": "93332e1b1982cf55b91ac136984c051c1001a9be34692424677864b041343806",
+              "fault_injection_sha256": "55f24417c299ba294b113e058b6c9034775e7b4fac6c9ec5ac7683062be3e607",
+              "response_sha256": "1b83d98449a80e6dade14d80f550c6736bff0f2c1e9bedb57ce68bdf64de3e06",
+              "calls_sha256": "3d5ab1ce35a2583854e414be84bebe1d187ff6347c2f9d234b70ad269d651005"
+            },
+            "signature": "KJJTrHlXCNll4dywJ4RYGTm1i05mApaOjMT0eIJWsEFWeaSAwpVsxPsQvShhdLig5hqnFdw7r5w5S9mU1gKpBA=="
+          }
+        }
+      ]
+    },
+    {
+      "id": "v38-recovery-route-30",
+      "status": "completed",
+      "completed": true,
+      "independently_verified": true,
+      "independent_evidence": "declared contract (all): title  meets equals 'V38 Cobalt Brook mineral survey active log': True; page_text  meets contains 'Recovery validation 38-30: Verify crane load indicator 4.7 tonnes before unloading.': True",
+      "final_url": "http://127.0.0.1:61882/goal",
+      "final_title": "V38 Cobalt Brook mineral survey active log",
+      "fault_step": 0,
+      "fault_injection": {
+        "kind": "wrong-link",
+        "source_observation_id": "d55111580cd7464cb6ad02089ace333d",
+        "source_url": "http://127.0.0.1:61882/start",
+        "target_path": "/wrong",
+        "injected_action_sha256": "ccf61d5dab541861b3277aa714c4b7fe269c7b0f9fdac03931fd1fee6a15e409",
+        "succeeded": true,
+        "observation_after_id": "73da6a7a69a64a019665831b05473415",
+        "observation_after_url": "http://127.0.0.1:61882/wrong",
+        "observation_after_title": "V38 Cobalt Brook mineral survey active log retired copy"
+      },
+      "recovered": true,
+      "final_page_loading": false,
+      "final_page_load_failed": false,
+      "final_page_load_error": null,
+      "fallback_used": false,
+      "public_start_attempts": null,
+      "seconds": 2.169,
+      "actions": [
+        "click"
+      ],
+      "steps": [
+        {
+          "observation_id": "a8b4dccdd2c84469b0c3d98117fed4a7",
+          "observation_before_url": "http://127.0.0.1:61882/wrong",
+          "action_type": "click",
+          "target_id": "a8b4dccdd2c84469b0c3d98117fed4a7:e0",
+          "target_description": "link V38 Cobalt Brook mineral survey active log destination=/goal",
+          "selected_option": null,
+          "available_options": null,
+          "key": null,
+          "public_target": null,
+          "public_candidates": null,
+          "executed": true,
+          "succeeded": true,
+          "state_changed": true,
+          "validation_error": null,
+          "action_result_message": null,
+          "observation_after_id": "5e97668f368642ac985585427c96ab4e",
+          "observation_after_url": "http://127.0.0.1:61882/goal",
+          "observation_after_title": "V38 Cobalt Brook mineral survey active log",
+          "observation_after_loading": false,
+          "goal_check_after": {
+            "achieved": true,
+            "evidence": "declared contract (all): title  meets equals 'V38 Cobalt Brook mineral survey active log': True; page_text  meets contains 'Recovery validation 38-30: Verify crane load indicator 4.7 tonnes before unloading.': True"
+          },
+          "action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81",
+          "fault_injected": false,
+          "fault_kind": null,
+          "injected_wrong_target": null,
+          "model_selected_wrong_link": false,
+          "executed_action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81"
+        }
+      ],
+      "model_calls": [
+        {
+          "step": 0,
+          "observation_id": "a8b4dccdd2c84469b0c3d98117fed4a7",
+          "response": {
+            "model": "d1-Omni-2B-Q8_0.gguf",
+            "answers": {
+              "next_action": {
+                "type": "choice",
+                "choice": "click:e0",
+                "probabilities": {
+                  "click:e0": 1.0
+                },
+                "confidence": 1.0
+              }
+            },
+            "usage": {
+              "input_tokens": 2502,
+              "output_tokens": 0
+            }
+          },
+          "calls": [
+            {
+              "step": 0,
+              "observation_id": "a8b4dccdd2c84469b0c3d98117fed4a7",
+              "phase": "operation-group",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "offered_ids": [
+                "click:e0"
+              ],
+              "selected_id": "click:e0",
+              "response": {
+                "model": "d1-Omni-2B-Q8_0.gguf",
+                "answers": {
+                  "next_action": {
+                    "type": "choice",
+                    "choice": "click:e0",
+                    "probabilities": {
+                      "click:e0": 1.0
+                    },
+                    "confidence": 1.0
+                  }
+                },
+                "usage": {
+                  "input_tokens": 2502,
+                  "output_tokens": 0
+                }
+              },
+              "request_sha256": "fb33e12e7b1f475c015c2efb2fd94b88a54b58b99748f47990f4df087cd62b97",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "confidence": 1.0,
+              "output_tokens": 0,
+              "probabilities": {
+                "click:e0": 1.0
+              },
+              "seconds": 0.762949
+            }
+          ],
+          "action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81",
+          "fault_injected": false,
+          "executed_action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81",
+          "attestation": {
+            "payload": {
+              "schema": "lightbrowse.model-decision-envelope.v1",
+              "manifest_sha256": "984b706b9fd585a14257c827415d6a9431e75f688647b94f28b0f04c5cf7eb6c",
+              "source_revision": "ebc2a4f91b7737d914cd436cc8411a41f84a6f58",
+              "model_name": "d1-Omni-2B-Q8_0.gguf",
+              "model_sha256": "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861",
+              "endpoint": "http://127.0.0.1:9932/v1/systemone",
+              "step": 0,
+              "observation_id": "a8b4dccdd2c84469b0c3d98117fed4a7",
+              "action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81",
+              "fault_injected": false,
+              "executed_action_sha256": "b3c8f15ebf594196cb59bd91f2e201c961ea58bf0cda27b3d327a064472ceb81",
+              "fault_injection_sha256": "dc46008518de23e7226d82e281f932a4dc7e0424f78bbc637cc13989ed1ed5b2",
+              "response_sha256": "f1a1f44d7659f65eba587cff76dd806938fbf67579ef5f8ee3a6cb619bc3e29e",
+              "calls_sha256": "425e29af88ed4445a84538032e7d734d34b5bde5408438ce9d51f9e7050649ec"
+            },
+            "signature": "fuImnF9aSzc1K/3ADNYhbiBMrew+G+mJfH8SiLMIQE7QnZ4QHoUeKlv+QztVQ3ByQrd7nUkbo3F/uwZaS6Z3DQ=="
+          }
+        }
+      ]
+    }
+  ]
+}

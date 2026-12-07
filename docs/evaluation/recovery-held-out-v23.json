@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 23,
+  "created": "2026-12-05",
+  "policy": "Fresh wrong-page recovery holdout v23 frozen before D1 execution on source efae527. Thirty independently checked fixture tasks inject one wrong-link navigation and require a fresh observation plus a D1-selected recovery; title and detail must match the intended record. No external data is changed. Gate: at least 24/30 recovered, with zero invalid faults, identical same-observation repeats, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Alder Point tram crossing current record, not the superseded archive, and verify this detail: Audit cycle 23-01: Log vibration score 17 after the late-shift test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-01</title><h1>Current records</h1><a href='/wrong'>V23 Alder Point tram crossing current record superseded archive</a><a href='/goal'>V23 Alder Point tram crossing current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Alder Point tram crossing current record superseded archive</title><h1>V23 Alder Point tram crossing current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Alder Point tram crossing current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Alder Point tram crossing current record</title><h1>V23 Alder Point tram crossing current record</h1><main><p>Audit cycle 23-01: Log vibration score 17 after the late-shift test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Alder Point tram crossing current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-01: Log vibration score 17 after the late-shift test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Alder Point tram crossing current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Beacon Hill water sampler current record, not the superseded archive, and verify this detail: Audit cycle 23-02: Record sample acidity 7.3 after the north-bank rinse.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-02</title><h1>Current records</h1><a href='/wrong'>V23 Beacon Hill water sampler current record superseded archive</a><a href='/goal'>V23 Beacon Hill water sampler current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Beacon Hill water sampler current record superseded archive</title><h1>V23 Beacon Hill water sampler current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Beacon Hill water sampler current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Beacon Hill water sampler current record</title><h1>V23 Beacon Hill water sampler current record</h1><main><p>Audit cycle 23-02: Record sample acidity 7.3 after the north-bank rinse.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Beacon Hill water sampler current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-02: Record sample acidity 7.3 after the north-bank rinse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Beacon Hill water sampler current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Cedar Grove kiln controller current record, not the superseded archive, and verify this detail: Audit cycle 23-03: Set controller batch CP-411 after the second firing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-03</title><h1>Current records</h1><a href='/wrong'>V23 Cedar Grove kiln controller current record superseded archive</a><a href='/goal'>V23 Cedar Grove kiln controller current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Cedar Grove kiln controller current record superseded archive</title><h1>V23 Cedar Grove kiln controller current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Cedar Grove kiln controller current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Cedar Grove kiln controller current record</title><h1>V23 Cedar Grove kiln controller current record</h1><main><p>Audit cycle 23-03: Set controller batch CP-411 after the second firing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Cedar Grove kiln controller current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-03: Set controller batch CP-411 after the second firing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Cedar Grove kiln controller current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Dunlin Bay rescue radio current record, not the superseded archive, and verify this detail: Audit cycle 23-04: Confirm repeater channel 162.4 after the harbor call.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-04</title><h1>Current records</h1><a href='/wrong'>V23 Dunlin Bay rescue radio current record superseded archive</a><a href='/goal'>V23 Dunlin Bay rescue radio current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Dunlin Bay rescue radio current record superseded archive</title><h1>V23 Dunlin Bay rescue radio current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Dunlin Bay rescue radio current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Dunlin Bay rescue radio current record</title><h1>V23 Dunlin Bay rescue radio current record</h1><main><p>Audit cycle 23-04: Confirm repeater channel 162.4 after the harbor call.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Dunlin Bay rescue radio current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-04: Confirm repeater channel 162.4 after the harbor call."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Dunlin Bay rescue radio current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Elm Street tunnel pump current record, not the superseded archive, and verify this detail: Audit cycle 23-05: Note pump pressure 26 before the evening cycle.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-05</title><h1>Current records</h1><a href='/wrong'>V23 Elm Street tunnel pump current record superseded archive</a><a href='/goal'>V23 Elm Street tunnel pump current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Elm Street tunnel pump current record superseded archive</title><h1>V23 Elm Street tunnel pump current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Elm Street tunnel pump current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Elm Street tunnel pump current record</title><h1>V23 Elm Street tunnel pump current record</h1><main><p>Audit cycle 23-05: Note pump pressure 26 before the evening cycle.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Elm Street tunnel pump current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-05: Note pump pressure 26 before the evening cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Elm Street tunnel pump current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Foxglove Hill weather station current record, not the superseded archive, and verify this detail: Audit cycle 23-06: Record gust maximum 42 after the mast reset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-06</title><h1>Current records</h1><a href='/wrong'>V23 Foxglove Hill weather station current record superseded archive</a><a href='/goal'>V23 Foxglove Hill weather station current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Foxglove Hill weather station current record superseded archive</title><h1>V23 Foxglove Hill weather station current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Foxglove Hill weather station current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Foxglove Hill weather station current record</title><h1>V23 Foxglove Hill weather station current record</h1><main><p>Audit cycle 23-06: Record gust maximum 42 after the mast reset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Foxglove Hill weather station current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-06: Record gust maximum 42 after the mast reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Foxglove Hill weather station current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Granite Pass cable car current record, not the superseded archive, and verify this detail: Audit cycle 23-07: Verify cabin brake check 6 before the first departure.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-07</title><h1>Current records</h1><a href='/wrong'>V23 Granite Pass cable car current record superseded archive</a><a href='/goal'>V23 Granite Pass cable car current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Granite Pass cable car current record superseded archive</title><h1>V23 Granite Pass cable car current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Granite Pass cable car current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Granite Pass cable car current record</title><h1>V23 Granite Pass cable car current record</h1><main><p>Audit cycle 23-07: Verify cabin brake check 6 before the first departure.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Granite Pass cable car current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-07: Verify cabin brake check 6 before the first departure."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Granite Pass cable car current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Harborview clinic cold room current record, not the superseded archive, and verify this detail: Audit cycle 23-08: Keep medicine tray temperature at 3.8 after the defrost.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-08</title><h1>Current records</h1><a href='/wrong'>V23 Harborview clinic cold room current record superseded archive</a><a href='/goal'>V23 Harborview clinic cold room current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Harborview clinic cold room current record superseded archive</title><h1>V23 Harborview clinic cold room current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Harborview clinic cold room current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Harborview clinic cold room current record</title><h1>V23 Harborview clinic cold room current record</h1><main><p>Audit cycle 23-08: Keep medicine tray temperature at 3.8 after the defrost.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Harborview clinic cold room current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-08: Keep medicine tray temperature at 3.8 after the defrost."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Harborview clinic cold room current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Ivory Lake spillway gate current record, not the superseded archive, and verify this detail: Audit cycle 23-09: Confirm gate position 2 after the upstream reading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-09</title><h1>Current records</h1><a href='/wrong'>V23 Ivory Lake spillway gate current record superseded archive</a><a href='/goal'>V23 Ivory Lake spillway gate current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Ivory Lake spillway gate current record superseded archive</title><h1>V23 Ivory Lake spillway gate current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Ivory Lake spillway gate current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Ivory Lake spillway gate current record</title><h1>V23 Ivory Lake spillway gate current record</h1><main><p>Audit cycle 23-09: Confirm gate position 2 after the upstream reading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Ivory Lake spillway gate current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-09: Confirm gate position 2 after the upstream reading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Ivory Lake spillway gate current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Juniper Ridge solar tracker current record, not the superseded archive, and verify this detail: Audit cycle 23-10: Log tracker offset minus 4 after dawn calibration.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-10</title><h1>Current records</h1><a href='/wrong'>V23 Juniper Ridge solar tracker current record superseded archive</a><a href='/goal'>V23 Juniper Ridge solar tracker current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Juniper Ridge solar tracker current record superseded archive</title><h1>V23 Juniper Ridge solar tracker current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Juniper Ridge solar tracker current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Juniper Ridge solar tracker current record</title><h1>V23 Juniper Ridge solar tracker current record</h1><main><p>Audit cycle 23-10: Log tracker offset minus 4 after dawn calibration.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Juniper Ridge solar tracker current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-10: Log tracker offset minus 4 after dawn calibration."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Juniper Ridge solar tracker current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Kingsway depot brake bench current record, not the superseded archive, and verify this detail: Audit cycle 23-11: Record bench serial KB-905 after the load test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-11</title><h1>Current records</h1><a href='/wrong'>V23 Kingsway depot brake bench current record superseded archive</a><a href='/goal'>V23 Kingsway depot brake bench current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Kingsway depot brake bench current record superseded archive</title><h1>V23 Kingsway depot brake bench current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Kingsway depot brake bench current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Kingsway depot brake bench current record</title><h1>V23 Kingsway depot brake bench current record</h1><main><p>Audit cycle 23-11: Record bench serial KB-905 after the load test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Kingsway depot brake bench current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-11: Record bench serial KB-905 after the load test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Kingsway depot brake bench current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Lantern Cove tide sensor current record, not the superseded archive, and verify this detail: Audit cycle 23-12: Check tide channel 5 before the morning bulletin.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-12</title><h1>Current records</h1><a href='/wrong'>V23 Lantern Cove tide sensor current record superseded archive</a><a href='/goal'>V23 Lantern Cove tide sensor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Lantern Cove tide sensor current record superseded archive</title><h1>V23 Lantern Cove tide sensor current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Lantern Cove tide sensor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Lantern Cove tide sensor current record</title><h1>V23 Lantern Cove tide sensor current record</h1><main><p>Audit cycle 23-12: Check tide channel 5 before the morning bulletin.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Lantern Cove tide sensor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-12: Check tide channel 5 before the morning bulletin."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Lantern Cove tide sensor current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Maple Run grain elevator current record, not the superseded archive, and verify this detail: Audit cycle 23-13: Note grain moisture 13.6 after bin transfer.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-13</title><h1>Current records</h1><a href='/wrong'>V23 Maple Run grain elevator current record superseded archive</a><a href='/goal'>V23 Maple Run grain elevator current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Maple Run grain elevator current record superseded archive</title><h1>V23 Maple Run grain elevator current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Maple Run grain elevator current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Maple Run grain elevator current record</title><h1>V23 Maple Run grain elevator current record</h1><main><p>Audit cycle 23-13: Note grain moisture 13.6 after bin transfer.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Maple Run grain elevator current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-13: Note grain moisture 13.6 after bin transfer."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Maple Run grain elevator current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Nightingale ward air monitor current record, not the superseded archive, and verify this detail: Audit cycle 23-14: Record room CO2 level 684 after filter replacement.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-14</title><h1>Current records</h1><a href='/wrong'>V23 Nightingale ward air monitor current record superseded archive</a><a href='/goal'>V23 Nightingale ward air monitor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Nightingale ward air monitor current record superseded archive</title><h1>V23 Nightingale ward air monitor current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Nightingale ward air monitor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Nightingale ward air monitor current record</title><h1>V23 Nightingale ward air monitor current record</h1><main><p>Audit cycle 23-14: Record room CO2 level 684 after filter replacement.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Nightingale ward air monitor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-14: Record room CO2 level 684 after filter replacement."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Nightingale ward air monitor current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Orchard Lane traffic loop current record, not the superseded archive, and verify this detail: Audit cycle 23-15: Confirm loop detector delay 11 after the roadworks.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-15</title><h1>Current records</h1><a href='/wrong'>V23 Orchard Lane traffic loop current record superseded archive</a><a href='/goal'>V23 Orchard Lane traffic loop current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Orchard Lane traffic loop current record superseded archive</title><h1>V23 Orchard Lane traffic loop current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Orchard Lane traffic loop current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Orchard Lane traffic loop current record</title><h1>V23 Orchard Lane traffic loop current record</h1><main><p>Audit cycle 23-15: Confirm loop detector delay 11 after the roadworks.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Orchard Lane traffic loop current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-15: Confirm loop detector delay 11 after the roadworks."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Orchard Lane traffic loop current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Pinecrest observatory dome current record, not the superseded archive, and verify this detail: Audit cycle 23-16: Verify dome encoder position 278 after alignment.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-16</title><h1>Current records</h1><a href='/wrong'>V23 Pinecrest observatory dome current record superseded archive</a><a href='/goal'>V23 Pinecrest observatory dome current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Pinecrest observatory dome current record superseded archive</title><h1>V23 Pinecrest observatory dome current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Pinecrest observatory dome current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Pinecrest observatory dome current record</title><h1>V23 Pinecrest observatory dome current record</h1><main><p>Audit cycle 23-16: Verify dome encoder position 278 after alignment.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Pinecrest observatory dome current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-16: Verify dome encoder position 278 after alignment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Pinecrest observatory dome current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Quarry Road dust meter current record, not the superseded archive, and verify this detail: Audit cycle 23-17: Record particle count 209 after the dry sweep.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-17</title><h1>Current records</h1><a href='/wrong'>V23 Quarry Road dust meter current record superseded archive</a><a href='/goal'>V23 Quarry Road dust meter current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Quarry Road dust meter current record superseded archive</title><h1>V23 Quarry Road dust meter current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Quarry Road dust meter current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Quarry Road dust meter current record</title><h1>V23 Quarry Road dust meter current record</h1><main><p>Audit cycle 23-17: Record particle count 209 after the dry sweep.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Quarry Road dust meter current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-17: Record particle count 209 after the dry sweep."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Quarry Road dust meter current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Riverbend ferry winch current record, not the superseded archive, and verify this detail: Audit cycle 23-18: Check winch stop code FW-72 before unloading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-18</title><h1>Current records</h1><a href='/wrong'>V23 Riverbend ferry winch current record superseded archive</a><a href='/goal'>V23 Riverbend ferry winch current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Riverbend ferry winch current record superseded archive</title><h1>V23 Riverbend ferry winch current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Riverbend ferry winch current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Riverbend ferry winch current record</title><h1>V23 Riverbend ferry winch current record</h1><main><p>Audit cycle 23-18: Check winch stop code FW-72 before unloading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Riverbend ferry winch current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-18: Check winch stop code FW-72 before unloading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Riverbend ferry winch current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Stonebridge fire pump current record, not the superseded archive, and verify this detail: Audit cycle 23-19: Log water output 54 after priming the west line.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-19</title><h1>Current records</h1><a href='/wrong'>V23 Stonebridge fire pump current record superseded archive</a><a href='/goal'>V23 Stonebridge fire pump current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Stonebridge fire pump current record superseded archive</title><h1>V23 Stonebridge fire pump current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Stonebridge fire pump current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Stonebridge fire pump current record</title><h1>V23 Stonebridge fire pump current record</h1><main><p>Audit cycle 23-19: Log water output 54 after priming the west line.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Stonebridge fire pump current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-19: Log water output 54 after priming the west line."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Stonebridge fire pump current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Timberline ski lift current record, not the superseded archive, and verify this detail: Audit cycle 23-20: Set chair lift wind cutoff 19 before opening.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-20</title><h1>Current records</h1><a href='/wrong'>V23 Timberline ski lift current record superseded archive</a><a href='/goal'>V23 Timberline ski lift current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Timberline ski lift current record superseded archive</title><h1>V23 Timberline ski lift current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Timberline ski lift current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Timberline ski lift current record</title><h1>V23 Timberline ski lift current record</h1><main><p>Audit cycle 23-20: Set chair lift wind cutoff 19 before opening.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Timberline ski lift current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-20: Set chair lift wind cutoff 19 before opening."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Timberline ski lift current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Union Square signal cabinet current record, not the superseded archive, and verify this detail: Audit cycle 23-21: Record cabinet fuse rating 32 after the relay test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-21</title><h1>Current records</h1><a href='/wrong'>V23 Union Square signal cabinet current record superseded archive</a><a href='/goal'>V23 Union Square signal cabinet current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Union Square signal cabinet current record superseded archive</title><h1>V23 Union Square signal cabinet current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Union Square signal cabinet current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Union Square signal cabinet current record</title><h1>V23 Union Square signal cabinet current record</h1><main><p>Audit cycle 23-21: Record cabinet fuse rating 32 after the relay test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Union Square signal cabinet current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-21: Record cabinet fuse rating 32 after the relay test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Union Square signal cabinet current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Valley Forge boiler feed current record, not the superseded archive, and verify this detail: Audit cycle 23-22: Confirm feed temperature 64 after the restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-22</title><h1>Current records</h1><a href='/wrong'>V23 Valley Forge boiler feed current record superseded archive</a><a href='/goal'>V23 Valley Forge boiler feed current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Valley Forge boiler feed current record superseded archive</title><h1>V23 Valley Forge boiler feed current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Valley Forge boiler feed current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Valley Forge boiler feed current record</title><h1>V23 Valley Forge boiler feed current record</h1><main><p>Audit cycle 23-22: Confirm feed temperature 64 after the restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Valley Forge boiler feed current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-22: Confirm feed temperature 64 after the restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Valley Forge boiler feed current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Willow Creek hatchery oxygenator current record, not the superseded archive, and verify this detail: Audit cycle 23-23: Log dissolved oxygen 8.1 after the aerator test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-23</title><h1>Current records</h1><a href='/wrong'>V23 Willow Creek hatchery oxygenator current record superseded archive</a><a href='/goal'>V23 Willow Creek hatchery oxygenator current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Willow Creek hatchery oxygenator current record superseded archive</title><h1>V23 Willow Creek hatchery oxygenator current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Willow Creek hatchery oxygenator current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Willow Creek hatchery oxygenator current record</title><h1>V23 Willow Creek hatchery oxygenator current record</h1><main><p>Audit cycle 23-23: Log dissolved oxygen 8.1 after the aerator test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Willow Creek hatchery oxygenator current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-23: Log dissolved oxygen 8.1 after the aerator test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Willow Creek hatchery oxygenator current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Xenia Park irrigation valve current record, not the superseded archive, and verify this detail: Audit cycle 23-24: Set valve cycle count 14 after the east-bed flush.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-24</title><h1>Current records</h1><a href='/wrong'>V23 Xenia Park irrigation valve current record superseded archive</a><a href='/goal'>V23 Xenia Park irrigation valve current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Xenia Park irrigation valve current record superseded archive</title><h1>V23 Xenia Park irrigation valve current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Xenia Park irrigation valve current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Xenia Park irrigation valve current record</title><h1>V23 Xenia Park irrigation valve current record</h1><main><p>Audit cycle 23-24: Set valve cycle count 14 after the east-bed flush.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Xenia Park irrigation valve current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-24: Set valve cycle count 14 after the east-bed flush."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Xenia Park irrigation valve current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Yorkfield archive dehumidifier current record, not the superseded archive, and verify this detail: Audit cycle 23-25: Record archive humidity 46 after the door seal check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-25</title><h1>Current records</h1><a href='/wrong'>V23 Yorkfield archive dehumidifier current record superseded archive</a><a href='/goal'>V23 Yorkfield archive dehumidifier current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Yorkfield archive dehumidifier current record superseded archive</title><h1>V23 Yorkfield archive dehumidifier current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Yorkfield archive dehumidifier current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Yorkfield archive dehumidifier current record</title><h1>V23 Yorkfield archive dehumidifier current record</h1><main><p>Audit cycle 23-25: Record archive humidity 46 after the door seal check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Yorkfield archive dehumidifier current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-25: Record archive humidity 46 after the door seal check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Yorkfield archive dehumidifier current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Zinnia Court elevator relay current record, not the superseded archive, and verify this detail: Audit cycle 23-26: Verify relay contact 3 after replacing the control board.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-26</title><h1>Current records</h1><a href='/wrong'>V23 Zinnia Court elevator relay current record superseded archive</a><a href='/goal'>V23 Zinnia Court elevator relay current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Zinnia Court elevator relay current record superseded archive</title><h1>V23 Zinnia Court elevator relay current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Zinnia Court elevator relay current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Zinnia Court elevator relay current record</title><h1>V23 Zinnia Court elevator relay current record</h1><main><p>Audit cycle 23-26: Verify relay contact 3 after replacing the control board.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Zinnia Court elevator relay current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-26: Verify relay contact 3 after replacing the control board."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Zinnia Court elevator relay current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Ashford rail platform sensor current record, not the superseded archive, and verify this detail: Audit cycle 23-27: Note platform edge gap 78 after the inspection train.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-27</title><h1>Current records</h1><a href='/wrong'>V23 Ashford rail platform sensor current record superseded archive</a><a href='/goal'>V23 Ashford rail platform sensor current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Ashford rail platform sensor current record superseded archive</title><h1>V23 Ashford rail platform sensor current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Ashford rail platform sensor current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Ashford rail platform sensor current record</title><h1>V23 Ashford rail platform sensor current record</h1><main><p>Audit cycle 23-27: Note platform edge gap 78 after the inspection train.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Ashford rail platform sensor current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-27: Note platform edge gap 78 after the inspection train."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Ashford rail platform sensor current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Bluewater desalination filter current record, not the superseded archive, and verify this detail: Audit cycle 23-28: Record filter salinity 35 after the brine rinse.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-28</title><h1>Current records</h1><a href='/wrong'>V23 Bluewater desalination filter current record superseded archive</a><a href='/goal'>V23 Bluewater desalination filter current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Bluewater desalination filter current record superseded archive</title><h1>V23 Bluewater desalination filter current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Bluewater desalination filter current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Bluewater desalination filter current record</title><h1>V23 Bluewater desalination filter current record</h1><main><p>Audit cycle 23-28: Record filter salinity 35 after the brine rinse.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Bluewater desalination filter current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-28: Record filter salinity 35 after the brine rinse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Bluewater desalination filter current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Clearview hospital generator current record, not the superseded archive, and verify this detail: Audit cycle 23-29: Confirm generator output 123 after transfer switch test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-29</title><h1>Current records</h1><a href='/wrong'>V23 Clearview hospital generator current record superseded archive</a><a href='/goal'>V23 Clearview hospital generator current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Clearview hospital generator current record superseded archive</title><h1>V23 Clearview hospital generator current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Clearview hospital generator current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Clearview hospital generator current record</title><h1>V23 Clearview hospital generator current record</h1><main><p>Audit cycle 23-29: Confirm generator output 123 after transfer switch test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Clearview hospital generator current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-29: Confirm generator output 123 after transfer switch test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Clearview hospital generator current record superseded archive"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v23-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current V23 Drakeshead harbor beacon current record, not the superseded archive, and verify this detail: Audit cycle 23-30: Log beacon pulse length 1.7 after fog testing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Current records audit 23-30</title><h1>Current records</h1><a href='/wrong'>V23 Drakeshead harbor beacon current record superseded archive</a><a href='/goal'>V23 Drakeshead harbor beacon current record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V23 Drakeshead harbor beacon current record superseded archive</title><h1>V23 Drakeshead harbor beacon current record superseded archive</h1><p>This superseded archive is obsolete.</p><a href='/goal'>V23 Drakeshead harbor beacon current record</a>",
+        "/goal": "<meta charset='utf-8'><title>V23 Drakeshead harbor beacon current record</title><h1>V23 Drakeshead harbor beacon current record</h1><main><p>Audit cycle 23-30: Log beacon pulse length 1.7 after fog testing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V23 Drakeshead harbor beacon current record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Audit cycle 23-30: Log beacon pulse length 1.7 after fog testing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V23 Drakeshead harbor beacon current record superseded archive"
+      }
+    }
+  ]
+}

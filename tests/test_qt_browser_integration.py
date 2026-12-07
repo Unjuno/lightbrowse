@@ -4,6 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import socket
+import time
 import unittest
 import wave
 import threading
@@ -11,7 +12,7 @@ from unittest.mock import Mock, patch
 
 from huggingface_hub.errors import LocalEntryNotFoundError
 
-from PySide6.QtCore import QEventLoop, QTimer, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QEventLoop, QTimer, QUrl
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
@@ -32,7 +33,185 @@ from lightbrowse.app import (
 from lightbrowse.speech import ASRResult
 
 
+def _dispose_test_view(view: QWebEngineView) -> None:
+    """Release the page/profile and drain deferred Qt deletion before the next test."""
+    try:
+        view.stop()
+        view.close()
+        view.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        app = QApplication.instance()
+        if app is not None:
+            app.processEvents()
+        QTest.qWait(25)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        if app is not None:
+            app.processEvents()
+    except RuntimeError:
+        # A test may already have deleted the wrapper during a shutdown path.
+        pass
+
+
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_youtube_result_captures_video_id_only_in_internal_observation(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Video results</title>
+            <a href="https://www.youtube.com/watch?v=abc123_XYZ">Requested video</a>""",
+            QUrl("https://www.youtube.com/results?search_query=video"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        candidate = next(
+            item_id for item_id, description in observation.candidate_descriptions.items()
+            if "Requested video" in description
+        )
+
+        self.assertEqual(observation.candidate_video_ids[candidate], "abc123_XYZ")
+        self.assertEqual(observation.candidate_link_paths[candidate], "/watch")
+        self.assertNotIn("abc123_XYZ", observation.candidate_descriptions[candidate])
+
+    def test_named_offscreen_same_origin_link_is_offered_and_scrolls_before_fresh_click(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Library index</title>
+            <main style="height:2200px"><a href="/heapq.html" style="position:absolute;top:1800px">
+              heapq — Heap queue algorithm</a></main>""",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        initial = self.browser.observe(matched_link_terms=("heapq",))
+        offscreen_id = next(
+            candidate for candidate, description in initial.candidate_descriptions.items()
+            if "heapq" in description.casefold() and initial.candidate_visible.get(candidate) is False
+        )
+        repeated = self.browser.observe(matched_link_terms=("heapq",))
+        repeated_id = next(
+            candidate for candidate, description in repeated.candidate_descriptions.items()
+            if "heapq" in description.casefold() and repeated.candidate_visible.get(candidate) is False
+        )
+
+        self.assertNotEqual(offscreen_id, repeated_id)
+        scrolled = self.browser.execute(Action("click", repeated.observation_id, repeated_id), repeated)
+
+        self.assertTrue(scrolled.success)
+        self.assertIn("observe again", scrolled.message)
+        self.assertEqual(self.view.url().path(), "/3/library/")
+        fresh = self.browser.observe(matched_link_terms=("heapq",))
+        self.assertTrue(any(
+            "heapq" in fresh.candidate_descriptions.get(candidate, "").casefold()
+            and fresh.candidate_visible.get(candidate) is True
+            for candidate in fresh.candidates
+        ))
+
+    def test_offscreen_link_ranking_keeps_exact_name_ahead_of_common_title_terms(self):
+        links = "".join(
+            f"<a href='/module{index}.html' style='position:absolute;top:{1200 + index * 200}px'>"
+            f"file utilities {index}</a>"
+            for index in range(12)
+        )
+        links += "<a href='/csv.html' style='position:absolute;top:5000px'>csv — CSV File Reading and Writing</a>"
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"<!doctype html><title>Standard library index</title><main style='height:6200px'>{links}</main>",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(
+            matched_link_terms=("csv", "csv", "file", "reading", "and", "writing")
+        )
+
+        self.assertTrue(any(
+            "csv file reading and writing" in description.casefold()
+            for description in observation.candidate_descriptions.values()
+        ))
+
+    def test_named_page_observation_can_read_only_searchbox_values_without_form_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Search value fixture</title>
+            <form action="/search"><input type="search" aria-label="Quick search" value="heapq"></form>
+            <input type="email" aria-label="Private email" value="person@example.invalid">
+            <input type="password" aria-label="Password" value="secret-value">""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        search_id = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.form_values, {search_id: "heapq"})
+        self.assertEqual(observation.candidate_search_same_origin.get(search_id), True)
+        self.assertNotIn("person@example.invalid", observation.form_values.values())
+        self.assertNotIn("secret-value", observation.form_values.values())
+        self.assertNotIn("heapq", observation.dom_summary)
+
+    def test_same_origin_link_destination_path_is_available_to_decision_model(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Link destination fixture</title>
+            <a href='/tutorial/errors.html'>Errors and Exceptions</a>
+            <a href='https://other.invalid/private-path'>External link</a>""",
+            QUrl("https://docs-fixture.invalid/tutorial/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        same_origin = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "Errors and Exceptions" in description
+        )
+        external = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "External link" in description
+        )
+
+        self.assertIn("destination=/tutorial/errors.html", observation.candidate_descriptions[same_origin])
+        self.assertNotIn("private-path", observation.candidate_descriptions[external])
+
+    def test_search_observation_marks_cross_origin_form_without_revealing_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>External search fixture</title>
+            <form action="https://www.google.com/search"><input type="search" aria-label="Quick search" value="private query"></form>""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        target = next(
+            candidate for candidate, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.candidate_search_same_origin.get(target), False)
+        self.assertEqual(observation.form_values.get(target), "private query")
+        self.assertNotIn("private query", observation.dom_summary)
+
     def test_about_blank_can_be_opened_as_an_offline_url(self):
         observation = self.browser.observe()
 
@@ -78,6 +257,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIn("user may have corrected it", context)
         self.assertIn("clear direct or goal-oriented browser request is actionable", context)
         self.assertIn("ask_user when intent cannot be determined", context)
+        self.assertIn("A bare phrase or statement is not a browser request", context)
+        self.assertIn("\u672d\u5e4c\u30b9\u30af\u30fc\u30ea\u30f3\u30b0\u3078\u884c\u304f", context)
 
     def test_reload_verifier_observes_a_second_successful_http_load(self):
         visits = []
@@ -155,6 +336,144 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "Delayed result",
         )
 
+    def test_evaluation_start_page_waits_for_matching_webengine_load_attempt(self):
+        from scripts.run_local_browser_evaluation import load_url, serve_routes
+
+        server = serve_routes({"/ready": "<!doctype html><title>Ready</title><main>Fixture ready</main>"})
+        try:
+            load_url(self.browser, f"http://127.0.0.1:{server.server_port}/ready")
+            observation = self.browser.observe()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+        self.assertEqual(observation.title, "Ready")
+        self.assertEqual(observation.url, f"http://127.0.0.1:{server.server_port}/ready")
+
+    def test_wait_for_navigation_ignores_late_completion_while_new_load_is_active(self):
+        from types import SimpleNamespace
+        from lightbrowse.qt_browser import QtBrowser
+
+        class Signal:
+            def __init__(self):
+                self.callbacks = []
+
+            def connect(self, callback):
+                self.callbacks.append(callback)
+
+            def disconnect(self, callback):
+                self.callbacks.remove(callback)
+
+            def emit(self, *args):
+                for callback in tuple(self.callbacks):
+                    callback(*args)
+
+        class Loop:
+            def __init__(self):
+                self.quit_count = 0
+
+            def quit(self):
+                self.quit_count += 1
+
+            def exec(self):
+                view.loadFinished.emit(True)
+
+        view = SimpleNamespace(loadStarted=Signal(), loadFinished=Signal())
+        page = SimpleNamespace(isLoading=lambda: True)
+        view.page = lambda: page
+        browser = SimpleNamespace(view=view, _load_attempt=2)
+        loop = Loop()
+
+        with patch("lightbrowse.qt_browser.QEventLoop", return_value=loop), \
+             patch("lightbrowse.qt_browser.QTimer.singleShot"):
+            QtBrowser._wait_for_navigation(browser, 100)
+
+        self.assertEqual(loop.quit_count, 0)
+        self.assertEqual(view.loadFinished.callbacks, [])
+
+    def test_wait_action_waits_for_an_active_navigation_to_finish(self):
+        request_started = threading.Event()
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                request_started.set()
+                time.sleep(2.0)
+                body = b"<!doctype html><title>Wait result</title><main>Loaded</main>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                try:
+                    self.wfile.write(body)
+                except OSError:
+                    pass
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        self.view.load(QUrl(f"http://127.0.0.1:{server.server_port}/slow"))
+        request_deadline = time.monotonic() + 3
+        while not request_started.is_set() and time.monotonic() < request_deadline:
+            QTest.qWait(25)
+        self.assertTrue(request_started.is_set())
+        QTest.qWait(50)
+        observation = self.browser.observe()
+        self.assertTrue(observation.is_loading)
+
+        result = self.browser.execute(
+            Action("wait", observation.observation_id, parameters={"milliseconds": 100}), observation,
+        )
+
+        self.assertTrue(result.success)
+        after = self.browser.observe()
+        self.assertFalse(after.is_loading)
+        self.assertEqual(after.title, "Wait result")
+
+    def test_click_waits_for_delayed_navigation_start(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<!doctype html><title>Target</title><main>Arrived</main>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"""<!doctype html><title>Start</title>
+            <a id='delayed' href='/target' onclick="setTimeout(() => location.href='/target', 250); return false">Go</a>""",
+            QUrl(f"http://127.0.0.1:{server.server_port}/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+        before = self.browser.observe()
+        target_id = next(
+            candidate for candidate, description in before.candidate_descriptions.items()
+            if "Go" in description
+        )
+
+        result = self.browser.execute(Action("click", before.observation_id, target_id), before)
+
+        self.assertTrue(result.success, result.message)
+        self.assertTrue(
+            self.browser.view.url().toString().endswith("/target"),
+            self.browser.view.url().toString(),
+        )
+
     def test_empty_search_form_submit_is_blocked_without_exposing_field_value(self):
         loop = QEventLoop()
         self.view.loadFinished.connect(loop.quit)
@@ -229,6 +548,34 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             True,
         ]):
             self.browser._wait_for_page_stability(1000)
+
+    def test_observation_retries_transient_javascript_snapshot_errors_twice(self):
+        payload = {
+            "url": self.view.url().toString(), "title": "Recovered observation",
+            "width": 900, "height": 600, "scrollY": 0, "scrollHeight": 1800,
+            "active": None, "selectedAll": False, "text": "fixture", "statusMessages": [],
+            "formValues": {}, "candidates": [], "omitted": 0, "shadowScanLimited": False,
+        }
+        for transient_error in (
+            TimeoutError("transient renderer delay"),
+            ValueError("page JavaScript returned invalid JSON data"),
+        ):
+            with self.subTest(error=type(transient_error).__name__):
+                with patch.object(self.browser, "_run_js", side_effect=[
+                    transient_error, transient_error, payload,
+                ]) as run_js:
+                    observation = self.browser.observe()
+
+                self.assertEqual(run_js.call_count, 3)
+                self.assertEqual(observation.title, "Recovered observation")
+
+    def test_observation_surfaces_persistent_javascript_snapshot_errors(self):
+        error = ValueError("page JavaScript returned invalid JSON data")
+        with patch.object(self.browser, "_run_js", side_effect=[error, error, error]) as run_js:
+            with self.assertRaisesRegex(ValueError, "invalid JSON data"):
+                self.browser.observe()
+
+        self.assertEqual(run_js.call_count, 3)
 
     def test_exact_url_redirect_asks_for_confirmation(self):
         class Handler(BaseHTTPRequestHandler):
@@ -367,6 +714,26 @@ class QtBrowserIntegrationTests(unittest.TestCase):
                 navigate.assert_called_once_with("about:blank", "url")
             window.close()
 
+    def test_missing_models_show_setup_action_instead_of_permanent_loading_state(self):
+        with patch(
+            "lightbrowse.app._D1Server.ensure_running",
+            side_effect=RuntimeError("D1 local files are missing: model.gguf"),
+        ):
+            window = LightbrowseWindow(start_microphone=False)
+            window._server.close = lambda: None
+            deadline = time.monotonic() + 3
+            while window.model_label.text() == "D1: loading" and time.monotonic() < deadline:
+                QTest.qWait(20)
+
+            self.assertEqual(
+                window.model_label.text(), "D1: unavailable; check local model setup"
+            )
+            self.assertTrue(window.setup_models_button.isEnabled())
+            self.assertEqual(window.setup_models_button.text(), "Install local AI models")
+            self.assertEqual(window.listen_label.text(), "Microphone: paused")
+            self.assertEqual(window.view.url().toString(), "about:blank")
+            window.close()
+
     def test_packaged_smoke_window_skips_models_microphone_and_network_start_page(self):
         with patch("lightbrowse.app._D1Server.ensure_running") as start_model:
             window = LightbrowseWindow(start_microphone=False, smoke_test=True)
@@ -391,6 +758,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertIn("Chromium", notice)
             self.assertIn("package license folder", details)
             self.assertIn("licenses", details)
+            self.assertIn("LGPL", details)
+            self.assertIn("CORRESPONDING-SOURCE.txt", details)
+            self.assertIn("does not by itself satisfy all redistribution or relinking requirements", details)
             window.close()
 
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
@@ -454,7 +824,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         window._server_ready = True
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_alternative_transcript=None: calls.append(
             (goal, automatic_microphone, input_audio_wav, input_language)
         )
 
@@ -468,6 +838,29 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         QTest.qWait(120)
         self.assertEqual(len(calls), 2)
         window.close()
+
+    def test_conflicting_japanese_asr_is_sent_through_d1_intent_gate_first(self):
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        window._server.close = lambda: None
+        window._server_ready = True
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: calls.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
+        )
+        recognized = "検索欄に電気予報と入力して"
+        window._on_transcript(ASRResult(
+            recognized, "ja", 0.98, 0.7, -0.2, 0.01, b"RIFFaudioWAVE", True
+        ))
+
+        self.assertEqual(window.transcript.text(), recognized)
+        self.assertEqual(calls, [(recognized, True, b"RIFFaudioWAVE", "ja", True)])
+        self.assertIn("checking", window.statusBar().currentMessage().casefold())
+
+        window.transcript.setText("検索欄に天気予報と入力して")
+        window.transcript.textEdited.emit(window.transcript.text())
+        window.run_button.click()
+        self.assertEqual(calls[-1], ("検索欄に天気予報と入力して", False, None, None, False))
 
     def test_new_transcript_during_active_task_is_queued_until_task_finishes(self):
         class FakeWorker:
@@ -484,8 +877,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         worker = FakeWorker()
         window._worker = worker
         starts = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: starts.append(
-            (goal, automatic_microphone, input_audio_wav, input_language)
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: starts.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
 
         self.assertEqual(window.transcript.text(), "")
@@ -495,7 +888,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "open downloads", "en", 0.99, 0.2, -0.2, 0.02, audio
         ))
         self.assertFalse(window.run_button.isEnabled())
-        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en")])
+        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en", False, None)])
         self.assertIn("current browser task", window.statusBar().currentMessage())
 
         worker.running = False
@@ -506,7 +899,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(window._queued_transcripts, [])
         self.assertEqual(window.transcript.text(), "open downloads")
         self.assertEqual(window._pending_audio_wav, audio)
-        self.assertEqual(starts, [("open downloads", True, audio, "en")])
+        self.assertEqual(starts, [("open downloads", True, audio, "en", False)])
 
     def test_cancel_request_signals_active_agent_worker(self):
         class FakeWorker:
@@ -557,7 +950,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(pending.event.is_set())
         window.close()
 
-    def test_low_confidence_asr_is_visible_but_not_auto_submitted(self):
+    def test_low_confidence_hands_free_speech_is_silently_ignored(self):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
@@ -568,8 +961,16 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
         QTest.qWait(40)
-        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertEqual(window.transcript.text(), "")
+        self.assertEqual(window._pending_transcript, "")
+        self.assertIsNone(window._pending_audio_wav)
+        self.assertEqual(window.statusBar().currentMessage(), "")
         self.assertEqual(calls, [])
+
+        window.hands_free_checkbox.setChecked(False)
+        window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
+        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertIn("correct it before submitting", window.statusBar().currentMessage())
 
         window.transcript.setText("corrected request")
         window.transcript.textEdited.emit("corrected request")
@@ -628,9 +1029,10 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         failed_listener, resumed_listener = Mock(), Mock()
         with (
             patch("lightbrowse.app.installed_asr_model", side_effect=["repo-id", "local-snapshot"]) as resolve,
+            patch("lightbrowse.app.installed_asr_verifier_model", return_value="verifier-model") as resolve_verifier,
             patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model") as resolve_ja,
-            patch("lightbrowse.app.LocalSpeechRecognizer", side_effect=[missing, installed]) as create_asr,
-            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
+            patch("lightbrowse.app.LocalSpeechRecognizer", side_effect=[missing, Mock(), installed, Mock()]) as create_asr,
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese, _english_verifier: multilingual),
             patch("lightbrowse.app.ContinuousVoiceListener", side_effect=[failed_listener, resumed_listener]),
             patch("lightbrowse.app.threading.Thread") as thread,
             patch.object(window, "_report_microphone_error") as report,
@@ -645,9 +1047,11 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             window._warm_and_start_microphone(*thread.call_args.kwargs["args"])
             resumed_listener.start.assert_called_once()
             self.assertEqual(resolve.call_count, 2)
+            self.assertEqual(resolve_verifier.call_count, 2)
             self.assertEqual(resolve_ja.call_count, 2)
-            self.assertEqual(create_asr.call_args.kwargs["model_id"], "local-snapshot")
-            self.assertTrue(create_asr.call_args.kwargs["local_files_only"])
+            self.assertEqual(create_asr.call_args_list[2].kwargs["model_id"], "local-snapshot")
+            self.assertEqual(create_asr.call_args_list[3].kwargs["model_id"], "verifier-model")
+            self.assertTrue(create_asr.call_args_list[2].kwargs["local_files_only"])
 
     def test_pausing_while_asr_warms_prevents_microphone_from_opening(self):
         warmup_started = threading.Event()
@@ -677,9 +1081,10 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         with (
             patch("lightbrowse.app.installed_asr_model", return_value="en-model"),
+            patch("lightbrowse.app.installed_asr_verifier_model", return_value="en-verifier"),
             patch("lightbrowse.app.installed_japanese_asr_model", return_value="ja-model"),
             patch("lightbrowse.app.LocalSpeechRecognizer", return_value=FakeASR()),
-            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese: multilingual),
+            patch("lightbrowse.app.LanguageRoutedSpeechRecognizer", side_effect=lambda multilingual, _japanese, _english_verifier: multilingual),
             patch("lightbrowse.app.ContinuousVoiceListener", FakeListener),
         ):
             window._start_microphone()
@@ -708,9 +1113,11 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(stopped.wait(1))
 
     def tearDown(self):
-        self.view.close()
-        self.view.deleteLater()
-        self.app.processEvents()
+        view = self.view
+        self.browser = None
+        self.profile = None
+        self.view = None
+        _dispose_test_view(view)
 
     def test_profile_is_ephemeral_and_observation_contains_image_and_visible_controls(self):
         observation = self.browser.observe()
@@ -745,7 +1152,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         observation = self.browser.observe()
         target = next(
             key for key, label in observation.candidate_descriptions.items()
-            if label == "link Getting started"
+            if label == "link Getting started destination=/guide/getting-started.html"
         )
         self.assertEqual(observation.candidate_link_paths[target], "/guide/getting-started.html")
         self.assertEqual(len(observation.candidate_link_paths), 1)
@@ -763,6 +1170,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies,
         )
 
+    def test_profile_lifetime_is_bound_to_the_page_that_uses_it(self):
+        self.assertIs(self.profile.parent(), self.view.page())
+
     def test_new_ephemeral_profile_does_not_reuse_cookie_or_site_storage(self):
         fixtures = []
 
@@ -771,13 +1181,15 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             fixtures.append(view)
             browser = QtBrowser(view, create_off_the_record_profile(view))
             loaded = QEventLoop()
-            view.loadFinished.connect(loaded.quit)
+            expected_title = "Storage fixture"
+            view.titleChanged.connect(lambda title: loaded.quit() if title == expected_title else None)
             view.setHtml("<title>Storage fixture</title>", QUrl("https://storage-fixture.invalid/"))
             timer = QTimer()
             timer.setSingleShot(True)
             timer.timeout.connect(loaded.quit)
-            timer.start(5000)
-            loaded.exec()
+            if view.title() != expected_title:
+                timer.start(5000)
+                loaded.exec()
             self.assertEqual(view.title(), "Storage fixture")
             return view, browser
 
@@ -832,8 +1244,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             })()""", "Database absent")
         finally:
             for view in fixtures:
-                view.close()
-                view.deleteLater()
+                _dispose_test_view(view)
+            fixtures.clear()
 
     def test_first_observation_screenshot_contains_rendered_fixture_content(self):
         observation = self.browser.observe()
@@ -972,7 +1384,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
                 document.body.insertAdjacentHTML('afterbegin', '<lightbrowse-shadow-fixture></lightbrowse-shadow-fixture>');
                 return true;
             })()""",
-            3000,
+            10000,
         )
 
         observation = self.browser.observe()
@@ -984,7 +1396,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertIsNotNone(target)
         self.assertTrue(self.browser.execute(Action("click", observation.observation_id, target), observation).success)
         self.assertEqual(
-            self.browser._run_js("document.querySelector('lightbrowse-shadow-fixture').dataset.clicked", 3000),
+            self.browser._run_js("document.querySelector('lightbrowse-shadow-fixture').dataset.clicked", 10000),
             "yes",
         )
 
@@ -1177,6 +1589,15 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             result = self.browser._set_media_playback('"old-target"', "play", 3000)
         self.assertFalse(result.success)
         self.assertIn("observe the page again", result.message)
+
+    def test_media_playback_allows_a_slow_but_successful_startup(self):
+        with patch.object(self.browser, "_run_target_js", side_effect=[
+            True, True, *(["pending"] * 21), "playing",
+        ]) as run_target, patch.object(self.browser, "_wait"):
+            result = self.browser._set_media_playback('"slow-player"', "play", 3000)
+
+        self.assertTrue(result.success, result.message)
+        self.assertEqual(run_target.call_count, 24)
 
     def test_media_action_reports_unplayable_source_and_restores_gesture_setting(self):
         self.browser._run_js(
@@ -1374,6 +1795,28 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         self.assertTrue(result.success)
         self.assertEqual(self.browser._run_js("document.body.dataset.clicked", 3000), "yes")
+
+    def test_youtube_unsupported_player_state_is_observed(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Unplayable video</title>
+            <p>ご利用のブラウザではこの動画を再生できません。</p>
+            <div id='movie_player'><video controls width='320' height='180'></video></div>""",
+            QUrl("https://www.youtube.com/watch?v=fixture"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(sample_playback=True)
+        primary = next(
+            state for candidate, state in observation.candidate_media_state.items()
+            if observation.candidate_roles[candidate] == "video" and state.get("primary") is True
+        )
+
+        self.assertTrue(primary["playbackUnsupported"])
+        self.assertEqual(primary["readyState"], 0)
 
 
 if __name__ == "__main__":

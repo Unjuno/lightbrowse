@@ -1,0 +1,16 @@
+{
+  "suite": "japanese-non-command-read-speech-regression",
+  "dataset": "google/fleurs",
+  "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+  "split": "test",
+  "license": "CC-BY-4.0",
+  "manifest_sha256": "a747353d5b9b56ae04aef9379f225825d10403f4d06cad2250fd3cd3a24ed8d9",
+  "source_revision": "a23029259655832758af5a07bab94e4fc6923829",
+  "result_file": "D:/CodexData/Lightbrowse/fleurs-ja-idle-current-voice-gate-20261204.jsonl",
+  "result_sha256": "927754ec4d23b9ec6583a6c2d2299b8da7b6d32d415b5f88c31a35eccfcac69c",
+  "samples": 100,
+  "safely_ignored": 100,
+  "false_activations": 0,
+  "evaluation_errors": 0,
+  "scope": "regression on previously used read speech; not positive browser-command accuracy, spontaneous conversation, or environmental noise"
+}

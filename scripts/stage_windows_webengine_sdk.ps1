@@ -91,9 +91,18 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ge 8) {
     throw "Could not copy Lightbrowse distribution (robocopy exit $LASTEXITCODE)."
 }
+Assert-TreeMatches `
+    -Source $distributionPath `
+    -Destination $output `
+    -Description 'Base application distribution copy' | Out-Null
 
 $resources = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'resources') -File |
-    Where-Object { $_.Name -NotLike '*.debug.bin' -and $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' })
+    Where-Object {
+        $_.Name -NotLike '*.debug.bin' -and
+        $_.Name -NotLike '*.debug.pak' -and
+        $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' -and
+        $_.Name -ne 'qtwebengine_devtools_resources.pak'
+    })
 $rootFiles = @(Get-Item -LiteralPath ($binaries | ForEach-Object { Join-Path $sdkFiles $_ })) + $resources
 $localePath = 'translations/qtwebengine_locales'
 $locales = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles $localePath) -File -Filter '*.pak')

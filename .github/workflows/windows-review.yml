@@ -47,7 +47,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu --disable-gpu-compositing
       PYTHONUTF8: "1"
-      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "3600"
+      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "1800"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,6 +112,22 @@ jobs:
           }
           $sourceLicenseMaterials = Join-Path $env:GITHUB_WORKSPACE 'licenses\QtWebEngine\source-materials'
           $distribution = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          $preStageApplication = Join-Path $distribution 'main.exe'
+          if (-not (Test-Path -LiteralPath $preStageApplication -PathType Leaf)) {
+            throw "Build output is missing its executable: $preStageApplication"
+          }
+          Push-Location $distribution
+          try {
+            & $preStageApplication --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Pre-SDK packaged app smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+          Write-Output 'Pre-SDK packaged app passed the WebEngine/JavaScript/render smoke.'
+
           .\scripts\stage_windows_webengine_sdk.ps1 `
             -Distribution $distribution `
             -SdkArchive $sdkArchive `
@@ -157,6 +173,29 @@ jobs:
           finally {
             Pop-Location
           }
+          $previousModelsDirectory = $env:LIGHTBROWSE_MODELS_DIR
+          $previousD1Endpoint = $env:LIGHTBROWSE_D1_ENDPOINT
+          try {
+            $env:LIGHTBROWSE_MODELS_DIR = Join-Path $env:RUNNER_TEMP 'lightbrowse-empty-model-store\models'
+            $env:LIGHTBROWSE_D1_ENDPOINT = 'http://127.0.0.1:1/v1/systemone'
+            Push-Location $cleanInstallDirectory
+            try {
+              & $cleanApplication --packaged-first-run-smoke-test
+              if ($LASTEXITCODE -ne 0) {
+                throw "Packaged first-run smoke failed with exit code $LASTEXITCODE."
+              }
+            }
+            finally {
+              Pop-Location
+            }
+          }
+          finally {
+            if ($null -eq $previousModelsDirectory) { Remove-Item Env:LIGHTBROWSE_MODELS_DIR -ErrorAction SilentlyContinue }
+            else { $env:LIGHTBROWSE_MODELS_DIR = $previousModelsDirectory }
+            if ($null -eq $previousD1Endpoint) { Remove-Item Env:LIGHTBROWSE_D1_ENDPOINT -ErrorAction SilentlyContinue }
+            else { $env:LIGHTBROWSE_D1_ENDPOINT = $previousD1Endpoint }
+          }
+          Write-Output 'Packaged empty-model-store first-run UI smoke passed.'
           $installDirectory = Join-Path $env:LOCALAPPDATA 'Programs\Lightbrowse'
           if (Test-Path -LiteralPath $installDirectory) {
             throw "Expected a fresh per-user install path, but it already exists: $installDirectory"
@@ -222,7 +261,6 @@ jobs:
           Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
       - name: Prepare hash-verified Qt module and binding sources
-        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           $sourceAssetDirectory = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
@@ -246,6 +284,11 @@ jobs:
             if ($null -eq $value -or $value -isnot [array]) {
               throw "Package privacy probe field '$field' must be an explicit JSON array."
             }
+          }
+          foreach ($endpoint in $privacyReport.endpoints) {
+            $dnsNames = @($endpoint.matching_dns_cache_names -join ',')
+            Write-Output ("Observed endpoint: process={0}; port={1}; protocol={2}; dns={3}; samples={4}" -f `
+              $endpoint.process_name, $endpoint.remote_port, $endpoint.protocol, $dnsNames, $endpoint.samples)
           }
           if ($privacyReport.files_before.Count -ne 0 -or
               $privacyReport.files_during.Count -ne 0 -or
@@ -286,27 +329,27 @@ jobs:
           $sourceCompanion = Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion'
           $sourceArchive = Join-Path $sourceCompanion 'qtwebengine-everywhere-src-6.140.0.tar.xz'
           $pysideSourceArchive = Join-Path $sourceCompanion 'pyside-setup-everywhere-src-6.12.0.tar.xz'
-          $sourceSha256 = 'not-staged-on-push-run'
-          $pysideSourceSha256 = 'not-staged-on-push-run'
+          if (-not (Test-Path -LiteralPath $sourceArchive -PathType Leaf)) {
+            throw "Qt WebEngine source companion was not staged: $sourceArchive"
+          }
+          if (-not (Test-Path -LiteralPath $pysideSourceArchive -PathType Leaf)) {
+            throw "PySide6 source companion was not staged: $pysideSourceArchive"
+          }
+          $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $pysideSourceSha256 = (Get-FileHash -LiteralPath $pysideSourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
           $qtModuleSourceHashes = @{
-            qtbase = 'not-staged-on-push-run'
-            qtdeclarative = 'not-staged-on-push-run'
-            qtimageformats = 'not-staged-on-push-run'
-            qtsvg = 'not-staged-on-push-run'
-            qtpositioning = 'not-staged-on-push-run'
-            qtwebchannel = 'not-staged-on-push-run'
+            qtbase = ''
+            qtdeclarative = ''
+            qtimageformats = ''
+            qtsvg = ''
+            qtpositioning = ''
+            qtwebchannel = ''
           }
-          if (Test-Path -LiteralPath $sourceArchive -PathType Leaf) {
-            $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
-              throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
-            }
+          if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
+            throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
           }
-          if (Test-Path -LiteralPath $pysideSourceArchive -PathType Leaf) {
-            $pysideSourceSha256 = (Get-FileHash -LiteralPath $pysideSourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
-            if ($pysideSourceSha256 -ne '099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751') {
-              throw "Qt for Python corresponding-source companion hash mismatch: $pysideSourceSha256"
-            }
+          if ($pysideSourceSha256 -ne '099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751') {
+            throw "Qt for Python corresponding-source companion hash mismatch: $pysideSourceSha256"
           }
           $expectedQtModuleSourceHashes = @{
             qtbase = 'a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307'
@@ -318,13 +361,14 @@ jobs:
           }
           foreach ($module in $expectedQtModuleSourceHashes.Keys) {
             $moduleArchive = Join-Path $sourceCompanion "$module-everywhere-src-6.12.0.tar.xz"
-            if (Test-Path -LiteralPath $moduleArchive -PathType Leaf) {
-              $actualModuleHash = (Get-FileHash -LiteralPath $moduleArchive -Algorithm SHA256).Hash.ToLowerInvariant()
-              if ($actualModuleHash -ne $expectedQtModuleSourceHashes[$module]) {
-                throw "Qt module corresponding-source companion hash mismatch for ${module}: $actualModuleHash"
-              }
-              $qtModuleSourceHashes[$module] = $actualModuleHash
+            if (-not (Test-Path -LiteralPath $moduleArchive -PathType Leaf)) {
+              throw "Qt module source companion was not staged for ${module}: $moduleArchive"
             }
+            $actualModuleHash = (Get-FileHash -LiteralPath $moduleArchive -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualModuleHash -ne $expectedQtModuleSourceHashes[$module]) {
+              throw "Qt module corresponding-source companion hash mismatch for ${module}: $actualModuleHash"
+            }
+            $qtModuleSourceHashes[$module] = $actualModuleHash
           }
           $summaryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-package-summary.txt'
           @(
@@ -374,10 +418,47 @@ jobs:
           $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
           Write-Output "Native PE inventory written: $nativeInventoryPath"
           Write-Output "License materials copied for review: $($licenseFiles.Count) files"
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_license_inventory.py `
+            $package `
+            $inventoryPath `
+            $licenseInventoryPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Staged license files or Python component references do not match the built package.'
+          }
+
+      - name: Build exact corresponding-source bundle
+        shell: pwsh
+        run: |
+          $checkoutRevision = (& git rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0 -or $checkoutRevision -notmatch '^[0-9a-f]{40}$') {
+            throw "Could not resolve the exact package checkout revision: $checkoutRevision"
+          }
+          $firstPartySourceArchive = Join-Path $env:RUNNER_TEMP "lightbrowse-source-$checkoutRevision.tar"
+          & git archive --format=tar --output=$firstPartySourceArchive HEAD
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $firstPartySourceArchive -PathType Leaf)) {
+            throw 'Could not create the exact first-party source snapshot for this package checkout.'
+          }
+          $package = Join-Path $env:RUNNER_TEMP 'lightbrowse-release-candidate\Lightbrowse.dist'
+          $application = Join-Path $package 'main.exe'
+          $binaryHash = (Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sourceBundle = Join-Path $env:RUNNER_TEMP "lightbrowse-corresponding-source-$env:GITHUB_RUN_ID.zip"
+          & .\.venv\Scripts\python.exe .\scripts\build_corresponding_source_bundle.py `
+            --source-dir (Join-Path $env:RUNNER_TEMP 'lightbrowse-qtwebengine-source-companion') `
+            --license-materials-dir (Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials\licenses') `
+            --first-party-source-archive $firstPartySourceArchive `
+            --output $sourceBundle `
+            --source-revision $checkoutRevision `
+            --build-revision $checkoutRevision `
+            --binary-sha256 $binaryHash
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $sourceBundle -PathType Leaf)) {
+            throw 'Could not build the exact corresponding-source bundle.'
+          }
+          Write-Output "Exact source bundle: $sourceBundle"
+          Write-Output "Associated package main.exe SHA-256: $binaryHash"
 
       - name: Upload compact package audit report
         if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-windows-audit-${{ github.run_id }}
           path: |
@@ -391,19 +472,19 @@ jobs:
           compression-level: 6
           retention-days: 30
 
-      - name: Upload Qt module and binding-source companion
-        if: success() && github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Upload exact corresponding-source bundle
+        if: success()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
-          name: lightbrowse-qt-module-source-companion-${{ github.run_id }}
-          path: ${{ runner.temp }}/lightbrowse-qtwebengine-source-companion/
+          name: lightbrowse-corresponding-source-${{ github.run_id }}
+          path: ${{ runner.temp }}/lightbrowse-corresponding-source-${{ github.run_id }}.zip
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
 
       - name: Upload unsigned Windows review package
         if: success()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-windows-review-${{ github.run_id }}
           path: |
@@ -416,7 +497,7 @@ jobs:
 
       - name: Upload package build diagnostics
         if: ${{ always() }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1 (Node.js 24)
         with:
           name: lightbrowse-package-build-logs-${{ github.run_id }}
           path: ${{ runner.temp }}/lightbrowse-review-build/lightbrowse-package-build.*.log

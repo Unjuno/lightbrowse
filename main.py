@@ -1,6 +1,6 @@
 """PySide6 deployment entry point for Lightbrowse."""
 
-from lightbrowse.app import main
+from lightbrowse.startup import main
 
 
 if __name__ == "__main__":

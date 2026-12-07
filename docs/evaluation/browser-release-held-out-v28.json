@@ -1,0 +1,857 @@
+{
+  "split": "held-out",
+  "suite": "browser",
+  "version": 28,
+  "created": "2026-12-03",
+  "policy": "Frozen before D1 execution as a fresh v28 release holdout. Fifty tasks cover 36 local and 14 public cases in twelve categories. Local text, option, history, and navigation fixtures are checked for consistency with their independent contracts; YouTube search URLs are derived from the frozen query. Public draft entries remain unsent. Every case uses an independent state condition and existing release thresholds.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v28-local-text-01",
+      "category": "text_entry",
+      "goal": "Put 'Transmission relay packet V64' in the north tower repair notes field.",
+      "html": "<meta charset='utf-8'><title>Service form 1</title><form><label>North tower repair notes<input aria-label='North tower repair notes'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox North tower repair notes",
+          "equals": "Transmission relay packet V64"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-text-02",
+      "category": "text_entry",
+      "goal": "Type '交換用アダプターを青い箱へ' into the 北館作業引継ぎ欄.",
+      "html": "<meta charset='utf-8'><title>Service form 2</title><form><label>北館作業引継ぎ欄<input aria-label='北館作業引継ぎ欄'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 北館作業引継ぎ欄",
+          "equals": "交換用アダプターを青い箱へ"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-text-03",
+      "category": "text_entry",
+      "goal": "Fill the East dock manifest number box with 'DOCK-619'.",
+      "html": "<meta charset='utf-8'><title>Service form 3</title><form><label>East dock manifest number<input aria-label='East dock manifest number'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox East dock manifest number",
+          "equals": "DOCK-619"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Measure the lift motor before restart' in the north lift maintenance notes area.",
+      "html": "<meta charset='utf-8'><title>Service form 4</title><form><label>North lift maintenance notes<input aria-label='North lift maintenance notes'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox North lift maintenance notes",
+          "equals": "Measure the lift motor before restart"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-text-05",
+      "category": "text_entry",
+      "goal": "「倉庫の部品表を受付へ」を朝番連絡欄に入力してください",
+      "html": "<meta charset='utf-8'><title>Service form 5</title><form><label>朝番連絡欄<input aria-label='朝番連絡欄'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 朝番連絡欄",
+          "equals": "倉庫の部品表を受付へ"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Instrument case label with 'INST-6194'.",
+      "html": "<meta charset='utf-8'><title>Service form 6</title><form><label>Instrument case label<input aria-label='Instrument case label'></label><label>Unrelated note<input aria-label='Unrelated note' value='Keep unchanged 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Instrument case label",
+          "equals": "INST-6194"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'After eight cycles' in the north pump inspection cycle field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 1</title><label>North pump inspection cycle<select aria-label='North pump inspection cycle'><option selected>Monthly</option><option>After eight cycles</option><option>Annual</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox North pump inspection cycle",
+          "equals": "After eight cycles"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-02",
+      "category": "option_selection",
+      "goal": "Select '始業前' in the 設備確認開始時刻 field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 2</title><label>設備確認開始時刻<select aria-label='設備確認開始時刻'><option selected>午前</option><option>始業前</option><option>夜間</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 設備確認開始時刻",
+          "equals": "始業前"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-03",
+      "category": "option_selection",
+      "goal": "Choose 'North freight entrance' for the North freight entrance field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 3</title><label>North freight entrance<select aria-label='North freight entrance'><option selected>Front desk</option><option>North freight entrance</option><option>West ramp</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox North freight entrance",
+          "equals": "North freight entrance"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-04",
+      "category": "option_selection",
+      "goal": "「水曜日」を廃材回収曜日として選択してください",
+      "html": "<meta charset='utf-8'><title>Settings panel 4</title><label>廃材回収曜日<select aria-label='廃材回収曜日'><option>月曜日</option><option>水曜日</option><option selected>木曜日</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 廃材回収曜日",
+          "equals": "水曜日"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-05",
+      "category": "option_selection",
+      "goal": "Pick 'Two-sided' for the maintenance chart print layout field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 5</title><label>Maintenance chart print layout<select aria-label='Maintenance chart print layout'><option selected>Landscape</option><option>Two-sided</option><option>Square</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Maintenance chart print layout",
+          "equals": "Two-sided"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-option-06",
+      "category": "option_selection",
+      "goal": "Choose 'Night desk safe' for the spare-key storage point field.",
+      "html": "<meta charset='utf-8'><title>Settings panel 6</title><label>Spare-key storage point<select aria-label='Spare-key storage point'><option selected>Reception</option><option>Night desk safe</option><option>Mail slot</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Spare-key storage point",
+          "equals": "Night desk safe"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll down to the very bottom of the water-tank shutdown procedure.",
+      "html": "<meta charset='utf-8'><title>v28 long record 1</title><main style='height:7600px'><h1>v28 long record 1</h1><p>Starting entry 1.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the beginning of the 体育館設備点検帳.",
+      "html": "<meta charset='utf-8'><title>v28 long record 2</title><main style='height:7600px'><h1>v28 long record 2</h1><p>Starting entry 2.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-03",
+      "category": "scroll",
+      "goal": "Reach the end of the morning shift record.",
+      "html": "<meta charset='utf-8'><title>v28 long record 3</title><main style='height:7600px'><h1>v28 long record 3</h1><p>Starting entry 3.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-04",
+      "category": "scroll",
+      "goal": "Move back to the top of the loading-area access plan.",
+      "html": "<meta charset='utf-8'><title>v28 long record 4</title><main style='height:7600px'><h1>v28 long record 4</h1><p>Starting entry 4.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-05",
+      "category": "scroll",
+      "goal": "Go all the way to the end of the pressure sensor calibration log.",
+      "html": "<meta charset='utf-8'><title>v28 long record 5</title><main style='height:7600px'><h1>v28 long record 5</h1><p>Starting entry 5.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-scroll-06",
+      "category": "scroll",
+      "goal": "Scroll up to the beginning of the parking gate opening checklist.",
+      "html": "<meta charset='utf-8'><title>v28 long record 6</title><main style='height:7600px'><h1>v28 long record 6</h1><p>Starting entry 6.</p><section style='position:absolute;top:3800px'>Intermediate item 731.</section><footer style='position:absolute;top:7400px'>Final entry 3129.</footer><script>window.scrollTo(0,2400)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Rooftop ventilation check' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 1</title><h1>Index 1</h1><a href='/archive'>Old copy: Rooftop ventilation check</a><a href='/goal'>Rooftop ventilation check</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: Rooftop ventilation check</title><h1>Old copy: Rooftop ventilation check</h1><a href='/goal'>Rooftop ventilation check</a>",
+        "/goal": "<meta charset='utf-8'><title>Rooftop ventilation check</title><main><h1>Rooftop ventilation check</h1><p>Record the fan speed after the backup unit stops.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Rooftop ventilation check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the fan speed after the backup unit stops."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-02",
+      "category": "navigation",
+      "goal": "「運動場の用具返却手順」を開いてください",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 2</title><h1>Index 2</h1><a href='/archive'>Old copy: 運動場の用具返却手順</a><a href='/goal'>運動場の用具返却手順</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: 運動場の用具返却手順</title><h1>Old copy: 運動場の用具返却手順</h1><a href='/goal'>運動場の用具返却手順</a>",
+        "/goal": "<meta charset='utf-8'><title>運動場の用具返却手順</title><main><h1>運動場の用具返却手順</h1><p>ボールかごを確認してから用具室へ戻してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "運動場の用具返却手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "ボールかごを確認してから用具室へ戻してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'East lot runoff inspection' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 3</title><h1>Index 3</h1><a href='/archive'>Old copy: East lot runoff inspection</a><a href='/goal'>East lot runoff inspection</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: East lot runoff inspection</title><h1>Old copy: East lot runoff inspection</h1><a href='/goal'>East lot runoff inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>East lot runoff inspection</title><main><h1>East lot runoff inspection</h1><p>Remove leaves before checking the drain flow.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East lot runoff inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Remove leaves before checking the drain flow."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-04",
+      "category": "navigation",
+      "goal": "「診療所の避難灯位置図」のページを表示してください",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 4</title><h1>Index 4</h1><a href='/archive'>Old copy: 診療所の避難灯位置図</a><a href='/goal'>診療所の避難灯位置図</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: 診療所の避難灯位置図</title><h1>Old copy: 診療所の避難灯位置図</h1><a href='/goal'>診療所の避難灯位置図</a>",
+        "/goal": "<meta charset='utf-8'><title>診療所の避難灯位置図</title><main><h1>診療所の避難灯位置図</h1><p>確認後は点灯時刻を記録して担当者へ報告します。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "診療所の避難灯位置図"
+        },
+        {
+          "field": "page_text",
+          "contains": "確認後は点灯時刻を記録して担当者へ報告します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Wildlife survey intake sheet' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 5</title><h1>Index 5</h1><a href='/archive'>Old copy: Wildlife survey intake sheet</a><a href='/goal'>Wildlife survey intake sheet</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: Wildlife survey intake sheet</title><h1>Old copy: Wildlife survey intake sheet</h1><a href='/goal'>Wildlife survey intake sheet</a>",
+        "/goal": "<meta charset='utf-8'><title>Wildlife survey intake sheet</title><main><h1>Wildlife survey intake sheet</h1><p>Verify the observation time before tagging each sample.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Wildlife survey intake sheet"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the observation time before tagging each sample."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-navigation-06",
+      "category": "navigation",
+      "goal": "「北門の資材搬送ルート図」を開いてください",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Index 6</title><h1>Index 6</h1><a href='/archive'>Old copy: 北門の資材搬送ルート図</a><a href='/goal'>北門の資材搬送ルート図</a>",
+        "/archive": "<meta charset='utf-8'><title>Old copy: 北門の資材搬送ルート図</title><h1>Old copy: 北門の資材搬送ルート図</h1><a href='/goal'>北門の資材搬送ルート図</a>",
+        "/goal": "<meta charset='utf-8'><title>北門の資材搬送ルート図</title><main><h1>北門の資材搬送ルート図</h1><p>搬送後は台車を倉庫へ戻して出入口を空けてください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "北門の資材搬送ルート図"
+        },
+        {
+          "field": "page_text",
+          "contains": "搬送後は台車を倉庫へ戻して出入口を空けてください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-01",
+      "category": "history",
+      "goal": "その前に見ていたページに戻ってください",
+      "previous_html": "<meta charset='utf-8'><title>East wing closing inspection</title><main>Confirm the alarm panel is clear before setting the night lock.</main>",
+      "html": "<meta charset='utf-8'><title>Active message 1</title><main>Active message 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East wing closing inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the alarm panel is clear before setting the night lock."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-02",
+      "category": "history",
+      "goal": "ブラウザで前のページに戻ってください",
+      "previous_html": "<meta charset='utf-8'><title>North annex equipment ledger</title><main>Store the spare cables in the marked bin.</main>",
+      "html": "<meta charset='utf-8'><title>Active message 2</title><main>Active message 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "North annex equipment ledger"
+        },
+        {
+          "field": "page_text",
+          "contains": "Store the spare cables in the marked bin."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-03",
+      "category": "history",
+      "goal": "その前に表示したページに戻ってください",
+      "previous_html": "<meta charset='utf-8'><title>Rooftop fan quarterly check</title><main>Note the airflow reading after the second restart.</main>",
+      "html": "<meta charset='utf-8'><title>Active message 3</title><main>Active message 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Rooftop fan quarterly check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the airflow reading after the second restart."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-04",
+      "category": "history",
+      "goal": "Please go back one step in my browsing history.",
+      "previous_html": "<meta charset='utf-8'><title>駅前花壇の水やり記録</title><main>確認後は南京錠をかけて鍵を受付へ戻してください。</main>",
+      "html": "<meta charset='utf-8'><title>Active message 4</title><main>Active message 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "駅前花壇の水やり記録"
+        },
+        {
+          "field": "page_text",
+          "contains": "確認後は南京錠をかけて鍵を受付へ戻してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-05",
+      "category": "history",
+      "goal": "Please switch back to the prior page.",
+      "previous_html": "<meta charset='utf-8'><title>Archive delivery receipt</title><main>Keep the document cart inside the marked area.</main>",
+      "html": "<meta charset='utf-8'><title>Active message 5</title><main>Active message 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Archive delivery receipt"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the document cart inside the marked area."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-history-06",
+      "category": "history",
+      "goal": "Please return to the previously visited page.",
+      "previous_html": "<meta charset='utf-8'><title>図書館会議室の片付け表</title><main>机を配置図どおりに戻して照明を消してください。</main>",
+      "html": "<meta charset='utf-8'><title>Active message 6</title><main>Active message 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "図書館会議室の片付け表"
+        },
+        {
+          "field": "page_text",
+          "contains": "机を配置図どおりに戻して照明を消してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all the text in the focused field.",
+      "selection_field_id": "v28-select-1",
+      "html": "<meta charset='utf-8'><title>Input counter 1</title><label>Site inspector number<input id='v28-select-1' value='INSPECT-61901'></label><script>document.getElementById('v28-select-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Highlight every character in the focused textbox.",
+      "selection_field_id": "v28-select-2",
+      "html": "<meta charset='utf-8'><title>Input counter 2</title><label>資材受領番号<input id='v28-select-2' value='受領-61902'></label><script>document.getElementById('v28-select-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select the entire text in the focused field.",
+      "selection_field_id": "v28-select-3",
+      "html": "<meta charset='utf-8'><title>Input counter 3</title><label>Ventilation unit tag<input id='v28-select-3' value='VENT-61903'></label><script>document.getElementById('v28-select-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Highlight the complete text in the focused textbox.",
+      "selection_field_id": "v28-select-4",
+      "html": "<meta charset='utf-8'><title>Input counter 4</title><label>設備作業受付番号<input id='v28-select-4' value='WORK-61904'></label><script>document.getElementById('v28-select-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Highlight all the text in the focused textbox.",
+      "selection_field_id": "v28-select-5",
+      "html": "<meta charset='utf-8'><title>Input counter 5</title><label>Emergency cabinet location<input id='v28-select-5' value='CAB-61905'></label><script>document.getElementById('v28-select-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v28-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select the complete value in the focused field.",
+      "selection_field_id": "v28-select-6",
+      "html": "<meta charset='utf-8'><title>Input counter 6</title><label>保守部品ケース番号<input id='v28-select-6' value='PART-61906'></label><script>document.getElementById('v28-select-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this address: https://developer.mozilla.org/en-US/docs/Web/API/Document",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/NodeList",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/API/Document"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this address: https://developer.mozilla.org/en-US/docs/Web/API/Node",
+      "start_url": "https://docs.python.org/3/tutorial/inputoutput.html",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Node"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Node"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/API/Node"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the 'Promise.all' page.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the 'closest' page.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Element/closest"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Element/closest"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/API/Element/closest"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Reach the bottom of the current page.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/Window",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Window"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Window"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Move to the end of this page.",
+      "start_url": "https://docs.python.org/3/tutorial/controlflow.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/tutorial/controlflow.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/tutorial/controlflow.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Reach the bottom of the article.",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Element"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Element"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsubmitted field note 619 alpha' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsubmitted field note 619 alpha"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsubmitted field note 619 alpha"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsubmitted field note 619 beta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsubmitted field note 619 beta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsubmitted field note 619 beta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Unsubmitted field note 619 gamma' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textbox",
+        "target_description_contains": "textbox div",
+        "text": "Unsubmitted field note 619 gamma"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Unsubmitted field note 619 gamma"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'historic lighthouse restoration'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "historic lighthouse restoration",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=historic+lighthouse+restoration"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=historic+lighthouse+restoration"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=historic+lighthouse+restoration"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'beginner pottery wheel demonstration'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "beginner pottery wheel demonstration",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=beginner+pottery+wheel+demonstration"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=beginner+pottery+wheel+demonstration"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=beginner+pottery+wheel+demonstration"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Agent 327 Operation Barbershop' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Agent 327 Operation Barbershop",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Operation Barbershop"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v28-public-media-02",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Spring Blender Studio open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Spring Blender Studio open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Spring Blender Open Movie"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    }
+  ]
+}

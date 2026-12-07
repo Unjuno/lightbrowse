@@ -1,0 +1,19 @@
+{
+  "suite": "recovery",
+  "version": 22,
+  "manifest": "recovery-held-out-v22.json",
+  "manifest_sha256": "9ae9ba6ae2d60ab028839ad3e285fa9299db6c863de963e26835c7c9851133e9",
+  "source_revision": "a23029259655832758af5a07bab94e4fc6923829",
+  "source_dirty": false,
+  "model": "D1 Omni 2B Q8_0",
+  "result_file": "D:/CodexData/Lightbrowse/recovery-v22-results-a230292-20261204.json",
+  "result_sha256": "d5122a3ae0f9769cf42915eeb81e57aa1515c93b41e7e5d7fb6d6e22b673519b",
+  "faults_injected": 30,
+  "recovered": 30,
+  "independent_checks_passed": 30,
+  "invalid_faults": 0,
+  "same_observation_repeats": 0,
+  "invalid_traces": 0,
+  "false_completions": 0,
+  "acceptance": "passed for this frozen 30-case recovery set"
+}

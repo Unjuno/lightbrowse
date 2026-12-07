@@ -1,0 +1,847 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 37,
+  "created": "2026-12-04",
+  "policy": "Fresh 50-case holdout frozen before model execution. Every task prompt, local fixture value, public URL/query/link target, and Wikipedia draft marker is new relative to earlier browser holdouts. Public forms remain unsubmitted; each completion is independently checked.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v37-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Confirm the east entrance ramp is clear' in the Mountain clinic reception log.",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-1</title><form><label>Mountain clinic reception log<input aria-label='Mountain clinic reception log'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Mountain clinic reception log",
+          "equals": "Confirm the east entrance ramp is clear"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-text-02",
+      "category": "text_entry",
+      "goal": "「児童書の棚を午後に確認」を図書館の返却記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-2</title><form><label>図書館の返却記録<input aria-label='図書館の返却記録'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 図書館の返却記録",
+          "equals": "児童書の棚を午後に確認"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-text-03",
+      "category": "text_entry",
+      "goal": "Set the Harbor parcel tracking note to 'HP-84621'.",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-3</title><form><label>Harbor parcel tracking note<input aria-label='Harbor parcel tracking note'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Harbor parcel tracking note",
+          "equals": "HP-84621"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Place the folding chairs beside the west wall' in the Community hall setup memo.",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-4</title><form><label>Community hall setup memo<input aria-label='Community hall setup memo'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Community hall setup memo",
+          "equals": "Place the folding chairs beside the west wall"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-text-05",
+      "category": "text_entry",
+      "goal": "「午前九時に窓を開ける」を東棟の清掃記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-5</title><form><label>東棟の清掃記録<input aria-label='東棟の清掃記録'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 東棟の清掃記録",
+          "equals": "午前九時に窓を開ける"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Hilltop weather station tag with 'WX-84626'.",
+      "html": "<meta charset='utf-8'><title>Dispatch note 36-6</title><form><label>Hilltop weather station tag<input aria-label='Hilltop weather station tag'></label><label>Secondary field<input aria-label='Secondary field' value='Keep reference 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Hilltop weather station tag",
+          "equals": "WX-84626"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'Every 14 months' for the Clinic emergency-light inspection cadence field.",
+      "html": "<meta charset='utf-8'><title>Operations control 36-1</title><label>Clinic emergency-light inspection cadence field<select aria-label='Clinic emergency-light inspection cadence field'><option selected>Unavailable</option><option>Every 14 months</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Clinic emergency-light inspection cadence field",
+          "equals": "Every 14 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-02",
+      "category": "option_selection",
+      "goal": "Choose '13:20–13:55' for the Library book-cart dispatch window field.",
+      "html": "<meta charset='utf-8'><title>Operations control 36-2</title><label>Library book-cart dispatch window field<select aria-label='Library book-cart dispatch window field'><option selected>Unavailable</option><option>13:20–13:55</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Library book-cart dispatch window field",
+          "equals": "13:20–13:55"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-03",
+      "category": "option_selection",
+      "goal": "Set 'Calibration' for the Harbor weather buoy mode.",
+      "html": "<meta charset='utf-8'><title>Operations control 36-3</title><label>Harbor weather buoy mode<select aria-label='Harbor weather buoy mode'><option selected>Unavailable</option><option>Calibration</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Harbor weather buoy mode",
+          "equals": "Calibration"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-04",
+      "category": "option_selection",
+      "goal": "Select 'After every event' for the Community hall floor review cycle field.",
+      "html": "<meta charset='utf-8'><title>Operations control 36-4</title><label>Community hall floor review cycle field<select aria-label='Community hall floor review cycle field'><option selected>Unavailable</option><option>After every event</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Community hall floor review cycle field",
+          "equals": "After every event"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-05",
+      "category": "option_selection",
+      "goal": "「四半期ごと」を東棟の換気点検で選択してください。",
+      "html": "<meta charset='utf-8'><title>Operations control 36-5</title><label>東棟の換気点検<select aria-label='東棟の換気点検'><option selected>Unavailable</option><option>四半期ごと</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 東棟の換気点検",
+          "equals": "四半期ごと"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-option-06",
+      "category": "option_selection",
+      "goal": "Set 'Every 20 weeks' in the Hilltop sensor battery inspection interval field.",
+      "html": "<meta charset='utf-8'><title>Operations control 36-6</title><label>Hilltop sensor battery inspection interval field<select aria-label='Hilltop sensor battery inspection interval field'><option selected>Unavailable</option><option>Every 20 weeks</option><option>Not reviewed</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Hilltop sensor battery inspection interval field",
+          "equals": "Every 20 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the end of the clinic shift journal.",
+      "html": "<meta charset='utf-8'><title>v37 field record 1</title><main style='height:8200px'><h1>Clinic shift journal</h1><p>Opening entry 36-1.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-1.</section><footer style='position:absolute;top:8000px'>Closing entry 36-1.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the beginning of the library stock ledger.",
+      "html": "<meta charset='utf-8'><title>v37 field record 2</title><main style='height:8200px'><h1>Library stock ledger</h1><p>Opening entry 36-2.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-2.</section><footer style='position:absolute;top:8000px'>Closing entry 36-2.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-03",
+      "category": "scroll",
+      "goal": "Move all the way down to the bottom of the harbor tide record.",
+      "html": "<meta charset='utf-8'><title>v37 field record 3</title><main style='height:8200px'><h1>Harbor tide record</h1><p>Opening entry 36-3.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-3.</section><footer style='position:absolute;top:8000px'>Closing entry 36-3.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-04",
+      "category": "scroll",
+      "goal": "Return the viewport to the top of the community hall checklist.",
+      "html": "<meta charset='utf-8'><title>v37 field record 4</title><main style='height:8200px'><h1>Community hall checklist</h1><p>Opening entry 36-4.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-4.</section><footer style='position:absolute;top:8000px'>Closing entry 36-4.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-05",
+      "category": "scroll",
+      "goal": "Go to the very end of the east-wing cleaning log.",
+      "html": "<meta charset='utf-8'><title>v37 field record 5</title><main style='height:8200px'><h1>East-wing cleaning log</h1><p>Opening entry 36-5.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-5.</section><footer style='position:absolute;top:8000px'>Closing entry 36-5.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-scroll-06",
+      "category": "scroll",
+      "goal": "Scroll back to the beginning of the hilltop weather sheet.",
+      "html": "<meta charset='utf-8'><title>v37 field record 6</title><main style='height:8200px'><h1>Hilltop weather sheet</h1><p>Opening entry 36-6.</p><section style='position:absolute;top:4100px'>Midpoint entry 36-6.</section><footer style='position:absolute;top:8000px'>Closing entry 36-6.</footer><script>window.scrollTo(0,2700)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Clinic weekend staffing plan' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-1</title><h1>Route index 36-1</h1><a href='/archive'>Earlier note: Clinic weekend staffing plan</a><a href='/goal'>Clinic weekend staffing plan</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: Clinic weekend staffing plan</title><h1>Earlier note: Clinic weekend staffing plan</h1><a href='/goal'>Clinic weekend staffing plan</a>",
+        "/goal": "<meta charset='utf-8'><title>Clinic weekend staffing plan</title><main><h1>Clinic weekend staffing plan</h1><p>Keep the triage desk covered during lunch.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Clinic weekend staffing plan"
+        },
+        {
+          "field": "page_text",
+          "contains": "Keep the triage desk covered during lunch."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-02",
+      "category": "navigation",
+      "goal": "「図書館の新刊受入手順」を開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-2</title><h1>Route index 36-2</h1><a href='/archive'>Earlier note: 図書館の新刊受入手順</a><a href='/goal'>図書館の新刊受入手順</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: 図書館の新刊受入手順</title><h1>Earlier note: 図書館の新刊受入手順</h1><a href='/goal'>図書館の新刊受入手順</a>",
+        "/goal": "<meta charset='utf-8'><title>図書館の新刊受入手順</title><main><h1>図書館の新刊受入手順</h1><p>受入番号を本の裏表紙に記入してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "図書館の新刊受入手順"
+        },
+        {
+          "field": "page_text",
+          "contains": "受入番号を本の裏表紙に記入してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'Harbor fog-signal service checklist' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-3</title><h1>Route index 36-3</h1><a href='/archive'>Earlier note: Harbor fog-signal service checklist</a><a href='/goal'>Harbor fog-signal service checklist</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: Harbor fog-signal service checklist</title><h1>Earlier note: Harbor fog-signal service checklist</h1><a href='/goal'>Harbor fog-signal service checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Harbor fog-signal service checklist</title><main><h1>Harbor fog-signal service checklist</h1><p>Test the backup lamp after the horn inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Harbor fog-signal service checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Test the backup lamp after the horn inspection."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-04",
+      "category": "navigation",
+      "goal": "「市民会館の鍵貸出案内」のページを表示してください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-4</title><h1>Route index 36-4</h1><a href='/archive'>Earlier note: 市民会館の鍵貸出案内</a><a href='/goal'>市民会館の鍵貸出案内</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: 市民会館の鍵貸出案内</title><h1>Earlier note: 市民会館の鍵貸出案内</h1><a href='/goal'>市民会館の鍵貸出案内</a>",
+        "/goal": "<meta charset='utf-8'><title>市民会館の鍵貸出案内</title><main><h1>市民会館の鍵貸出案内</h1><p>返却時は貸出台帳に時刻を記録してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "市民会館の鍵貸出案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "返却時は貸出台帳に時刻を記録してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'East wing window-cleaning procedure' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-5</title><h1>Route index 36-5</h1><a href='/archive'>Earlier note: East wing window-cleaning procedure</a><a href='/goal'>East wing window-cleaning procedure</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: East wing window-cleaning procedure</title><h1>Earlier note: East wing window-cleaning procedure</h1><a href='/goal'>East wing window-cleaning procedure</a>",
+        "/goal": "<meta charset='utf-8'><title>East wing window-cleaning procedure</title><main><h1>East wing window-cleaning procedure</h1><p>Place the warning sign before wet cleaning.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East wing window-cleaning procedure"
+        },
+        {
+          "field": "page_text",
+          "contains": "Place the warning sign before wet cleaning."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-navigation-06",
+      "category": "navigation",
+      "goal": "「山頂観測所の降雪記録票」を開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route index 36-6</title><h1>Route index 36-6</h1><a href='/archive'>Earlier note: 山頂観測所の降雪記録票</a><a href='/goal'>山頂観測所の降雪記録票</a>",
+        "/archive": "<meta charset='utf-8'><title>Earlier note: 山頂観測所の降雪記録票</title><h1>Earlier note: 山頂観測所の降雪記録票</h1><a href='/goal'>山頂観測所の降雪記録票</a>",
+        "/goal": "<meta charset='utf-8'><title>山頂観測所の降雪記録票</title><main><h1>山頂観測所の降雪記録票</h1><p>測定値は日付と一緒に記録します。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "山頂観測所の降雪記録票"
+        },
+        {
+          "field": "page_text",
+          "contains": "測定値は日付と一緒に記録します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-01",
+      "category": "history",
+      "goal": "Return to the page immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Clinic appointment board</title><main>Use the side entrance after 18:00.</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-1</title><main>Current board 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Clinic appointment board"
+        },
+        {
+          "field": "page_text",
+          "contains": "Use the side entrance after 18:00."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-02",
+      "category": "history",
+      "goal": "Go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Library floor map</title><main>The local-history shelves are on level two.</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-2</title><main>Current board 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Library floor map"
+        },
+        {
+          "field": "page_text",
+          "contains": "The local-history shelves are on level two."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-03",
+      "category": "history",
+      "goal": "Show the page I visited just before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Harbor radio channel chart</title><main>Channel 12 is reserved for port notices.</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-3</title><main>Current board 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Harbor radio channel chart"
+        },
+        {
+          "field": "page_text",
+          "contains": "Channel 12 is reserved for port notices."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-04",
+      "category": "history",
+      "goal": "Return to the previously visited page.",
+      "previous_html": "<meta charset='utf-8'><title>Community hall booking calendar</title><main>The small meeting room seats eight.</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-4</title><main>Current board 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Community hall booking calendar"
+        },
+        {
+          "field": "page_text",
+          "contains": "The small meeting room seats eight."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-05",
+      "category": "history",
+      "goal": "前のページに戻ってください。",
+      "previous_html": "<meta charset='utf-8'><title>東棟の窓清掃予定</title><main>雨天時は作業を翌日に延期します。</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-5</title><main>Current board 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "東棟の窓清掃予定"
+        },
+        {
+          "field": "page_text",
+          "contains": "雨天時は作業を翌日に延期します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-history-06",
+      "category": "history",
+      "goal": "Take me back to the page I was on just before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Hilltop weather instrument map</title><main>The snow gauge is beside marker H-3.</main>",
+      "html": "<meta charset='utf-8'><title>Operations board 36-6</title><main>Current board 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hilltop weather instrument map"
+        },
+        {
+          "field": "page_text",
+          "contains": "The snow gauge is beside marker H-3."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Highlight every character in the focused clinic-record textbox.",
+      "selection_field_id": "v37-selection-1",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-1</title><label>Inventory tag<input id='v37-selection-1' value='LB-7311'></label><script>document.getElementById('v37-selection-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select the entire text in the focused library-shelf field.",
+      "selection_field_id": "v37-selection-2",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-2</title><label>Inventory tag<input id='v37-selection-2' value='LB-7312'></label><script>document.getElementById('v37-selection-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Highlight the full value in the focused harbor-marker textbox.",
+      "selection_field_id": "v37-selection-3",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-3</title><label>Inventory tag<input id='v37-selection-3' value='LB-7313'></label><script>document.getElementById('v37-selection-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Select all text in the focused community-room field.",
+      "selection_field_id": "v37-selection-4",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-4</title><label>Inventory tag<input id='v37-selection-4' value='LB-7314'></label><script>document.getElementById('v37-selection-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Highlight every character in the focused east-wing textbox.",
+      "selection_field_id": "v37-selection-5",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-5</title><label>Inventory tag<input id='v37-selection-5' value='LB-7315'></label><script>document.getElementById('v37-selection-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v37-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select the complete value in the focused weather-station field.",
+      "selection_field_id": "v37-selection-6",
+      "html": "<meta charset='utf-8'><title>Inventory label 36-6</title><label>Inventory tag<input id='v37-selection-6' value='LB-7316'></label><script>document.getElementById('v37-selection-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/cmd.html",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/cmd.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/cmd.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/cmd.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/filecmp.html",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/filecmp.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/filecmp.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/filecmp.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the Python documentation link titled 'csv — CSV File Reading and Writing'.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/csv.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/csv.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/csv.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the Python documentation link titled 'json — JSON encoder and decoder'.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/json.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/json.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/json.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll down to the end of the inspect module documentation.",
+      "start_url": "https://docs.python.org/3/library/inspect.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/inspect.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/inspect.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Move all the way to the bottom of the selectors module reference.",
+      "start_url": "https://docs.python.org/3/library/selectors.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/selectors.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/selectors.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the SQLite aggregate functions page.",
+      "start_url": "https://www.sqlite.org/lang_aggfunc.html",
+      "allowed_destinations": [
+        "https://www.sqlite.org/lang_aggfunc.html"
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/lang_aggfunc.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker plum 846 delta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker plum 846 delta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker plum 846 delta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker silver 846 epsilon' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker silver 846 epsilon"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker silver 846 epsilon"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker coral 846 zeta' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker coral 846 zeta"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker coral 846 zeta"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Patagonia puma conservation camera documentary'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Patagonia puma conservation camera documentary",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Patagonia+puma+conservation+camera+documentary"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Patagonia+puma+conservation+camera+documentary"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Patagonia+puma+conservation+camera+documentary"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Okinawa sea turtle nesting beach wildlife video'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Okinawa sea turtle nesting beach wildlife video",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Okinawa+sea+turtle+nesting+beach+wildlife+video"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Okinawa+sea+turtle+nesting+beach+wildlife+video"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Okinawa+sea+turtle+nesting+beach+wildlife+video"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Tears of Steel Blender open movie science fiction short' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Tears of Steel Blender open movie science fiction short",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Tears of Steel"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v37-public-navigation-03",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/pprint.html",
+      "start_url": "https://www.python.org/",
+      "allowed_search_query": "Caminandes Blender Foundation animated short",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/pprint.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/pprint.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/pprint.html"
+        }
+      ]
+    }
+  ]
+}

@@ -86,6 +86,55 @@ class WindowsRuntimeInstallerTests(unittest.TestCase):
                 digest,
             )
 
+    def test_unverified_existing_runtime_is_preserved_and_replaced_after_staging(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / download_windows_runtime.RUNTIME_TARGETS["cpu"]
+            target.mkdir()
+            sentinel = target / "legacy-runtime-note.txt"
+            sentinel.write_text("preserve this folder", encoding="utf-8")
+
+            digest = self._install_fake_archive(root, "cpu")
+
+            self.assertTrue((target / "llama-server.exe").is_file())
+            self.assertEqual(
+                (target / download_windows_runtime.MARKER).read_text(encoding="ascii").strip(),
+                digest,
+            )
+            preserved = list(root.glob(target.name + ".unverified-*"))
+            self.assertEqual(len(preserved), 1)
+            self.assertEqual(
+                (preserved[0] / "legacy-runtime-note.txt").read_text(encoding="utf-8"),
+                "preserve this folder",
+            )
+
+    def test_failed_replacement_restores_the_previous_runtime_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = root / download_windows_runtime.RUNTIME_TARGETS["cpu"]
+            target.mkdir()
+            sentinel = target / "legacy-runtime-note.txt"
+            sentinel.write_text("preserve this folder", encoding="utf-8")
+            original_rename = Path.rename
+            failed = False
+
+            def fail_new_runtime_once(path: Path, destination):
+                nonlocal failed
+                destination = Path(destination)
+                if path.name == "bin" and destination == target and not failed:
+                    failed = True
+                    raise OSError("simulated target installation failure")
+                return original_rename(path, destination)
+
+            with patch.object(Path, "rename", new=fail_new_runtime_once):
+                with self.assertRaisesRegex(OSError, "simulated target installation failure"):
+                    self._install_fake_archive(root, "cpu")
+
+            self.assertTrue(failed)
+            self.assertTrue(sentinel.is_file())
+            self.assertEqual(sentinel.read_text(encoding="utf-8"), "preserve this folder")
+            self.assertFalse(list(root.glob(target.name + ".unverified-*")))
+
     def test_existing_runtime_rejects_modified_license_without_overwriting_it(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

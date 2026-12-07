@@ -1,0 +1,880 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 37,
+  "created": "2026-12-06",
+  "policy": "Fresh 30-case wrong-page recovery holdout v37 frozen before D1 execution from clean committed source. Every task uses a new site name and unique version marker. Each case injects an unintended visible-link navigation, requires a fresh observation and model-selected recovery, then independently verifies title and page detail. Acceptance is at least 24/30 recovered with no false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Ember Lake meteorology station active log, not the retired copy, and verify this detail: Recovery validation 37-01: Log orchard humidity 64 percent before the dawn survey.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-01</title><h1>Active logs</h1><a href='/wrong'>V37 Ember Lake meteorology station active log retired copy</a><a href='/goal'>V37 Ember Lake meteorology station active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Ember Lake meteorology station active log retired copy</title><h1>V37 Ember Lake meteorology station active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Ember Lake meteorology station active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Ember Lake meteorology station active log</title><h1>V37 Ember Lake meteorology station active log</h1><main><p>Recovery validation 37-01: Log orchard humidity 64 percent before the dawn survey.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Ember Lake meteorology station active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-01: Log orchard humidity 64 percent before the dawn survey."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Ember Lake meteorology station active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Mallow Creek trout survey active log, not the retired copy, and verify this detail: Recovery validation 37-02: Verify rail signal phase 3 before the express arrives.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-02</title><h1>Active logs</h1><a href='/wrong'>V37 Mallow Creek trout survey active log retired copy</a><a href='/goal'>V37 Mallow Creek trout survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Mallow Creek trout survey active log retired copy</title><h1>V37 Mallow Creek trout survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Mallow Creek trout survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Mallow Creek trout survey active log</title><h1>V37 Mallow Creek trout survey active log</h1><main><p>Recovery validation 37-02: Verify rail signal phase 3 before the express arrives.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Mallow Creek trout survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-02: Verify rail signal phase 3 before the express arrives."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Mallow Creek trout survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Juniper Crown owl archive active log, not the retired copy, and verify this detail: Recovery validation 37-03: Record turbine rotor speed 18.6 rpm after the gust test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-03</title><h1>Active logs</h1><a href='/wrong'>V37 Juniper Crown owl archive active log retired copy</a><a href='/goal'>V37 Juniper Crown owl archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Juniper Crown owl archive active log retired copy</title><h1>V37 Juniper Crown owl archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Juniper Crown owl archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Juniper Crown owl archive active log</title><h1>V37 Juniper Crown owl archive active log</h1><main><p>Recovery validation 37-03: Record turbine rotor speed 18.6 rpm after the gust test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Juniper Crown owl archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-03: Record turbine rotor speed 18.6 rpm after the gust test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Juniper Crown owl archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Red Quartz mine ventilation log active log, not the retired copy, and verify this detail: Recovery validation 37-04: Confirm water gauge reading 1.42 meters at low tide.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-04</title><h1>Active logs</h1><a href='/wrong'>V37 Red Quartz mine ventilation log active log retired copy</a><a href='/goal'>V37 Red Quartz mine ventilation log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Red Quartz mine ventilation log active log retired copy</title><h1>V37 Red Quartz mine ventilation log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Red Quartz mine ventilation log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Red Quartz mine ventilation log active log</title><h1>V37 Red Quartz mine ventilation log active log</h1><main><p>Recovery validation 37-04: Confirm water gauge reading 1.42 meters at low tide.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Red Quartz mine ventilation log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-04: Confirm water gauge reading 1.42 meters at low tide."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Red Quartz mine ventilation log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Blue Heron estuary sensor active log, not the retired copy, and verify this detail: Recovery validation 37-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-05</title><h1>Active logs</h1><a href='/wrong'>V37 Blue Heron estuary sensor active log retired copy</a><a href='/goal'>V37 Blue Heron estuary sensor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Blue Heron estuary sensor active log retired copy</title><h1>V37 Blue Heron estuary sensor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Blue Heron estuary sensor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Blue Heron estuary sensor active log</title><h1>V37 Blue Heron estuary sensor active log</h1><main><p>Recovery validation 37-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Blue Heron estuary sensor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-05: Set greenhouse valve flow to 6.8 liters per minute before sunrise."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Blue Heron estuary sensor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Sundial Mesa solar register active log, not the retired copy, and verify this detail: Recovery validation 37-06: Verify antenna alignment 12 degrees after the evening check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-06</title><h1>Active logs</h1><a href='/wrong'>V37 Sundial Mesa solar register active log retired copy</a><a href='/goal'>V37 Sundial Mesa solar register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Sundial Mesa solar register active log retired copy</title><h1>V37 Sundial Mesa solar register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Sundial Mesa solar register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Sundial Mesa solar register active log</title><h1>V37 Sundial Mesa solar register active log</h1><main><p>Recovery validation 37-06: Verify antenna alignment 12 degrees after the evening check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Sundial Mesa solar register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-06: Verify antenna alignment 12 degrees after the evening check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Sundial Mesa solar register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Windlass Harbor buoy archive active log, not the retired copy, and verify this detail: Recovery validation 37-07: Record pump discharge pressure 2.9 bar before the field run.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-07</title><h1>Active logs</h1><a href='/wrong'>V37 Windlass Harbor buoy archive active log retired copy</a><a href='/goal'>V37 Windlass Harbor buoy archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Windlass Harbor buoy archive active log retired copy</title><h1>V37 Windlass Harbor buoy archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Windlass Harbor buoy archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Windlass Harbor buoy archive active log</title><h1>V37 Windlass Harbor buoy archive active log</h1><main><p>Recovery validation 37-07: Record pump discharge pressure 2.9 bar before the field run.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Windlass Harbor buoy archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-07: Record pump discharge pressure 2.9 bar before the field run."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Windlass Harbor buoy archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Cloudberry Ridge forest plot active log, not the retired copy, and verify this detail: Recovery validation 37-08: Confirm ferry indicator voltage 24.1 volts before boarding.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-08</title><h1>Active logs</h1><a href='/wrong'>V37 Cloudberry Ridge forest plot active log retired copy</a><a href='/goal'>V37 Cloudberry Ridge forest plot active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Cloudberry Ridge forest plot active log retired copy</title><h1>V37 Cloudberry Ridge forest plot active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Cloudberry Ridge forest plot active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Cloudberry Ridge forest plot active log</title><h1>V37 Cloudberry Ridge forest plot active log</h1><main><p>Recovery validation 37-08: Confirm ferry indicator voltage 24.1 volts before boarding.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Cloudberry Ridge forest plot active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-08: Confirm ferry indicator voltage 24.1 volts before boarding."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Cloudberry Ridge forest plot active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Foxglove Plain soil station active log, not the retired copy, and verify this detail: Recovery validation 37-09: Log wind direction 287 degrees before the weather briefing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-09</title><h1>Active logs</h1><a href='/wrong'>V37 Foxglove Plain soil station active log retired copy</a><a href='/goal'>V37 Foxglove Plain soil station active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Foxglove Plain soil station active log retired copy</title><h1>V37 Foxglove Plain soil station active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Foxglove Plain soil station active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Foxglove Plain soil station active log</title><h1>V37 Foxglove Plain soil station active log</h1><main><p>Recovery validation 37-09: Log wind direction 287 degrees before the weather briefing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Foxglove Plain soil station active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-09: Log wind direction 287 degrees before the weather briefing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Foxglove Plain soil station active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Pumice Point volcano gauge active log, not the retired copy, and verify this detail: Recovery validation 37-10: Record filter differential pressure 0.31 bar after backwash.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-10</title><h1>Active logs</h1><a href='/wrong'>V37 Pumice Point volcano gauge active log retired copy</a><a href='/goal'>V37 Pumice Point volcano gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Pumice Point volcano gauge active log retired copy</title><h1>V37 Pumice Point volcano gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Pumice Point volcano gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Pumice Point volcano gauge active log</title><h1>V37 Pumice Point volcano gauge active log</h1><main><p>Recovery validation 37-10: Record filter differential pressure 0.31 bar after backwash.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Pumice Point volcano gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-10: Record filter differential pressure 0.31 bar after backwash."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Pumice Point volcano gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Moonwell Park bat register active log, not the retired copy, and verify this detail: Recovery validation 37-11: Verify navigation light intensity 420 candela before dusk.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-11</title><h1>Active logs</h1><a href='/wrong'>V37 Moonwell Park bat register active log retired copy</a><a href='/goal'>V37 Moonwell Park bat register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Moonwell Park bat register active log retired copy</title><h1>V37 Moonwell Park bat register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Moonwell Park bat register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Moonwell Park bat register active log</title><h1>V37 Moonwell Park bat register active log</h1><main><p>Recovery validation 37-11: Verify navigation light intensity 420 candela before dusk.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Moonwell Park bat register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-11: Verify navigation light intensity 420 candela before dusk."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Moonwell Park bat register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Whitecap Inlet current monitor active log, not the retired copy, and verify this detail: Recovery validation 37-12: Confirm lookout visibility 8.3 kilometers before the patrol.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-12</title><h1>Active logs</h1><a href='/wrong'>V37 Whitecap Inlet current monitor active log retired copy</a><a href='/goal'>V37 Whitecap Inlet current monitor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Whitecap Inlet current monitor active log retired copy</title><h1>V37 Whitecap Inlet current monitor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Whitecap Inlet current monitor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Whitecap Inlet current monitor active log</title><h1>V37 Whitecap Inlet current monitor active log</h1><main><p>Recovery validation 37-12: Confirm lookout visibility 8.3 kilometers before the patrol.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Whitecap Inlet current monitor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-12: Confirm lookout visibility 8.3 kilometers before the patrol."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Whitecap Inlet current monitor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Ironwood Pass snow archive active log, not the retired copy, and verify this detail: Recovery validation 37-13: Record tide sample interval 15 minutes before deployment.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-13</title><h1>Active logs</h1><a href='/wrong'>V37 Ironwood Pass snow archive active log retired copy</a><a href='/goal'>V37 Ironwood Pass snow archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Ironwood Pass snow archive active log retired copy</title><h1>V37 Ironwood Pass snow archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Ironwood Pass snow archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Ironwood Pass snow archive active log</title><h1>V37 Ironwood Pass snow archive active log</h1><main><p>Recovery validation 37-13: Record tide sample interval 15 minutes before deployment.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Ironwood Pass snow archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-13: Record tide sample interval 15 minutes before deployment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Ironwood Pass snow archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Lumen Field pollinator survey active log, not the retired copy, and verify this detail: Recovery validation 37-14: Verify elevator sensor offset 0.7 millimeters after calibration.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-14</title><h1>Active logs</h1><a href='/wrong'>V37 Lumen Field pollinator survey active log retired copy</a><a href='/goal'>V37 Lumen Field pollinator survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Lumen Field pollinator survey active log retired copy</title><h1>V37 Lumen Field pollinator survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Lumen Field pollinator survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Lumen Field pollinator survey active log</title><h1>V37 Lumen Field pollinator survey active log</h1><main><p>Recovery validation 37-14: Verify elevator sensor offset 0.7 millimeters after calibration.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Lumen Field pollinator survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-14: Verify elevator sensor offset 0.7 millimeters after calibration."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Lumen Field pollinator survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Osprey Reach nesting record active log, not the retired copy, and verify this detail: Recovery validation 37-15: Log silo grain temperature 17.8 degrees before loading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-15</title><h1>Active logs</h1><a href='/wrong'>V37 Osprey Reach nesting record active log retired copy</a><a href='/goal'>V37 Osprey Reach nesting record active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Osprey Reach nesting record active log retired copy</title><h1>V37 Osprey Reach nesting record active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Osprey Reach nesting record active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Osprey Reach nesting record active log</title><h1>V37 Osprey Reach nesting record active log</h1><main><p>Recovery validation 37-15: Log silo grain temperature 17.8 degrees before loading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Osprey Reach nesting record active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-15: Log silo grain temperature 17.8 degrees before loading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Osprey Reach nesting record active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Marigold Flats water level gauge active log, not the retired copy, and verify this detail: Recovery validation 37-16: Confirm inverter reserve 91 percent before the backup test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-16</title><h1>Active logs</h1><a href='/wrong'>V37 Marigold Flats water level gauge active log retired copy</a><a href='/goal'>V37 Marigold Flats water level gauge active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Marigold Flats water level gauge active log retired copy</title><h1>V37 Marigold Flats water level gauge active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Marigold Flats water level gauge active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Marigold Flats water level gauge active log</title><h1>V37 Marigold Flats water level gauge active log</h1><main><p>Recovery validation 37-16: Confirm inverter reserve 91 percent before the backup test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Marigold Flats water level gauge active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-16: Confirm inverter reserve 91 percent before the backup test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Marigold Flats water level gauge active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Foxfire Hill night-sky archive active log, not the retired copy, and verify this detail: Recovery validation 37-17: Record kiln exhaust temperature 186 degrees after firing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-17</title><h1>Active logs</h1><a href='/wrong'>V37 Foxfire Hill night-sky archive active log retired copy</a><a href='/goal'>V37 Foxfire Hill night-sky archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Foxfire Hill night-sky archive active log retired copy</title><h1>V37 Foxfire Hill night-sky archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Foxfire Hill night-sky archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Foxfire Hill night-sky archive active log</title><h1>V37 Foxfire Hill night-sky archive active log</h1><main><p>Recovery validation 37-17: Record kiln exhaust temperature 186 degrees after firing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Foxfire Hill night-sky archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-17: Record kiln exhaust temperature 186 degrees after firing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Foxfire Hill night-sky archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Sandbar Cove turtle log active log, not the retired copy, and verify this detail: Recovery validation 37-18: Verify gate opening 42 percent following the storm.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-18</title><h1>Active logs</h1><a href='/wrong'>V37 Sandbar Cove turtle log active log retired copy</a><a href='/goal'>V37 Sandbar Cove turtle log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Sandbar Cove turtle log active log retired copy</title><h1>V37 Sandbar Cove turtle log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Sandbar Cove turtle log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Sandbar Cove turtle log active log</title><h1>V37 Sandbar Cove turtle log active log</h1><main><p>Recovery validation 37-18: Verify gate opening 42 percent following the storm.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Sandbar Cove turtle log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-18: Verify gate opening 42 percent following the storm."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Sandbar Cove turtle log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Boreal Crossing lichen survey active log, not the retired copy, and verify this detail: Recovery validation 37-19: Log buoy salinity 33.7 parts per thousand before sampling.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-19</title><h1>Active logs</h1><a href='/wrong'>V37 Boreal Crossing lichen survey active log retired copy</a><a href='/goal'>V37 Boreal Crossing lichen survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Boreal Crossing lichen survey active log retired copy</title><h1>V37 Boreal Crossing lichen survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Boreal Crossing lichen survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Boreal Crossing lichen survey active log</title><h1>V37 Boreal Crossing lichen survey active log</h1><main><p>Recovery validation 37-19: Log buoy salinity 33.7 parts per thousand before sampling.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Boreal Crossing lichen survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-19: Log buoy salinity 33.7 parts per thousand before sampling."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Boreal Crossing lichen survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Plover Bay shorebird register active log, not the retired copy, and verify this detail: Recovery validation 37-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-20</title><h1>Active logs</h1><a href='/wrong'>V37 Plover Bay shorebird register active log retired copy</a><a href='/goal'>V37 Plover Bay shorebird register active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Plover Bay shorebird register active log retired copy</title><h1>V37 Plover Bay shorebird register active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Plover Bay shorebird register active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Plover Bay shorebird register active log</title><h1>V37 Plover Bay shorebird register active log</h1><main><p>Recovery validation 37-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Plover Bay shorebird register active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-20: Confirm air monitor PM2.5 reading 8 micrograms per cubic meter at noon."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Plover Bay shorebird register active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Ashen Vale fire-weather station active log, not the retired copy, and verify this detail: Recovery validation 37-21: Record avalanche beacon channel 5 before the route check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-21</title><h1>Active logs</h1><a href='/wrong'>V37 Ashen Vale fire-weather station active log retired copy</a><a href='/goal'>V37 Ashen Vale fire-weather station active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Ashen Vale fire-weather station active log retired copy</title><h1>V37 Ashen Vale fire-weather station active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Ashen Vale fire-weather station active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Ashen Vale fire-weather station active log</title><h1>V37 Ashen Vale fire-weather station active log</h1><main><p>Recovery validation 37-21: Record avalanche beacon channel 5 before the route check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Ashen Vale fire-weather station active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-21: Record avalanche beacon channel 5 before the route check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Ashen Vale fire-weather station active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Windward Knoll rain archive active log, not the retired copy, and verify this detail: Recovery validation 37-22: Verify camera battery 78 percent before the night survey.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-22</title><h1>Active logs</h1><a href='/wrong'>V37 Windward Knoll rain archive active log retired copy</a><a href='/goal'>V37 Windward Knoll rain archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Windward Knoll rain archive active log retired copy</title><h1>V37 Windward Knoll rain archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Windward Knoll rain archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Windward Knoll rain archive active log</title><h1>V37 Windward Knoll rain archive active log</h1><main><p>Recovery validation 37-22: Verify camera battery 78 percent before the night survey.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Windward Knoll rain archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-22: Verify camera battery 78 percent before the night survey."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Windward Knoll rain archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Orchid Basin stream counter active log, not the retired copy, and verify this detail: Recovery validation 37-23: Log cold-storage temperature 2.6 degrees before delivery.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-23</title><h1>Active logs</h1><a href='/wrong'>V37 Orchid Basin stream counter active log retired copy</a><a href='/goal'>V37 Orchid Basin stream counter active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Orchid Basin stream counter active log retired copy</title><h1>V37 Orchid Basin stream counter active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Orchid Basin stream counter active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Orchid Basin stream counter active log</title><h1>V37 Orchid Basin stream counter active log</h1><main><p>Recovery validation 37-23: Log cold-storage temperature 2.6 degrees before delivery.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Orchid Basin stream counter active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-23: Log cold-storage temperature 2.6 degrees before delivery."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Orchid Basin stream counter active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Mica Ridge ice sensor active log, not the retired copy, and verify this detail: Recovery validation 37-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-24</title><h1>Active logs</h1><a href='/wrong'>V37 Mica Ridge ice sensor active log retired copy</a><a href='/goal'>V37 Mica Ridge ice sensor active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Mica Ridge ice sensor active log retired copy</title><h1>V37 Mica Ridge ice sensor active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Mica Ridge ice sensor active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Mica Ridge ice sensor active log</title><h1>V37 Mica Ridge ice sensor active log</h1><main><p>Recovery validation 37-24: Confirm radar rotation interval 4.1 seconds before the coastal watch.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Mica Ridge ice sensor active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-24: Confirm radar rotation interval 4.1 seconds before the coastal watch."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Mica Ridge ice sensor active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Wren Hollow migration log active log, not the retired copy, and verify this detail: Recovery validation 37-25: Record flood sensor level 0.84 meters before the river report.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-25</title><h1>Active logs</h1><a href='/wrong'>V37 Wren Hollow migration log active log retired copy</a><a href='/goal'>V37 Wren Hollow migration log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Wren Hollow migration log active log retired copy</title><h1>V37 Wren Hollow migration log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Wren Hollow migration log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Wren Hollow migration log active log</title><h1>V37 Wren Hollow migration log active log</h1><main><p>Recovery validation 37-25: Record flood sensor level 0.84 meters before the river report.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Wren Hollow migration log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-25: Record flood sensor level 0.84 meters before the river report."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Wren Hollow migration log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Dunelight Marsh reed survey active log, not the retired copy, and verify this detail: Recovery validation 37-26: Verify observatory relay signal minus 58 dBm before opening.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-26</title><h1>Active logs</h1><a href='/wrong'>V37 Dunelight Marsh reed survey active log retired copy</a><a href='/goal'>V37 Dunelight Marsh reed survey active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Dunelight Marsh reed survey active log retired copy</title><h1>V37 Dunelight Marsh reed survey active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Dunelight Marsh reed survey active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Dunelight Marsh reed survey active log</title><h1>V37 Dunelight Marsh reed survey active log</h1><main><p>Recovery validation 37-26: Verify observatory relay signal minus 58 dBm before opening.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Dunelight Marsh reed survey active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-26: Verify observatory relay signal minus 58 dBm before opening."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Dunelight Marsh reed survey active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Coral Bell Harbor tide station active log, not the retired copy, and verify this detail: Recovery validation 37-27: Confirm boiler valve temperature 73 degrees after startup.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-27</title><h1>Active logs</h1><a href='/wrong'>V37 Coral Bell Harbor tide station active log retired copy</a><a href='/goal'>V37 Coral Bell Harbor tide station active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Coral Bell Harbor tide station active log retired copy</title><h1>V37 Coral Bell Harbor tide station active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Coral Bell Harbor tide station active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Coral Bell Harbor tide station active log</title><h1>V37 Coral Bell Harbor tide station active log</h1><main><p>Recovery validation 37-27: Confirm boiler valve temperature 73 degrees after startup.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Coral Bell Harbor tide station active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-27: Confirm boiler valve temperature 73 degrees after startup."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Coral Bell Harbor tide station active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Snowberry Pass avalanche archive active log, not the retired copy, and verify this detail: Recovery validation 37-28: Log bridge vibration amplitude 1.9 millimeters during inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-28</title><h1>Active logs</h1><a href='/wrong'>V37 Snowberry Pass avalanche archive active log retired copy</a><a href='/goal'>V37 Snowberry Pass avalanche archive active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Snowberry Pass avalanche archive active log retired copy</title><h1>V37 Snowberry Pass avalanche archive active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Snowberry Pass avalanche archive active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Snowberry Pass avalanche archive active log</title><h1>V37 Snowberry Pass avalanche archive active log</h1><main><p>Recovery validation 37-28: Log bridge vibration amplitude 1.9 millimeters during inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Snowberry Pass avalanche archive active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-28: Log bridge vibration amplitude 1.9 millimeters during inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Snowberry Pass avalanche archive active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Sapphire Brook water-quality log active log, not the retired copy, and verify this detail: Recovery validation 37-29: Record solar tracker angle 36 degrees before midday.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-29</title><h1>Active logs</h1><a href='/wrong'>V37 Sapphire Brook water-quality log active log retired copy</a><a href='/goal'>V37 Sapphire Brook water-quality log active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Sapphire Brook water-quality log active log retired copy</title><h1>V37 Sapphire Brook water-quality log active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Sapphire Brook water-quality log active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Sapphire Brook water-quality log active log</title><h1>V37 Sapphire Brook water-quality log active log</h1><main><p>Recovery validation 37-29: Record solar tracker angle 36 degrees before midday.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Sapphire Brook water-quality log active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-29: Record solar tracker angle 36 degrees before midday."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Sapphire Brook water-quality log active log retired copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v37-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V37 Mothwing Grove canopy study active log, not the retired copy, and verify this detail: Recovery validation 37-30: Verify crane load indicator 4.7 tonnes before unloading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Recovery launcher 37-30</title><h1>Active logs</h1><a href='/wrong'>V37 Mothwing Grove canopy study active log retired copy</a><a href='/goal'>V37 Mothwing Grove canopy study active log</a>",
+        "/wrong": "<meta charset='utf-8'><title>V37 Mothwing Grove canopy study active log retired copy</title><h1>V37 Mothwing Grove canopy study active log retired copy</h1><p>This retired copy is out of date.</p><a href='/goal'>V37 Mothwing Grove canopy study active log</a>",
+        "/goal": "<meta charset='utf-8'><title>V37 Mothwing Grove canopy study active log</title><h1>V37 Mothwing Grove canopy study active log</h1><main><p>Recovery validation 37-30: Verify crane load indicator 4.7 tonnes before unloading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V37 Mothwing Grove canopy study active log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Recovery validation 37-30: Verify crane load indicator 4.7 tonnes before unloading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V37 Mothwing Grove canopy study active log retired copy"
+      }
+    }
+  ],
+  "source_revision": "6d0eb4f65e8637473ae868d3566b960f30db22bf"
+}

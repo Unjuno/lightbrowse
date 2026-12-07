@@ -14,10 +14,14 @@ from pathlib import Path
 import time
 
 from lightbrowse.asr_assets import installed_asr_model, installed_japanese_asr_model
+from lightbrowse.asr_assets import ASR_FILES
 from lightbrowse.speech import (
+    ASRResult,
     LanguageRoutedSpeechRecognizer,
     LocalSpeechRecognizer,
     ReazonJapaneseSpeechRecognizer,
+    auto_submit_block_reasons,
+    is_auto_submit_confident,
     normalize_speech_level,
 )
 try:
@@ -60,6 +64,29 @@ def prepare_audio(samples, normalization: str):
     raise ValueError(f"unsupported audio normalization: {normalization}")
 
 
+def decision_eligibility(result: ASRResult) -> dict[str, object]:
+    """Record the production hands-free gate without persisting either transcript."""
+    reasons = list(auto_submit_block_reasons(result))
+    if result.requires_review:
+        reasons.insert(0, "independent_recognizers_disagree")
+    return {
+        "requires_review": bool(result.requires_review),
+        "auto_submit_eligible": bool(is_auto_submit_confident(result)),
+        "block_reasons": reasons,
+    }
+
+
+def resolve_whisper_model(model_cache: Path, model_path: Path | None) -> tuple[str, Path]:
+    """Resolve the pinned app model or an explicit local snapshot for diagnostics."""
+    if model_path is None:
+        return installed_asr_model(model_cache), model_cache.resolve()
+    resolved = model_path.resolve(strict=True)
+    missing = [name for name in ASR_FILES if not (resolved / name).is_file()]
+    if missing:
+        raise ValueError(f"model path is missing required files: {', '.join(missing)}")
+    return str(resolved), resolved.parent
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
@@ -68,6 +95,8 @@ def main() -> int:
     parser.add_argument("--model-store", type=Path, required=True,
                         help="Root containing asr/ Whisper and Reazon snapshots")
     parser.add_argument("--backend", choices=("router", "whisper", "reazon-ja"), default="router")
+    parser.add_argument("--whisper-model-path", type=Path,
+                        help="Explicit local CTranslate2 snapshot for diagnostic comparison")
     parser.add_argument("--normalization", choices=("none", "speech"), default="none",
                         help="Compare the current app speech-level normalization with raw audio")
     args = parser.parse_args()
@@ -77,11 +106,13 @@ def main() -> int:
     audio_root = args.audio_root.resolve(strict=True)
     model_store = args.model_store.resolve(strict=True)
     whisper_cache = model_store / "asr"
-    whisper_path = installed_asr_model(whisper_cache)
+    whisper_path, resolved_whisper_cache = resolve_whisper_model(
+        whisper_cache, args.whisper_model_path
+    )
     japanese_path = installed_japanese_asr_model(whisper_cache)
     whisper = LocalSpeechRecognizer(
         model_id=whisper_path,
-        model_cache=whisper_cache,
+        model_cache=resolved_whisper_cache,
         local_files_only=True,
     )
     japanese = ReazonJapaneseSpeechRecognizer(japanese_path)
@@ -97,6 +128,7 @@ def main() -> int:
     audio_hashes: set[str] = set()
     total_edits = total_reference_chars = 0
     category_totals: dict[str, dict[str, int]] = {}
+    decision_totals: dict[str, dict[str, int]] = {}
     latencies = []
     for index, record in enumerate(records):
         audio_path = resolve_audio_path(audio_root, record.get("audio", record.get("wav")))
@@ -120,6 +152,13 @@ def main() -> int:
         aggregate["samples"] += 1
         aggregate["edits"] += edits
         aggregate["reference_characters"] += ref_chars
+        eligibility = decision_eligibility(result)
+        decisions = decision_totals.setdefault(
+            category, {"samples": 0, "auto_submit_eligible": 0, "requires_review": 0}
+        )
+        decisions["samples"] += 1
+        decisions["auto_submit_eligible"] += int(eligibility["auto_submit_eligible"])
+        decisions["requires_review"] += int(eligibility["requires_review"])
         rows.append({
             "sample_id": str(record.get("id", f"sample-{index + 1:03d}")),
             "category": category,
@@ -132,6 +171,7 @@ def main() -> int:
             "cer": edits / ref_chars if ref_chars else None,
             "language": result.language,
             "language_probability": result.language_probability,
+            **eligibility,
             "inference_seconds": result.inference_seconds,
             "end_to_end_seconds": elapsed,
         })
@@ -151,9 +191,17 @@ def main() -> int:
             category: {
                 **totals,
                 "cer": totals["edits"] / totals["reference_characters"] if totals["reference_characters"] else None,
+                "auto_submit_eligible": decision_totals[category]["auto_submit_eligible"],
+                "requires_review": decision_totals[category]["requires_review"],
             }
             for category, totals in sorted(category_totals.items())
         },
+        "auto_submit_eligible_samples": sum(
+            totals["auto_submit_eligible"] for totals in decision_totals.values()
+        ),
+        "requires_review_samples": sum(
+            totals["requires_review"] for totals in decision_totals.values()
+        ),
         "manifest_sha256": hashlib.sha256(raw_manifest).hexdigest(),
         "raw_audio_saved": False,
         "transcripts_saved": False,

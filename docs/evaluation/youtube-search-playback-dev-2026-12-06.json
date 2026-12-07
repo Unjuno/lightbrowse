@@ -1,0 +1,160 @@
+{
+  "source_revision": "42359ef732be87cb67e1a523a919e02d6303a06b",
+  "version": 1,
+  "policy": "Development-only five-task YouTube search-and-play evaluation created for regression adjustment. Each task searches a distinct open animated film and requires a matching video title, watch URL, and independently observed playback clock advance. This set was used for tuning and is not a held-out acceptance set.",
+  "cases": [
+    {
+      "environment": "public",
+      "id": "dev-youtube-play-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Big Buck Bunny Blender Foundation animated short film' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Big Buck Bunny Blender Foundation animated short film",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "contains": "https://www.youtube.com/watch?v=",
+          "field": "url"
+        },
+        {
+          "contains": "Big Buck Bunny",
+          "field": "title"
+        },
+        {
+          "media_property": "clockAdvanced",
+          "equals": true,
+          "target_description": "video",
+          "field": "media_state"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "dev-youtube-play-02",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Spring Blender Studio open movie animation' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Spring Blender Studio open movie animation",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "contains": "https://www.youtube.com/watch?v=",
+          "field": "url"
+        },
+        {
+          "contains": "Spring",
+          "field": "title"
+        },
+        {
+          "media_property": "clockAdvanced",
+          "equals": true,
+          "target_description": "video",
+          "field": "media_state"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "dev-youtube-play-03",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Elephants Dream Blender Foundation open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Elephants Dream Blender Foundation open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "contains": "https://www.youtube.com/watch?v=",
+          "field": "url"
+        },
+        {
+          "contains": "Elephants Dream",
+          "field": "title"
+        },
+        {
+          "media_property": "clockAdvanced",
+          "equals": true,
+          "target_description": "video",
+          "field": "media_state"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "dev-youtube-play-04",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Sintel Blender open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Sintel Blender open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "contains": "https://www.youtube.com/watch?v=",
+          "field": "url"
+        },
+        {
+          "contains": "Sintel",
+          "field": "title"
+        },
+        {
+          "media_property": "clockAdvanced",
+          "equals": true,
+          "target_description": "video",
+          "field": "media_state"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "dev-youtube-play-05",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Tears of Steel Blender Foundation open movie' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Tears of Steel Blender Foundation open movie",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "contains": "https://www.youtube.com/watch?v=",
+          "field": "url"
+        },
+        {
+          "contains": "Tears of Steel",
+          "field": "title"
+        },
+        {
+          "media_property": "clockAdvanced",
+          "equals": true,
+          "target_description": "video",
+          "field": "media_state"
+        }
+      ]
+    }
+  ],
+  "suite": "youtube-search-playback-diversity",
+  "created": "2026-12-06T10:58:28+09:00",
+  "split": "development-not-held-out"
+}

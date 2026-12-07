@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from typing import Any, Callable, Iterable, Mapping, Protocol
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import parse_qs, parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 SUPPORTED_ACTIONS = frozenset(
@@ -28,6 +28,7 @@ SUPPORTED_ACTIONS = frozenset(
         "select_option",
         "wait",
         "ask_user",
+        "ignore",
         "finish",
     }
 )
@@ -36,6 +37,7 @@ SUPPORTED_ACTIONS = frozenset(
 class LoopStatus(str, Enum):
     COMPLETED = "completed"
     NEEDS_USER = "needs_user"
+    IGNORED = "ignored"
     BUDGET_EXHAUSTED = "budget_exhausted"
     CANCELLED = "cancelled"
 
@@ -61,6 +63,7 @@ class Observation:
     viewport_size: tuple[int, int] | None = None
     candidate_descriptions: Mapping[str, str] = field(default_factory=dict)
     candidate_roles: Mapping[str, str] = field(default_factory=dict)
+    candidate_search_same_origin: Mapping[str, bool] = field(default_factory=dict, repr=False, compare=False)
     candidate_bounds: Mapping[str, tuple[float, float, float, float]] = field(default_factory=dict)
     recovery_context: str | None = None
     candidate_options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
@@ -95,6 +98,16 @@ class Observation:
     # Same-origin HTTP(S) link paths help distinguish same-label destinations.
     # Query strings and fragments are intentionally excluded because they may carry secrets.
     candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
+    # A narrowly scoped YouTube video identifier is kept in memory so a player
+    # proven unsupported can be excluded from this task's later result choices.
+    candidate_video_ids: Mapping[str, str] = field(default_factory=dict, repr=False, compare=False)
+    unplayable_video_ids: frozenset[str] = field(default_factory=frozenset, repr=False, compare=False)
+    candidate_visible: Mapping[str, bool] = field(default_factory=dict)
+    # Voice-derived text is withheld from action generation until the planner
+    # independently approves the utterance against its audio.
+    input_origin: str | None = field(default=None, repr=False, compare=False)
+    voice_text_approved: bool = field(default=False, repr=False, compare=False)
+    voice_text_alternatives: tuple[str, ...] = field(default_factory=tuple, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -263,6 +276,18 @@ def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
     except ValueError:
         page = observation.url
     page_text = observation.dom_summary.partition("\nVisible actionable elements (")[0]
+    # Search result pages often contain changing timestamps, live counts, or
+    # rotating recommendation text. Those changes must not make a return to
+    # the same result set look like a new state to the cycle/recovery guard.
+    try:
+        host = (urlsplit(observation.url).hostname or "").casefold()
+        path = urlsplit(observation.url).path.rstrip("/").casefold()
+    except ValueError:
+        host, path = "", ""
+    if (host == "www.youtube.com" and path == "/results") or (
+        host in {"www.google.com", "html.duckduckgo.com"} and path == "/search"
+    ):
+        page_text = ""
     targets = tuple(sorted(
         (
             observation.candidate_roles.get(candidate_id, ""),
@@ -286,6 +311,50 @@ def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
         observation.page_load_failed,
         form_values,
     )
+
+
+def _location_signature(observation: Observation) -> tuple[str, str, str, str]:
+    """Return a stable document location independent of DOM churn and tracking."""
+    try:
+        parts = urlsplit(observation.url)
+        host = (parts.hostname or "").casefold()
+        port = parts.port
+        netloc = host if port is None or port in {80, 443} else f"{host}:{port}"
+        path = parts.path or "/"
+        query = urlencode(
+            sorted(
+                (key, value)
+                for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                if not key.casefold().startswith("utm_")
+                and key.casefold() not in {"gclid", "fbclid", "si"}
+            )
+        )
+        return parts.scheme.casefold(), netloc, path, query
+    except ValueError:
+        return "", observation.url, "", ""
+
+
+def _unsupported_media_recovery_context(observation: Observation) -> str | None:
+    if not any(state.get("playbackUnsupported") is True for state in observation.candidate_media_state.values()):
+        return None
+    return (
+        "The selected video is explicitly reported as unsupported by this browser, and its player has not started. "
+        "Do not retry this video or claim playback. Return to the prior search results, avoid the failed title, "
+        "and choose a different matching video. If no playable match is available, ask the user."
+    )
+
+
+def _youtube_video_id_from_url(url: str) -> str | None:
+    try:
+        parts = urlsplit(url)
+        values = parse_qs(parts.query).get("v", ())
+    except (TypeError, ValueError):
+        return None
+    if (parts.scheme == "https" and parts.hostname == "www.youtube.com"
+            and parts.path == "/watch" and len(values) == 1
+            and re.fullmatch(r"[A-Za-z0-9_-]{6,64}", values[0])):
+        return values[0]
+    return None
 
 
 class AgentLoop:
@@ -340,12 +409,30 @@ class AgentLoop:
         if callable(begin_goal):
             begin_goal(goal)
 
-        observation = self._observe()
+        unplayable_video_ids: set[str] = set()
+        pending_recovery_context: str | None = None
+
+        def observe_with_media_history() -> tuple[Observation, str | None]:
+            current = self._observe()
+            media_context = _unsupported_media_recovery_context(current)
+            if media_context:
+                failed_video_id = _youtube_video_id_from_url(current.url)
+                if failed_video_id:
+                    unplayable_video_ids.add(failed_video_id)
+                current = replace(current, recovery_context=media_context)
+            if unplayable_video_ids:
+                current = replace(current, unplayable_video_ids=frozenset(unplayable_video_ids))
+            return current, media_context
+
+        observation, initial_media_context = observe_with_media_history()
+        if initial_media_context:
+            pending_recovery_context = initial_media_context
         goal_check = self._verify(goal, observation)
         if self._is_cancelled():
             return self._cancelled_result(observation, goal_check, [])
         steps: list[AgentStep] = []
         visited_states = {_loop_state_signature(observation): {"first_step": 0, "visits": 1}}
+        visited_locations = {_location_signature(observation): {"first_step": 0, "visits": 1}}
         if outcome := _goal_outcome(observation, goal_check, steps):
             return outcome
         if time.monotonic() >= task_deadline:
@@ -361,7 +448,6 @@ class AgentLoop:
         no_progress = 0
         unchanged_finish_count = 0
         repeated_action_key: tuple[str, str | None, str] | None = None
-        pending_recovery_context: str | None = None
         # Invalid/stale decisions and unverified `finish` responses also consume this
         # limit, preventing a broken model from creating an unbounded retry loop.
         max_decisions = max(1, self._max_actions * 3)
@@ -400,8 +486,20 @@ class AgentLoop:
                     reason=str(action.parameters.get("question", "clarification requested")),
                 )
 
+            if action.action_type == "ignore":
+                steps.append(AgentStep(action, observation))
+                return LoopResult(
+                    LoopStatus.IGNORED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="D1 classified the utterance as unrelated to browser control",
+                )
+
             if action.action_type == "finish":
-                after = self._observe()
+                after, media_context = observe_with_media_history()
+                if media_context:
+                    pending_recovery_context = media_context
                 unchanged_page = (
                     after.url == observation.url
                     and after.title == observation.title
@@ -449,7 +547,9 @@ class AgentLoop:
             if validation_error:
                 # Refresh state and send the new observation to the planner. No
                 # deterministic target substitution is performed here.
-                after = self._observe()
+                after, media_context = observe_with_media_history()
+                if media_context:
+                    pending_recovery_context = media_context
                 checked = self._verify(goal, after)
                 steps.append(
                     AgentStep(
@@ -469,7 +569,9 @@ class AgentLoop:
 
             result = self._execute(action, observation)
             action_count += 1
-            after = self._observe()
+            after, media_context = observe_with_media_history()
+            if media_context:
+                pending_recovery_context = media_context
             if fault_injection := getattr(self._execute, "recovery_context_for_result", None):
                 injected_context = fault_injection(result, observation, after)
                 if injected_context:
@@ -477,8 +579,16 @@ class AgentLoop:
                     pending_recovery_context = injected_context
             checked = self._verify(goal, after)
             state_signature = _loop_state_signature(after)
+            location_signature = _location_signature(after)
             state_record = visited_states.get(state_signature)
+            location_record = visited_locations.get(location_signature)
             state_revisit_count = 0
+            location_revisit_count = 0
+            if location_record is None:
+                visited_locations[location_signature] = {"first_step": len(steps) + 1, "visits": 1}
+            else:
+                location_record["visits"] += 1
+                location_revisit_count = location_record["visits"] - 1
             if state_record is None:
                 visited_states[state_signature] = {"first_step": len(steps) + 1, "visits": 1}
             else:
@@ -494,6 +604,16 @@ class AgentLoop:
                 if pending_recovery_context:
                     revisit_context = pending_recovery_context + " " + revisit_context
                 after = replace(after, recovery_context=revisit_context)
+            if state_record is None and location_revisit_count == 1:
+                location_context = (
+                    "This document URL was already visited earlier in the current task, "
+                    f"before action {location_record['first_step'] + 1}; the latest action returned to it "
+                    f"({location_revisit_count} revisit(s)). Page content may be dynamic, so assess the fresh controls, "
+                    "but do not repeat the same navigation/click cycle. Choose a different useful next action or ask the user."
+                )
+                if pending_recovery_context:
+                    location_context = pending_recovery_context + " " + location_context
+                after = replace(after, recovery_context=location_context)
             if state_record is None and pending_recovery_context:
                 after = replace(after, recovery_context=pending_recovery_context)
             if pending_recovery_context and after.recovery_context:
@@ -592,6 +712,17 @@ class AgentLoop:
                         "or search again when those actions advance the goal. Do not click an unrelated button or control "
                         "as a substitute for the requested page."
                     )
+                if (
+                    action.action_type == "type_text"
+                    and not result.success
+                    and "no longer available" in (result.message or "").casefold()
+                ):
+                    retry_feedback += (
+                        " The previous text target disappeared before execution. Inspect this new observation for a replacement "
+                        "editable control that clearly represents the same requested field or editor. If one is present, select "
+                        "that fresh control and preserve the dictated text exactly; ask the user only when no matching editable "
+                        "control is available."
+                    )
                 after = replace(
                     after,
                     recovery_context=" ".join(filter(None, (previous_feedback, retry_feedback))),
@@ -605,14 +736,20 @@ class AgentLoop:
                     checked,
                     reason="repeated actions made no observable progress; please clarify or correct the request",
                 )
-            if state_revisit_count > self._max_state_revisits:
+            if (
+                state_revisit_count > self._max_state_revisits
+                or (
+                    location_revisit_count > self._max_state_revisits + 1
+                    and after.url != previous_observation.url
+                )
+            ):
                 return LoopResult(
                     LoopStatus.NEEDS_USER,
                     tuple(steps),
                     after,
                     checked,
                     reason=(
-                        "the same visible page state kept recurring after D1 received recovery context; "
+                        "the same visible page state or document location kept recurring after D1 received recovery context; "
                         "please refine the goal or choose another route"
                     ),
                 )

@@ -1,0 +1,848 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 63,
+  "created": "2026-12-06",
+  "policy": "Fresh 50-case browser acceptance holdout v63 frozen from the clean committed source before model execution. Twelve categories cover local text, selection, scroll, navigation, history and keyboard plus public navigation, links, scroll, unsent form entry, search and media. Public search cases exercise the explicit 'Search the web for … on YouTube' phrase. Task values, public targets, and queries differ from the source generation. Independent page-state checks determine completion; public forms are never submitted.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v63-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73190' in the Lot 63 equipment note 1.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 1</title><form><label>Lot 63 equipment note 1<input aria-label='Lot 63 equipment note 1'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 1",
+          "equals": "Record cycle 63 marker F-73190"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-text-02",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73191' in the Lot 63 equipment note 2.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 2</title><form><label>Lot 63 equipment note 2<input aria-label='Lot 63 equipment note 2'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 2",
+          "equals": "Record cycle 63 marker F-73191"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-text-03",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73192' in the Lot 63 equipment note 3.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 3</title><form><label>Lot 63 equipment note 3<input aria-label='Lot 63 equipment note 3'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 3",
+          "equals": "Record cycle 63 marker F-73192"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-text-04",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73193' in the Lot 63 equipment note 4.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 4</title><form><label>Lot 63 equipment note 4<input aria-label='Lot 63 equipment note 4'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 4",
+          "equals": "Record cycle 63 marker F-73193"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-text-05",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73194' in the Lot 63 equipment note 5.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 5</title><form><label>Lot 63 equipment note 5<input aria-label='Lot 63 equipment note 5'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 5",
+          "equals": "Record cycle 63 marker F-73194"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-text-06",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 63 marker F-73195' in the Lot 63 equipment note 6.",
+      "html": "<meta charset='utf-8'><title>Lot 63 handover 6</title><form><label>Lot 63 equipment note 6<input aria-label='Lot 63 equipment note 6'></label><label>Archive<input aria-label='Archive' value='Keep lot 63 archive 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Lot 63 equipment note 6",
+          "equals": "Record cycle 63 marker F-73195"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-01",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 1 to 'Every 120 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 1</title><label>Lot 63 service interval 1<select aria-label='Lot 63 service interval 1'><option selected>Not scheduled</option><option>Every 120 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 1",
+          "equals": "Every 120 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-02",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 2 to 'Every 121 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 2</title><label>Lot 63 service interval 2<select aria-label='Lot 63 service interval 2'><option selected>Not scheduled</option><option>Every 121 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 2",
+          "equals": "Every 121 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-03",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 3 to 'Every 122 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 3</title><label>Lot 63 service interval 3<select aria-label='Lot 63 service interval 3'><option selected>Not scheduled</option><option>Every 122 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 3",
+          "equals": "Every 122 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-04",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 4 to 'Every 123 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 4</title><label>Lot 63 service interval 4<select aria-label='Lot 63 service interval 4'><option selected>Not scheduled</option><option>Every 123 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 4",
+          "equals": "Every 123 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-05",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 5 to 'Every 124 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 5</title><label>Lot 63 service interval 5<select aria-label='Lot 63 service interval 5'><option selected>Not scheduled</option><option>Every 124 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 5",
+          "equals": "Every 124 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-option-06",
+      "category": "option_selection",
+      "goal": "Set the Lot 63 service interval 6 to 'Every 125 weeks'.",
+      "html": "<meta charset='utf-8'><title>Lot 63 service card 6</title><label>Lot 63 service interval 6<select aria-label='Lot 63 service interval 6'><option selected>Not scheduled</option><option>Every 125 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Lot 63 service interval 6",
+          "equals": "Every 125 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Lot 63 inspection record 1.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 1</title><main style='height:9600px'><h1>Lot 63 inspection record 1</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the top of the Lot 63 inspection record 2.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 2</title><main style='height:9600px'><h1>Lot 63 inspection record 2</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Lot 63 inspection record 3.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 3</title><main style='height:9600px'><h1>Lot 63 inspection record 3</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-04",
+      "category": "scroll",
+      "goal": "Return to the top of the Lot 63 inspection record 4.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 4</title><main style='height:9600px'><h1>Lot 63 inspection record 4</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Lot 63 inspection record 5.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 5</title><main style='height:9600px'><h1>Lot 63 inspection record 5</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-scroll-06",
+      "category": "scroll",
+      "goal": "Return to the top of the Lot 63 inspection record 6.",
+      "html": "<meta charset='utf-8'><title>Lot 63 inspection record 6</title><main style='height:9600px'><h1>Lot 63 inspection record 6</h1><p>Lot 63 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Lot 63 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 Lakeside current procedure 1'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 1</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 Lakeside current procedure 1</a><a href='/goal'>Lot 63 Lakeside current procedure 1</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 Lakeside current procedure 1</title><h1>Archived Lot 63 Lakeside current procedure 1</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 Lakeside current procedure 1</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 Lakeside current procedure 1</title><h1>Lot 63 Lakeside current procedure 1</h1><main><p>Lot 63 inspection detail 86470: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 Lakeside current procedure 1"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86470: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-02",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 山間観測所 current procedure 2'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 2</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 山間観測所 current procedure 2</a><a href='/goal'>Lot 63 山間観測所 current procedure 2</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 山間観測所 current procedure 2</title><h1>Archived Lot 63 山間観測所 current procedure 2</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 山間観測所 current procedure 2</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 山間観測所 current procedure 2</title><h1>Lot 63 山間観測所 current procedure 2</h1><main><p>Lot 63 inspection detail 86471: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 山間観測所 current procedure 2"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86471: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 West campus current procedure 3'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 3</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 West campus current procedure 3</a><a href='/goal'>Lot 63 West campus current procedure 3</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 West campus current procedure 3</title><h1>Archived Lot 63 West campus current procedure 3</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 West campus current procedure 3</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 West campus current procedure 3</title><h1>Lot 63 West campus current procedure 3</h1><main><p>Lot 63 inspection detail 86472: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 West campus current procedure 3"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86472: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-04",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 西棟 current procedure 4'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 4</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 西棟 current procedure 4</a><a href='/goal'>Lot 63 西棟 current procedure 4</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 西棟 current procedure 4</title><h1>Archived Lot 63 西棟 current procedure 4</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 西棟 current procedure 4</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 西棟 current procedure 4</title><h1>Lot 63 西棟 current procedure 4</h1><main><p>Lot 63 inspection detail 86473: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 西棟 current procedure 4"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86473: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 Maple Harbor current procedure 5'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 5</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 Maple Harbor current procedure 5</a><a href='/goal'>Lot 63 Maple Harbor current procedure 5</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 Maple Harbor current procedure 5</title><h1>Archived Lot 63 Maple Harbor current procedure 5</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 Maple Harbor current procedure 5</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 Maple Harbor current procedure 5</title><h1>Lot 63 Maple Harbor current procedure 5</h1><main><p>Lot 63 inspection detail 86474: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 Maple Harbor current procedure 5"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86474: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-navigation-06",
+      "category": "navigation",
+      "goal": "Open 'Lot 63 松林実験室 current procedure 6'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Lot 63 directory 6</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Lot 63 松林実験室 current procedure 6</a><a href='/goal'>Lot 63 松林実験室 current procedure 6</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Lot 63 松林実験室 current procedure 6</title><h1>Archived Lot 63 松林実験室 current procedure 6</h1><p>This version is obsolete.</p><a href='/goal'>Lot 63 松林実験室 current procedure 6</a>",
+        "/goal": "<meta charset='utf-8'><title>Lot 63 松林実験室 current procedure 6</title><h1>Lot 63 松林実験室 current procedure 6</h1><main><p>Lot 63 inspection detail 86475: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 松林実験室 current procedure 6"
+        },
+        {
+          "field": "page_text",
+          "contains": "Lot 63 inspection detail 86475: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-01",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 1'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 1</title><main>Previous-page reference 47-1: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 1</title><main>Current work queue 47-1</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 1"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-1: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-02",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 2'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 2</title><main>Previous-page reference 47-2: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 2</title><main>Current work queue 47-2</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 2"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-2: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-03",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 3'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 3</title><main>Previous-page reference 47-3: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 3</title><main>Current work queue 47-3</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 3"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-3: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-04",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 4'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 4</title><main>Previous-page reference 47-4: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 4</title><main>Current work queue 47-4</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 4"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-4: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-05",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 5'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 5</title><main>Previous-page reference 47-5: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 5</title><main>Current work queue 47-5</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 5"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-5: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-history-06",
+      "category": "history",
+      "goal": "Return to the page titled 'Lot 63 prior page record 6'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Lot 63 prior page record 6</title><main>Previous-page reference 47-6: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Lot 63 current panel 6</title><main>Current work queue 47-6</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lot 63 prior page record 6"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 47-6: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 1.",
+      "selection_field_id": "v63-select-all-1",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 1</title><label>Asset code<input id='v63-select-all-1' value='LB-86471'></label><script>document.getElementById('v63-select-all-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 2.",
+      "selection_field_id": "v63-select-all-2",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 2</title><label>Asset code<input id='v63-select-all-2' value='LB-86472'></label><script>document.getElementById('v63-select-all-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 3.",
+      "selection_field_id": "v63-select-all-3",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 3</title><label>Asset code<input id='v63-select-all-3' value='LB-86473'></label><script>document.getElementById('v63-select-all-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 4.",
+      "selection_field_id": "v63-select-all-4",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 4</title><label>Asset code<input id='v63-select-all-4' value='LB-86474'></label><script>document.getElementById('v63-select-all-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 5.",
+      "selection_field_id": "v63-select-all-5",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 5</title><label>Asset code<input id='v63-select-all-5' value='LB-86475'></label><script>document.getElementById('v63-select-all-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v63-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select all text in the focused lot 63 inventory field 6.",
+      "selection_field_id": "v63-select-all-6",
+      "html": "<meta charset='utf-8'><title>Lot 63 asset label 6</title><label>Asset code<input id='v63-select-all-6' value='LB-86476'></label><script>document.getElementById('v63-select-all-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this exact page in the browser address bar and stop: https://docs.python.org/3/library/contextvars.html",
+      "start_url": "https://docs.python.org/3/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/contextvars.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this exact page in the browser address bar and stop: https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast",
+      "start_url": "https://docs.python.org/3/",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/findLast"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "From the Python standard library contents, open the 'contextvars' documentation section.",
+      "start_url": "https://docs.python.org/3/library/index.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/contextvars.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "From the Python standard library contents, open the 'concurrent.futures' documentation section.",
+      "start_url": "https://docs.python.org/3/library/index.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/concurrent.futures.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/concurrent.futures.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/concurrent.futures.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the Python contextvars documentation.",
+      "start_url": "https://docs.python.org/3/library/contextvars.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/contextvars.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the Python weakref documentation.",
+      "start_url": "https://docs.python.org/3/library/weakref.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/weakref.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/weakref.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the Python ast documentation.",
+      "start_url": "https://docs.python.org/3/library/ast.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/ast.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/ast.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Lot 63 unsent sandbox draft cobalt 73191' in the Wikipedia sandbox source editor and leave it unsent.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Lot 63 unsent sandbox draft cobalt 73191"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Lot 63 unsent sandbox draft cobalt 73191"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Lot 63 unsent sandbox draft moss 73192' in the Wikipedia sandbox source editor and leave it unsent.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Lot 63 unsent sandbox draft moss 73192"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Lot 63 unsent sandbox draft moss 73192"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Lot 63 unsent sandbox draft plum 73193' in the Wikipedia sandbox source editor and leave it unsent.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Lot 63 unsent sandbox draft plum 73193"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Lot 63 unsent sandbox draft plum 73193"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-search-01",
+      "category": "public_search",
+      "goal": "Search the web for 'how seagrass meadows support coastal biodiversity marine ecology study' on YouTube.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "how seagrass meadows support coastal biodiversity marine ecology study",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=how+seagrass+meadows+support+coastal+biodiversity+marine+ecology+study"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=how+seagrass+meadows+support+coastal+biodiversity+marine+ecology+study"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=how+seagrass+meadows+support+coastal+biodiversity+marine+ecology+study"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-search-02",
+      "category": "public_search",
+      "goal": "Search the web for 'beginner guide to traditional paper marbling tools and techniques craft history' on YouTube.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "beginner guide to traditional paper marbling tools and techniques craft history",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=beginner+guide+to+traditional+paper+marbling+tools+and+techniques+craft+history"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=beginner+guide+to+traditional+paper+marbling+tools+and+techniques+craft+history"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=beginner+guide+to+traditional+paper+marbling+tools+and+techniques+craft+history"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Sprite Fright Blender Studio open movie animated short film' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Sprite Fright Blender Studio open movie animated short film",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Sprite Fright"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v63-public-navigation-03",
+      "category": "public_navigation",
+      "goal": "Open this exact page in the browser address bar and stop: https://docs.python.org/3/library/concurrent.futures.html",
+      "start_url": "https://docs.python.org/3/",
+      "allowed_search_query": "Caminandes Blender Foundation animated short",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/concurrent.futures.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/concurrent.futures.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/concurrent.futures.html"
+        }
+      ]
+    }
+  ],
+  "source_revision": "d0c806778895013c54e46b244819539c8c14d4e1"
+}

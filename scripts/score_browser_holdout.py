@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -79,10 +80,52 @@ def _valid_model_trace(row, results, manifest_digest, step_records, *, recovery_
             if call.get("type") == "browser_request":
                 answers = raw_response.get("answers")
                 approval = answers.get("browser_request") if isinstance(answers, dict) else None
+                if common_invalid or not isinstance(approval, dict):
+                    valid_call = False
+                    break
                 probability = call.get("probability")
-                if (common_invalid or not isinstance(approval, dict) or approval.get("type") != "noul"
-                        or approval.get("noul") != probability
-                        or not isinstance(probability, (int, float)) or isinstance(probability, bool)):
+                if approval.get("type") == "noul":
+                    # Retain support for the earlier binary intent-gate traces.
+                    if (approval.get("noul") != probability
+                            or not _is_probability(probability)):
+                        valid_call = False
+                        break
+                    continue
+                if approval.get("type") != "choice":
+                    valid_call = False
+                    break
+                classification = approval.get("choice")
+                allowed_classifications = {
+                    "browser_request", "not_browser_request", "unclear",
+                }
+                probabilities = approval.get("probabilities")
+                if not isinstance(probabilities, dict):
+                    probabilities = {}
+                browser_probability = probabilities.get("browser_request")
+                if browser_probability is None:
+                    browser_probability = (
+                        approval.get("confidence") if classification == "browser_request" else 0.0
+                    )
+                classification_confidence = approval.get("confidence")
+                if classification_confidence is None:
+                    classification_confidence = probabilities.get(classification)
+                recorded_classification_confidence = call.get("classification_confidence")
+                if (
+                    classification not in allowed_classifications
+                    or call.get("classification") != classification
+                    or not _is_probability(probability)
+                    or not _is_probability(browser_probability)
+                    or not _is_probability(classification_confidence)
+                    or not _is_probability(recorded_classification_confidence)
+                    or not math.isclose(float(probability), float(browser_probability), abs_tol=1e-9)
+                    or not math.isclose(
+                        float(recorded_classification_confidence), float(classification_confidence),
+                        abs_tol=1e-9,
+                    )
+                ):
+                    valid_call = False
+                    break
+                if classification != "browser_request" and actions[index] not in {"ignore", "ask_user"}:
                     valid_call = False
                     break
                 continue
@@ -156,10 +199,15 @@ def _is_sha256(value):
     return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
+def _is_probability(value):
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and 0.0 <= value <= 1.0)
+
+
 def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
     cases = manifest["cases"]
     rows = results["results"]
-    if manifest.get("split") != "held-out" or results.get("manifest_sha256") != manifest_digest:
+    if manifest.get("split") not in {"held-out", "fresh-held-out"} or results.get("manifest_sha256") != manifest_digest:
         raise ValueError("Results must identify the exact held-out manifest")
     case_ids = [case["id"] for case in cases]
     row_ids = [row["id"] for row in rows]

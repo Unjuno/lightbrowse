@@ -7,6 +7,7 @@ from collections import deque
 from io import BytesIO
 import math
 from pathlib import Path
+import unicodedata
 import time
 from typing import Callable, Iterable, Protocol
 import wave
@@ -38,6 +39,11 @@ class ASRResult:
     # Current speech segment only. Kept out of repr/equality and never written
     # to disk; D1 Omni can compare the original waveform with the ASR transcript.
     audio_wav: bytes | None = field(default=None, repr=False, compare=False)
+    # If independent Japanese recognizers disagree, the transcript remains
+    # editable but must not dispatch automatically. Preserve the second
+    # hypothesis only in memory so the decision model can compare it with audio.
+    requires_review: bool = False
+    alternative_transcript: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -59,7 +65,7 @@ class _WhisperTranscription:
 
 def is_auto_submit_confident(result: ASRResult) -> bool:
     """Fail closed on empty, unsupported-language, or low-quality ASR before auto-run."""
-    return not auto_submit_block_reasons(result)
+    return not result.requires_review and not auto_submit_block_reasons(result)
 
 
 def auto_submit_block_reasons(result: ASRResult) -> list[str]:
@@ -358,16 +364,24 @@ class ReazonJapaneseSpeechRecognizer:
 
 
 class LanguageRoutedSpeechRecognizer:
-    """Use multilingual Whisper for both languages and Reazon for empty Japanese output."""
+    """Route Japanese through Reazon and require two Whisper hypotheses for English."""
 
-    def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
+    def __init__(
+        self,
+        multilingual: LocalSpeechRecognizer,
+        japanese: ReazonJapaneseSpeechRecognizer,
+        english_verifier: LocalSpeechRecognizer | None = None,
+    ) -> None:
         self.multilingual = multilingual
         self.japanese = japanese
+        self.english_verifier = english_verifier
 
     def warm_up(self) -> None:
-        # English-only sessions should not load the additional Japanese model.
-        # Reazon loads on first Japanese utterance in ``transcribe``.
+        # Reazon loads only for Japanese; the second English model is
+        # warmed before listening so model loading does not stall a command.
         self.multilingual.warm_up()
+        if self.english_verifier is not None:
+            self.english_verifier.warm_up()
 
     def transcribe(self, samples: np.ndarray, sample_rate: int) -> ASRResult:
         begin = getattr(self.multilingual, "begin_transcription", None)
@@ -380,10 +394,34 @@ class LanguageRoutedSpeechRecognizer:
                 return ASRResult("", "", 0.0, 0.0, None, None)
             detected = session.detected_result()
         if detected.language.casefold() not in {"ja", "jpn"}:
-            return (
+            primary = (
                 self.multilingual.finish_transcription(session)
                 if session is not None
                 else detected
+            )
+            if primary.language.casefold() not in {"en", "eng"}:
+                return primary
+            if self.english_verifier is None:
+                return replace(primary, requires_review=True)
+            try:
+                verifier = self.english_verifier.transcribe(samples, sample_rate)
+            except Exception:
+                return replace(primary, requires_review=True)
+            if not verifier.text.strip() or verifier.language.casefold() not in {"en", "eng"}:
+                return replace(
+                    primary,
+                    inference_seconds=primary.inference_seconds + verifier.inference_seconds,
+                    requires_review=True,
+                    alternative_transcript=verifier.text or None,
+                )
+            conflict = _normalize_transcript_for_consensus(primary.text) != _normalize_transcript_for_consensus(
+                verifier.text
+            )
+            return replace(
+                primary,
+                inference_seconds=primary.inference_seconds + verifier.inference_seconds,
+                requires_review=conflict,
+                alternative_transcript=verifier.text if conflict else None,
             )
         primary = (
             self.multilingual.finish_transcription(session)
@@ -391,7 +429,35 @@ class LanguageRoutedSpeechRecognizer:
             else detected
         )
         if primary.text.strip():
-            return replace(primary, language="ja")
+            try:
+                japanese = self.japanese.transcribe(samples, sample_rate)
+            except Exception:
+                # A second-recognizer failure means the transcript has no
+                # independent cross-check; keep it editable, not hands-free.
+                return replace(primary, language="ja", requires_review=True)
+            if not japanese.text.strip():
+                return replace(
+                    primary,
+                    language="ja",
+                    inference_seconds=primary.inference_seconds + japanese.inference_seconds,
+                    requires_review=True,
+                )
+            conflict = _normalize_transcript_for_consensus(primary.text) != _normalize_transcript_for_consensus(
+                japanese.text
+            )
+            return replace(
+                japanese,
+                language="ja",
+                language_probability=primary.language_probability,
+                inference_seconds=primary.inference_seconds + japanese.inference_seconds,
+                max_no_speech_probability=(
+                    primary.max_no_speech_probability
+                    if primary.max_no_speech_probability is not None
+                    else japanese.max_no_speech_probability
+                ),
+                requires_review=conflict,
+                alternative_transcript=primary.text if conflict else None,
+            )
         try:
             japanese = self.japanese.transcribe(samples, sample_rate)
         except Exception:
@@ -408,6 +474,23 @@ class LanguageRoutedSpeechRecognizer:
                 else japanese.max_no_speech_probability
             ),
         )
+
+
+def _normalize_transcript_for_consensus(text: str) -> str:
+    """Ignore case/punctuation and Japanese spacing, but preserve English word boundaries."""
+    characters = list(text.casefold())
+    normalized: list[str] = []
+    for index, character in enumerate(characters):
+        if character.isspace():
+            previous = next((item for item in reversed(characters[:index]) if not item.isspace()), "")
+            following = next((item for item in characters[index + 1 :] if not item.isspace()), "")
+            if previous.isascii() and previous.isalnum() and following.isascii() and following.isalnum():
+                if not normalized or normalized[-1] != " ":
+                    normalized.append(" ")
+            continue
+        if unicodedata.category(character)[0] not in {"P", "S", "Z"}:
+            normalized.append(character)
+    return "".join(normalized).strip()
 
 
 class VoiceActivitySegmenter:
