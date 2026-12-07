@@ -2,6 +2,16 @@
 
 Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
 
+## 2026-12-08 follow-up on Japanese command datasets
+
+The [NLP-JapComC Japanese Command Corpus](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/) contains 100 Japanese command/query sentences, but its publisher classifies it as a text corpus with no audio. Its CC BY-NC-ND 4.0 terms do not change that modality mismatch, so it cannot be used to measure human voice recognition or spoken intent accuracy.
+
+The [ELRA Japanese Speech Data by Mobile Phone catalog entry](https://catalog.elra.info/en-us/repository/browse/ELRA-S0451/) is a closer audio match: it describes 474 hours of Japanese recordings from 1,245 speakers, including generic, human-machine, smart-home, in-car, and numeric commands. The public catalog lists commercial-use licensing at **€85,557** and does not establish browser-specific task coverage. No purchase or access request was made; this is a procurement lead, not an eligible held-out set.
+
+The [J-CHAT dataset card](https://huggingface.co/datasets/sarulab-speech/J-CHAT) describes human Japanese dialogue audio but requires use solely for purposes under Article 30-4 of Japan's Copyright Act and states commercial use is not admitted. Its dialogue recordings are not a frozen set of browser-command tasks. It is not eligible for the release acceptance gate. The broader [Japanese speech corpus catalog at NII](https://www.nii.ac.jp/dsc/idr/en/speech/) states that its consortium corpora are limited to non-commercial research use, so the existence of an audio corpus there is not, by itself, permission for this product evaluation.
+
+These checks do not identify a rights-compatible Japanese human-spoken browser-command set. No corpus was downloaded, no terms accepted, and no supplier contacted. The bilingual positive voice gate remains open.
+
 ## 2026-12-07 command-speech license follow-up
 
 FutureBeeAI lists both a [Japanese wake-word and command dataset](https://www.futurebeeai.com/dataset/wake-words-and-commands-dataset/wake-words-and-commands-japanese-japan) and a [US English wake-word and command dataset](https://www.futurebeeai.com/dataset/wake-words-and-commands-dataset/wake-words-and-commands-english-us), each described as 20,000+ scripted clips from 50+ speakers. Their examples and categories center on vehicle, voice-assistant, and appliance requests; they are useful candidate material for general speech/command robustness, but they do not provide the browser-specific held-out prompts required here.
