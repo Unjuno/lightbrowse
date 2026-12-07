@@ -7,6 +7,8 @@ This page explains where maintained code and evidence live. Start from the root 
 | Path | Contents | Maintenance rule |
 | --- | --- | --- |
 | `lightbrowse/` | Qt desktop UI, browser adapter, typed action contract, D1 client, speech and provisioning code | Product source. Keep behavior boundaries documented in `docs/specification.md`. |
+| `lightbrowse/app.py` | Main Qt window and UI coordination | Keep the window focused on UI and lifecycle coordination; startup and packaged smoke paths belong in `startup.py`. |
+| `lightbrowse/startup.py` | CLI startup, packaged setup-child dispatch, and startup smoke checks | Keep package startup checks independent from window construction; preserve `app.main` as the compatibility entry point. |
 | `lightbrowse/workers.py` | Background model-setup and browser-goal workers; Qt signals and request bridge | Keep blocking D1/goal execution outside the window class; the UI coordinates workers through signals and queued browser requests. |
 | `lightbrowse/model_runtime.py` | D1 model/runtime selection, writable model-store resolution, and local inference-server lifecycle | Keep process startup and runtime discovery independent of the Qt window; the UI imports only the settings and server boundary it needs. |
 | `lightbrowse/browser_scripts.py` | Page-side JavaScript for DOM observations and frame traversal | Keep injected page logic separate from Qt lifecycle and typed action execution in `qt_browser.py`. |

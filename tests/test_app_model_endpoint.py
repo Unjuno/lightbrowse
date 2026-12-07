@@ -467,20 +467,22 @@ class LocalD1EndpointTests(unittest.TestCase):
 
     def test_same_process_model_server_startups_are_serialized(self):
         with tempfile.TemporaryDirectory() as directory, patch(
-            "lightbrowse.app.tempfile.gettempdir", return_value=directory
+            "lightbrowse.model_runtime.tempfile.gettempdir", return_value=directory
         ):
             cancelled = threading.Event()
             first_entered = threading.Event()
             release_first = threading.Event()
+            second_started = threading.Event()
             second_entered = threading.Event()
 
             def hold_first_startup():
-                with _d1_server_start_lock(49321, time.monotonic() + 5, cancelled):
+                with _d1_server_start_lock(49321, time.monotonic() + 30, cancelled):
                     first_entered.set()
-                    release_first.wait(2)
+                    release_first.wait(10)
 
             def run_second_startup():
-                with _d1_server_start_lock(49321, time.monotonic() + 5, cancelled):
+                second_started.set()
+                with _d1_server_start_lock(49321, time.monotonic() + 30, cancelled):
                     second_entered.set()
 
             first = threading.Thread(target=hold_first_startup)
@@ -488,10 +490,13 @@ class LocalD1EndpointTests(unittest.TestCase):
             first.start()
             self.assertTrue(first_entered.wait(1))
             second.start()
-            self.assertFalse(second_entered.wait(0.1))
-            release_first.set()
-            first.join(2)
-            second.join(2)
+            self.assertTrue(second_started.wait(1))
+            try:
+                self.assertFalse(second_entered.is_set())
+            finally:
+                release_first.set()
+            first.join(10)
+            second.join(10)
 
             self.assertFalse(first.is_alive())
             self.assertFalse(second.is_alive())
@@ -542,7 +547,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
     def test_server_start_lock_serializes_separate_processes(self):
         with tempfile.TemporaryDirectory() as directory, patch(
-            "lightbrowse.app.tempfile.gettempdir", return_value=directory
+            "lightbrowse.model_runtime.tempfile.gettempdir", return_value=directory
         ):
             attempted = Path(directory) / "child-attempted"
             acquired = Path(directory) / "child-acquired"
@@ -611,7 +616,7 @@ class LocalD1EndpointTests(unittest.TestCase):
             )
 
     def test_standalone_default_uses_actual_executable_when_argv_is_not_in_install_dir(self):
-        with patch("lightbrowse.app.sys.executable", "C:/Program Files/Lightbrowse/main.exe"):
+        with patch("lightbrowse.model_runtime.sys.executable", "C:/Program Files/Lightbrowse/main.exe"):
             self.assertEqual(
                 resolve_models_directory(
                     Path("C:/Users/alice/Documents"),

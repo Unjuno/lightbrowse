@@ -22,7 +22,7 @@ class PackagedSetupChildTests(unittest.TestCase):
                 "C:\\isolated\\models", "--backend", "cpu",
             ]
             with (
-                patch("lightbrowse.app.sys.argv", command_line),
+                patch("lightbrowse.startup.sys.argv", command_line),
                 patch.dict(os.environ, {"LIGHTBROWSE_SETUP_CHILD": "download_asr.py"}),
                 patch("lightbrowse.provisioning.setup_script_directory", return_value=setup_dir),
                 patch.object(runpy, "run_path") as run_path,
@@ -37,7 +37,7 @@ class PackagedSetupChildTests(unittest.TestCase):
         from lightbrowse.app import main
 
         with (
-            patch("lightbrowse.app.sys.argv", ["main.exe", "--provision-local-assets-child"]),
+            patch("lightbrowse.startup.sys.argv", ["main.exe", "--provision-local-assets-child"]),
             patch.dict(os.environ, {"LIGHTBROWSE_SETUP_CHILD": "arbitrary.py"}),
             patch.object(runpy, "run_path") as run_path,
         ):

@@ -4,6 +4,10 @@ Windows review workflow [47724816702](https://github.com/Unjuno/lightbrowse/acti
 
 Human-spoken bilingual acceptance, exact-package active-use privacy, complete D1 first-run provisioning, third-party redistribution/relink clearance, durable source delivery, and trusted signing remain open. Release remains **NOT READY**.
 
+## 2026-12-07 startup boundary cleanup
+
+The desktop startup dispatcher and packaged smoke checks now live in `lightbrowse/startup.py`; `lightbrowse/app.py` retains the Qt window and a compatibility `main()` facade, while the root `main.py` imports the dedicated startup entry point. Tests now patch the modules that own startup arguments and model-runtime globals. The same-process startup-lock test synchronizes on the second thread starting its attempt and uses a 30-second deadline instead of relying on a 100 ms scheduling window. The current source suite passed **750 tests**, and that lock test passed 20 consecutive focused runs. A wheel built with the declared isolated build requirements includes `lightbrowse/startup.py` and retains the `lightbrowse.app:main` console-script target. This is a local structural change; no new Windows review build or release gate is claimed. The human-speech, active-use privacy, first-run model provisioning, full third-party distribution/relink, durable source delivery, and trusted-signing gates above remain open.
+
 ## 2026-12-07 page-script module extraction
 
 Commit `94312a518cbf9b5c4986f9cccc572cd040aa4c4e` moved the unchanged page-side observation and frame-traversal JavaScript from `lightbrowse/qt_browser.py` into `lightbrowse/browser_scripts.py`; the repository layout guide now records this boundary. The moved script text was compared byte-for-byte with its previous source. The Qt browser integration suite passed **73 tests**, the complete local source suite passed **750 tests**, and an external wheel audit confirmed both modules are included in the distribution wheel.
