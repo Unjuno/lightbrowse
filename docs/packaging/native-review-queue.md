@@ -6,14 +6,17 @@ This is a technical review queue for the exact Windows review package below. It 
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 47898310743](https://github.com/Unjuno/lightbrowse/actions/runs/47898310743), manually dispatched on 2026-12-08 |
-| Source commit | `564ab3bb948e03b30e183176238a00feb7343efa` |
-| Package executable | `main.exe`, SHA-256 `80fbfd9f0558f384816522f1158540a976e9812f9252074acccc3493a0792588` |
-| Package inventory | 592 files; SHA-256 `027000c81ce79068f00c283c281ad37187176c113f99fda3391282e457a21c2d` |
-| Native PE inventory | 115 rows; CSV SHA-256 `aebabc5e1d7c6dd075b30ad4aa685a09512bd465ba5ee5a2ffae875cd7af6541` |
-| Candidate crosswalk | CSV SHA-256 `7c05e9e104d67fc3e3da65fa93ba0d8b1eaf59199312892e30a0488a8d4d27d3`; all 115 rows say `UNREVIEWED` |
-| Python component manifest | `components.json`, SHA-256 `21ad079f294c6cff59c39d5954a00747cd5443080f8787d034f32a6c185af5fc` |
-| Audit artifact | `lightbrowse-windows-audit-47898310743`, GitHub artifact ID `16096926006`; local copy used for this queue: `D:\CodexData\Lightbrowse\audit-47898310743\` |
+| Workflow | [Windows review run 47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774), manually dispatched on 2026-12-08 |
+| Source commit | `0c2d3b7f98ddfadf8afb75d5220ef8ff17cd216c` |
+| Package executable | `main.exe`, SHA-256 `a22ed617aa1ab7c30dc416b341fd39265bea52079ceac7b38b199178db56a57a` |
+| Package inventory | 592 files / 589,119,939 bytes; CSV SHA-256 `033df94c03bfa803c9748609b086b8f866e4c7219752460d1dec2bb0bcda7657` |
+| Native PE inventory | 115 rows; CSV SHA-256 `e8028131edaeeddd2960866fecfe23de830b5c503dd85ebe425a1d8ba80fadd0` |
+| Candidate crosswalk | CSV SHA-256 `7a0494914e4a0faf0316d889495270bc56726a46e913a985ca4569d60ec110cc`; all 115 rows say `UNREVIEWED` |
+| License-material index | 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0` |
+| Python component manifest | `components.json`, SHA-256 recorded in the audit artifact; 37 components, no missing license files or expressions |
+| Audit artifact | `lightbrowse-windows-audit-47905406774`, GitHub artifact ID `16098362686`; local copy used for this queue: `D:\CodexData\Lightbrowse\audit-47905406774\` |
+| Package artifact | `lightbrowse-windows-review-47905406774`, artifact ID `16099782406`; expires 2026-12-14 20:11 UTC |
+| Corresponding-source artifact | `lightbrowse-qt-module-source-companion-47905406774`, artifact ID `16100175994`; expires 2027-01-06 20:10 UTC |
 
 The package, audit, and Qt/PySide corresponding-source artifacts are temporary GitHub Actions artifacts, not a durable source offer. Their exact contents must be retained or reacquired and re-hashed before relying on them later. The package artifact expires 2026-12-14; the audit and source companion expire 2027-01-06.
 
@@ -24,19 +27,20 @@ Counts below are generated candidate labels from the crosswalk, not confirmed ow
 | Candidate label | Files | Review focus |
 | --- | ---: | --- |
 | Qt for Python | 36 | Identify each binding/plugin module; select and satisfy the applicable license path; confirm binding/source correspondence and relinking requirements. |
-| Python runtime | 24 | Confirm each signed extension is part of the pinned CPython runtime; identify embedded third-party code, notices, and corresponding-source obligations. |
+| Python runtime | 22 | Confirm each signed extension is part of the pinned CPython runtime; identify embedded third-party code, notices, and corresponding-source obligations. |
 | Qt / Chromium WebEngine | 20 | Map Qt libraries to the exact Qt and Chromium SBOM/SPDX records; inspect each notice, source archive, build correspondence, and applicable license option. |
+| OpenSSL | 2 | Confirm CPython's `libcrypto-3.dll` and `libssl-3.dll` are the pinned OpenSSL 3.5.9 build and that the staged notice covers the exact payload. |
 | NumPy | 14 | Map every DLL/PYD to the packaged NumPy build and its bundled native dependencies; verify all applicable notices. |
 | Microsoft Windows runtime | 6 | Identify the precise redistributable component and version; verify the redistribution grant and required notices for the packaged files. |
 | ONNX Runtime | 4 | Confirm the exact wheel payload, bundled third-party libraries, component notices, and applicable source duties. |
 | ctranslate2 | 2 | Confirm wheel payload ownership and notices, including any bundled runtime libraries. |
 | Other individually mapped candidates | 9 | Review cffi, hf-xet, Intel runtime, Lightbrowse entry point, PortAudio/sounddevice, PyYAML, sherpa-onnx, tokenizers, and webrtcvad-wheels against their exact files and distribution records. |
 
-The generated crosswalk has **51 rows with no license-expression candidate** (24 Python runtime, 20 Qt/Chromium WebEngine, 6 Microsoft runtime, and 1 Intel runtime) and **7 rows with no notice path** (6 Microsoft runtime and 1 Intel runtime). A populated candidate expression or notice path is only a lead; it does not prove that the candidate applies to the exact binary.
+The generated crosswalk has **27 rows with no license-expression candidate** (20 Qt/Chromium WebEngine, 6 Microsoft runtime, and 1 Intel runtime) and **7 rows with no notice path** (6 Microsoft runtime and 1 Intel runtime). Compared with run 47898310743, all 22 remaining CPython runtime files now have a `PSF-2.0` candidate and both OpenSSL DLLs are mapped to the separately staged `Apache-2.0` candidate. A populated candidate expression or notice path is only a lead; it does not prove that the candidate applies to the exact binary.
 
 ### Known crosswalk correction
 
-In this exact run, `libcrypto-3.dll` and `libssl-3.dll` were attributed to the general Python runtime because the generator preferred the Python Software Foundation signature. Python 3.14.10 documents the PSF License Version 2 for Python itself and that OpenSSL 3 uses Apache-2.0; the exact audit package also contains the pinned OpenSSL 3.5.9 notice at `licenses/Native/openssl-3.5.9/LICENSE.txt` ([Python 3.14 license and third-party notices](https://docs.python.org/3.14/license.html)). The current worktree now records `PSF-2.0` for CPython and maps those two Python-signed DLLs to the supplemental OpenSSL record with an `Apache-2.0` candidate expression. This remains candidate metadata, not a per-file legal determination: bundled third-party code still needs review. Focused tests pass, but the old exact-package crosswalk is unchanged; these corrections only count after a newly built package produces a matching crosswalk and inventory.
+In the previous exact run, `libcrypto-3.dll` and `libssl-3.dll` were attributed to the general Python runtime because the generator preferred the Python Software Foundation signature. The crosswalk change is now present in run 47905406774's package-bound audit: those two files map to the pinned OpenSSL 3.5.9 notice and `Apache-2.0` candidate, while the 22 remaining CPython files map to `PSF-2.0`. Python 3.14.10 documents the PSF License Version 2 for Python itself and that OpenSSL 3 uses Apache-2.0 ([Python 3.14 license and third-party notices](https://docs.python.org/3.14/license.html)). This remains candidate metadata, not a per-file legal determination: bundled third-party code still needs review. All 115 rows remain unreviewed.
 
 ## Per-file review record
 

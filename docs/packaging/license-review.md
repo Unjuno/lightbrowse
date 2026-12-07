@@ -2,7 +2,25 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest PR package review remains run [47890482371](https://github.com/Unjuno/lightbrowse/actions/runs/47890482371). The newer exact branch-head run [47898310743](https://github.com/Unjuno/lightbrowse/actions/runs/47898310743) is recorded below and in the [release status](../evaluation/current-status.md).
+The latest PR package review remains run [47890482371](https://github.com/Unjuno/lightbrowse/actions/runs/47890482371). The latest exact branch-head run is [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774); its audit record is below and in the [release status](../evaluation/current-status.md).
+
+## 2026-12-08 latest exact branch-head package and source companion (run 47905406774)
+
+The manually dispatched Windows review workflow completed successfully on source commit `0c2d3b7f98ddfadf8afb75d5220ef8ff17cd216c`. Hosted locked tests, process-tree regression, package build, Qt WebEngine/render checks, clean-folder and per-user install/launch/uninstall checks, package inventory, and the exact-package idle probe passed. The package contains 592 files / 589,119,939 bytes; `main.exe` SHA-256 is `a22ed617aa1ab7c30dc416b341fd39265bea52079ceac7b38b199178db56a57a`, Authenticode **NotSigned**. The 20-second `--no-microphone` probe exited 0 with no sampled endpoints, child processes, or monitored-root files. It does not exercise active listening, ASR/D1, provisioning, or browsing.
+
+The exact package's inventory and audit report record:
+
+- Package inventory CSV SHA-256: `033df94c03bfa803c9748609b086b8f866e4c7219752460d1dec2bb0bcda7657`.
+- Native PE inventory CSV SHA-256: `e8028131edaeeddd2960866fecfe23de830b5c503dd85ebe425a1d8ba80fadd0`.
+- Candidate crosswalk CSV SHA-256: `7a0494914e4a0faf0316d889495270bc56726a46e913a985ca4569d60ec110cc`.
+- License-material index: 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0`.
+- Python manifest: 37 distributions, zero missing license files or candidate expressions.
+
+The crosswalk still has 115 native rows and all remain **UNREVIEWED**. It has 27 rows without a candidate expression (20 Qt/Chromium, 6 Microsoft runtime, 1 Intel) and 7 without a notice path (6 Microsoft, 1 Intel). The generator now maps the two `libcrypto-3.dll` / `libssl-3.dll` entries to the pinned OpenSSL 3.5.9 `Apache-2.0` candidate and the remaining CPython 3.14.10 runtime files to a `PSF-2.0` candidate. These are traceable classification candidates, not legal determinations or redistribution clearance.
+
+Artifact IDs and retention: audit artifact `16098362686` (`lightbrowse-windows-audit-47905406774`), package artifact `16099782406` (`lightbrowse-windows-review-47905406774`), and corresponding-source artifact `16100175994` (`lightbrowse-qt-module-source-companion-47905406774`). The package expires **2026-12-14 20:11 UTC**; audit and source companion expire **2027-01-06 20:10 UTC**. Their temporary nature means the source companion is not a durable source offer. Audit files were downloaded to `D:/CodexData/Lightbrowse/audit-47905406774/`. The package artifact was not independently extracted and matched file-by-file; its inventory is not independent verification.
+
+The workflow staged the hash-verified Qt WebEngine 6.140.0, PySide6 and Qt 6.12.0 source archives listed in the previous exact branch-head review below. This run supersedes its package identity and expiry timestamps; it does not resolve source-offer, per-file license, Microsoft runtime eligibility, model-term, active-use privacy, or signing gates.
 
 ## 2026-12-08 exact branch-head package and source companion (run 47898310743)
 
