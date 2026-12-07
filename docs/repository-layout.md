@@ -6,7 +6,8 @@ This page explains where maintained code and evidence live. Start from the root 
 
 | Path | Contents | Maintenance rule |
 | --- | --- | --- |
-| `lightbrowse/` | Application, browser adapter, typed action contract, D1 client, speech and provisioning code | Product source. Keep behavior boundaries documented in `docs/specification.md`. |
+| `lightbrowse/` | Qt desktop UI, browser adapter, typed action contract, D1 client, speech and provisioning code | Product source. Keep behavior boundaries documented in `docs/specification.md`. |
+| `lightbrowse/workers.py` | Background model-setup and browser-goal workers; Qt signals and request bridge | Keep blocking D1/goal execution outside the window class; the UI coordinates workers through signals and queued browser requests. |
 | `lightbrowse/model_runtime.py` | D1 model/runtime selection, writable model-store resolution, and local inference-server lifecycle | Keep process startup and runtime discovery independent of the Qt window; the UI imports only the settings and server boundary it needs. |
 | `lightbrowse/d1_*.py` | D1 choice protocol, loopback transport, goal/value verification, and one-step planner | `d1_decision.py` is the compatibility facade; implementation belongs in the responsibility-specific module. |
 | `tests/` | Unit, integration, package, and release-gate checks | Tests are grouped by the component or gate they exercise. |

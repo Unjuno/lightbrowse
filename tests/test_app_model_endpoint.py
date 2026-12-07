@@ -61,7 +61,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         )
 
     def test_explicit_page_postcondition_is_not_overruled_by_audio_goal_false_negative(self):
-        from lightbrowse.app import _AgentWorker
+        from lightbrowse.workers import _AgentWorker
 
         observation = Observation(
             "observation-1",
@@ -104,9 +104,9 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
 
         with (
-            patch("lightbrowse.app.D1Planner", FakePlanner),
-            patch("lightbrowse.app.D1GoalVerifier", FakeAudioGoalVerifier),
-            patch("lightbrowse.app.AgentLoop", FakeLoop),
+            patch("lightbrowse.workers.D1Planner", FakePlanner),
+            patch("lightbrowse.workers.D1AudioFieldVerifier", FakeAudioGoalVerifier),
+            patch("lightbrowse.workers.AgentLoop", FakeLoop),
         ):
             worker.run()
 
@@ -805,7 +805,7 @@ class LocalD1EndpointTests(unittest.TestCase):
                 _D1Server()
 
     def test_voice_typing_completion_must_match_original_audio(self):
-        from lightbrowse.app import _AgentWorker
+        from lightbrowse.workers import _AgentWorker
 
         observation = Observation(
             "observation-1", "https://fixture.test/", candidates=("search",)
@@ -860,10 +860,10 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
 
         with (
-            patch("lightbrowse.app.D1Planner", FakePlanner),
-            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
-            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
-            patch("lightbrowse.app.AgentLoop", FakeLoop),
+            patch("lightbrowse.workers.D1Planner", FakePlanner),
+            patch("lightbrowse.workers.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.workers.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.workers.AgentLoop", FakeLoop),
         ):
             worker.run()
 
@@ -873,7 +873,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertEqual(seen["planner_input_language"], "ja")
 
     def test_audio_approved_alternative_can_be_verified_when_asr_goal_text_differs(self):
-        from lightbrowse.app import _AgentWorker
+        from lightbrowse.workers import _AgentWorker
 
         observation = Observation(
             "observation-alt", "https://fixture.test/", candidates=("search",),
@@ -935,10 +935,10 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
 
         with (
-            patch("lightbrowse.app.D1Planner", FakePlanner),
-            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
-            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
-            patch("lightbrowse.app.AgentLoop", FakeLoop),
+            patch("lightbrowse.workers.D1Planner", FakePlanner),
+            patch("lightbrowse.workers.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.workers.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.workers.AgentLoop", FakeLoop),
         ):
             worker.run()
 
@@ -948,7 +948,7 @@ class LocalD1EndpointTests(unittest.TestCase):
         self.assertFalse(seen["initial_check"].requires_user)
 
     def test_multi_field_voice_entry_does_not_stop_after_first_approved_value(self):
-        from lightbrowse.app import _AgentWorker
+        from lightbrowse.workers import _AgentWorker
 
         goal = 'Set Search query to "lunar eclipse" and Category to Video. Leave the form open.'
         first = Observation(
@@ -1026,10 +1026,10 @@ class LocalD1EndpointTests(unittest.TestCase):
         worker.result_ready.connect(lambda result: seen.__setitem__("result", result))
 
         with (
-            patch("lightbrowse.app.D1Planner", FakePlanner),
-            patch("lightbrowse.app.LiveGoalVerifier", FakeLiveVerifier),
-            patch("lightbrowse.app.D1AudioFieldVerifier", FakeAudioFieldVerifier),
-            patch("lightbrowse.app.AgentLoop", FakeLoop),
+            patch("lightbrowse.workers.D1Planner", FakePlanner),
+            patch("lightbrowse.workers.LiveGoalVerifier", FakeLiveVerifier),
+            patch("lightbrowse.workers.D1AudioFieldVerifier", FakeAudioFieldVerifier),
+            patch("lightbrowse.workers.AgentLoop", FakeLoop),
         ):
             worker.run()
 
