@@ -16,6 +16,7 @@ This page explains where maintained code and evidence live. Start from the root 
 | `tests/` | Unit, integration, package, and release-gate checks | Tests are grouped by the component or gate they exercise. |
 | `scripts/` | Setup/build commands, evaluation runners, and diagnostics | Keep command paths stable: workflows, tests, and historical reports call these paths directly. The index distinguishes supported entry points from diagnostics and versioned generators. |
 | `docs/` | Specification, architecture, current status, and dated evidence | Use `docs/README.md` and `docs/evaluation/current-status.md` as entry points. Dated reports and frozen manifests/results preserve provenance; do not rename, regenerate, or overwrite them to make a score look current. |
+| `docs/development-setup.md` | Developer environment, model provisioning, evaluation, and diagnostic instructions | Keep the root README concise; update this guide when setup commands or prerequisites change. Commands assume the repository root as the working directory. |
 | `licenses/` | Third-party notices, license texts, and package source materials | Preserve source paths and checksums used by package audits. |
 | `.github/workflows/` | CI and Windows package review workflow | Update path filters whenever tracked build inputs move. |
 | `.codex/agents/` | Project-specific AgentMD model profiles | These are intentional repository configuration, not local cache. |

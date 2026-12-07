@@ -1,3 +1,7 @@
+## 2026-12-07 current Windows review
+
+Windows review workflow [47731238738](https://github.com/Unjuno/lightbrowse/actions/runs/47731238738) is in progress for source commit `70021c8882c77d8a21183f8d2173e9335453c8e5`. The locked suite passed **750 tests**; the unsigned package build and package audit are still running. The latest completed exact-package result is [47729808776](../packaging/windows-review-47729808776.md). Do not treat the pending run as package evidence.
+
 ## 2026-12-07 previous Windows review package
 
 Windows review workflow [47729808776](https://github.com/Unjuno/lightbrowse/actions/runs/47729808776) passed for PR head `ebc4ccf5ea281d1b6173fe09791acef964171622`; the locked Windows suite passed **750 tests**, and the unsigned package plus Qt/source materials built successfully. The 592-file package is 589,282,874 bytes; `main.exe` SHA-256 `2f733170850d3865ca2ab63ff4c70099fc3b96e6bf02e586da2416c678a8c4aa`; Authenticode is **NotSigned**. The exact-package 20-second startup probe had the microphone disabled and used the default blank page, found no sampled process-owned endpoints or files in monitored roots, and exited normally. It is not active-use privacy evidence. The source companion and package are temporary Actions artifacts. See the [exact review report](../packaging/windows-review-47729808776.md).
