@@ -1,5 +1,9 @@
 # Historical evaluation log
 
+## 2026-12-08 D1 selected-action finalizer extraction
+
+Moved the post-selection spoken-value preflight, alternate-ASR-value recovery, visual-target confirmation, and intent-approval metadata preservation from the 1,800-line `D1Planner.decide()` method into `lightbrowse/d1_action_finalizer.py`. The planner still chooses the action; the extracted component only validates the already-selected action before returning it. The architecture map now records this boundary. The focused planner and recovery suites passed **103 tests and 2 subtests**; the complete source suite passed **713 tests and 242 subtests** in 58.97 seconds. `ruff check` and Black formatting checks passed for the new module. This is a structural refactor and regression result, not new voice-accuracy evidence. The Windows package review run 47881226191 predates this source change; rerun the package workflow for a matching artifact.
+
 ## 2026-12-08 latest PR Windows review build
 
 The latest PR head `efbdfdc3bb6452393518d9a677c50610b12a9014` passed workflow [47877582308](https://github.com/Unjuno/lightbrowse/actions/runs/47877582308); the audit binds to merge/source commit `b44eb7db3d79439a96595bd5e6267e4ca194e524`. All **709 tests** and process-tree regression passed, along with package build, WebEngine runtime staging, package smoke, clean-folder startup, per-user install/launch/shortcut/uninstall, model-store preservation, and inventory. The package has 592 files / 589,100,879 bytes; `main.exe` SHA-256 is `8d0c8c1c17983a52fbcba7957545143348256ca519330b06bb339251532ea895`, Authenticode `NotSigned`. Its exact-package 20-second `--no-microphone` probe exited 0 with no sampled endpoints, child processes, or monitored-root files; this does not test active voice/model/browser use. The PR event skipped Qt/PySide corresponding-source staging. The external audit bundle is `D:/CodexData/Lightbrowse/audit-47877582308/`. Release remains **NOT READY**.

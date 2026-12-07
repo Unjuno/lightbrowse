@@ -14,7 +14,8 @@ flowchart LR
   Intent -->|approved request| Loop[Bounded observe-decide-act loop\nlightbrowse/agent_loop.py]
   Loop --> Offers[Typed action candidates\nlightbrowse/browser_actions.py]
   Offers --> D1[D1 Omni typed choice\nlightbrowse/d1_decision.py]
-  D1 --> Validate[Validate type, target, observation freshness]
+  D1 --> Finalizer[Validate dictated values and visual references\nlightbrowse/d1_action_finalizer.py]
+  Finalizer --> Validate[Validate type, target, observation freshness]
   Validate --> Browser[Qt WebEngine observation and executor\nlightbrowse/qt_browser.py]
   Browser --> Loop
   Loop --> Verify[Independent goal check\nlightbrowse/goal_state_verifier.py]
@@ -37,7 +38,8 @@ flowchart LR
 | ASR asset resolution | `lightbrowse/asr_assets.py` | Selecting the pinned English and Japanese ASR snapshots and rejecting incomplete stores | Downloading assets, accepting licenses, or silently substituting an unpinned model |
 | D1 asset identity | `lightbrowse/model_assets.py` | Resolving the supported D1 model/projector filenames and checking artifact size/hash | Downloading weights, accepting terms, or starting the inference process |
 | D1 request construction | `lightbrowse/d1_requests.py` | Bounded page/action context, screenshot/audio attachment, candidate diversity, URL redaction, and spoken-value preflight requests | Calling the model, selecting a browser action, or deciding task completion |
-| Decision planning | `lightbrowse/d1_decision.py` | Organizing available actions, asking D1 to choose, and mapping the selected choice to one offered action | Request transport, response-contract validation, or inventing actions absent from the offered choices |
+| Decision planning | `lightbrowse/d1_decision.py` | Organizing available actions, asking D1 to choose, and mapping the selected choice to one offered action | Request transport, response-contract validation, post-selection speech/visual checks, or inventing actions absent from the offered choices |
+| Selected-action checks | `lightbrowse/d1_action_finalizer.py` | Checking dictated values against the original audio and requiring D1 confirmation for visually referenced clicks before returning a selected action | Choosing the browser action, changing the user's goal, or executing an action |
 | Decision-call trace | `lightbrowse/d1_trace.py` | One-shot attachment of the original audio to an action choice and privacy-filtered request/response provenance rows | Intent classification, action selection, or persisting raw audio |
 | D1 response contract | `lightbrowse/d1_protocol.py` | Typed choice values and validation of `choice` / `noul` answers against offered options | Sending requests, retrying with a guessed answer, or selecting a browser action |
 | Local model transport | `lightbrowse/d1_transport.py` | Loopback endpoint validation, bounded HTTP response reads, redirect blocking, and transport errors | Prompt construction, page interpretation, or selecting actions |
