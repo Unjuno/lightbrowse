@@ -53,6 +53,57 @@ class NativeComponentCrosswalkTests(unittest.TestCase):
                 self.assertIn("CPython runtime dependency", basis)
                 self.assertEqual(candidates, [owner])
 
+    def test_uses_qt_webengine_package_spdx_as_candidate_for_matching_native_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "package"
+            spdx = package / "licenses" / "QtWebEngine" / "SPDX" / "qtwebengine-6.140.0.spdx.json"
+            spdx.parent.mkdir(parents=True)
+            (package / "qt6webenginecore.dll").write_bytes(b"webengine core")
+            (package / "QtWebEngineProcess.exe").write_bytes(b"webengine helper")
+            spdx.write_text(json.dumps({
+                "files": [{
+                    "fileName": "./bin/Qt6WebEngineCore.dll",
+                    "licenseConcluded": "LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only",
+                }],
+                "packages": [{
+                    "name": "QtWebEngineProcess",
+                    "licenseConcluded": "LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0",
+                }],
+            }), encoding="utf-8")
+            components = root / "components.json"
+            components.write_text(json.dumps({"components": []}), encoding="utf-8")
+
+            package_files = [package / "qt6webenginecore.dll", package / "QtWebEngineProcess.exe", spdx]
+            inventory = root / "package.csv"
+            with inventory.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=("path", "bytes", "sha256"))
+                writer.writeheader()
+                for path in package_files:
+                    data = path.read_bytes()
+                    writer.writerow({"path": path.relative_to(package).as_posix(), "bytes": len(data),
+                                     "sha256": hashlib.sha256(data).hexdigest()})
+            native = root / "native.csv"
+            with native.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=("path", "bytes", "sha256", "authenticode_status",
+                                                            "signer_subject", "signer_thumbprint"))
+                writer.writeheader()
+                for path in package_files[:2]:
+                    data = path.read_bytes()
+                    writer.writerow({"path": path.relative_to(package).as_posix(), "bytes": len(data),
+                                     "sha256": hashlib.sha256(data).hexdigest(),
+                                     "authenticode_status": "Valid", "signer_subject": "CN=The Qt Company",
+                                     "signer_thumbprint": "test"})
+
+            rows = build_crosswalk(package, inventory, native, components)
+
+        by_path = {row["path"].casefold(): row for row in rows}
+        self.assertIn("LGPL-3.0-only", by_path["qt6webenginecore.dll"]["license_expression_candidates"])
+        self.assertIn("qtwebengine-6.140.0.spdx.json", by_path["qt6webenginecore.dll"]["source_references"])
+        self.assertIn("GPL-3.0-only WITH Qt-GPL-exception-1.0",
+                      by_path["qtwebengineprocess.exe"]["license_expression_candidates"])
+        self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
+
     def test_marks_composite_native_dependencies_without_calling_them_ambiguous(self):
         components = {
             "sherpa-onnx": {"name": "sherpa-onnx"},

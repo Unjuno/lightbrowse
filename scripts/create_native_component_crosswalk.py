@@ -137,6 +137,45 @@ def _candidate(path: str, signer: str, components: dict[str, dict], runtimes: di
     return "unresolved", "no reliable component match", []
 
 
+def _qt_webengine_spdx_candidates(package_root: Path) -> tuple[dict[str, str], str | None]:
+    """Read package-specific Qt WebEngine file/package expressions when present.
+
+    The generated SPDX is a candidate source, not proof that a particular
+    redistributed binary is licensed under every listed alternative. Keep
+    matching rows explicitly unreviewed.
+    """
+    spdx_directory = package_root / "licenses" / "QtWebEngine" / "SPDX"
+    candidates = sorted(
+        path for path in spdx_directory.glob("qtwebengine-*.spdx.json")
+        if re.fullmatch(r"qtwebengine-\d+(?:\.\d+)+\.spdx\.json", path.name, re.IGNORECASE)
+    )
+    if not candidates:
+        return {}, None
+    if len(candidates) != 1:
+        raise ValueError("expected at most one versioned Qt WebEngine SPDX candidate in the package")
+    spdx_path = candidates[0]
+    document = json.loads(spdx_path.read_text(encoding="utf-8-sig"))
+    result: dict[str, str] = {}
+    for item in document.get("files", []):
+        if not isinstance(item, dict) or not isinstance(item.get("fileName"), str):
+            continue
+        name = PurePosixPath(item["fileName"].replace("\\", "/")).name.casefold()
+        expression = item.get("licenseConcluded")
+        if not isinstance(expression, str) or expression in {"NOASSERTION", "NONE"}:
+            expression = item.get("licenseInfoInFile")
+        if isinstance(expression, str) and expression not in {"NOASSERTION", "NONE"}:
+            result[name] = expression
+    for item in document.get("packages", []):
+        if not isinstance(item, dict) or item.get("name") != "QtWebEngineProcess":
+            continue
+        expression = item.get("licenseConcluded")
+        if not isinstance(expression, str) or expression in {"NOASSERTION", "NONE"}:
+            expression = item.get("licenseDeclared")
+        if isinstance(expression, str) and expression not in {"NOASSERTION", "NONE"}:
+            result["qtwebengineprocess.exe"] = expression
+    return result, spdx_path.relative_to(package_root).as_posix()
+
+
 def build_crosswalk(package_root: str | Path, package_inventory_path: str | Path, native_inventory_path: str | Path,
                     components_path: str | Path) -> list[dict[str, str]]:
     root = Path(package_root).resolve(strict=True)
@@ -146,6 +185,7 @@ def build_crosswalk(package_root: str | Path, package_inventory_path: str | Path
     if not isinstance(document, dict):
         raise ValueError("Python component manifest must be a JSON object")
     components, runtimes = _components(document)
+    qt_spdx_candidates, qt_spdx_reference = _qt_webengine_spdx_candidates(root)
     rows = []
     for key, binary in sorted(native.items(), key=lambda item: item[1]["path"].casefold()):
         packaged = package.get(key)
@@ -164,6 +204,11 @@ def build_crosswalk(package_root: str | Path, package_inventory_path: str | Path
         notices = []
         sources = []
         expressions = []
+        qt_spdx_expression = qt_spdx_candidates.get(PurePosixPath(binary["path"]).name.casefold())
+        if name == "Qt / Chromium WebEngine" and qt_spdx_expression and qt_spdx_reference:
+            expressions.append(qt_spdx_expression)
+            sources.append(f"{qt_spdx_reference} (Qt-generated SPDX candidate for packaged component)")
+            basis += "; Qt WebEngine package-specific SPDX file/package record"
         for component in candidates:
             license_files = component.get("license_files", [])
             if isinstance(component.get("license_file"), str):

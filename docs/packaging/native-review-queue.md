@@ -22,6 +22,12 @@ The package, audit, and Qt/PySide corresponding-source artifacts are temporary G
 
 The complete package artifact was downloaded and independently matched against this run's inventory: **592/592** files, zero missing/extra/mismatched files, 589,119,939 total bytes; all **90/90** license-material files matched their indexed hashes. ZIP SHA-256: `9de905f7d89acb1a9e164339f75dc1553ce3aecf8ca059cdaf3041e818ed9061`. This verifies artifact integrity and audit binding only; it does not change the **UNREVIEWED** license status of any native row.
 
+### Regenerated crosswalk from package-specific Qt SPDX
+
+I regenerated the crosswalk outside the package and repository using the same exact package inventory and native PE inventory: `D:/CodexData/Lightbrowse/native-component-crosswalk-47905406774-spdx.csv` (SHA-256 `9e56097293b1c72239e4987ee355179556a1de3f1a81d5ee8d4e91d00d8f8b7`). The generator now reads only the package's versioned `licenses/QtWebEngine/SPDX/qtwebengine-6.140.0.spdx.json` for matching Qt WebEngine file/package records. It adds candidate expressions for `qt6webenginecore.dll`, `qt6webenginewidgets.dll`, and `QtWebEngineProcess.exe`; the regenerated crosswalk has 115 rows, 91 with an expression and 24 without one. Every row remains **UNREVIEWED**. The old crosswalk embedded in the CI audit artifact is unchanged and retains the hash above.
+
+The Qt-generated SPDX file identifies the Qt Build System as its creator and supplies those exact file/package records. Its related Qt Chromium SPDX record warns that licensing/copyright information might be incomplete. These expressions are therefore stronger traceable leads for three binaries, not a complete dependency inventory, applicability determination, or permission to redistribute. The 24 blank-expression rows and 7 blank-notice-path rows remain open; all native rows still require review.
+
 ## Candidate file groups
 
 Counts below are generated candidate labels from the crosswalk, not confirmed ownership or license conclusions.
@@ -38,7 +44,7 @@ Counts below are generated candidate labels from the crosswalk, not confirmed ow
 | ctranslate2 | 2 | Confirm wheel payload ownership and notices, including any bundled runtime libraries. |
 | Other individually mapped candidates | 9 | Review cffi, hf-xet, Intel runtime, Lightbrowse entry point, PortAudio/sounddevice, PyYAML, sherpa-onnx, tokenizers, and webrtcvad-wheels against their exact files and distribution records. |
 
-The generated crosswalk has **27 rows with no license-expression candidate** (20 Qt/Chromium WebEngine, 6 Microsoft runtime, and 1 Intel runtime) and **7 rows with no notice path** (6 Microsoft runtime and 1 Intel runtime). Compared with run 47898310743, all 22 remaining CPython runtime files now have a `PSF-2.0` candidate and both OpenSSL DLLs are mapped to the separately staged `Apache-2.0` candidate. A populated candidate expression or notice path is only a lead; it does not prove that the candidate applies to the exact binary.
+The crosswalk embedded in the CI audit has **27 rows with no license-expression candidate** (20 Qt/Chromium WebEngine, 6 Microsoft runtime, and 1 Intel runtime) and **7 rows with no notice path** (6 Microsoft runtime and 1 Intel runtime). The regenerated crosswalk above, based on the Qt-generated SPDX candidates, has 24 rows without an expression; this leaves 17 Qt/Chromium rows without one, alongside 6 Microsoft runtime and 1 Intel runtime rows. Compared with run 47898310743, all 22 remaining CPython runtime files now have a `PSF-2.0` candidate and both OpenSSL DLLs are mapped to the separately staged `Apache-2.0` candidate. A populated candidate expression or notice path is only a lead; it does not prove that the candidate applies to the exact binary.
 
 ### Known crosswalk correction
 
