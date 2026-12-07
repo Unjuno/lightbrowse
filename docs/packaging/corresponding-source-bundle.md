@@ -2,7 +2,7 @@
 
 ## Latest completed package companion
 
-Windows review run [47729808776](https://github.com/Unjuno/lightbrowse/actions/runs/47729808776) passed for product source `ebc4ccf5ea281d1b6173fe09791acef964171622`. The workflow generated a corresponding-source companion tied to `main.exe` SHA-256 `2f733170850d3865ca2ab63ff4c70099fc3b96e6bf02e586da2416c678a8c4aa`; the archive is **711,894,356 bytes**, SHA-256 `27e702cc749d5556310e243b472bbb815a6d91caf76feb54a514755ccf3ef996`, and temporary artifact `lightbrowse-corresponding-source-47729808776` expires **2027-01-06**. It contains the first-party source and staged Qt/PySide source and notice materials. See the [exact Windows review report](windows-review-47729808776.md).
+Windows review run [47735164647](https://github.com/Unjuno/lightbrowse/actions/runs/47735164647) generated a corresponding-source companion for audited source commit `a94c7c0ee8fe3bcadbfad080f7a47a6dbe958280`, tied to `main.exe` SHA-256 `bac8b1a555f183f2d82d7f48cb9be03b38c2e1636b35453f53ce29d9d1cd5571`. The archive is **711,904,596 bytes**; its artifact SHA-256 is `b0cea94ab0abb8f000758fde20f30fad6760df58155d942af4e945a9df9733d0` and it expires **2027-01-06**. It contains the first-party source and staged Qt/PySide source and notice materials. See the [exact Windows review report](windows-review-47735164647.md).
 
 This is a temporary CI review artifact, not a durable recipient source offer. It does not establish complete binary/source correspondence, validate recipient relinking/replacement or installation information, or complete legal review.
 
