@@ -26,6 +26,12 @@ The [RIKEN Word Processor Operation Dialogue Speech Corpus](https://research.nii
 
 These checks do not close the human-speech gate. No reviewed source provides eligible human-spoken Japanese and English examples aligned to the frozen browser goals. Do not download restricted corpora or count read/assistant dialogue as positive browser-command results. The consented in-project recording route remains available once its positive end-to-end runner is implemented.
 
+## 2026-12-08 procurement lead: Japanese-accented English command speech
+
+The publisher's [Nexdata product page](https://www.nexdata.ai/datasets/speechrecog/1048) describes a 207-hour English speech corpus recorded from 464 speakers in Japan. It lists generic, human-machine interaction, smart-home, and in-car command content, along with 16 kHz mono WAV format. The publisher-linked [public sample repository](https://github.com/Nexdata-AI/207-Hours-Japanese-Speaking-English-Speech-Data-by-Mobile-Phone) describes 400 native Japanese speakers and provides only a handful of sample utterances. This is English speech by Japanese speakers, not Japanese-language commands; neither source identifies browser-goal prompts.
+
+The public product record presents the corpus as a commercial dataset and does not establish a license for Lightbrowse's release acceptance benchmark, nor a price or redistribution grant. Do not use the sample repository as a benchmark set or infer that sample availability licenses the full corpus. It is only a procurement lead for a possible English-accent robustness slice if the exact evaluation rights, cost, task-label coverage, and retention terms are reviewed first. No audio was downloaded, vendor contacted, agreement accepted, or purchase made. The bilingual positive voice gate remains open.
+
 ## Finding
 
 No dataset reviewed here satisfies the full target of **natural human browser-command utterances in both Japanese and English**, with known speakers, sufficient language coverage, and rights compatible with the planned product evaluation. Existing public data can support narrower ASR or negative-speech diagnostics, but cannot be counted as the required positive browser-command set.
