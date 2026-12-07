@@ -96,6 +96,8 @@ _ALIASES = {
 def _candidate(path: str, signer: str, components: dict[str, dict], runtimes: dict[str, dict]):
     folded = path.casefold()
     subject = signer.casefold()
+    if folded.startswith("onnxruntime/") and "onnxruntime" in components:
+        return "onnxruntime", "package path; verify Microsoft-signed wheel payload", [components["onnxruntime"]]
     if "python software foundation" in subject:
         return "Python runtime", "signer", [runtimes["python"]] if "python" in runtimes else []
     if "the qt company" in subject:

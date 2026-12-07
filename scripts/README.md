@@ -17,7 +17,7 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 | `build_windows.ps1`, `Install-Lightbrowse.ps1`, `Uninstall-Lightbrowse.ps1` | Build and locally install/remove the Windows app. |
 | `prepare_qtwebengine_source_asset.ps1`, `stage_windows_webengine_sdk.ps1` | Stage source and SDK materials used by the Windows review workflow. |
 | `stage_python_license_materials.py` | Stage Python distribution license material. |
-| `audit_native_package.ps1`, `audit_windows_package_privacy.ps1`, `audit_source_voice_smoke.ps1` | Inspect packaged binaries, package behavior, and source audio smoke behavior. |
+| `audit_native_package.ps1`, `audit_windows_package_privacy.ps1` + `ProcessTree.psm1`, `audit_source_voice_smoke.ps1` | Inspect packaged binaries, package behavior and post-close helper processes, and source audio smoke behavior. Keep the process-tree module beside the package privacy script. |
 | `create_native_component_crosswalk.py`, `verify_package_license_inventory.py` | Inventory native files and bind them to candidate license/notice records. Crosswalk entries still require human review. |
 | `verify_package_audit_binding.py` | Bind a privacy report to the exact source, package executable, inventory, and CI run. This checks provenance, not privacy clearance. |
 
@@ -25,7 +25,7 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 
 | Script | Purpose |
 | --- | --- |
-| `create_browser_holdout_v50.py`, `create_recovery_holdout_v27.py` | Reproduce the currently indexed browser and recovery evaluation manifests. |
+| `create_browser_holdout_v50.py`, `create_recovery_holdout_v27.py` | Reproduce the historical v50 browser and v27 recovery manifests for regression and provenance checks. These generators do not create the newer v51/v28 acceptance cases. |
 | `validate_browser_holdout_manifest.py`, `run_local_browser_evaluation.py`, `score_browser_holdout.py` | Validate, execute, and score browser/recovery tasks. |
 | `d1_browser_smoke.py`, `d1_form_action_smoke.py`, `d1_recovery_smoke.py`, `d1_visual_action_smoke.py`, `d1_form_smoke.py`, `d1_flat_form_choice.py`, `d1_negative_set.py`, `d1_public_scroll_smoke.py`, `d1_url_playback_smoke.py` | Focused local D1/browser diagnostics; not held-out acceptance runs. |
 | `voice_fixture_pages.py` | Serve local pages used by controlled browser/voice evaluations. |

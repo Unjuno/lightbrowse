@@ -75,6 +75,19 @@ def resolve_expected_value(
     return "cat video" if language == "en" else "猫の動画"
 
 
+def readiness_snapshot(window) -> dict[str, object]:
+    """Expose startup blockers without revealing transcript or audio data."""
+    listener = window._listener
+    return {
+        "microphone_status": window.listen_label.text(),
+        "model_status": window.model_label.text(),
+        "d1_server_ready": bool(window._server_ready),
+        "listener_created": listener is not None,
+        "listener_running": bool(listener and listener._running),
+        "microphone_stream_open": bool(listener and listener._stream is not None),
+    }
+
+
 class _ReazonJapaneseDiagnostic:
     """Temporary Japanese-only ASR adapter for comparing live mic behavior."""
 
@@ -631,6 +644,7 @@ def main() -> int:
                 "ignored_as_non_request": ignored,
                 "held_for_review": held,
                 "activity": activity,
+                **readiness_snapshot(window),
                 "input_level_status": f"Input peak observed (smoke): {input_peak_percent:.1f}% RMS",
                 "input_peak_percent_observed": input_peak_percent,
                 "input_level_sufficient": input_level_sufficient,

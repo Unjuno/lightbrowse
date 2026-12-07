@@ -10,12 +10,10 @@ Unless a file says otherwise, Lightbrowse's first-party source code is licensed 
 
 The detailed Windows setup, model provisioning and license acceptance, microphone behavior, evaluation commands, and packaging notes are in the [development setup guide](docs/development-setup.md). Follow its model setup instructions before launching the app.
 
-Install the project in a local virtual environment:
+Install the project and development tools from the checked-in lock file (requires `uv` and CPython 3.14.10):
 
 ```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python -m pip install --upgrade pip
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+uv sync --locked --extra dev --python 3.14.10
 ```
 
 ## Repository map

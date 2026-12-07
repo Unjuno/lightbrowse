@@ -1,6 +1,34 @@
 import unittest
 
-from scripts.live_tts_microphone_smoke import run_voice_test_app
+from scripts.live_tts_microphone_smoke import readiness_snapshot, run_voice_test_app
+
+
+class ReadinessSnapshotTests(unittest.TestCase):
+    def test_reports_startup_state_without_audio_or_transcript(self):
+        class FakeLabel:
+            def __init__(self, text):
+                self._text = text
+
+            def text(self):
+                return self._text
+
+        class FakeWindow:
+            listen_label = FakeLabel("Microphone: loading local ASR")
+            model_label = FakeLabel("D1: model ready")
+            _server_ready = True
+            _listener = None
+
+        self.assertEqual(
+            readiness_snapshot(FakeWindow()),
+            {
+                "microphone_status": "Microphone: loading local ASR",
+                "model_status": "D1: model ready",
+                "d1_server_ready": True,
+                "listener_created": False,
+                "listener_running": False,
+                "microphone_stream_open": False,
+            },
+        )
 
 
 class LiveTtsReplayHarnessTests(unittest.TestCase):

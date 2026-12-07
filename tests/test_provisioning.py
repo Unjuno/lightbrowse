@@ -115,6 +115,32 @@ class LocalAssetProvisioningTests(unittest.TestCase):
             for _, argv in observed[1:]:
                 self.assertNotIn("--backend", argv)
 
+    def test_failed_setup_step_stops_later_downloads_and_restores_argv(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            setup = root / "setup"
+            setup.mkdir()
+            for name in SETUP_SCRIPTS:
+                (setup / name).write_text("pass\n", encoding="utf-8")
+            original_argv = sys.argv
+            observed = []
+
+            def fail_on_asr(path, *, run_name):
+                observed.append(Path(path).name)
+                if Path(path).name == "download_asr.py":
+                    raise SystemExit(7)
+
+            with patch("lightbrowse.provisioning.runpy.run_path", side_effect=fail_on_asr):
+                with self.assertRaisesRegex(RuntimeError, "download_asr.py exited with status 7"):
+                    provision_local_assets(
+                        root / "models",
+                        root=root / "source",
+                        executable=root / "main.exe",
+                    )
+
+            self.assertIs(sys.argv, original_argv)
+            self.assertEqual(observed, list(SETUP_SCRIPTS[:2]))
+
 
 if __name__ == "__main__":
     unittest.main()

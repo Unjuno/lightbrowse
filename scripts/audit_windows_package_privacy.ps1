@@ -8,6 +8,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'ProcessTree.psm1') -Force
 $nativeMessageType = 'LightbrowseAudit.NativeWindowMessages' -as [type]
 if ($null -eq $nativeMessageType) {
     Add-Type -TypeDefinition @'
@@ -71,18 +72,7 @@ function Get-DirectorySnapshot([string[]]$Roots) {
 
 function Get-ProcessTree([int]$RootProcessId) {
     $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
-    $ids = [System.Collections.Generic.HashSet[int]]::new()
-    [void]$ids.Add($RootProcessId)
-    $changed = $true
-    while ($changed) {
-        $changed = $false
-        foreach ($processInfo in $processes) {
-            if ($ids.Contains([int]$processInfo.ParentProcessId) -and $ids.Add([int]$processInfo.ProcessId)) {
-                $changed = $true
-            }
-        }
-    }
-    return ,$ids
+    return Get-ProcessTreeIds -RootProcessId $RootProcessId -ProcessRows $processes
 }
 
 $connections = @{}
@@ -94,6 +84,7 @@ $forcedTermination = $false
 $before = @()
 $during = @()
 $after = @()
+$remainingProcessesAfterClose = @()
 $duringCaptured = $false
 try {
     $env:APPDATA = $appData
@@ -184,6 +175,24 @@ try {
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
         [void]$process.WaitForExit(5000)
     }
+    # The main process can exit while a Qt WebEngine helper remains alive.
+    # Keep checking the original process tree for a bounded grace period.
+    $childProcessDeadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $treeIds = Get-ProcessTree -RootProcessId $process.Id
+        [void]$treeIds.Remove([int]$process.Id)
+        $remainingProcessesAfterClose = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $treeIds.Contains([int]$_.ProcessId) } |
+            ForEach-Object {
+                [pscustomobject]@{
+                    process_id = [int]$_.ProcessId
+                    parent_process_id = [int]$_.ParentProcessId
+                    process_name = [string]$_.Name
+                }
+            })
+        if ($remainingProcessesAfterClose.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 250
+    } while ([DateTime]::UtcNow -lt $childProcessDeadline)
     $after = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
 
     $dnsCache = @(Get-DnsClientCache -ErrorAction SilentlyContinue)
@@ -213,12 +222,14 @@ try {
         main_window_handle_available = ($mainWindowHandle -ne [IntPtr]::Zero)
         endpoints = @($endpointRows)
         udp_local_endpoints = @($udpEndpoints.Values | Sort-Object process_name, local_address, local_port)
+        remaining_processes_after_close = @($remainingProcessesAfterClose)
         files_before = $before
         files_during = $during
         files_after = $after
         model_store_file_count_after = @($after | Where-Object { $_.path -like 'local/Lightbrowse/models/*' }).Count
         limits = @(
             'Process-owned established TCP sockets and UDP local endpoints are sampled every 250 ms. UDP remote destinations, brief TCP sockets, TLS contents, and other OS processes are not captured.',
+            'Child processes are checked by Windows parent-process ancestry for up to 10 seconds after the main process exits; detached/reparented helpers may be missed, and PID reuse can conservatively include an unrelated process.',
             'No microphone input, model installation/download, D1 inference, or user-supplied page text is included.',
             'This is an isolated no-microphone startup and default-page probe, not a complete privacy audit.'
         )

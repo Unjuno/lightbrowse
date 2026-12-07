@@ -16,7 +16,7 @@ Lightbrowse must publish Windows installers and executables with an Authenticode
 
 ## Current implementation status
 
-The latest exact-source Windows review run is [47217618695](https://github.com/Unjuno/lightbrowse/actions/runs/47217618695), for source `776d81a597b35ab2afdaf9c2415d7e35720c5249`. Its `main.exe` SHA-256 is `86c3225d61f9c70f3da47cbf6a2b682f2407e3ca73c3cc7ac4208ffa7832a966` and Authenticode is `NotSigned`. The workflow has no signing step or repository-level signing credential. No trusted publisher certificate is installed on the local build workstation. This policy does not claim that any signing provider has approved Lightbrowse.
+The latest exact-source Windows review run is [47796829382](https://github.com/Unjuno/lightbrowse/actions/runs/47796829382), for source `249532939a980aced20ddba093ebfa99a18d85ea`. Its `main.exe` SHA-256 is `73e346ab8d43657870d4b3b96e01712a72abd4f153762a9f113bd13df4cfed23` and Authenticode is `NotSigned`. The workflow has no signing step or repository-level signing credential. No trusted publisher certificate with a private key is installed in the current user or local machine certificate stores. This policy does not claim that any signing provider has approved Lightbrowse.
 
 The SignPath Foundation's published OSS criteria require an already released project and an OSI-approved license for all components. Lightbrowse's source is Apache-2.0, while the optional D1 Omni weights use a separate LFM Open License. That means eligibility cannot be assumed from the first-party source license alone; the provider would need to determine whether the project's distribution model qualifies. [SignPath Foundation eligibility and conditions](https://signpath.org/terms).
 

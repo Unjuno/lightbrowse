@@ -2,23 +2,21 @@
 
 See the [script index](../scripts/README.md) for setup, packaging, and evaluation tools.
 
-Windows 11 and CPython 3.14.10 are the currently verified Windows baseline; the source declares compatibility with CPython 3.11–3.14. A microphone is needed for voice input. Install into a project-local virtual environment:
+Windows 11 and CPython 3.14.10 are the currently verified Windows baseline; the source declares compatibility with CPython 3.11–3.14. A microphone is needed for voice input. Install the project and test tools into a project-local environment from the checked-in lock file (requires `uv`):
 
 ```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python -m pip install --upgrade pip
-.\.venv\Scripts\python -m pip install -e ".[dev]"
+uv sync --locked --extra dev --python 3.14.10
 ```
 
 Model weights and local runtime files belong in `.models/` and are intentionally ignored by Git. D1 Omni uses the local `llama.cpp` `/v1/systemone` typed-choice API; its response is a discrete choice, not generated prose. The app must not silently substitute a rule-based action when D1 is unavailable or returns an invalid choice.
 
-The provisional default is D1 Omni 2B Q8_0 because the 600M candidate made false page-action choices on exposed Japanese speech diagnostics. Provision the pinned 2B weights, multimodal projector, and model license with:
+The provisional default is D1 Omni 2B Q8_0 because the 600M candidate made false page-action choices on exposed Japanese speech diagnostics. Use the combined setup command so the LFM Open License v1.0 is displayed and accepted before any runtime or model downloads:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\download_d1_2b.py
+.\.venv\Scripts\python.exe scripts\setup_windows_models.py --model-dir .models
 ```
 
-The downloader resumes partial transfers, verifies both GGUF files and the exact license text by SHA-256, and places the license under `.models/d1-omni-2b/`. The two weight files total about 2.17 GB. A recent local Qt form/media fixture run passed 5/5 with 2B; single-action decisions took about 12-13 seconds and a two-field task took about 55 seconds. The 600M comparison took about 8 seconds per decision but passed only 3/5 and chose web search for two form requests. These are small diagnostic samples, not held-out browser accuracy or a general latency benchmark. To run the 600M comparison model explicitly, set `LIGHTBROWSE_D1_MODEL=600m`. The model uses Liquid AI's LFM Open License v1.0. It permits redistribution subject to its notice and license conditions; commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by that license. This conditional model license is separate from Lightbrowse's project license. The app and dependency bundle still require a complete compatibility and notices review before release. Review the [model card](https://huggingface.co/LiquidAI/d1-Omni-2B) and [pinned model license](https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE).
+The combined setup invokes the pinned downloader, which resumes partial transfers, verifies both GGUF files and the exact license text by SHA-256, and places the license under `.models/d1-omni-2b/`. The two weight files total about 2.17 GB. A recent local Qt form/media fixture run passed 5/5 with 2B; single-action decisions took about 12-13 seconds and a two-field task took about 55 seconds. The 600M comparison took about 8 seconds per decision but passed only 3/5 and chose web search for two form requests. These are small diagnostic samples, not held-out browser accuracy or a general latency benchmark. To run the 600M comparison model explicitly, set `LIGHTBROWSE_D1_MODEL=600m`. The model uses Liquid AI's LFM Open License v1.0. It permits redistribution subject to its notice and license conditions; commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by that license. This conditional model license is separate from Lightbrowse's project license. The app and dependency bundle still require a complete compatibility and notices review before release. Review the [model card](https://huggingface.co/LiquidAI/d1-Omni-2B) and [pinned model license](https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE).
 
 The model store defaults to `.models/` beside the source checkout. A standalone Windows build defaults to `%LOCALAPPDATA%\Lightbrowse\models`, outside the application folder so it remains writable; `LIGHTBROWSE_MODELS_DIR` can override it. The same store holds D1 weights/projector, the llama.cpp runtime, and ASR cache. In the standalone app, select **Install local AI models**, review the D1 terms, and choose **Accept and download**. The app shows setup progress and starts D1 and microphone listening after all pinned assets are verified. The downloads require a network connection and several gigabytes of free storage. For a source checkout, use:
 
@@ -29,7 +27,7 @@ $env:LIGHTBROWSE_MODELS_DIR = 'D:\LightbrowseModels'
 
 The runtime setup verifies the pinned Windows CPU archive and the matching llama.cpp MIT license before installing them under the model store. An existing hash-verified runtime is backfilled with its license if it is missing; a modified license is rejected. The ASR setup caches the pinned model for local loading at startup. Launch Lightbrowse from the same PowerShell session so it inherits the model-store path.
 
-Before the combined setup script downloads anything, it displays the D1 Omni LFM Open License v1.0 conditions and asks you to type `ACCEPT`. Declining exits before downloading the runtime or any model. For a non-interactive setup, pass `--accept-d1-license` only after reviewing the full license linked above; the flag is an explicit acceptance. The D1 weights are about 2.17 GB, in addition to the local ASR and runtime assets.
+Before the combined setup script downloads anything, it displays the D1 Omni LFM Open License v1.0 conditions and asks you to type `ACCEPT`. Declining exits before downloading the runtime or any model. For a non-interactive setup, pass `--accept-d1-license` only after reviewing the full license linked above; the flag is an explicit acceptance. The pinned D1 downloader is an internal setup component; use the combined setup command above rather than invoking it directly. The D1 weights are about 2.17 GB, in addition to the local ASR and runtime assets.
 
 The local multilingual speech recognizer detects Japanese or English. D1 receives both languages in their original form. A local Japanese→English translation bridge is retained as an experimental evaluation utility but is not part of the default browser path. Speech is transcribed locally and shown in the editable field. **Hands-free voice control is enabled by default:** clear Japanese or English speech is sent automatically to local D1 without pressing Run. D1 decides whether it is a browser request and chooses each browser action; empty, unclear, or low-quality recognition remains editable and does not dispatch. Before D1-selected speech-derived text is typed, searched, or opened as a URL, D1 compares the exact proposed value with the original in-memory audio. If it cannot confirm the value, Lightbrowse asks for correction and does not perform that page change. Turn off **Hands-free voice control** to review and explicitly submit the transcript instead. Typed requests go directly to D1. Physical microphone trials show inconsistent Japanese and English recognition, and the held-out release gates are not met.
 
@@ -53,12 +51,7 @@ Run the automated suite with:
 .\.venv\Scripts\python -m unittest discover -v
 ```
 
-For a reproducible development and test environment, use `uv.lock`. `uv sync` installs the project and the `dev` dependency group; add the `dev` extra for the pinned pytest runner and other project extras:
-
-```powershell
-uv sync --locked --extra dev
-uv run --locked pytest -q
-```
+Use `uv run --locked pytest -q` to run the suite with the locked environment. `uv sync --locked --extra dev` installs the default `dev` dependency group and the `dev` extra.
 
 See the [uv sync documentation](https://docs.astral.sh/uv/concepts/projects/sync/) for how locked dependencies, extras, and the default `dev` group are selected.
 
@@ -71,7 +64,7 @@ See the [uv sync documentation](https://docs.astral.sh/uv/concepts/projects/sync
 
 The locked Windows CPU dependency set was clean-installed and tested on CPython 3.14.10; the full suite also passes on CPython 3.11.9. Refresh lock files only after a clean install and the full suite.
 
-An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see [Windows packaging notes](packaging-windows.md). It excludes all local model/runtime assets and is not cleared for redistribution.
+An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see the [Windows packaging guide](packaging-windows.md). It excludes all local model/runtime assets and is not cleared for redistribution.
 
 For headless Qt WebEngine test runs, disable GPU compositing to avoid intermittent white captures from the offscreen renderer:
 

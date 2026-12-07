@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+from lightbrowse.provisioning import SETUP_SCRIPTS
+
 
 LICENSE_URL = "https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE"
 
@@ -38,12 +40,7 @@ def main(argv=None, input_fn=None) -> int:
             return 2
     model_dir = args.model_dir.expanduser().resolve()
     scripts = Path(__file__).resolve().parent
-    for name in (
-        "download_windows_runtime.py",
-        "download_asr.py",
-        "download_reazon_asr.py",
-        "download_d1_2b.py",
-    ):
+    for name in SETUP_SCRIPTS:
         print(f"Running {name}", flush=True)
         command = [sys.executable, str(scripts / name), "--model-dir", str(model_dir)]
         if name == "download_windows_runtime.py":

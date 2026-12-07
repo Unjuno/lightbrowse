@@ -71,6 +71,10 @@ jobs:
       - name: Run full source suite
         run: .\.venv\Scripts\python.exe -m unittest discover -q
 
+      - name: Test privacy audit process-tree logic
+        shell: pwsh
+        run: .\tests\test_privacy_audit_process_tree.ps1
+
       - name: Install pinned Windows build tool
         run: uv pip install --python .venv\Scripts\python.exe -r requirements-build-win.txt
 
@@ -257,7 +261,7 @@ jobs:
             throw 'Package privacy probe did not create its report.'
           }
           $privacyReport = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-          foreach ($field in @('files_before', 'files_during', 'files_after', 'endpoints')) {
+          foreach ($field in @('files_before', 'files_during', 'files_after', 'endpoints', 'remaining_processes_after_close')) {
             $value = $privacyReport.$field
             if ($null -eq $value -or $value -isnot [array]) {
               throw "Package privacy probe field '$field' must be an explicit JSON array."
@@ -279,6 +283,10 @@ jobs:
           }
           if (-not $privacyReport.exited_normally -or $privacyReport.forced_termination) {
             throw 'Exact-package privacy probe did not close normally.'
+          }
+          if ($privacyReport.remaining_processes_after_close.Count -ne 0) {
+            $names = @($privacyReport.remaining_processes_after_close | ForEach-Object { $_.process_name } | Sort-Object -Unique)
+            throw "Exact-package privacy probe left child processes running after close: $($names -join ', ')."
           }
           Write-Output "Exact-package startup network/storage report written: $reportPath"
 

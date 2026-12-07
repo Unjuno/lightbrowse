@@ -9,32 +9,42 @@ flowchart LR
   Mic[Microphone] --> VAD[Voice activity detection\nlightbrowse/speech.py]
   VAD --> ASR[Japanese / English ASR\nlightbrowse/speech.py]
   ASR --> UI[Editable transcript and controls\nlightbrowse/app.py]
-  UI --> Intent[D1 intent decision\nlightbrowse/d1_decision.py]
+  UI --> Worker[Browser-goal and asset workers\nlightbrowse/app_workers.py]
+  Worker --> Intent[D1 intent decision\nlightbrowse/d1_decision.py]
   Intent -->|approved request| Loop[Bounded observe-decide-act loop\nlightbrowse/agent_loop.py]
   Loop --> Offers[Typed action candidates\nlightbrowse/browser_actions.py]
   Offers --> D1[D1 Omni typed choice\nlightbrowse/d1_decision.py]
   D1 --> Validate[Validate type, target, observation freshness]
   Validate --> Browser[Qt WebEngine observation and executor\nlightbrowse/qt_browser.py]
   Browser --> Loop
-  Loop --> Verify[Independent goal check\nlightbrowse/live_goal_verifier.py]
+  Loop --> Verify[Independent goal check\nlightbrowse/goal_state_verifier.py]
   Verify -->|not achieved| Loop
   Verify -->|achieved or user needed| UI
   Setup[Consent and local asset provisioning\nscripts/setup_windows_models.py] --> Models[Local model store]
   Models --> ASR
   Models --> D1
+  D1Server[Local D1 server lifecycle\nlightbrowse/model_server.py] --> D1
 ```
 
 ## Component ownership
 
 | Component | Source | Owns | Must not own |
 | --- | --- | --- | --- |
-| Desktop window and task lifecycle | `lightbrowse/app.py` | UI state, microphone lifecycle, workers, D1 server startup, and Qt-thread bridging | Selecting a page target or treating model completion as proof |
+| Desktop window and task lifecycle | `lightbrowse/app.py` | UI state, microphone lifecycle, and Qt-thread bridging | Owning background task logic, local server process policy, selecting a page target, or treating model completion as proof |
+| Background task workers | `lightbrowse/app_workers.py` | D1-backed bounded browser loop, Qt request bridge, spoken-field verification, and local asset provisioning task | Direct widget access, page observation/execution, or deciding the goal is complete without the verifier |
+| Local D1 server lifecycle | `lightbrowse/model_server.py` | Loopback endpoint configuration, runtime selection, cross-process startup lock, server lifecycle, and loaded-model identity check | Prompt construction, page interpretation, or selecting browser actions |
 | Speech pipeline | `lightbrowse/speech.py` | VAD, language detection, local ASR, Japanese cross-check, transient audio handoff | Browser actions or persisted raw audio |
-| Decision adapter | `lightbrowse/d1_decision.py` | D1 request construction, typed-choice parsing, and bounded action planning | Inventing or executing actions absent from the offered choices |
+| D1 request construction | `lightbrowse/d1_requests.py` | Bounded page/action context, screenshot/audio attachment, candidate diversity, URL redaction, and spoken-value preflight requests | Calling the model, selecting a browser action, or deciding task completion |
+| Decision planning | `lightbrowse/d1_decision.py` | Organizing available actions, asking D1 to choose, and mapping the selected choice to one offered action | Request transport, response-contract validation, or inventing actions absent from the offered choices |
+| Decision-call trace | `lightbrowse/d1_trace.py` | One-shot attachment of the original audio to an action choice and privacy-filtered request/response provenance rows | Intent classification, action selection, or persisting raw audio |
+| D1 response contract | `lightbrowse/d1_protocol.py` | Typed choice values and validation of `choice` / `noul` answers against offered options | Sending requests, retrying with a guessed answer, or selecting a browser action |
+| Local model transport | `lightbrowse/d1_transport.py` | Loopback endpoint validation, bounded HTTP response reads, redirect blocking, and transport errors | Prompt construction, page interpretation, or selecting actions |
 | D1-backed verification | `lightbrowse/d1_verifiers.py` | Typed goal recheck and comparison of approved dictated values with live page state | Replacing independent page-state goal contracts or choosing browser actions |
 | Action catalog and loop | `lightbrowse/browser_actions.py`, `lightbrowse/agent_loop.py` | Exposing available actions, validating freshness/budgets, requesting one decision per observation | Deterministic task-specific route selection or completion claims |
 | Browser adapter | `lightbrowse/qt_browser.py` | Off-the-record Qt profile, fresh page observations, target re-resolution, typed action execution | Model policy or goal interpretation |
-| Completion verifier | `lightbrowse/live_goal_verifier.py`, `lightbrowse/goal_contracts.py` | Independent checks against observed URL, page, form, media, or scroll state | Deciding which action to try next |
+| Goal-language parsing | `lightbrowse/goal_language.py` | Extracting explicit URL, search query, field value, media intent, and navigation facts from the user's request | Selecting an action or claiming goal completion |
+| Completion verifier | `lightbrowse/goal_state_verifier.py`, `lightbrowse/goal_contracts.py` | Independent checks against observed URL, page, form, media, or scroll state | Deciding which action to try next |
+| Legacy goal API | `lightbrowse/live_goal_verifier.py` | Re-exporting the language parsers and state verifier under the original import path | Owning parser or verifier implementation |
 | Model provisioning | `lightbrowse/provisioning.py`, `lightbrowse/model_assets.py`, `scripts/setup_windows_models.py` | Pinned asset acquisition, hash verification, license acceptance, and model-store placement | Silent acceptance of third-party model terms |
 | Evaluation | `scripts/`, `lightbrowse/voice_evaluation.py`, `lightbrowse/voice_fixtures.py` | Frozen inputs, independent scorers, sanitized reports, and regression harnesses | Counting a model's own success claim as independent evidence |
 
@@ -42,7 +52,7 @@ flowchart LR
 
 The browser loop is a sequence of single-action decisions. Each observation has a fresh identity. D1 returns one currently offered typed action; the adapter validates the output and the browser rechecks target freshness before dispatch. The system then observes again and verifies the declared goal independently. A rejected or stale action can trigger a new model decision from the new state; no-progress and time/action budgets stop the loop with an explicit non-success state.
 
-Microphone audio is transient input to local VAD/ASR and, for eligible requests, D1's intent and spoken-value checks. It is not part of browser observations or persistent task logs. The browser uses an off-the-record Qt profile. The local model server is loopback-only and serves D1; the ASR models load from the local model store. Model downloads are a separate, user-accepted setup operation.
+Microphone audio is transient input to local VAD/ASR and, for eligible requests, D1's intent and spoken-value checks. It is not part of browser observations or persistent task logs. The browser uses an off-the-record Qt profile. The local model server lifecycle is isolated in `lightbrowse/model_server.py`; it binds to loopback and serves D1. The ASR models load from the local model store. Model downloads are a separate, user-accepted setup operation.
 
 ## Evaluation architecture
 

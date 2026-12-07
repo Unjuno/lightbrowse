@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
 
-## 2026-12-07 latest exact-source CI package idle probe (run 47784410884)
+## 2026-12-07 latest exact-source CI package idle probe (run 47796829382)
+
+The hosted Windows workflow built exact source `249532939a980aced20ddba093ebfa99a18d85ea`; the package summary reports a 592-file / 589,030,223-byte unsigned package and `main.exe` SHA-256 `73e346ab8d43657870d4b3b96e01712a72abd4f153762a9f113bd13df4cfed23`. An independent local comparison matched all 592 extracted files to the delivered inventory by relative path, size, and SHA-256. The exact executable ran for 20 seconds with `--no-microphone`, closed normally with exit code 0, and the identity-bound report recorded no sampled process endpoints or files under the isolated monitored roots. Audit materials are outside Git at `D:/CodexData/Lightbrowse/audit-47796829382/`; see the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47796829382) and [current release status](../evaluation/current-status.md).
+
+This is an idle startup probe only. It does not exercise listening, ASR/D1, provisioning, browsing, transient connections, UDP destinations, TLS payloads, other processes, or unmonitored storage; it is not active-use privacy clearance.
+
+## 2026-12-07 exact-source CI package idle probe (run 47784410884)
 
 The hosted Windows workflow built exact source `7059dc750a08ce420291c5f7f65096a008da21cd`; the package summary reports a 592-file / 589,019,983-byte unsigned package and `main.exe` SHA-256 `3810ecef642eca32103dde0716ac6bed3f96b70c33215e5399fb5da6cb5ffe96`. The 20-second probe ran the exact executable with `--no-microphone`; it closed normally with exit code 0 and recorded no sampled process-owned established TCP endpoints, UDP local endpoints, or files in its isolated monitored roots. The run, source revision, executable hash, and inventory hash agree.
 

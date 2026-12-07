@@ -29,6 +29,20 @@ class NativeComponentCrosswalkTests(unittest.TestCase):
                 self.assertEqual(name, owner)
                 self.assertEqual(candidates[0]["name"], owner)
 
+    def test_maps_microsoft_signed_onnxruntime_payload_by_package_path(self):
+        owner = {"name": "onnxruntime", "license_expression": "MIT"}
+        components = {"onnxruntime": owner}
+        signer = "CN=Microsoft Corporation, O=Microsoft Corporation"
+        for path in (
+            "onnxruntime/capi/onnxruntime.dll",
+            "onnxruntime/capi/onnxruntime_providers_shared.dll",
+            "onnxruntime/capi/onnxruntime_pybind11_state.pyd",
+        ):
+            with self.subTest(path=path):
+                name, _, candidates = _candidate(path, signer, components, {})
+                self.assertEqual(name, "onnxruntime")
+                self.assertEqual(candidates, [owner])
+
     def test_marks_composite_native_dependencies_without_calling_them_ambiguous(self):
         components = {
             "sherpa-onnx": {"name": "sherpa-onnx"},

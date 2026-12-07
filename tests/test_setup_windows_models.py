@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from lightbrowse.provisioning import SETUP_SCRIPTS
+
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "setup_windows_models.py"
 SPEC = importlib.util.spec_from_file_location("setup_windows_models", SCRIPT)
@@ -34,6 +36,10 @@ class WindowsModelSetupConsentTests(unittest.TestCase):
 
         self.assertEqual(result, 0)
         self.assertEqual(run.call_count, 4)
+        self.assertEqual(
+            [Path(call.args[0][1]).name for call in run.call_args_list],
+            list(SETUP_SCRIPTS),
+        )
         self.assertTrue(str(run.call_args_list[0].args[0][1]).endswith("download_windows_runtime.py"))
         self.assertTrue(str(run.call_args_list[2].args[0][1]).endswith("download_reazon_asr.py"))
         self.assertTrue(str(run.call_args_list[3].args[0][1]).endswith("download_d1_2b.py"))

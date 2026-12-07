@@ -7,15 +7,14 @@ from typing import Any, Callable, Mapping, Sequence
 
 from .agent_loop import GoalCheck, Observation
 from .live_goal_verifier import form_value_postconditions, normalized_target_terms
-from .d1_decision import (
-    D1SystemOneClient,
+from .d1_requests import (
     MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN,
     MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY,
     _attach_input_audio,
     _safe_model_url,
-    parse_systemone_choice,
-    parse_systemone_noul,
 )
+from .d1_protocol import parse_systemone_choice, parse_systemone_noul
+from .d1_transport import D1SystemOneClient
 
 
 class D1GoalVerifier:

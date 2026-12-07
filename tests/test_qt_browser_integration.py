@@ -21,7 +21,7 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from lightbrowse.agent_loop import Action, Observation
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import LiveGoalVerifier
-from lightbrowse.d1_decision import build_systemone_request
+from lightbrowse.d1_requests import build_systemone_request
 from lightbrowse.qt_browser import QtBrowser, _image_has_visual_content, create_off_the_record_profile
 from lightbrowse.app import (
     AUTO_MICROPHONE_DECISION_CONTEXT,
