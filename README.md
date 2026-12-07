@@ -105,5 +105,8 @@ The sample should be unrelated to browser use, so the expected model choice is `
 - `scripts/` — setup, packaging, audits, and evaluation tools; start with the [script index](scripts/README.md).
 - `docs/` — product specification, architecture, evaluation evidence, and release reviews; start with the [documentation map](docs/README.md).
 - `licenses/` — first-party license and staged third-party license materials. Review the [redistribution status](docs/packaging/license-review.md) before packaging.
+- `pyproject.toml`, `uv.lock`, and `requirements-*.txt` — project metadata and pinned Windows development/build environments.
+- `AGENTS.md` and `.codex/agents/` — repository work instructions and Codex agent configurations.
+- `ROADMAP.md` — implementation milestones; release evidence and acceptance status live in `docs/evaluation/current-status.md`.
 
 Keep model weights in ignored `.models/`, and keep participant recordings, consent records, and full evaluation traces outside the Git checkout.
