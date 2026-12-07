@@ -2,7 +2,20 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest PR package candidate is run [47918360529](https://github.com/Unjuno/lightbrowse/actions/runs/47918360529); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774). See the [release status](../evaluation/current-status.md) for the gate summary.
+The latest PR package candidate is run [47923148188](https://github.com/Unjuno/lightbrowse/actions/runs/47923148188); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774). See the [release status](../evaluation/current-status.md) for the gate summary.
+
+## 2026-12-08 latest PR package candidate (run 47923148188)
+
+GitHub Actions run [47923148188](https://github.com/Unjuno/lightbrowse/actions/runs/47923148188) succeeded for PR head `f6b8e2a96417a0983498be98e45f31c9940df9e0`; the workflow built merge/source commit `933951c1da8bb2ba2ca60101dca74616d703544d`. The full locked source suite, process-tree privacy regression, unsigned Windows package build, WebEngine/runtime staging, startup probe, and package inventory passed. The run did not stage Qt/PySide corresponding-source materials.
+
+- Package inventory: 592 files / 589,119,939 bytes; CSV SHA-256 `104bfb47484674dc3fa9d994bab3da1d287c557c951e3abece7001e257804ec0`.
+- `main.exe`: SHA-256 `5812babc0c6108b15f92a1de055f26a50413ed650bfde6666ee1a5ecf332dc5a`; Authenticode **NotSigned**.
+- Native PE inventory: 115 rows; CSV SHA-256 `ef809524fe57e72145e040aac78bd1282f28d4fb5cd5cf7b4243c79a58b61c28`.
+- Generated crosswalk: 115 rows; CSV SHA-256 `5b543961ffd3e3c25a111b4942c85b8477196747b973df0e828723b5bcf75e64`; 24 expression candidates and 7 notice paths are blank; all rows are **UNREVIEWED**.
+- License-material index: 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0`.
+- Package artifact `16107911817`; audit artifact `16105889443`. The package artifact is 589 MB and was not independently extracted and compared file-by-file.
+
+The identity-bound 20-second `--no-microphone` probe reports no sampled endpoints, remaining child processes, or monitored-root files, but it explicitly does not sample microphone use, model download, D1 inference, or browsing; it is not a complete privacy audit. The audit bundle is at `D:/CodexData/Lightbrowse/run-47923148188-artifacts/`. This PR candidate supersedes the 47918360529 PR package, but does not supersede the independently matched package or clear any license, active-use privacy, source-offer, or signing gate.
 
 ## 2026-12-08 latest PR package candidate (run 47918360529)
 
