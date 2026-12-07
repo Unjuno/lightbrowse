@@ -2,7 +2,20 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest PR package review remains run [47890482371](https://github.com/Unjuno/lightbrowse/actions/runs/47890482371). The latest exact branch-head run is [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774); its audit record is below and in the [release status](../evaluation/current-status.md).
+The latest PR package candidate is run [47918360529](https://github.com/Unjuno/lightbrowse/actions/runs/47918360529); its audit record is below. The latest independently matched exact package remains [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774). See the [release status](../evaluation/current-status.md) for the gate summary.
+
+## 2026-12-08 latest PR package candidate (run 47918360529)
+
+GitHub Actions run [47918360529](https://github.com/Unjuno/lightbrowse/actions/runs/47918360529) succeeded for PR head `be26e023a714ddce4024d15a9f8a88c0504e985d`; the workflow built merge/source commit `d3ccdbb92a8c17f0f6b25ccea3939b5a3b255017`. The full locked source suite, process-tree regression, unsigned Windows package build, WebEngine/runtime staging, startup/render and clean-user install/uninstall smoke, package inventory, and 20-second idle probe passed. This is the newest PR candidate package audit, not an independently extracted or fully privacy-verified release package.
+
+- Package inventory: 592 files / 589,119,939 bytes; CSV SHA-256 `87f6ef29b9c8843df2d9cafe2cc02f571820937e291837dd387a3f88b30f7d79`.
+- `main.exe`: SHA-256 `0aa41de9d838e32b45cbf2d13de8d25dbb6fc0e6d6d5fbbe0703e0834f4479dc`; Authenticode **NotSigned**.
+- Native PE inventory: 115 rows; CSV SHA-256 `4f7e9e07780ffaef0a25cc47242353d2a09d7ffcc369742d3c2186e1ae9cbeba`.
+- Generated crosswalk: 115 rows; CSV SHA-256 `752d34ef7cd651d3b781e7eddfaa8c26fc886c4ac3d5d48c0efbcf64899e59ed`; 91 candidate expressions and 24 blanks, with all rows **UNREVIEWED**.
+- License-material index: 90 files; CSV SHA-256 `24b90362301ad99feb8ee36d7cd6b89bce7da6c5fd00a83e7f5e93d0420bf7c0`.
+- Package artifact `16103459563` expires **2026-12-14 21:16 UTC**; audit artifact `16105118677` expires **2027-01-06 21:16 UTC**. This PR run did not stage the Qt/PySide corresponding-source companion.
+
+The identity-bound `--no-microphone` probe reports no sampled endpoints, remaining child processes, or monitored-root files, but explicitly sets `privacy_gate_passed` to false. It exercises neither continuous listening nor ASR/D1, model download, browsing, or user text. I downloaded the audit artifact, but did not independently extract the 589 MB package artifact to compare all files against its inventory. For an independently matched package and per-file queue, see the earlier exact branch-head package run [47905406774](https://github.com/Unjuno/lightbrowse/actions/runs/47905406774) and the [native review queue](native-review-queue.md). This new candidate audit does not supersede that queue's exact-package binding and does not clear any license or distribution gate.
 
 ## 2026-12-08 latest exact branch-head package and source companion (run 47905406774)
 
