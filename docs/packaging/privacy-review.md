@@ -1,8 +1,8 @@
 # Privacy and network review
 
-## 2026-12-07 latest unsigned package startup probe
+## 2026-12-07 latest completed exact-package probe
 
-The latest structural-refactor package from [Windows review 47703592182](https://github.com/Unjuno/lightbrowse/actions/runs/47703592182) passed the workflow's exact-package startup network/storage probe. The probe used the review workflow's isolated monitored roots; it is not evidence for active microphone use, ASR/D1 inference, model acquisition, ordinary website browsing, transient connections, TLS contents, or storage outside those roots. The package report and temporary audit artifact are indexed [here](windows-review-47703592182.md). Exact-package active-use privacy remains **OPEN**; this unsigned build is not cleared for distribution.
+The latest completed exact-package probe is documented in [Windows review 47729808776](https://github.com/Unjuno/lightbrowse/actions/runs/47729808776), for the unsigned package built from product source `ebc4ccf5ea281d1b6173fe09791acef964171622`. The 20-second probe used `about:blank`, an empty isolated model store, and disabled microphone access. It observed zero sampled process-owned network endpoints and zero files under monitored roots after normal close. This is startup-only evidence; it says nothing about active microphone use, ASR/D1 inference, model acquisition, ordinary browsing, transient connections, TLS contents, or storage outside monitored roots. See the [package report](windows-review-47729808776.md). Exact-package active-use privacy remains **OPEN**; this unsigned package is not cleared for distribution.
 
 ## 2026-12-06 exact-package active microphone attempt
 

@@ -1,10 +1,10 @@
 # Corresponding-source bundle preparation
 
-## Latest completed review package
+## Latest completed package companion
 
-Windows review run [47655657366](https://github.com/Unjuno/lightbrowse/actions/runs/47655657366) passed the source-bundle workflow for the exact package checkout. Its companion contains the first-party source archive, eight pinned Qt WebEngine/PySide6/Qt source archives, and all 90 indexed notice/license files. It is **711,832,916 bytes**, tied to `main.exe` SHA-256 `a9cb87eb8cae38511023ad8ac50704ad8cb1a7999bed75e6afc019d1bcb4b1bd`, and was uploaded as artifact `15991011693`, expiring **2027-01-05**. See the [exact Windows review report](windows-review-47655657366.md).
+Windows review run [47729808776](https://github.com/Unjuno/lightbrowse/actions/runs/47729808776) passed for product source `ebc4ccf5ea281d1b6173fe09791acef964171622`. The workflow generated a corresponding-source companion tied to `main.exe` SHA-256 `2f733170850d3865ca2ab63ff4c70099fc3b96e6bf02e586da2416c678a8c4aa`; the archive is **711,894,356 bytes**, SHA-256 `27e702cc749d5556310e243b472bbb815a6d91caf76feb54a514755ccf3ef996`, and temporary artifact `lightbrowse-corresponding-source-47729808776` expires **2027-01-06**. It contains the first-party source and staged Qt/PySide source and notice materials. See the [exact Windows review report](windows-review-47729808776.md).
 
-This remains a temporary review artifact. It is not a durable recipient source offer or a completed legal/relinkability determination.
+This is a temporary CI review artifact, not a durable recipient source offer. It does not establish complete binary/source correspondence, validate recipient relinking/replacement or installation information, or complete legal review.
 
 ## Earlier local bundle assembly
 
