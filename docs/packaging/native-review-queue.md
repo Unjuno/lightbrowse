@@ -20,6 +20,8 @@ This is a technical review queue for the exact Windows review package below. It 
 
 The package, audit, and Qt/PySide corresponding-source artifacts are temporary GitHub Actions artifacts, not a durable source offer. Their exact contents must be retained or reacquired and re-hashed before relying on them later. The package artifact expires 2026-12-14; the audit and source companion expire 2027-01-06.
 
+The complete package artifact was downloaded and independently matched against this run's inventory: **592/592** files, zero missing/extra/mismatched files, 589,119,939 total bytes; all **90/90** license-material files matched their indexed hashes. ZIP SHA-256: `9de905f7d89acb1a9e164339f75dc1553ce3aecf8ca059cdaf3041e818ed9061`. This verifies artifact integrity and audit binding only; it does not change the **UNREVIEWED** license status of any native row.
+
 ## Candidate file groups
 
 Counts below are generated candidate labels from the crosswalk, not confirmed ownership or license conclusions.
