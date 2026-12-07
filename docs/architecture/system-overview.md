@@ -30,7 +30,8 @@ flowchart LR
 | --- | --- | --- | --- |
 | Desktop window and task lifecycle | `lightbrowse/app.py` | UI state, microphone lifecycle, workers, D1 server startup, and Qt-thread bridging | Selecting a page target or treating model completion as proof |
 | Speech pipeline | `lightbrowse/speech.py` | VAD, language detection, local ASR, Japanese cross-check, transient audio handoff | Browser actions or persisted raw audio |
-| Decision adapter | `lightbrowse/d1_decision.py` | D1 request construction, typed-choice parsing, intent and spoken-value checks | Inventing or executing actions absent from the offered choices |
+| Decision adapter | `lightbrowse/d1_decision.py` | D1 request construction, typed-choice parsing, and bounded action planning | Inventing or executing actions absent from the offered choices |
+| D1-backed verification | `lightbrowse/d1_verifiers.py` | Typed goal recheck and comparison of approved dictated values with live page state | Replacing independent page-state goal contracts or choosing browser actions |
 | Action catalog and loop | `lightbrowse/browser_actions.py`, `lightbrowse/agent_loop.py` | Exposing available actions, validating freshness/budgets, requesting one decision per observation | Deterministic task-specific route selection or completion claims |
 | Browser adapter | `lightbrowse/qt_browser.py` | Off-the-record Qt profile, fresh page observations, target re-resolution, typed action execution | Model policy or goal interpretation |
 | Completion verifier | `lightbrowse/live_goal_verifier.py`, `lightbrowse/goal_contracts.py` | Independent checks against observed URL, page, form, media, or scroll state | Deciding which action to try next |

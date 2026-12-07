@@ -38,13 +38,8 @@ from PySide6.QtWebEngineWidgets import QWebEngineView
 from .agent_loop import AgentLoop, Action, ActionResult, GoalCheck, LoopResult, LoopStatus, Observation
 from .asr_assets import MissingASRModel, installed_asr_model, installed_japanese_asr_model
 from .browser_actions import offer_browser_actions
-from .d1_decision import (
-    D1AudioFieldVerifier,
-    D1GoalVerifier,
-    D1Planner,
-    D1SystemOneClient,
-    local_d1_opener,
-)
+from .d1_decision import D1Planner, D1SystemOneClient, local_d1_opener
+from .d1_verifiers import D1AudioFieldVerifier, D1GoalVerifier
 from .live_goal_verifier import (
     LiveGoalVerifier,
     explicit_search_query,
