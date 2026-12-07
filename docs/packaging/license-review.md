@@ -2,6 +2,14 @@
 
 Status: **OPEN — not cleared for distribution**
 
+## 2026-12-07 latest exact package inventory (run 47796829382)
+
+The hosted review workflow built exact source `249532939a980aced20ddba093ebfa99a18d85ea`. The package contains 592 files / 589,030,223 bytes; `main.exe` SHA-256 is `73e346ab8d43657870d4b3b96e01712a72abd4f153762a9f113bd13df4cfed23`, and Authenticode is **NotSigned**. The workflow passed its full locked test suite, built and smoke-tested the package, completed clean-folder and per-user installation checks, ran the exact-package idle probe, and verified package/audit binding.
+
+The audit bundle (`D:/CodexData/Lightbrowse/audit-47796829382/`) contains the 115-file native inventory and candidate crosswalk, 90 staged license files, 37 Python components, and 60 Python license references. I independently checked all 90 staged file lengths and SHA-256 values against the index: zero mismatches. All 115 native mappings remain **UNREVIEWED**. Hashes, publisher signatures, and candidate mappings establish identity and provenance, not applicable licenses or redistribution clearance.
+
+Hash-pinned Qt WebEngine 6.140.0 runtime/notices and Qt/PySide source companions were staged; the corresponding-source artifacts expire after 30 days and are not durable public offers. Native binary license applicability, Qt/Chromium correspondence, recipient replacement/relink instructions, durable source delivery, Microsoft runtime redistribution eligibility, model/runtime terms, and trusted signing remain unresolved. This is an unsigned review build; **do not distribute it**.
+
 ## 2026-12-07 latest exact package inventory (run 47784410884)
 
 The hosted review workflow built source `7059dc750a08ce420291c5f7f65096a008da21cd`. Its package has 592 files / 589,019,983 bytes; `main.exe` SHA-256 `3810ecef642eca32103dde0716ac6bed3f96b70c33215e5399fb5da6cb5ffe96` and Authenticode **NotSigned**. The audit artifact (`D:/CodexData/Lightbrowse/windows-audit-47784410884/`) includes a 115-file native inventory and candidate crosswalk with zero unresolved/ambiguous mappings. All 115 rows remain explicitly **UNREVIEWED**. It indexes 90 staged license files, 37 Python components, and 60 Python license references; I independently checked all 90 staged file sizes and SHA-256 values against the index (zero missing files or mismatches).
