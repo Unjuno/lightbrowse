@@ -89,7 +89,6 @@ _ALIASES = {
     "sounddevice": ("sounddevice",),
     "portaudio": ("portaudio",),
     "intel-openmp": ("libiomp",),
-    "openssl": ("libcrypto-", "libssl-"),
 }
 
 
@@ -98,6 +97,12 @@ def _candidate(path: str, signer: str, components: dict[str, dict], runtimes: di
     subject = signer.casefold()
     if folded.startswith("onnxruntime/") and "onnxruntime" in components:
         return "onnxruntime", "package path; verify Microsoft-signed wheel payload", [components["onnxruntime"]]
+    if (
+        "python software foundation" in subject
+        and folded.rsplit("/", 1)[-1].startswith(("libcrypto-", "libssl-"))
+        and "openssl" in runtimes
+    ):
+        return "openssl", "filename and CPython runtime dependency; verify exact bundled version", [runtimes["openssl"]]
     if "python software foundation" in subject:
         return "Python runtime", "signer", [runtimes["python"]] if "python" in runtimes else []
     if "the qt company" in subject:

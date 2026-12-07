@@ -2,7 +2,23 @@
 
 Status: **OPEN — not cleared for distribution**
 
-## 2026-12-08 latest exact package inventory (run 47849215056)
+The latest PR package review remains run [47890482371](https://github.com/Unjuno/lightbrowse/actions/runs/47890482371). The newer exact branch-head run [47898310743](https://github.com/Unjuno/lightbrowse/actions/runs/47898310743) is recorded below and in the [release status](../evaluation/current-status.md).
+
+## 2026-12-08 exact branch-head package and source companion (run 47898310743)
+
+The manually dispatched Windows review workflow ran on branch head/source commit `564ab3bb948e03b30e183176238a00feb7343efa`. The locked suite and process-tree regression passed; the unsigned 592-file package built, passed WebEngine/render and clean-folder/per-user install smoke checks, and completed the exact-package inventory. It is 589,119,823 bytes; `main.exe` SHA-256 is `80fbfd9f0558f384816522f1158540a976e9812f9252074acccc3493a0792588`, Authenticode **NotSigned**. The 20-second `--no-microphone` probe exited normally with no sampled endpoints, child processes, or monitored-root files. It does not exercise active listening, ASR/D1, provisioning, or browsing.
+
+Unlike the PR/push runs, this manual run prepared and uploaded the corresponding-source companion. The workflow verified these source archive hashes:
+
+- Qt WebEngine 6.140.0: `82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3`.
+- PySide6 6.12.0: `099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751`.
+- Qt Base, Declarative, ImageFormats, SVG, Positioning, and WebChannel 6.12.0: `a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307`, `311f3a2603e1973bb59baef9dfa740a376de713157d4782ee043681e889c9260`, `0943132b5db8de6b6a7f1d162682173e8763c7ed94e80fd39113292845f67762`, `e4ab39534ec97987b1b9b60ef7f4d3253d5912a69f8c713a01753174a4029331`, `b060d410fac7413b05a0e7938bbf3325f7ad08d7df14af3956270f0696e76763`, and `9afdfb64855b33c1cc16a4fdce69a556876f0d5b9df79d88de7306ffa2dca327`.
+
+The source companion is GitHub Actions artifact `16095462855` (695,838,843 bytes; archive SHA-256 `da540ff0a2f7f63e06c662e2b05d14fd173765249fcb47b50296014fdd33354a`), expiring **2027-01-06 19:19:40 UTC**. The package artifact expires **2026-12-14 19:19:47 UTC**. The audit artifact `16096926006` expires **2027-01-06 19:19:39 UTC**. These temporary artifacts are not a durable source offer or a public distribution path. The audit indexes 90 license-material files and 115 native candidate rows; all 115 remain **UNREVIEWED**. The package artifact was not independently extracted and matched file-by-file; its inventory alone is not independent package verification.
+
+The [native package review queue](native-review-queue.md) records the exact inventory and crosswalk hashes, groups candidate files by generated component label, and lists the evidence still required per file. The group names are leads only; the entire crosswalk remains unreviewed.
+
+## 2026-12-08 independently matched package (run 47849215056)
 
 The hosted review workflow built exact source `c11fb8e15051f2d7d0a63c9f4849a76a75f27a62`. The package contains 592 files / 589,100,879 bytes; `main.exe` SHA-256 is `dee12be8a466570b27b5f1dde880364fa3b883cac15094b404e5baa7bd36459d`, and Authenticode is **NotSigned**. The workflow passed its full locked test suite, built and smoke-tested the package, completed clean-folder and per-user installation checks, ran the exact-package idle probe, and verified package/audit binding.
 

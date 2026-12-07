@@ -84,6 +84,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             )
             openssl_path = destination / openssl["license_file"]
             self.assertEqual(openssl["version"], "3.5.9")
+            self.assertEqual(openssl["license_expression"], "Apache-2.0")
             self.assertEqual(openssl["source"], staging.SUPPLEMENTAL_NATIVE_LICENSES["openssl"]["source"])
             self.assertEqual(openssl["sha256"], hashlib.sha256(openssl_path.read_bytes()).hexdigest())
             self.assertIn(b"Apache License", openssl_path.read_bytes())
@@ -260,6 +261,7 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             record = manifest["cpython_runtime"]
             target = root / "package" / record["license_file"]
             self.assertEqual(record["version"], "3.14.10")
+            self.assertEqual(record["license_expression"], "PSF-2.0")
             self.assertEqual(record["source"], staging.CPYTHON_RUNTIME_LICENSES["3.14.10"]["source"])
             self.assertEqual(record["sha256"], staging.CPYTHON_RUNTIME_LICENSES["3.14.10"]["sha256"])
             self.assertEqual(hashlib.sha256(target.read_bytes()).hexdigest(), record["sha256"])

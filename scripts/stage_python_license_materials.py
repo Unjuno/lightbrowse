@@ -180,6 +180,7 @@ SUPPLEMENTAL_NATIVE_LICENSES = {
         "version": "3.5.9",
         "path": "openssl-3.5.9/LICENSE.txt",
         "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a",
+        "license_expression": "Apache-2.0",
         "source": "https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt",
     },
 }
@@ -187,6 +188,7 @@ CPYTHON_RUNTIME_LICENSES = {
     "3.14.10": {
         "path": "cpython-3.14.10/LICENSE.txt",
         "sha256": "935cf13e19f8c31b497d20b05d73623431a226b230c3599bc30fa3348979bc68",
+        "license_expression": "PSF-2.0",
         "source": "https://www.python.org/ftp/python/3.14.10/python-3.14.10-embed-amd64.zip",
     }
 }
@@ -379,6 +381,7 @@ def stage_python_license_materials(
             {
                 "name": name,
                 "version": supplemental["version"],
+                "license_expression": supplemental.get("license_expression"),
                 "license_file": relative.as_posix(),
                 "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
                 "source": supplemental["source"],
@@ -388,6 +391,7 @@ def stage_python_license_materials(
         "schema_version": 1,
         "cpython_runtime": {
             "version": runtime_version,
+            "license_expression": pinned_runtime.get("license_expression") if pinned_runtime else None,
             "license_file": runtime_license_relative.as_posix(),
             "sha256": runtime_license_hash,
             "source": runtime_license_provenance,

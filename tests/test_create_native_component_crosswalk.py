@@ -43,6 +43,16 @@ class NativeComponentCrosswalkTests(unittest.TestCase):
                 self.assertEqual(name, "onnxruntime")
                 self.assertEqual(candidates, [owner])
 
+    def test_maps_cpython_bundled_openssl_before_python_signer_fallback(self):
+        owner = {"name": "openssl", "version": "3.5.9", "license_expression": "Apache-2.0"}
+        signer = "CN=Python Software Foundation, O=Python Software Foundation"
+        for path in ("libcrypto-3.dll", "libssl-3.dll"):
+            with self.subTest(path=path):
+                name, basis, candidates = _candidate(path, signer, {}, {"openssl": owner})
+                self.assertEqual(name, "openssl")
+                self.assertIn("CPython runtime dependency", basis)
+                self.assertEqual(candidates, [owner])
+
     def test_marks_composite_native_dependencies_without_calling_them_ambiguous(self):
         components = {
             "sherpa-onnx": {"name": "sherpa-onnx"},

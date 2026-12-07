@@ -11,6 +11,7 @@
 
 ## Development
 
+- [Contributor guide](../CONTRIBUTING.md) — repository layout and change conventions.
 - [Development setup](development-setup.md) — Windows environment, local model provisioning, voice behavior, evaluation commands, and packaging notes.
 
 ## Evidence and operations
