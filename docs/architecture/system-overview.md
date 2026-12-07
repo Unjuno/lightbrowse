@@ -34,6 +34,8 @@ flowchart LR
 | Background task workers | `lightbrowse/app_workers.py` | D1-backed bounded browser loop, Qt request bridge, spoken-field verification, and local asset provisioning task | Direct widget access, page observation/execution, or deciding the goal is complete without the verifier |
 | Local D1 server lifecycle | `lightbrowse/model_server.py` | Loopback endpoint configuration, runtime selection, cross-process startup lock, server lifecycle, and loaded-model identity check | Prompt construction, page interpretation, or selecting browser actions |
 | Speech pipeline | `lightbrowse/speech.py` | VAD, language detection, local ASR, Japanese cross-check, transient audio handoff | Browser actions or persisted raw audio |
+| ASR asset resolution | `lightbrowse/asr_assets.py` | Selecting the pinned English and Japanese ASR snapshots and rejecting incomplete stores | Downloading assets, accepting licenses, or silently substituting an unpinned model |
+| D1 asset identity | `lightbrowse/model_assets.py` | Resolving the supported D1 model/projector filenames and checking artifact size/hash | Downloading weights, accepting terms, or starting the inference process |
 | D1 request construction | `lightbrowse/d1_requests.py` | Bounded page/action context, screenshot/audio attachment, candidate diversity, URL redaction, and spoken-value preflight requests | Calling the model, selecting a browser action, or deciding task completion |
 | Decision planning | `lightbrowse/d1_decision.py` | Organizing available actions, asking D1 to choose, and mapping the selected choice to one offered action | Request transport, response-contract validation, or inventing actions absent from the offered choices |
 | Decision-call trace | `lightbrowse/d1_trace.py` | One-shot attachment of the original audio to an action choice and privacy-filtered request/response provenance rows | Intent classification, action selection, or persisting raw audio |
@@ -45,8 +47,10 @@ flowchart LR
 | Goal-language parsing | `lightbrowse/goal_language.py` | Extracting explicit URL, search query, field value, media intent, and navigation facts from the user's request | Selecting an action or claiming goal completion |
 | Completion verifier | `lightbrowse/goal_state_verifier.py`, `lightbrowse/goal_contracts.py` | Independent checks against observed URL, page, form, media, or scroll state | Deciding which action to try next |
 | Legacy goal API | `lightbrowse/live_goal_verifier.py` | Re-exporting the language parsers and state verifier under the original import path | Owning parser or verifier implementation |
-| Model provisioning | `lightbrowse/provisioning.py`, `lightbrowse/model_assets.py`, `scripts/setup_windows_models.py` | Pinned asset acquisition, hash verification, license acceptance, and model-store placement | Silent acceptance of third-party model terms |
+| Model provisioning | `lightbrowse/provisioning.py`, `scripts/setup_windows_models.py` and download tools | Ordered, pinned asset acquisition, license acceptance, and model-store placement | Silent acceptance of third-party model terms or model identity resolution |
+| Optional translation adapter | `lightbrowse/translation.py` | Local Japanese-to-English translation when an explicitly injected translator is configured | Replacing the original Japanese request as source of truth; the desktop app does not currently provision or enable this adapter by default |
 | Evaluation | `scripts/`, `lightbrowse/voice_evaluation.py`, `lightbrowse/voice_fixtures.py` | Frozen inputs, independent scorers, sanitized reports, and regression harnesses | Counting a model's own success claim as independent evidence |
+| Transcript injection and diagnostics | `lightbrowse/transcript_simulation.py`, `lightbrowse/evaluation_diagnostics.py` | Explicitly labeled post-ASR simulation for downstream regression and bounded error summaries | Claiming microphone/ASR evidence from injected text or persisting unrestricted page/error content |
 
 ## Decision cycle and state boundaries
 
