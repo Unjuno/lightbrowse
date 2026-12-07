@@ -2,6 +2,14 @@
 
 This file preserves the dated run-by-run record that previously made `current-status.md` difficult to navigate. The authoritative release decision and open gates are summarized in [current-status.md](current-status.md). Historical scores are not fresh acceptance results unless the entry explicitly says so.
 
+## 2026-12-07 fresh browser and recovery acceptance v51/v28
+
+Created and froze new task manifests before running D1, then evaluated clean candidate source `dd66f971008dc94a5bf64b5aa019c12277aafd1f` (`source_dirty: false`) with D1 Omni 2B Q8_0. Browser v51 passed **49/50** overall: local **36/36** and public **13/14 (92.9%)**, across **12 categories**. The independent scorer reported **0 false completions** and **0 invalid model traces**. Recovery v28 passed **30/30**, with **0 invalid faults, 0 repeated no-progress actions, 0 invalid traces, and 0 false completions**. Both fixed release thresholds are met for these bounded task sets.
+
+The one browser miss was `v51-public-navigation-02`: the requested MDN overflow URL redirected to `https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow`, while the frozen contract required the non-redirected URL. D1 navigated to the titled overflow reference page but the independent exact-URL condition returned `needs_user`. The manifest and score were not changed after seeing this outcome; record it as a failed case and declare canonical redirects in future task contracts.
+
+The task set reuses the prior manifests' operation schemas but has new case IDs, local values, recovery facts, and public targets/topics; the two manifests were frozen before running and no tuning occurred between freeze and score. This is fresh case-level acceptance, not a blind test of previously unseen operation classes. Frozen manifest SHA-256 values: browser v51 `a4631ef44479b5faa57a0a7ac991c83a49f02189a89693325e011102038c5409`; recovery v28 `d89ae96ee15335ae651d8649c188029db745c160cfd3b925704dac1cdcc786d4`. Results are outside Git: `D:/CodexData/Lightbrowse/browser-fresh-v51-dd66f97.json` (SHA-256 `2c15c80f300c474ecd4bd46ebb57bbd55f5e5d88557e3f9b52946e32eef05eaa`) and `D:/CodexData/Lightbrowse/recovery-fresh-v28-dd66f97.json` (SHA-256 `bc25a1d6c045eff53a7d7e6d7349619ebb22d36b44fa5fadc9b0310c73641b44`).
+
 ## 2026-12-07 clean-source browser and recovery regression on `56e1a17`
 
 Re-ran the previously exposed browser v50 and recovery v27 manifests against clean source revision `56e1a17f67aa209c607f60b1e55d21caf226f1ba`, using D1 Omni 2B Q8_0. Browser v50 passed **50/50** (local **36/36**, public **14/14**) across 12 categories, with **0 false completions** and **0 invalid model traces**. Recovery v27 passed **30/30**, with **0 invalid faults, 0 repeated no-progress actions, 0 invalid model traces, and 0 false completions**. Both independent scorers passed; both result records bind to the exact clean source revision (`source_dirty: false`).
