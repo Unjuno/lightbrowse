@@ -23,7 +23,8 @@ from PySide6.QtCore import QEventLoop, QTimer, QUrl
 from PySide6.QtWidgets import QApplication
 
 from lightbrowse.agent_loop import Action, ActionResult, LoopResult
-from lightbrowse.app import LightbrowseWindow, _D1Server
+from lightbrowse.app import LightbrowseWindow
+from lightbrowse.model_runtime import _D1Server
 from lightbrowse.speech import ASRResult
 from lightbrowse.transcript_simulation import make_simulated_asr_result, transcript_summary
 

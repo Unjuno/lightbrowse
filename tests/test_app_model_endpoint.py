@@ -9,15 +9,14 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
-from lightbrowse.app import (
-    DEFAULT_D1_ENDPOINT,
+from lightbrowse.app import DEFAULT_D1_ENDPOINT, resolve_models_directory
+from lightbrowse.model_runtime import (
     _D1Server,
-    _select_runtime_candidates,
-    _vulkan_runtime_has_device,
     _d1_server_start_lock,
-    resolve_models_directory,
     _parse_local_d1_endpoint,
     _running_model_matches,
+    _select_runtime_candidates,
+    _vulkan_runtime_has_device,
 )
 from lightbrowse.agent_loop import Action, ActionResult, GoalCheck, LoopResult, LoopStatus, Observation
 
@@ -524,10 +523,10 @@ class LocalD1EndpointTests(unittest.TestCase):
 
         with (
             patch.object(Path, "is_file", return_value=True),
-            patch("lightbrowse.app._vulkan_runtime_has_device", return_value=False),
-            patch("lightbrowse.app.local_d1_opener", return_value=HealthProbe()),
+            patch("lightbrowse.model_runtime._vulkan_runtime_has_device", return_value=False),
+            patch("lightbrowse.model_runtime.local_d1_opener", return_value=HealthProbe()),
             patch.object(_D1Server, "_verify_running_model"),
-            patch("lightbrowse.app.subprocess.Popen", side_effect=lambda *a, **kw: (model_started.set() or process)) as spawn,
+            patch("lightbrowse.model_runtime.subprocess.Popen", side_effect=lambda *a, **kw: (model_started.set() or process)) as spawn,
         ):
             workers = [threading.Thread(target=ensure, args=(server,)) for server in servers]
             for worker in workers:
@@ -550,7 +549,7 @@ class LocalD1EndpointTests(unittest.TestCase):
             child_code = "\n".join((
                 "import sys, tempfile, threading, time",
                 "from pathlib import Path",
-                "from lightbrowse.app import _d1_server_start_lock",
+                "from lightbrowse.model_runtime import _d1_server_start_lock",
                 "tempfile.tempdir = sys.argv[1]",
                 "root = Path(sys.argv[1])",
                 "(root / 'child-attempted').write_text('yes')",
@@ -674,7 +673,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
     def test_vulkan_device_detection_requires_a_reported_device(self):
         exe = Path("C:/models/llama-server.exe")
-        with patch.object(Path, "is_file", return_value=True), patch("lightbrowse.app.subprocess.run") as run:
+        with patch.object(Path, "is_file", return_value=True), patch("lightbrowse.model_runtime.subprocess.run") as run:
             run.return_value.returncode = 0
             run.return_value.stdout = "Available devices:\n  Vulkan0: NVIDIA GeForce RTX 4060 (8 GiB)"
             self.assertTrue(_vulkan_runtime_has_device(exe))
@@ -751,7 +750,7 @@ class LocalD1EndpointTests(unittest.TestCase):
 
     def test_existing_default_server_with_wrong_model_is_rejected(self):
         server = _D1Server(root=Path("C:/lightbrowse"))
-        with patch("lightbrowse.app.local_d1_opener") as opener:
+        with patch("lightbrowse.model_runtime.local_d1_opener") as opener:
             opener.return_value.open.side_effect = [
                 BytesIO(b"healthy"),
                 BytesIO(
@@ -779,10 +778,10 @@ class LocalD1EndpointTests(unittest.TestCase):
     def test_close_during_preparation_prevents_starting_d1(self):
         server = _D1Server()
         with (
-            patch("lightbrowse.app.local_d1_opener") as opener,
+            patch("lightbrowse.model_runtime.local_d1_opener") as opener,
             patch.object(Path, "is_file", return_value=True),
-            patch("lightbrowse.app._vulkan_runtime_has_device", return_value=False),
-            patch("lightbrowse.app.subprocess.Popen") as spawn,
+            patch("lightbrowse.model_runtime._vulkan_runtime_has_device", return_value=False),
+            patch("lightbrowse.model_runtime.subprocess.Popen") as spawn,
         ):
             opener.return_value.open.side_effect = OSError("not running yet")
             server.ensure_running(lambda _status: server.close())
