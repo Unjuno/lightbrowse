@@ -7,7 +7,8 @@ Use these files as the maintained entry points. Dated reports preserve historica
 - [Product/system specification](specification.md): scope, architecture invariants, and acceptance gates.
 - [Development setup](development-setup.md): environment, model provisioning, evaluation commands, and local diagnostics.
 - [Repository layout](repository-layout.md): where source, tools, evidence, and local outputs belong.
-- [Current evidence and open gates](evaluation/current-status.md): newest results first, followed by dated history.
+- [Current evidence and open gates](evaluation/current-status.md): concise live release-gate summary.
+- [Evaluation history](evaluation/status-history.md): preserved chronological investigation record.
 - [Implementation roadmap](../ROADMAP.md): milestones and release state.
 - [Architecture decision: browser engine](architecture/browser-engine.md).
 - [Gemini handoff](handoff-to-gemini.md): structural baseline; performance optimization is explicitly deferred.
