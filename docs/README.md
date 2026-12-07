@@ -9,6 +9,10 @@
 - [Browser engine decision](architecture/browser-engine.md) — Qt WebEngine and cross-platform rationale.
 - [AgentMD setup notes](agentmd-project-setup.md) — repository-level agent guidance integration.
 
+## Development
+
+- [Development setup](development-setup.md) — Windows environment, local model provisioning, voice behavior, evaluation commands, and packaging notes.
+
 ## Evidence and operations
 
 - [Evaluation index](evaluation/README.md) — current status, benchmark protocols, and frozen data.
