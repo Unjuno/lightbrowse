@@ -6,6 +6,8 @@ Status: preliminary source review plus limited exact-package idle and active-use
 
 Windows review run [48089933050](https://github.com/Unjuno/lightbrowse/actions/runs/48089933050) built source commit `cba944a04250bfe625e200fad8a740ecbc2658e7`. The 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `61595e6a6c4d6765cef1942213a1bd3ffe3c2bfc64bc39139fc385c378e1739b`. Its 20-second `--no-microphone` idle probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Audit artifact digest: `6a0e3126aa1df8ccaddcba085617960f7fd65c5f3ea5b493204f29aa6bebdc16`; package inventory SHA-256: `67d9b3c51e0c18824783b6c15a7b66c389423ac2f6e18c96ea5d25a8126c68d9`.
 
+On 2026-12-09, the full downloaded package artifact ZIP independently matched GitHub's published archive digest and all **594/594** package inventory entries by relative path, byte count, and SHA-256, with zero missing, extra, or mismatched files. Verification used [`verify_windows_package_artifact.py`](../../scripts/verify_windows_package_artifact.py) and did not extract or execute the package. This verifies delivered bytes only; it does not change the privacy scope below.
+
 This probe excludes active microphone, model setup/download, D1 inference, user page text, transient TCP connections, remote UDP endpoints, TLS contents, and storage outside monitored roots. The full limitations are in the downloaded exact-run audit artifact; this is bounded idle-startup evidence only.
 
 ## Latest current-branch exact-package idle probe (run 48075242485)

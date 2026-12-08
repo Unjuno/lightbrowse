@@ -19,7 +19,20 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 | `stage_python_license_materials.py` | Stage Python dependency license files and pinned native-runtime notice candidates into a package inventory. |
 | `audit_native_package.ps1`, `audit_windows_package_privacy.ps1` + `ProcessTree.psm1`, `audit_source_voice_smoke.ps1` | Inspect packaged binaries, package behavior and post-close helper processes, and source audio smoke behavior. Keep the process-tree module beside the package privacy script. |
 | `create_native_component_crosswalk.py`, `verify_package_license_inventory.py` | Inventory native files and bind them to candidate license/notice records. Crosswalk entries still require human review. |
-| `verify_package_audit_binding.py` | Bind a privacy report to the exact source, package executable, inventory, and CI run. This checks provenance, not privacy clearance. |
+| `verify_package_audit_binding.py`, `verify_windows_package_artifact.py` | Bind a privacy report to the exact source/package/inventory/CI run, or compare a downloaded artifact ZIP and every package member against its published digest and CI inventory. These checks verify evidence identity, not privacy or distribution clearance. |
+
+For an independently downloaded Windows workflow artifact, run `verify_windows_package_artifact.py` with the GitHub artifact digest and byte count, the inventory CSV, the package-root prefix, and any expected workflow metadata entries. The verifier reads package members directly from the ZIP; it does not extract or execute them. The 2026-12-08 package review was verified with:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\verify_windows_package_artifact.py `
+  D:\CodexData\Lightbrowse\package-48089933050.zip `
+  D:\CodexData\Lightbrowse\audit-48089933050\lightbrowse-review-package-inventory.csv `
+  --artifact-sha256 9a90893a9c69a7d67b15e5c50bd3197adb18d7a663b56994f1bbf6a7a6ac55ea `
+  --artifact-bytes 589254641 `
+  --package-prefix lightbrowse-release-candidate/Lightbrowse.dist/ `
+  --allow-control-entry lightbrowse-review-package-inventory.csv `
+  --allow-control-entry lightbrowse-review-package-summary.txt
+```
 
 ## Browser task evaluation
 
