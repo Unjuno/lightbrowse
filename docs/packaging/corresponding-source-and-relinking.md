@@ -6,7 +6,7 @@ This page records what the current Windows review workflow collects and what mus
 
 ## Current evidence
 
-The latest completed package review is Windows run `48021195288`, built from merge commit `9c80cdc832cdaa126dfe01e23414e661fd103b21`, with 594 files and an unsigned executable. Its hash-verified Qt 6.140.0 WebEngine SDK/runtime and notices were staged and smoke-tested. This pull-request run skipped the Qt/PySide source-candidate step; prior source-candidate archives from other runs are not matched to this package. The 115-row native crosswalk remains unreviewed. The package hash, audit scope, and release-gate state are recorded in [current release status](../evaluation/current-status.md) and [evaluation history](../evaluation/history.md). A newer Windows package workflow is in progress; update this summary when it completes.
+The latest completed package review is Windows run `48025736384`, built from merge commit `c18b456d46145286f95bde2bf0a3c6af03fead8f`, with 594 files and an unsigned executable. Its hash-verified Qt 6.140.0 WebEngine SDK/runtime and notices were staged and smoke-tested. This pull-request run skipped the Qt/PySide source-candidate step; prior source-candidate archives from other runs are not matched to this package. The 115-row native crosswalk remains unreviewed. The package hash, audit scope, and release-gate state are recorded in [current release status](../evaluation/current-status.md) and [evaluation history](../evaluation/history.md).
 
 [`scripts/prepare_qtwebengine_source_asset.ps1`](../../scripts/prepare_qtwebengine_source_asset.ps1) verifies these upstream archives before staging them:
 
