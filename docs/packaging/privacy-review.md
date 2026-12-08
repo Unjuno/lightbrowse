@@ -2,9 +2,9 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe (run 48080163255)
+## Latest current-branch exact-package idle probe (run 48087470736)
 
-Windows review run [48080163255](https://github.com/Unjuno/lightbrowse/actions/runs/48080163255) built workflow merge commit `c54971155b17db510cc6b2c263a1f583a14df70b` for PR head `a20d1ca8cef03e5fc49c7d246118460c708f0bb4`. The 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `34343e3f263e86feef938a417dad4c1f09b354c2cf80fa2d6faff5e0743a91f8`. Its 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Audit artifact digest: `69e23f2980321d5448706eeadd97a736866a69e7725fe0443794e392c3d319f5`; package inventory SHA-256: `d52087f1b575067a5bf77092505005117ee27f093ea1b561160a26c2111cb2bd`.
+Windows review run [48087470736](https://github.com/Unjuno/lightbrowse/actions/runs/48087470736) built workflow merge commit `f5f235db04a2d738c82b704d69fdb85db56a553d` for PR head `cba944a04250bfe625e200fad8a740ecbc2658e7`. The 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `af92be4026b44b5c4b8b4bbb3372cfa68eeb38d7127e30f874c1233931b8e7b2`. Its 20-second `--no-microphone` idle probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Audit artifact digest: `bcf117d027400645b68db8bb2847a6965817cd817c1c8eb5667d97e604c07cd7`; package inventory SHA-256: `5a797c6dea6f06a9d01ff8b219b4614c5ead12110fd02499511cba8e92d7c39f`.
 
 This probe excludes active microphone, model setup/download, D1 inference, user page text, transient TCP connections, remote UDP endpoints, TLS contents, and storage outside monitored roots. The full limitations are in the downloaded exact-run audit artifact; this is bounded idle-startup evidence only.
 
