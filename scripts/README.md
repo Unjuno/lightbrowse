@@ -21,14 +21,19 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 | `create_native_component_crosswalk.py`, `verify_package_license_inventory.py` | Inventory native files and bind them to candidate license/notice records. Crosswalk entries still require human review. |
 | `verify_package_audit_binding.py`, `verify_windows_package_artifact.py` | Bind a privacy report to the exact source/package/inventory/CI run, or compare a downloaded artifact ZIP and every package member against its published digest and CI inventory. These checks verify evidence identity, not privacy or distribution clearance. |
 
-For an independently downloaded Windows workflow artifact, run `verify_windows_package_artifact.py` with the GitHub artifact digest and byte count, the inventory CSV, the package-root prefix, and any expected workflow metadata entries. The verifier reads package members directly from the ZIP; it does not extract or execute them. The 2026-12-08 package review was verified with:
+For an independently downloaded Windows workflow artifact, run `verify_windows_package_artifact.py` with the GitHub artifact digest and byte count, the inventory CSV, the package-root prefix, and any expected workflow metadata entries. The verifier reads package members directly from the ZIP; it does not extract or execute them. Use paths and identity values from the same workflow run; the release status ledger links the latest verified run and the historical log preserves older examples.
 
 ```powershell
+$packageZip = 'D:\CodexData\Lightbrowse\package.zip'
+$inventory = 'D:\CodexData\Lightbrowse\audit\lightbrowse-review-package-inventory.csv'
+$artifactSha256 = 'replace-with-the-GitHub-artifact-digest'
+$artifactBytes = 0 # replace with the GitHub artifact size in bytes
+
 .\.venv\Scripts\python.exe scripts\verify_windows_package_artifact.py `
-  D:\CodexData\Lightbrowse\package-48089933050.zip `
-  D:\CodexData\Lightbrowse\audit-48089933050\lightbrowse-review-package-inventory.csv `
-  --artifact-sha256 9a90893a9c69a7d67b15e5c50bd3197adb18d7a663b56994f1bbf6a7a6ac55ea `
-  --artifact-bytes 589254641 `
+  $packageZip `
+  $inventory `
+  --artifact-sha256 $artifactSha256 `
+  --artifact-bytes $artifactBytes `
   --package-prefix lightbrowse-release-candidate/Lightbrowse.dist/ `
   --allow-control-entry lightbrowse-review-package-inventory.csv `
   --allow-control-entry lightbrowse-review-package-summary.txt
