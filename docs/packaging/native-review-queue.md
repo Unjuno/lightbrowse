@@ -4,24 +4,30 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest completed exact-package audit is run [48029010405](https://github.com/Unjuno/lightbrowse/actions/runs/48029010405). All candidate rows are technical leads only, not legal conclusions.
+The latest completed exact-package audit is run [48031678713](https://github.com/Unjuno/lightbrowse/actions/runs/48031678713). All candidate rows are technical leads only, not legal conclusions.
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 48029010405](https://github.com/Unjuno/lightbrowse/actions/runs/48029010405), completed 2026-12-08 |
-| Source commit | Merge commit `aefef084fc2d9451a7dd354326dfe2c70119666e`; PR head `331094bba3e990231cfce6b72328b8ab65049ee8` |
-| Package executable | `main.exe`, SHA-256 `d95fde6687511c58b92cba1ddd1022b09aabc19e444e100699282b05355d6849`; Authenticode **NotSigned** |
-| Package inventory | 594 files / 589,032,016 bytes; CSV SHA-256 `0202393f92f5ffca3f4cdf7ff3b647cbd6a9dbbb9ff733de2becb0d6b913f99f` |
-| Native PE inventory | 115 rows; CSV SHA-256 `ef77bb9a3cda57b5fb62b1f4b4aced60b143b9cba317c88a42ec46232c585c09` |
-| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `5970e260152365dea4ad88c37eecd166c5bcba9f0b0c8f340a67d6b16b4d7837` |
+| Workflow | [Windows review run 48031678713](https://github.com/Unjuno/lightbrowse/actions/runs/48031678713), completed 2026-12-08 |
+| Source commit | Merge commit `451bf370ce1a869ad456dd50a9b3dc828f3501d8`; PR head `82959ff40afdcf2759386d16d4af6df3a3060bf6` |
+| Package executable | `main.exe`, SHA-256 `e3f0faa086fa24a4c1e6d4eb56d78fc931ce9194a26b1630cac82ebc48647645`; Authenticode **NotSigned** |
+| Package inventory | 594 files / 589,032,016 bytes; CSV SHA-256 `05cc0c84d5a8acc7c73df42d833723757a466c31e093f5f4656b4a6b8d466564` |
+| Native PE inventory | 115 rows; CSV SHA-256 `eb03bb1addc50be31c49b1cc269ff5b65de75e69c39cb9841f4d1a7fbdbaf9a5` |
+| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `7684a8b4c280cd3b8888c8c8ea06a768ec8ecb401a1709456ce107326beb5e97` |
 | Current candidate gaps | 7 rows without license-expression candidate, 7 without notice path, 1 without source reference |
 | License-material index | 92 files; CSV SHA-256 `e942b0ce34f46d1d30ea51def14fe4ca8d5c50bc005698cd5957763fc1a6e734` |
 | Python component manifest | 37 components and 60 license references, as recorded by the package-bound verifier |
-| Audit artifact | `lightbrowse-windows-audit-48029010405`, GitHub artifact ID `16154520996`; expires 2027-01-07 09:34 UTC |
-| Package artifact | `lightbrowse-windows-review-48029010405`, GitHub artifact ID `16153468524`; expires 2026-12-15 09:34 UTC |
+| Audit artifact | `lightbrowse-windows-audit-48031678713`, GitHub artifact ID `16154982557`; expires 2027-01-07 09:49 UTC |
+| Package artifact | `lightbrowse-windows-review-48031678713`, GitHub artifact ID `16155856378`; expires 2026-12-15 09:49 UTC |
 | Package privacy probe | Isolated 20-second no-microphone startup; no sampled endpoints or monitored-root files. Probe explicitly excludes microphone, provisioning/download, D1 inference, and user page text. |
 
 The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
+
+The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
+
+## Previous completed package (run 48029010405)
+
+That earlier package is recorded in the [evaluation history](../evaluation/history.md). It had the same file count and size, but a different executable and audit hash; do not substitute its package identity for this queue's current binding.
 
 ## Previous completed package (run 48021195288)
 

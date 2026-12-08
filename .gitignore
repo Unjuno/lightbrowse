@@ -10,3 +10,5 @@ build/
 deployment/
 Lightbrowse.dist/
 /artifacts/
+lightbrowse-package-build.*.log
+.pysidedeploy-build-*.spec

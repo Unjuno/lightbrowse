@@ -16,7 +16,7 @@ This guide explains where changes belong and how to preserve release evidence. P
 | `.codex/agents/` | Project-specific Codex agent settings | Keep repo policy and contributor requirements in `AGENTS.md` and the contributor guide, not only in agent profiles. |
 | `.models/` | Downloaded model weights and runtime assets | Keep local and ignored; never commit model binaries. |
 | `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `*.egg-info/` | Developer environment and tool caches | Generated local state; do not add it to Git. |
-| `build/`, `dist/`, `deployment/`, `Lightbrowse.dist/`, `artifacts/` | Package output and audit artifacts | Rebuild locally or retain as external, run-specific evidence; do not commit generated output. |
+| `build/`, `dist/`, `deployment/`, `Lightbrowse.dist/`, `artifacts/`, `lightbrowse-package-build.*.log`, `.pysidedeploy-build-*.spec` | Package output, build logs, temporary deployment configuration, and audit artifacts | Rebuild locally or retain as external, run-specific evidence; do not commit generated output. |
 
 Root files are intentionally limited to project metadata, launch/build configuration, contributor instructions, and the roadmap. Historical holdout generators stay under `scripts/archive/holdout_generators/`; current task runners and audits stay directly under `scripts/` because CI and the documented commands invoke those paths. Do not relocate Windows build inputs without updating the packaging workflow and its references.
 
