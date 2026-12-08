@@ -1,6 +1,6 @@
 # Speech evaluation data suitability
 
-Reviewed 2026-12-05 for the release speech gate. The gate requires at least 100 held-out human-spoken Japanese and English browser commands, semantic match >=95%, and false activation <1%. A corpus is not counted as positive command evidence merely because it contains human speech.
+Reviewed 2026-12-08 for the release speech gate. The gate requires at least 100 held-out human-spoken Japanese and English browser commands, semantic match >=95%, and false activation <1%. A corpus is not counted as positive command evidence merely because it contains human speech.
 
 | Source | Terms and access | Fit for this gate | Decision |
 | --- | --- | --- | --- |
@@ -37,3 +37,13 @@ This is a data-suitability finding, not legal advice or permission to redistribu
 The official [Hugging Face card](https://huggingface.co/datasets/google/svq) declares CC-BY-4.0 and CC-BY-SA-3.0 metadata and contains audio and text. The [MSEB paper](https://papers.nips.cc/paper_files/paper/2025/file/2c878aec1c052a835511c262033ad348-Paper-Datasets_and_Benchmarks_Track.pdf) describes a single undivided collection with 171,434 recordings and 700 speakers; it reports 2,833 Japanese ja-JP recordings from 13 speakers and 28,004 English recordings from 121 speakers across five locales. Recordings include clean, background speech, traffic, and media-noise conditions. The prompts originate from XTREME-UP retrieval/question-answering data and are recorded from supplied text.
 
 This is a useful, publicly accessible human-speech source for separately measuring ASR and spoken information-search behavior, including noisy conditions. It does not contain arbitrary browser-command goals or browser action labels, the Japanese speaker count is small, and the authors caution that the corpus is undivided; a defensible holdout should separate both speakers and prompt text. The dataset card lists two licenses, so applicability to audio, text, and annotations must be resolved separately before reuse or redistribution. No files were downloaded. It does not qualify for the positive browser-command acceptance threshold.
+
+## Additional 2026-12-08 candidates: SLURP and MASSIVE
+
+The [SLURP source repository](https://github.com/pswietojanski/slurp) distinguishes its text annotations (CC BY 4.0) from its English audio (CC BY-NC 4.0); it says a less restrictive audio license may be requested from the authors. The audio is spoken virtual-assistant language across 18 domains, not arbitrary browser-goal commands. Its non-commercial audio terms do not establish permission for product benchmarking or release qualification, and no alternate license was obtained. Do not use the audio for this release gate without written permission that covers the intended product evaluation.
+
+[Amazon's MASSIVE dataset](https://github.com/alexa/massive) provides CC BY 4.0 localized virtual-assistant **text** across 51 languages, including Japanese and English, and documents that it localizes text from SLURP. It does not supply corresponding speech recordings. Its text can inform separate development-only phrasing or intent analysis, but synthesizing it with TTS would remain synthetic speech and cannot count as human-spoken accuracy evidence. It also does not represent general browser-goal commands.
+
+These candidates do not change the decision: no reviewed, permissively usable bilingual human-audio corpus matches the positive browser-command gate. A valid final score still needs the consented human collection described in the [voice collection protocol](voice-collection-protocol.md), or a newly reviewed dataset license and a task-matched corpus. No SLURP/MASSIVE files were downloaded or added to the repository.
+
+Primary sources: [SLURP dataset README and separate text/audio licenses](https://github.com/pswietojanski/slurp/blob/master/README.md); [Amazon MASSIVE notice and CC BY 4.0 statement](https://github.com/alexa/massive/blob/main/NOTICE.md); [Amazon Science description of MASSIVE's language coverage and text-only virtual-assistant utterances](https://www.amazon.science/blog/amazon-releases-51-language-dataset-for-language-understanding).
