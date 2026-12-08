@@ -25,3 +25,9 @@
 ## Third-party materials
 
 - [`../licenses/README.md`](../licenses/README.md) — staged license material inventory and review boundaries.
+
+## Navigation rules
+
+- Use `specification.md` for required behavior and release thresholds; use `evaluation/current-status.md` for whether those thresholds have evidence.
+- Use `evaluation/history.md` and the dated files under `packaging/` for provenance and older runs. Historical results do not replace the current status ledger.
+- Keep generated local state and private evaluation material outside Git. Frozen public/sanitized manifests and results belong in `evaluation/data/` under the rules in its README.

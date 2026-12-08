@@ -1,6 +1,12 @@
 
 # Evaluation documents
 
+## Reading order
+
+1. Start with [current release status](current-status.md) for the active gate decision and latest evidence.
+2. Use the protocol and data index below to reproduce a particular check.
+3. Consult [historical evaluation log](history.md) for dated runs and superseded results. It is provenance, not a second status ledger.
+
 - [Current release status](current-status.md) — dated evidence and open release gates. Treat this as the status ledger.
 - [Historical evaluation log](history.md) — preserved run-by-run records; historical scores are not fresh acceptance results.
 - [Voice collection protocol](voice-collection-protocol.md) — consent, private storage, and the positive/negative human speech set.

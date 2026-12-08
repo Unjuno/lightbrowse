@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
+## Latest current-branch exact-package idle probe (run 48080163255)
+
+Windows review run [48080163255](https://github.com/Unjuno/lightbrowse/actions/runs/48080163255) built workflow merge commit `c54971155b17db510cc6b2c263a1f583a14df70b` for PR head `a20d1ca8cef03e5fc49c7d246118460c708f0bb4`. The 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `34343e3f263e86feef938a417dad4c1f09b354c2cf80fa2d6faff5e0743a91f8`. Its 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Audit artifact digest: `69e23f2980321d5448706eeadd97a736866a69e7725fe0443794e392c3d319f5`; package inventory SHA-256: `d52087f1b575067a5bf77092505005117ee27f093ea1b561160a26c2111cb2bd`.
+
+This probe excludes active microphone, model setup/download, D1 inference, user page text, transient TCP connections, remote UDP endpoints, TLS contents, and storage outside monitored roots. The full limitations are in the downloaded exact-run audit artifact; this is bounded idle-startup evidence only.
+
 ## Latest current-branch exact-package idle probe (run 48075242485)
 
 The current PR review workflow [48075242485](https://github.com/Unjuno/lightbrowse/actions/runs/48075242485) built workflow merge commit `f2eeed713927451a6ac0a2df1ded07e0d2bface3` from PR head `00028b36a9d4cb96e43dcc6e733d4d08e649dd04`. Its 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `e9d899ef42964ae9103fbcd996185976fb289049d188b117b7bd17e67e5a89a0`. The workflow's 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or files under monitored roots. Audit artifact digest: `e155140a0eb5910863b33713a71e55241b5494fd9eaa7ca94b1b0c7650acbd2d`; package inventory SHA-256: `5e87d035701a443b85eaa920afd14b4be0e72fbeb2793445c7c641428145f0df`.

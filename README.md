@@ -18,16 +18,31 @@ Install the project and development tools from the checked-in lock file (require
 uv sync --locked --extra dev --python 3.14.10
 ```
 
+## Where to start
+
+| If you need to… | Start here |
+| --- | --- |
+| Understand the product goal and acceptance gates | [System specification](docs/specification.md) |
+| See what is implemented and what still blocks release | [Current release status](docs/evaluation/current-status.md) |
+| Install the development environment or provision local models | [Development setup](docs/development-setup.md) |
+| Find the runtime component boundaries | [System architecture](docs/architecture/system-overview.md) |
+| Run a focused tool or regression check | [Script index](scripts/README.md) and [test index](tests/README.md) |
+| Build or review a Windows package | [Packaging index](docs/packaging/README.md) |
+| Contribute without changing frozen evidence accidentally | [Contributor guide](CONTRIBUTING.md) |
+
 ## Repository map
 
-- `lightbrowse/` — browser app, speech and model integration, action loop, and goal verification.
-- `tests/` — automated unit and integration tests; start with the [test index](tests/README.md).
-- `scripts/` — setup, packaging, audits, and evaluation tools; start with the [script index](scripts/README.md).
-- `docs/` — product specification, architecture, evaluation evidence, and release reviews; start with the [documentation map](docs/README.md).
-- `licenses/` — first-party license and staged third-party license materials. Review the [redistribution status](docs/packaging/license-review.md) before packaging.
-- `.github/workflows/` — CI and Windows package-review automation.
-- `.codex/agents/` — project-scoped Codex agent configurations; repository work policy is in `AGENTS.md`.
-- `pyproject.toml`, `uv.lock`, and `requirements-*.txt` — project metadata and pinned Windows development/build environments.
-- `ROADMAP.md` — implementation milestones; release evidence and acceptance status live in `docs/evaluation/current-status.md`.
+| Area | Contents and boundary |
+| --- | --- |
+| `lightbrowse/` | Runtime browser, speech, local model integration, action loop, and goal verification. |
+| `tests/` | Unit and integration tests; hardware-dependent microphone and package checks are documented separately. |
+| `scripts/` | Current setup, packaging, audit, and evaluation entry points. Superseded holdout generators live in `scripts/archive/`. |
+| `docs/` | Product specification, architecture, evaluation protocols and records, and release reviews. `docs/evaluation/current-status.md` is the release status source of truth. |
+| `docs/evaluation/data/` | Frozen manifests and selected sanitized evidence. Preserve versioned inputs/results; do not treat them as build output. |
+| `licenses/` | First-party license and staged third-party materials. Staging is not distribution clearance; see the [license review](docs/packaging/license-review.md). |
+| `.github/workflows/` | CI and exact-source Windows package-review automation. |
+| `.codex/agents/` | Project-scoped Codex agent configurations; repository-wide policy remains in `AGENTS.md`. |
+| `pyproject.toml`, `uv.lock`, `requirements-*.txt`, `pysidedeploy.spec` | Project metadata and pinned development/build configuration. |
+| `ROADMAP.md` | Milestone sequence. Measured results and release blockers stay in the current status ledger and dated evidence. |
 
-Keep model weights in ignored `.models/`, and keep participant recordings, consent records, and full evaluation traces outside the Git checkout.
+Local model weights, virtual environments, participant recordings, consent records, full traces, and package artifacts stay outside Git. See `.gitignore` and the [contributor guide](CONTRIBUTING.md) for the data boundary; model weights belong in the ignored `.models/` directory.
