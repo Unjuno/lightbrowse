@@ -16,7 +16,7 @@ Both commands discover the same test modules, but may report test/subtest counts
 
 | Area | Test modules |
 | --- | --- |
-| Agent decisions, action execution, and goal verification | `test_agent_loop.py`, `test_d1_decision.py`, `test_d1_planner.py`, `test_d1_completion_recovery.py`, `test_d1_transcript_values.py`, `test_d1_visual_confirmation.py`, `test_d1_voice_prompts.py`, `test_d1_protocol.py`, `test_browser_actions.py`, `test_goal_contracts.py`, `test_live_goal_verifier.py` |
+| Agent decisions, action execution, and goal verification | `test_agent_loop.py`, `test_d1_decision.py`, `test_d1_planner.py` (covers D1 action selection), `test_d1_completion_recovery.py`, `test_d1_transcript_values.py`, `test_d1_visual_confirmation.py`, `test_d1_voice_prompts.py`, `test_d1_protocol.py`, `test_browser_actions.py`, `test_goal_contracts.py`, `test_live_goal_verifier.py` |
 | D1 requests, verification, trace, and transport boundaries | `test_d1_requests.py`, `test_d1_verifiers.py`, `test_d1_trace.py`, `test_d1_transport.py` |
 | Browser integration and evaluation fixtures | `test_qt_browser_integration.py`, `test_public_canonical_contract.py`, `test_evaluation_route_fixture.py`, `test_d1_visual_smoke.py` |
 | Speech, transcript, and voice evaluation | `test_speech.py`, `test_voice_evaluation.py`, `test_voice_collection.py`, `test_voice_fixtures.py`, `test_live_tts_microphone_smoke.py`, `test_transcript_simulation.py`, `test_transcript_simulation_smoke.py`, `test_smoke_logging.py` |

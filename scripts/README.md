@@ -27,7 +27,7 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 | --- | --- |
 | `create_browser_holdout_v50.py`, `create_recovery_holdout_v27.py` | Reproduce the historical v50 browser and v27 recovery manifests for regression and provenance checks. These generators do not create the newer v51/v28 acceptance cases. |
 | `validate_browser_holdout_manifest.py`, `run_local_browser_evaluation.py`, `score_browser_holdout.py` | Validate, execute, and score browser/recovery tasks. |
-| `d1_browser_smoke.py`, `d1_form_action_smoke.py`, `d1_recovery_smoke.py`, `d1_visual_action_smoke.py`, `d1_form_smoke.py`, `d1_flat_form_choice.py`, `d1_negative_set.py`, `d1_public_scroll_smoke.py`, `d1_url_playback_smoke.py` | Focused local D1/browser diagnostics; not held-out acceptance runs. |
+| `d1_browser_smoke.py`, `d1_action_selection_smoke.py`, `d1_form_action_smoke.py`, `d1_recovery_smoke.py`, `d1_visual_action_smoke.py`, `d1_form_smoke.py`, `d1_flat_form_choice.py`, `d1_negative_set.py`, `d1_public_scroll_smoke.py`, `d1_url_playback_smoke.py` | Focused local D1/browser diagnostics; not held-out acceptance runs. `d1_action_selection_smoke.py` checks the real local model's selection from competing page/media choices without opening a browser or microphone. |
 | `voice_fixture_pages.py` | Serve local pages used by controlled browser/voice evaluations. |
 
 ## Speech and model diagnostics

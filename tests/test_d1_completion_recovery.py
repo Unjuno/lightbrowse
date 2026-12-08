@@ -1983,7 +1983,8 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         paused = direct_planner.decide("Pause the video", observation, ())
         self.assertEqual(paused.parameters["command"], "pause")
         self.assertEqual(len(direct_client.requests), 2)
-        self.assertEqual(set(direct_client.requests[0][1]), {"media_player", "ask_user"})
+        self.assertIn("media_player", direct_client.requests[0][1])
+        self.assertIn("click:video", direct_client.requests[0][1])
         self.assertNotIn("click:video", direct_client.requests[1][1])
 
     def test_japanese_song_play_request_offers_d1_the_play_choice_directly(self):

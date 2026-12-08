@@ -19,7 +19,7 @@ from tests.d1_test_fakes import (
 
 
 class D1PlannerTests(unittest.TestCase):
-    def test_explicit_media_commands_direct_d1_to_media_actions_not_video_clicks(self):
+    def test_explicit_media_commands_offer_page_and_media_routes_to_d1(self):
         observation = Observation(
             "playing-video", "https://fixture.lightbrowse.test/",
             candidates=("video-0",), candidate_roles={"video-0": "video"},
@@ -37,7 +37,8 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(action.parameters.get("command"), "pause")
         route_choices = client.requests[0][1]
         action_choices = client.requests[1][1]
-        self.assertEqual(set(route_choices), {"media_player", "ask_user", "finish"})
+        self.assertIn("media_player", route_choices)
+        self.assertIn("click:video-0", route_choices)
         self.assertIn("media:video-0:pause", action_choices)
         self.assertNotIn("click:video-0", action_choices)
         self.assertTrue(any(choice.startswith("media:") for choice in action_choices))

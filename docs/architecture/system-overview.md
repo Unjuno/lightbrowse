@@ -13,10 +13,12 @@ flowchart LR
   Worker --> Intent[D1 intent decision\nlightbrowse/d1_decision.py]
   Intent -->|approved request| Loop[Bounded observe-decide-act loop\nlightbrowse/agent_loop.py]
   Loop --> Offers[Typed action candidates\nlightbrowse/browser_actions.py]
-  Offers --> D1[D1 Omni typed choice\nlightbrowse/d1_decision.py]
+  Offers --> Planner[D1 decision preparation\nlightbrowse/d1_decision.py]
+  Planner --> D1[D1 action-family and exact-action selection\nlightbrowse/d1_action_selection.py]
   D1 --> Finalizer[Validate dictated values and visual references\nlightbrowse/d1_action_finalizer.py]
   Finalizer --> Validate[Validate type, target, observation freshness]
-  Validate --> Browser[Qt WebEngine observation and executor\nlightbrowse/qt_browser.py]
+  Validate --> Browser[Qt WebEngine adapter\nlightbrowse/qt_browser.py]
+  Browser --> PageJS[Bounded page-side observation scripts\nlightbrowse/qt_page_scripts.py]
   Browser --> Loop
   Loop --> Verify[Independent goal check\nlightbrowse/goal_state_verifier.py]
   Verify -->|not achieved| Loop
@@ -38,7 +40,8 @@ flowchart LR
 | ASR asset resolution | `lightbrowse/asr_assets.py` | Selecting the pinned English and Japanese ASR snapshots and rejecting incomplete stores | Downloading assets, accepting licenses, or silently substituting an unpinned model |
 | D1 asset identity | `lightbrowse/model_assets.py` | Resolving the supported D1 model/projector filenames and checking artifact size/hash | Downloading weights, accepting terms, or starting the inference process |
 | D1 request construction | `lightbrowse/d1_requests.py` | Bounded page/action context, screenshot/audio attachment, candidate diversity, URL redaction, and spoken-value preflight requests | Calling the model, selecting a browser action, or deciding task completion |
-| Decision planning | `lightbrowse/d1_decision.py` | Organizing available actions, asking D1 to choose, and mapping the selected choice to one offered action; for explicit playback commands, routing into the media family so a generic click on the player does not compete with media controls | Request transport, response-contract validation, post-selection speech/visual checks, or inventing actions absent from the offered choices |
+| Decision preparation | `lightbrowse/d1_decision.py` | Preparing the current observation, offered action set, recovery context, and voice-approval context for a single decision | Request transport, response-contract validation, post-selection speech/visual checks, or inventing actions absent from the offered choices |
+| D1 action selection | `lightbrowse/d1_action_selection.py` | Asking D1 to choose an offered operation family and exact action, then mapping the validated choice ID back to that action | Preparing browser actions, executing actions, or deciding task completion |
 | Voice decision prompts | `lightbrowse/d1_voice_prompts.py` | Maintaining the bilingual continuous-microphone intent and transcript-fidelity questions | Calling D1, approving requests, interpreting page state, or dispatching browser actions |
 | Transcript value comparison | `lightbrowse/d1_transcript_values.py` | Exact comparison of proposed form/search/URL values with the recognized request and its alternatives | Approving audio fidelity or choosing/dispatching a browser action |
 | Screenshot target confirmation | `lightbrowse/d1_visual_confirmation.py` | Detecting visual references and asking D1 to confirm a proposed screenshot-referenced click before returning it | Choosing the original browser action, dispatching clicks, or declaring task completion |
@@ -49,7 +52,8 @@ flowchart LR
 | D1-backed verification | `lightbrowse/d1_verifiers.py` | Typed goal recheck and comparison of approved dictated values with live page state | Replacing independent page-state goal contracts or choosing browser actions |
 | Loop data contracts and state policy | `lightbrowse/agent_loop_types.py` | Typed observations/actions/results, action validation, stable state fingerprints, and repeat-action identities | Calling the browser, deciding the next action, or mutating task state |
 | Action catalog and loop driver | `lightbrowse/browser_actions.py`, `lightbrowse/agent_loop.py` | Exposing page/browser actions, enforcing loop budgets, and requesting one decision per observation | Deterministic task-specific route selection or completion claims |
-| Browser adapter | `lightbrowse/qt_browser.py` | Off-the-record Qt profile, fresh page observations, target re-resolution, typed action execution | Model policy or goal interpretation |
+| Browser adapter | `lightbrowse/qt_browser.py` | Off-the-record Qt profile, Qt page lifecycle, screenshot capture, fresh observations, target re-resolution, and typed action execution | Model policy or goal interpretation |
+| Page-side observation scripts | `lightbrowse/qt_page_scripts.py` | Fixed JavaScript used to collect bounded DOM/accessibility/media state and resolve visible or same-origin targets | Model prompts, action selection, arbitrary user/page script execution, or task completion |
 | Goal-language parsing | `lightbrowse/goal_language.py` | Extracting explicit URL, search query, field value, media intent, and navigation facts from the user's request | Selecting an action or claiming goal completion |
 | Completion verifier | `lightbrowse/goal_state_verifier.py`, `lightbrowse/goal_contracts.py` | Independent checks against observed URL, page, form, media, or scroll state | Deciding which action to try next |
 | Legacy goal API | `lightbrowse/live_goal_verifier.py` | Re-exporting the language parsers and state verifier under the original import path | Owning parser or verifier implementation |
