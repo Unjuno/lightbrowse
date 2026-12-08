@@ -4,23 +4,24 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest completed exact-package audit is workflow-dispatch run [48059936461](https://github.com/Unjuno/lightbrowse/actions/runs/48059936461), built from the exact PR head `4c2c647499911eee5715a954e164cc0c6d640393`. It stages Qt/PySide source candidates in the same workflow run as the package, but those candidates remain temporary, require exact binary/source review, and are not a durable source offer. All crosswalk rows are technical leads only, not legal conclusions.
+The latest completed exact-package audit is PR run [48068195451](https://github.com/Unjuno/lightbrowse/actions/runs/48068195451), built from workflow merge commit `84d842d589bf9ef1f355ae232472cd08f23f6362` for PR head `efbb1159011c7cee95b7c7e99e9e1eaa07994f13`. Qt WebEngine runtime and notice materials were staged; Qt/PySide source candidates were skipped for this PR event. Candidates from earlier runs remain temporary, require exact binary/source review, and are not a durable source offer. All crosswalk rows are technical leads only, not legal conclusions.
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 48059936461](https://github.com/Unjuno/lightbrowse/actions/runs/48059936461), completed 2026-12-08 |
-| Source commit | PR head `4c2c647499911eee5715a954e164cc0c6d640393` |
-| Package executable | `main.exe`, SHA-256 `f52d615c15da8a68b5a0a2e9a1b992a7fce48c031007bf00b70f7c52205f46d8`; Authenticode **NotSigned** |
-| Package inventory | 594 files / 589,029,136 bytes; CSV SHA-256 `87e626c68234b24c7a783685d407d7b548e6c38468a71b7302cb734c0fd60756` |
-| Native PE inventory | 115 rows; CSV SHA-256 `3265e2091844fb6094963bbc18adcb1d14208567edabe74ea52750c1b66c6d96` |
-| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `ef5476eefce312d072436220feee7ba67df056f3a59d87c92ac4f9fbdc255c83` |
+| Workflow | [Windows review run 48068195451](https://github.com/Unjuno/lightbrowse/actions/runs/48068195451), completed 2026-12-08 |
+| Source commit | Workflow merge commit `84d842d589bf9ef1f355ae232472cd08f23f6362`; PR head `efbb1159011c7cee95b7c7e99e9e1eaa07994f13` |
+| Package executable | `main.exe`, SHA-256 `319f32cba92e0c01330f7c23188496dc4e435c6339297783a927aeda4f57decb`; Authenticode **NotSigned** |
+| Package inventory | 594 files / 589,029,136 bytes; CSV SHA-256 `5a109085ddc4263ad1f22811e632c11797bc69c4ab27b38bf81c0adb39286024` |
+| Native PE inventory | 115 rows; CSV SHA-256 `b52f13c3af2c4cceedbd13768b9cd167e1ba7a40e7121d671ab9b9306a12e88a` |
+| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `6fcea31c5b79a0b28325395bb19f94f60101a08433224e12f7ed091f52d90871` |
 | Current candidate gaps | 6 rows without license-expression candidate, 6 without notice path, 0 without source reference |
 | License-material index | 92 files; CSV SHA-256 `0d3cf3c61e90bc1b924b8391671cd98ac4f7ac766acf32aac1cbb132f8134454` |
 | Python component manifest | 37 components and 60 license references, as recorded by the package-bound verifier |
-| Audit artifact | `lightbrowse-windows-audit-48059936461`, GitHub artifact ID `16166799794`; archive SHA-256 `f5dca67d561286361aa2efd5cef36b805d7644eb1e00d8c23f221d92e03194f7`; expires 2027-01-07 12:39 UTC |
-| Package artifact | `lightbrowse-windows-review-48059936461`, GitHub artifact ID `16168033980`; archive SHA-256 `85bb2480142c741f09b5fe4e8815c7dedc77f505b50e48f9ccb3a63f520700e3`; expires 2026-12-15 12:40 UTC |
-| Qt/PySide candidate artifact | `lightbrowse-qt-module-source-candidates-48059936461`, GitHub artifact ID `16168671439`; 695,838,970 bytes; archive SHA-256 `4c0e88087e764a3c08b1d731ba4364ac5ed807c3dcd2dfe75e59764e2517e7be`; expires 2027-01-07 12:39 UTC |
+| Audit artifact | `lightbrowse-windows-audit-48068195451`, GitHub artifact ID `16172630104`; GitHub artifact digest `eeff23da54f9f9b59c991215b3d89b731f37b6972996d4cca7d07482bf312cfc`; expires 2027-01-07 13:26 UTC |
+| Package artifact | `lightbrowse-windows-review-48068195451`, GitHub artifact ID `16170344440`; 589,254,305 bytes; GitHub artifact digest `cfacb28db045be30fb72c095d6760d17cd021b87a60b10d2f27fdbfb3941d0b9`; expires 2026-12-15 13:26 UTC |
 | Package privacy probe | Isolated 20-second no-microphone startup; no sampled endpoints or monitored-root files. Probe explicitly excludes microphone, provisioning/download, D1 inference, and user page text. |
+
+The 594-file payload was reconstructed outside Git from the preceding package and the current run's exact `main.exe`; every path, size, and SHA-256 matched this run's inventory. The complete package ZIP was not downloaded locally. This byte-level inventory check does not add active-use privacy evidence or legal clearance.
 
 The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
 

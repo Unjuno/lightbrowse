@@ -2,6 +2,12 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
+## Latest current-branch exact-package idle probe (run 48068195451)
+
+The current PR review workflow [48068195451](https://github.com/Unjuno/lightbrowse/actions/runs/48068195451) built workflow merge commit `84d842d589bf9ef1f355ae232472cd08f23f6362` from PR head `efbb1159011c7cee95b7c7e99e9e1eaa07994f13`. Its 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `319f32cba92e0c01330f7c23188496dc4e435c6339297783a927aeda4f57decb`. The workflow's 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or files under monitored roots. Audit artifact SHA-256: `eeff23da54f9f9b59c991215b3d89b731f37b6972996d4cca7d07482bf312cfc`.
+
+I reconstructed this run's package payload outside Git by using preceding package files whose hashes matched this run's inventory and fetching the new executable by ZIP byte range. All 594 paths, sizes, and hashes matched the CI inventory; the full package ZIP itself was not downloaded. An attempt to launch the reconstructed unsigned executable for an active synthetic-audio probe was rejected by the local execution policy, so there is no new active-use result for this executable. This probe remains idle-only and does not establish privacy clearance. The older synthetic microphone-to-YouTube-search probe below applies to a different executable hash.
+
 ## Latest completed exact-package idle probe (run 48059936461)
 
 The latest completed package, `main.exe` SHA-256 `f52d615c15da8a68b5a0a2e9a1b992a7fce48c031007bf00b70f7c52205f46d8`, was observed for 20 seconds with `--no-microphone`. It exited normally and the isolated probe sampled no process-owned TCP connections, UDP local endpoints, remaining child processes, or files in monitored roots. The probe explicitly excludes microphone input, model installation/download, D1 inference, and user-supplied page text. It also cannot capture brief connections between samples, UDP remote destinations, TLS contents, detached helpers, or storage outside monitored roots. This is idle-startup evidence only, not active-use privacy clearance. See [workflow run 48059936461](https://github.com/Unjuno/lightbrowse/actions/runs/48059936461), [current status](../evaluation/current-status.md), and the [package-bound audit details](native-review-queue.md#latest-completed-package-and-evidence).
