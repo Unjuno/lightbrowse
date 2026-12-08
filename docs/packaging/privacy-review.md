@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe (run 48089933050)
+## Latest current-branch exact-package idle probe (run 48104420939)
+
+Windows PR review run [48104420939](https://github.com/Unjuno/lightbrowse/actions/runs/48104420939) built merge commit `4601f03b048c16f709e7971040fa32142a2a6bdd`, whose tree matches PR head `eb479c8d52753ac538a1fcccb19db13e86dadd32`. The exact-package 20-second `--no-microphone` probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Package artifact `16187234572` (589,254,305 bytes) has SHA-256 `dc66ea809796e309472a2b9326576c803bb32ffaae94c3013e8abeec7c8562e1`; package inventory SHA-256: `ce77020f1612c49bd40e6b75f7dffd7ab4fae5698c08d584fba70b2e92d2fe9a`. The package executable is unsigned.
+
+The probe excludes active microphone/ASR/D1 use, model setup/download, user page text, transient TCP connections, remote UDP endpoints, TLS contents, and storage outside monitored roots. It is bounded idle-startup evidence, not active-use privacy clearance. The full package artifact was independently checked against GitHub's published digest and all 594 inventory paths, sizes, and hashes; that verifies package bytes only.
+
+## Previous current-branch exact-package idle probe (run 48089933050)
 
 Windows review run [48089933050](https://github.com/Unjuno/lightbrowse/actions/runs/48089933050) built source commit `cba944a04250bfe625e200fad8a740ecbc2658e7`. The 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `61595e6a6c4d6765cef1942213a1bd3ffe3c2bfc64bc39139fc385c378e1739b`. Its 20-second `--no-microphone` idle probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Audit artifact digest: `6a0e3126aa1df8ccaddcba085617960f7fd65c5f3ea5b493204f29aa6bebdc16`; package inventory SHA-256: `67d9b3c51e0c18824783b6c15a7b66c389423ac2f6e18c96ea5d25a8126c68d9`.
 
