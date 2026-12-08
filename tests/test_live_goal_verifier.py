@@ -123,6 +123,28 @@ class LiveGoalVerifierTests(unittest.TestCase):
                                   candidate_media_state={"player": {"paused": paused, "clockAdvanced": advanced}})
                 self.assertEqual(self.verifier.check(goal, obs).achieved, expected)
 
+    def test_youtube_search_and_play_goal_does_not_finish_on_results_page(self):
+        goal = "Search YouTube for 'Sintel' and play it."
+        search_results = Observation(
+            "results",
+            "https://www.youtube.com/results?search_query=Sintel",
+            title="Sintel - YouTube",
+            candidate_roles={"preview": "video"},
+            candidate_media_state={"preview": {"paused": False, "clockAdvanced": True}},
+        )
+        result = self.verifier.check(goal, search_results)
+        self.assertFalse(result.achieved)
+        self.assertIn("search results", result.evidence)
+
+        playing_video = Observation(
+            "watch",
+            "https://www.youtube.com/watch?v=sintel",
+            title="Sintel - YouTube",
+            candidate_roles={"player": "video"},
+            candidate_media_state={"player": {"paused": False, "clockAdvanced": True}},
+        )
+        self.assertTrue(self.verifier.check(goal, playing_video).achieved)
+
     def test_matching_url_is_unmet_while_loading_or_after_load_failure(self):
         url = "https://example.test/"
         for status in ({"is_loading": True}, {"page_load_failed": True}):

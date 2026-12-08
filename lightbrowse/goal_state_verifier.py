@@ -33,9 +33,25 @@ from .goal_language import (
     is_select_all_request,
     matches_destination,
     named_open_target,
+    needs_playback_sample,
     normalized_target_terms,
     text_entry_postcondition,
 )
+
+
+def _is_search_results_page(url: str) -> bool:
+    location = urlsplit(url)
+    host = (location.hostname or "").casefold()
+    search_params = parse_qs(location.query)
+    return (
+        host in SEARCH_RESULT_HOSTS
+        and (
+            location.path.casefold().rstrip("/")
+            in {"/search", "/results", "/html", "/web", "/w/index.php"}
+            or host in {"duckduckgo.com", "www.duckduckgo.com"}
+        )
+        and bool(set(search_params) & {"q", "query", "search", "search_query"})
+    )
 
 
 class LiveGoalVerifier:
@@ -229,10 +245,16 @@ class LiveGoalVerifier:
                 " ".join(value.casefold().split()) == normalized_goal
                 for value in actual_queries
             )
-            return GoalCheck(
-                matched,
-                f"explicit web-search query postcondition: requested query appears in the current URL: {matched}",
-            )
+            if matched and not needs_playback_sample(goal):
+                return GoalCheck(
+                    True,
+                    "explicit web-search query postcondition: requested query appears in the current URL: True",
+                )
+            if _is_search_results_page(observation.url):
+                return GoalCheck(
+                    False,
+                    "search results are open; the requested media has not been opened and verified as playing",
+                )
 
         if text_entry:
             if _SUBMISSION_INTENT.search(goal):
@@ -314,17 +336,7 @@ class LiveGoalVerifier:
         if terms:
             if observation.is_loading or observation.page_load_failed:
                 return GoalCheck(False, "named destination has not loaded successfully")
-            location = urlsplit(observation.url)
-            search_params = parse_qs(location.query)
-            is_search_results = (
-                (location.hostname or "").casefold() in SEARCH_RESULT_HOSTS
-                and (
-                    location.path.casefold().rstrip("/") in {"/search", "/results", "/html", "/web", "/w/index.php"}
-                    or (location.hostname or "").casefold() in {"duckduckgo.com", "www.duckduckgo.com"}
-                )
-                and bool(set(search_params) & {"q", "query", "search", "search_query"})
-            )
-            if is_search_results:
+            if _is_search_results_page(observation.url):
                 return GoalCheck(False, "search results are open; the requested destination has not been opened")
             page_identity = " ".join(
                 f"{observation.url} {observation.title}".casefold().split()
