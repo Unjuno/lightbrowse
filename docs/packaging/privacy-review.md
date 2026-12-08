@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe attempt (run 48127753903)
+## Latest current-branch exact-package idle probe (run 48131335767)
+
+Windows PR review run [48131335767](https://github.com/Unjuno/lightbrowse/actions/runs/48131335767) passed the source suite, process-tree regression, package build, and isolated 20-second `--no-microphone` probe. The exact package exited normally (code 0) without forced termination. The probe sampled no process-owned TCP connections or UDP-local endpoints, found no remaining child processes, and recorded no files before, during, or after in monitored roots. The report binds `main.exe` SHA-256 `ac46f5d8f5b123f23642e1364b92391098b4ab2e96a4445ee1341665369ec4fc` to package-inventory SHA-256 `243d4c485d12a231e6923452610244202a122cbcdf7461115140c239e884aa53`.
+
+The process-tree fix uses creation timestamps to exclude earlier processes whose PID was reused. The result resolves the false `vctip.exe` child report from run [48127753903](https://github.com/Unjuno/lightbrowse/actions/runs/48127753903) for this new package. It remains a no-microphone idle-startup probe; active microphone/ASR/D1, model setup/download, page interaction, transient TCP or UDP remote endpoints, TLS contents, detached helpers, and storage outside monitored roots are not covered. The package is unsigned and has not been independently downloaded and inventory-compared. See [Windows review history](windows-review-history.md) for artifact identity and open release conditions.
+
+## Previous exact-package idle probe attempt (run 48127753903)
 
 Windows PR review run [48127753903](https://github.com/Unjuno/lightbrowse/actions/runs/48127753903) built the package and passed the source suite, but its 20-second `--no-microphone` probe failed the post-close child-process assertion on `vctip.exe`. Lightbrowse itself requested normal close, exited with code 0, and the probe sampled no TCP endpoints or monitored-root files. GitHub Actions later cleaned an orphan `vctip` process. A PID-reuse misattribution from the preceding build stage is suspected; the probe report was not uploaded, so its exact process-parent timestamps cannot be checked. The package inventory and review ZIP steps were skipped after the failed probe.
 
