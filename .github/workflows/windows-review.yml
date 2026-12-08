@@ -72,7 +72,7 @@ jobs:
         run: .\.venv\Scripts\python.exe -m unittest discover -q
 
       - name: Test privacy audit process-tree logic
-        shell: pwsh
+        shell: pwsh -NoProfile -NonInteractive -File {0}
         timeout-minutes: 2
         run: .\tests\test_privacy_audit_process_tree.ps1
 
