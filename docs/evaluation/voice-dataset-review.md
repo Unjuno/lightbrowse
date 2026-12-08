@@ -2,6 +2,14 @@
 
 Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
 
+## 2026-12-08 follow-up on bilingual audio corpora
+
+The Kyoto University Language Media Processing Lab's [SpeechBSD dataset card](https://huggingface.co/datasets/ku-nlp/speech-bsd-hf) describes 20,000 Japanese and 20,000 English human-recorded dialogue utterances with transcripts and speaker metadata. It is a Japanese-English dialogue translation corpus, not a set of spoken browser goals, and the hosted files are gated behind accepting the dataset conditions. The dataset card identifies **CC BY-NC-SA 4.0**. That noncommercial/share-alike grant does not clear a benchmark for a general public software release, and the speech-domain mismatch remains even for internal diagnostics. No access terms were accepted and no data was downloaded.
+
+The current [Common Voice 27 Japanese card](https://mozilladatacollective.com/datasets/cmu5xbhnf00fmnq07z9p3aa70) confirms CC0-1.0 read speech and explicitly forbids re-hosting or re-sharing the recordings. It can support local ASR robustness checks but supplies no human browser-command positives. [Meta Fair-speech](https://ai.meta.com/datasets/speech-fairness-dataset/) supplies human English voice-assistant commands, but its limited download terms are scoped to fairness/robustness evaluation and it does not include Japanese. It therefore does not clear the bilingual browser-goal semantic-accuracy gate.
+
+These candidates add no eligible held-out acceptance data. The required two-speaker-per-language, 100 human browser-command positives, and 100 human non-command/ambient negatives still require the consented project collection in the [voice collection protocol](voice-collection-protocol.md), or another source whose exact license permits this evaluation scope. No dataset terms were accepted and no recordings were downloaded.
+
 ## 2026-12-08 follow-up on Japanese command datasets
 
 The [NLP-JapComC Japanese Command Corpus](https://magichub.com/jp/datasets/japanese-text-corpus-command-and-query/) contains 100 Japanese command/query sentences, but its publisher classifies it as a text corpus with no audio. Its CC BY-NC-ND 4.0 terms do not change that modality mismatch, so it cannot be used to measure human voice recognition or spoken intent accuracy.
@@ -11,6 +19,30 @@ The [ELRA Japanese Speech Data by Mobile Phone catalog entry](https://catalog.el
 The [J-CHAT dataset card](https://huggingface.co/datasets/sarulab-speech/J-CHAT) describes human Japanese dialogue audio but requires use solely for purposes under Article 30-4 of Japan's Copyright Act and states commercial use is not admitted. Its dialogue recordings are not a frozen set of browser-command tasks. It is not eligible for the release acceptance gate. The broader [Japanese speech corpus catalog at NII](https://www.nii.ac.jp/dsc/idr/en/speech/) states that its consortium corpora are limited to non-commercial research use, so the existence of an audio corpus there is not, by itself, permission for this product evaluation.
 
 These checks do not identify a rights-compatible Japanese human-spoken browser-command set. No corpus was downloaded, no terms accepted, and no supplier contacted. The bilingual positive voice gate remains open.
+
+## 2026-12-08 follow-up on English spoken-command audio
+
+The [SLURP corpus repository](https://github.com/pswietojanski/slurp) provides human English single-turn assistant requests across 18 domains and links its audio to a separate Zenodo download. Its README assigns **CC BY-NC 4.0** to the audio and says a less restrictive license may be available by contacting the owner. The audio is therefore not treated as cleared for this release evaluation without checking the exact use grant. Its home-assistant intents also do not provide the frozen browser-goal prompts, so it cannot satisfy the required held-out browser-command set as-is. No audio was downloaded and no license was accepted or requested.
+
+The NII [PASD corpus application page](https://www.nii.ac.jp/dsc/idr/speech/submit/PASD.html) describes Japanese simulated-dialogue recordings for secretary, scheduling, shopping, and other tasks, but restricts use to research purposes and limits the authorized users and redistribution. Those terms do not establish eligibility for this product's release benchmark. No application was submitted and no data was obtained.
+
+These additional leads do not change the gate finding: there is still no existing, rights-cleared set of human browser-goal utterances in both Japanese and English. Do not substitute smart-home requests, general dialogue, or read speech for browser-task accuracy.
+
+## 2026-12-08 follow-up on computer-use speech benchmarks
+
+[Talk2Agent](https://arxiv.org/abs/2609.38867) is a strong English-language lead: the paper describes five human recordings for each of 351 English OSWorld GUI tasks, with real end-to-end task grading. It also includes 60 WildClawBench recordings made by Chinese–English proficient speakers, not Japanese speakers. The paper does not identify a dataset download location or a data license. Access and permitted evaluation use therefore remain unverified; these recordings cannot enter the acceptance set unless the authors' distribution and use terms are confirmed. OSWorld is broader desktop GUI work and the paper does not establish that its 351 tasks all exercise a browser.
+
+[OmniAgentBench](https://huggingface.co/datasets/omniagentbenchspeech/OmniAgentBench) packages computer/GUI tasks and noisy audio, but its dataset card says clean speech is generated with Qwen3-TTS, then combined with noise. It is useful as a synthetic robustness regression candidate, not as human-speech acceptance evidence. The card also points to upstream benchmark licenses, which would need separate review before use.
+
+These candidates do not close either the human-speaker or Japanese-browser-task requirements. No dataset was downloaded and no terms were accepted.
+
+## 2026-12-08 follow-up on Hugging Face speech-to-action datasets
+
+The [Liquid AI AudioFC v1.0 card](https://huggingface.co/datasets/LiquidAI/audio-fc) is a relevant English function-calling benchmark with 1,000 scenarios, 1,417 user turns, conversation history, sequential tool calls, clarification, and confirmation cases. Its card states that the audio was synthesized with VoxCPM2 using Common Voice recordings as reference voices. It can inform a synthetic speech-to-action regression design, but it is not human-spoken acceptance evidence, covers automotive/travel/communication/commerce/media/smart-home domains rather than browser goals, and does not provide Japanese. No data was downloaded.
+
+The [Fluent Speech Commands dataset](https://github.com/GrindstoneLZX/FluentSpeechCommandsDataset) has human English recordings from 97 speakers and 31 smart-home intents, but its public license is restricted to academic research; the publisher's [dataset group](https://groups.google.com/a/fluent.ai/g/fluent-speech-commands) states the same restriction. It is therefore not eligible for Lightbrowse's public-release evaluation. Google's [Speech Commands card](https://huggingface.co/datasets/google/speech_commands) is CC BY 4.0 and includes crowdsourced human voices, but its task is isolated English words/keyword spotting rather than natural browser goals. The existing review already limits it to a separately labeled keyword/false-trigger diagnostic.
+
+These candidates do not supply licensed bilingual human browser-goal utterances. Keep AudioFC, FSC, and Speech Commands in their stated diagnostic scopes; do not count their results toward the human semantic-accuracy threshold.
 
 ## 2026-12-07 command-speech license follow-up
 
@@ -23,6 +55,8 @@ The pages advertise custom collection of custom wake words/commands. A contract 
 Meta's [Fair-speech dataset](https://ai.meta.com/datasets/speech-fairness-dataset/) contains human-recorded English digital-assistant commands (26,471 utterances, 593 speakers), but its published [download agreement](https://ai.meta.com/datasets/speech-fairness-downloads/) grants use for measuring or evaluating robustness and algorithmic fairness of AI/ML models in speech applications. The full terms must be accepted to access it, and the stated purpose is narrower than a general browser-task semantic accuracy benchmark. No agreement was accepted and no data was downloaded; do not count it toward the positive release gate yet.
 
 The [Fluent Speech Commands Public License](https://fluent.ai/wp-content/uploads/2021/04/Fluent_Speech_Commands_Public_License.pdf) explicitly restricts use to noncommercial and academic purposes and excludes commercial testing, benchmarking, industrial research, and product development. Despite its useful English command format, it is not eligible for Lightbrowse release acceptance under the current planned use.
+
+Google's [Speech Commands v0.02 dataset card](https://huggingface.co/datasets/google/speech_commands) identifies CC BY 4.0, 105,829 one-second English clips, and a crowdsourced set of isolated words such as `stop`, `go`, `backward`, and `forward`, plus unknown-word and silence material. This can support a separately labeled keyword/false-trigger regression for a small fixed command vocabulary. It does not cover Japanese, natural browser-goal phrasing, multi-step task intent, or the held-out browser command prompts, so it cannot count toward the positive bilingual semantic-accuracy gate. No files were downloaded for this review.
 
 These sources do not provide a ready-to-use, rights-cleared bilingual browser-command acceptance set. Free FutureBeeAI samples cannot be used for internal tests; paid sets may support private robustness evaluation under their standard license but are not browser-specific and cannot be redistributed. A custom collection could target the frozen prompts, subject to a reviewed contract and cost. Meta may support a narrower English robustness analysis after agreement review. None of these paths is authorized or counted in current scores.
 

@@ -1,4 +1,3 @@
-
 # Documentation map
 
 ## Project definition
@@ -13,6 +12,8 @@
 
 - [Contributor guide](../CONTRIBUTING.md) — repository layout and change conventions.
 - [Development setup](development-setup.md) — Windows environment, local model provisioning, voice behavior, evaluation commands, and packaging notes.
+- [Script index](../scripts/README.md) — setup, evaluation, diagnostics, and packaging entry points.
+- [Test index](../tests/README.md) — test modules by subsystem and the CI-equivalent source-suite command.
 
 ## Evidence and operations
 

@@ -6,6 +6,7 @@
 
 - [`QtWebEngine/`](QtWebEngine/) contains staged Qt WebEngine and Chromium license/source materials. See the [Qt WebEngine material notice](QtWebEngine/source-materials/LICENSE.md).
 - [`python-runtime/`](python-runtime/) contains Python runtime license material staged for Windows package review.
+  It also contains the pinned Intel OpenMP 2025.3.0.640 license and third-party notice candidate. The package stager copies these to `licenses/Native/`; their presence is evidence for review, not redistribution clearance.
 
 ## Review status
 

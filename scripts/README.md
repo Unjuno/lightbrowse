@@ -1,6 +1,6 @@
 # Script index
 
-Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.exe` for Python tools. Human recordings, consent records, full traces, and generated acceptance results stay outside Git.
+Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.exe` for Python tools. Human recordings, consent records, and full traces stay outside Git. Sanitized, provenance-bound score summaries may be checked in under `docs/evaluation/data/` as documented there.
 
 ## Setup and model assets
 
@@ -16,7 +16,7 @@ Run commands from the repository root. On Windows, use `.\.venv\Scripts\python.e
 | --- | --- |
 | `build_windows.ps1`, `Install-Lightbrowse.ps1`, `Uninstall-Lightbrowse.ps1` | Build and locally install/remove the Windows app. |
 | `prepare_qtwebengine_source_asset.ps1`, `stage_windows_webengine_sdk.ps1` | Stage source and SDK materials used by the Windows review workflow. |
-| `stage_python_license_materials.py` | Stage Python distribution license material. |
+| `stage_python_license_materials.py` | Stage Python dependency license files and pinned native-runtime notice candidates into a package inventory. |
 | `audit_native_package.ps1`, `audit_windows_package_privacy.ps1` + `ProcessTree.psm1`, `audit_source_voice_smoke.ps1` | Inspect packaged binaries, package behavior and post-close helper processes, and source audio smoke behavior. Keep the process-tree module beside the package privacy script. |
 | `create_native_component_crosswalk.py`, `verify_package_license_inventory.py` | Inventory native files and bind them to candidate license/notice records. Crosswalk entries still require human review. |
 | `verify_package_audit_binding.py` | Bind a privacy report to the exact source, package executable, inventory, and CI run. This checks provenance, not privacy clearance. |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import importlib.metadata as metadata
 import json
@@ -183,6 +184,25 @@ SUPPLEMENTAL_NATIVE_LICENSES = {
         "license_expression": "Apache-2.0",
         "source": "https://github.com/openssl/openssl/blob/openssl-3.5.9/LICENSE.txt",
     },
+    "intel-openmp": {
+        "version": "2025.3.0.640",
+        "binary_sha256": "982233366b0afcda1e0f55a0b134097e35b779613f54ddb69e685e6cd06b755f",
+        "source_package_sha256": "a4212c4aec3e528864d56d8b0c87103cd5c21a888d1985124909a1f85624a449",
+        "license_expression": "LicenseRef-Intel-Simplified-Software-License-2022",
+        "source": "https://www.nuget.org/packages/intelopenmp.redist.win/2025.3.0.640",
+        "license_files": [
+            {
+                "path": "intel-openmp-2025.3.0.640/LICENSE.txt",
+                "sha256": "6c00ae54b2a610ea009e0f5c5d3aa79023eb694c7fb72857654c53c6e99d7c97",
+                "source": "https://www.nuget.org/packages/intelopenmp.redist.win/2025.3.0.640",
+            },
+            {
+                "path": "intel-openmp-2025.3.0.640/third-party-programs.txt",
+                "sha256": "f8ce918fe7311ce279e68380a2e233f8a42b1cd3dda8f4c48d6de97a0255c1d7",
+                "source": "https://www.nuget.org/packages/intelopenmp.redist.win/2025.3.0.640",
+            },
+        ],
+    },
 }
 CPYTHON_RUNTIME_LICENSES = {
     "3.14.10": {
@@ -363,30 +383,46 @@ def stage_python_license_materials(
     ]
     native_components = []
     for name, supplemental in SUPPLEMENTAL_NATIVE_LICENSES.items():
-        source = supplemental_root / supplemental["path"]
-        if not source.is_file():
-            raise RuntimeError(f"pinned native license material is missing: {source}")
-        source_bytes = source.read_bytes()
-        source_hash = hashlib.sha256(source_bytes).hexdigest()
-        if source_hash != supplemental["sha256"]:
-            raise RuntimeError(
-                f"pinned native license hash mismatch for {name} {supplemental['version']}: "
-                f"{source_hash} != {supplemental['sha256']}"
-            )
-        relative = Path("licenses") / "Native" / supplemental["path"]
-        target = destination / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(source_bytes)
-        native_components.append(
-            {
-                "name": name,
-                "version": supplemental["version"],
-                "license_expression": supplemental.get("license_expression"),
-                "license_file": relative.as_posix(),
-                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+        license_files = supplemental.get("license_files")
+        if license_files is None:
+            license_files = [{
+                "path": supplemental["path"],
+                "sha256": supplemental["sha256"],
                 "source": supplemental["source"],
-            }
-        )
+            }]
+        staged_files = []
+        for license_file in license_files:
+            source = supplemental_root / license_file["path"]
+            if not source.is_file():
+                raise RuntimeError(f"pinned native license material is missing: {source}")
+            source_bytes = source.read_bytes()
+            source_hash = hashlib.sha256(source_bytes).hexdigest()
+            if source_hash != license_file["sha256"]:
+                raise RuntimeError(
+                    f"pinned native license hash mismatch for {name} {supplemental['version']}: "
+                    f"{source_hash} != {license_file['sha256']}"
+                )
+            relative = Path("licenses") / "Native" / license_file["path"]
+            target = destination / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source_bytes)
+            staged_files.append({
+                "path": relative.as_posix(),
+                "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
+                "source": license_file["source"],
+            })
+        native_component = {
+            "name": name,
+            "version": supplemental["version"],
+            "license_expression": supplemental.get("license_expression"),
+            "source": supplemental["source"],
+        }
+        if len(staged_files) == 1 and "license_files" not in supplemental:
+            native_component["license_file"] = staged_files[0]["path"]
+            native_component["sha256"] = staged_files[0]["sha256"]
+        else:
+            native_component["license_files"] = staged_files
+        native_components.append(native_component)
     manifest = {
         "schema_version": 1,
         "cpython_runtime": {
@@ -449,10 +485,17 @@ def stage_python_license_materials(
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 1:
-        print("usage: stage_python_license_materials.py <distribution-directory>", file=sys.stderr)
-        return 2
-    manifest = stage_python_license_materials(metadata.distributions(), args[0])
+    parser = argparse.ArgumentParser(
+        description="Stage license materials for the locked Python runtime and native components."
+    )
+    parser.add_argument(
+        "distribution_directory",
+        help="output directory for staged license files and the component manifest",
+    )
+    parsed = parser.parse_args(args)
+    manifest = stage_python_license_materials(
+        metadata.distributions(), parsed.distribution_directory
+    )
     print(
         "Staged license materials for "
         f"{len(manifest['components'])} runtime Python distributions; "

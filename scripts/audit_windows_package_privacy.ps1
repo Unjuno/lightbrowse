@@ -213,7 +213,9 @@ try {
         run_id = $env:GITHUB_RUN_ID
         source_commit = $env:GITHUB_SHA
         executable_sha256 = (Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant()
+        probe_mode = 'idle_no_microphone'
         microphone = 'disabled via --no-microphone'
+        transcript_or_audio_recorded = $false
         observation_seconds = $ObserveSeconds
         normal_close_requested = $normalCloseRequested
         exited_normally = ($normalCloseRequested -and $exitedNormally -and $process.ExitCode -eq 0)

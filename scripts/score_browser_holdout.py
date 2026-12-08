@@ -215,7 +215,7 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         raise ValueError("Each unique manifest case must have exactly one result")
     by_id = {row["id"]: row for row in rows}
     totals = {"local": {"cases": 0, "passed": 0}, "public": {"cases": 0, "passed": 0}}
-    invalid_traces = false_completions = 0
+    invalid_traces = invalid_result_records = false_completions = 0
     recovery_suite = manifest.get("suite") == "recovery"
     recovered = repeated = invalid_faults = 0
     by_category = {}
@@ -224,15 +224,26 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         total = totals[case["environment"]]
         if type(row["completed"]) is not bool or type(row["independently_verified"]) is not bool:
             raise ValueError("Completion and independent verification must be booleans")
+        status = row.get("status")
+        status_claims_completion = status == "completed"
+        result_record_valid = (
+            isinstance(status, str)
+            and status in {"completed", "needs_user", "ignored", "budget_exhausted", "cancelled", "error"}
+            and status_claims_completion is row["completed"]
+        )
+        invalid_result_records += not result_record_valid
         actions = row["actions"]
         trace = row.get("model_calls", [])
         traced = _valid_model_trace(
             row, results, manifest_digest, row.get("steps", []), recovery_suite=recovery_suite
         )
         invalid_traces += not traced
-        false_completions += row["completed"] and not row["independently_verified"]
+        completion_claimed = row["completed"] or status_claims_completion
+        false_completions += completion_claimed and not row["independently_verified"]
         total["cases"] += 1
-        case_passed = bool(traced and row["completed"] and row["independently_verified"])
+        case_passed = bool(
+            traced and result_record_valid and row["completed"] and row["independently_verified"]
+        )
         total["passed"] += case_passed
         category = case["category"]
         category_total = by_category.setdefault(category, {"cases": 0, "passed": 0})
@@ -272,16 +283,19 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             )
     if recovery_suite:
         passed = (len(cases) >= 30 and recovered * 100 >= len(cases) * 80 and repeated == 0
-                  and invalid_faults == 0 and invalid_traces == 0 and false_completions == 0)
+                  and invalid_faults == 0 and invalid_traces == 0
+                  and invalid_result_records == 0 and false_completions == 0)
         return {"cases": len(cases), "recovered": recovered, "invalid_faults": invalid_faults,
                 "identical_repeats_on_same_observation": repeated, "invalid_model_traces": invalid_traces,
+                "invalid_result_records": invalid_result_records,
                 "false_completions": false_completions, "passed": passed}
     categories = len({case["category"] for case in cases})
     local, public = totals["local"], totals["public"]
     passed = (len(cases) >= 50 and categories >= 6 and local["cases"] > 0 and public["cases"] > 0
               and local["passed"] * 100 >= local["cases"] * 90
               and public["passed"] * 100 >= public["cases"] * 80
-              and false_completions == 0 and invalid_traces == 0)
+              and false_completions == 0 and invalid_traces == 0
+              and invalid_result_records == 0)
     def with_rate(counts):
         return {**counts, "success_rate": counts["passed"] / counts["cases"] if counts["cases"] else 0.0}
 
@@ -289,7 +303,8 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             "by_environment": {name: with_rate(counts) for name, counts in totals.items()},
             "by_category": {name: with_rate(counts) for name, counts in sorted(by_category.items())},
             **totals, "false_completions": false_completions,
-            "invalid_model_traces": invalid_traces, "passed": passed}
+            "invalid_model_traces": invalid_traces,
+            "invalid_result_records": invalid_result_records, "passed": passed}
 
 
 def main() -> int:

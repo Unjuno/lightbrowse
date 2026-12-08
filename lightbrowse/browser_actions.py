@@ -59,6 +59,13 @@ def _text_payloads(goal: str) -> list[tuple[str, str]]:
     return values
 
 
+def _camelcase_word_boundary_candidate(query: str) -> str | None:
+    """Offer one reversible spacing hypothesis for D1 to compare with speech."""
+    candidate = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", query)
+    candidate = re.sub(r"\s+", " ", candidate).strip()
+    return candidate if candidate and candidate != query else None
+
+
 def _stable_candidate_key(element_id: str) -> str:
     match = re.search(r":(e\d+)$", element_id)
     return match.group(1) if match else element_id
@@ -155,6 +162,20 @@ def offer_browser_actions(
         )
     if observation.input_origin == "continuous microphone" and observation.voice_text_approved:
         primary_query = explicit_search_query(goal)
+        if primary_query:
+            boundary_candidate = _camelcase_word_boundary_candidate(primary_query)
+            if boundary_candidate:
+                add(
+                    "navigate-search-word-boundary-0",
+                    f"Search {search_provider} for {boundary_candidate!r}; this is an alternate word-boundary reading of the recognized query. Compare the original audio and choose it only if those separate words were spoken",
+                    "navigate",
+                    parameters={
+                        "destination": boundary_candidate,
+                        "mode": "search",
+                        "search_site": search_site,
+                        "spoken_value_alternative": True,
+                    },
+                )
         for index, alternative in enumerate(observation.voice_text_alternatives[:2]):
             alternative_query = explicit_search_query(alternative)
             if not alternative_query or alternative_query == primary_query:

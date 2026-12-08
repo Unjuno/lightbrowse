@@ -6,20 +6,14 @@ import subprocess
 import sys
 
 from lightbrowse.provisioning import SETUP_SCRIPTS
-
-
-LICENSE_URL = "https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE"
+from lightbrowse.asset_terms import ASSET_TERMS_TEXT
 
 
 def _confirm_d1_terms(input_fn) -> bool:
-    print(
-        "D1 Omni 2B model terms before download:\n"
-        "- The model uses Liquid AI's LFM Open License v1.0, separate from Lightbrowse's Apache-2.0 source license.\n"
-        "- Commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by this license.\n"
-        "- Redistribution, notices, and patent terms also apply.\n"
-        f"Review the full license: {LICENSE_URL}"
-    )
-    return input_fn("Type ACCEPT to agree to the model terms and begin downloading, or anything else to cancel: ").strip() == "ACCEPT"
+    print(ASSET_TERMS_TEXT)
+    return input_fn(
+        "Type ACCEPT to accept the D1 model terms and begin downloading the listed assets, or anything else to cancel: "
+    ).strip() == "ACCEPT"
 
 
 def main(argv=None, input_fn=None) -> int:

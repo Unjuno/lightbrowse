@@ -1473,10 +1473,10 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         action = planner.decide("検索欄に猫のドームへと入力して", observation, ())
 
         self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(client.preflight_requests, [])
+        self.assertEqual(len(client.preflight_requests), 1)
         self.assertEqual(
             json.loads(action.raw_response)["spoken_text_preflight"]["choice"],
-            "transcript_value_mismatch",
+            "mismatch",
         )
 
     def test_microphone_text_cannot_enter_a_truncated_parsed_value(self):
@@ -1503,7 +1503,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         self.assertEqual(action.action_type, "ask_user")
         trace = json.loads(action.raw_response)
-        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "verification_error")
 
     def test_approved_transcript_value_skips_a_redundant_second_audio_check(self):
         class Client(FakeVoiceDecisionClient):
@@ -1603,6 +1603,43 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.action_type, "ask_user")
         self.assertEqual(client.requests, [])
 
+    def test_d1_can_choose_and_audio_confirm_word_boundary_correction_for_search(self):
+        goal = "Search YouTube for BigBuck Bunny."
+        observation = Observation(
+            "voice-search-fused", "https://example.test/",
+            input_origin="continuous microphone",
+        )
+
+        class Client(FakeVoiceDecisionClient):
+            def __init__(self):
+                super().__init__(0.99, "navigate-search-word-boundary-0")
+                self.preflight_values = []
+
+            def request(self, request):
+                if "proposed_text_fidelity" in request["questions"]:
+                    value = request["state"]["proposed_text"]
+                    self.preflight_values.append(value)
+                    return {"answers": {"proposed_text_fidelity": {
+                        "type": "choice", "choice": "matches",
+                        "probabilities": {
+                            "matches": 0.95, "mismatch": 0.03, "uncertain": 0.02,
+                        },
+                    }}}
+                return super().request(request)
+
+        client = Client()
+        action = D1Planner(
+            client, lambda obs: offer_browser_actions(obs, goal),
+            require_intent_approval=True,
+            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
+            input_language="en",
+        ).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["destination"], "Big Buck Bunny")
+        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "Big Buck Bunny")
+        self.assertEqual(client.preflight_values, ["Big Buck Bunny"])
+
     def test_approved_exact_transcript_value_does_not_get_blocked_by_redundant_second_audio_check(self):
         class Client(FakeVoiceDecisionClient):
             def __init__(self):
@@ -1665,7 +1702,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
 
         self.assertEqual(action.action_type, "ask_user")
         trace = json.loads(action.raw_response)
-        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
+        self.assertEqual(trace["spoken_text_preflight"]["choice"], "verification_error")
 
     def test_microphone_explicit_url_cannot_be_truncated_from_parsed_request(self):
         observation = Observation("voice-url-truncated", "https://example.test/", screenshot=b"fixture")
@@ -1796,6 +1833,40 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
         self.assertIn("'Type cat video into the Search box' is browser_request", instructions)
 
+    def test_microphone_intent_prompt_explicitly_accepts_english_media_controls(self):
+        observation = Observation("voice", "https://www.youtube.com/watch?v=example")
+        client = FakeVoiceDecisionClient(0.65, "media:pause")
+        planner = D1Planner(client, lambda obs: {
+            "media:pause": (
+                "Pause the visible video",
+                Action("media", obs.observation_id, "video-1", {"command": "pause"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="en")
+
+        planner.decide("Pause the video", observation, ())
+
+        question = client.intent_requests[0]["questions"]["browser_request"]
+        self.assertIn("'pause the video'", question["criteria"]["browser_request"])
+        self.assertIn("'Pause the video'", question["instructions"])
+
+    def test_microphone_intent_prompt_explicitly_accepts_japanese_media_controls(self):
+        observation = Observation("voice", "https://www.youtube.com/watch?v=example")
+        client = FakeVoiceDecisionClient(0.65, "media:pause")
+        planner = D1Planner(client, lambda obs: {
+            "media:pause": (
+                "表示中の動画を一時停止する",
+                Action("media", obs.observation_id, "video-1", {"command": "pause"}),
+            ),
+            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
+        }, require_intent_approval=True, input_language="ja")
+
+        planner.decide("動画を一時停止して", observation, ())
+
+        question = client.intent_requests[0]["questions"]["browser_request"]
+        self.assertIn("動画を一時停止して", question["criteria"]["browser_request"])
+        self.assertIn("動画を一時停止して", question["instructions"])
+
     def test_browser_request_choice_describes_explicit_english_field_entry(self):
         observation = Observation("voice", "https://example.test/")
         client = FakeVoiceDecisionClient(0.65, "type:search")
@@ -1907,11 +1978,13 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         self.assertEqual(action.parameters["command"], "play")
         self.assertIn("already open", str(client.requests[0][0]))
         self.assertEqual(set(client.requests[1][1]), {"media:video:play", "media:video:pause", "ask-user"})
-        direct_client = FakeChoiceClient("media:video:pause")
+        direct_client = FakeChoiceClient(["media_player", "media:video:pause"])
         direct_planner = D1Planner(direct_client, planner._offer_actions)
         paused = direct_planner.decide("Pause the video", observation, ())
         self.assertEqual(paused.parameters["command"], "pause")
-        self.assertEqual(len(direct_client.requests), 1)
+        self.assertEqual(len(direct_client.requests), 2)
+        self.assertEqual(set(direct_client.requests[0][1]), {"media_player", "ask_user"})
+        self.assertNotIn("click:video", direct_client.requests[1][1])
 
     def test_japanese_song_play_request_offers_d1_the_play_choice_directly(self):
         observation = Observation("watch-song", "https://example.test/watch", candidates=("video",))

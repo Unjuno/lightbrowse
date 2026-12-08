@@ -14,9 +14,26 @@ This guide explains where changes belong and how to preserve release evidence. P
 | `licenses/` | First-party license and staged third-party license materials | Staged material is not automatically legal clearance; use the packaging review. |
 | `.github/workflows/` | CI and Windows packaging-review automation | Keep workflow inputs and produced evidence tied to the exact source revision and package hash. |
 | `.codex/agents/` | Project-specific Codex agent settings | Keep repo policy and contributor requirements in `AGENTS.md` and the contributor guide, not only in agent profiles. |
-| `.models/`, `build/`, `dist/`, `.venv/` | Local model assets, build output, and developer environment | These are local/ignored data, not source changes. Do not add them to Git. |
+| `.models/` | Downloaded model weights and runtime assets | Keep local and ignored; never commit model binaries. |
+| `.venv/`, `__pycache__/`, `.pytest_cache/`, `.ruff_cache/`, `*.egg-info/` | Developer environment and tool caches | Generated local state; do not add it to Git. |
+| `build/`, `dist/`, `deployment/`, `Lightbrowse.dist/`, `artifacts/` | Package output and audit artifacts | Rebuild locally or retain as external, run-specific evidence; do not commit generated output. |
 
 Root files are intentionally limited to project metadata, launch/build configuration, contributor instructions, and the roadmap. Historical holdout generators stay under `scripts/archive/holdout_generators/`; current task runners and audits stay directly under `scripts/` because CI and the documented commands invoke those paths. Do not relocate Windows build inputs without updating the packaging workflow and its references.
+
+### Main code boundaries
+
+- `lightbrowse/agent_loop.py` owns the observe/decide/act/verify cycle; shared loop contracts live in `lightbrowse/agent_loop_types.py`.
+- `lightbrowse/d1_decision.py` coordinates D1 action selection. Request construction, action finalization, transcript-value checks, visual confirmation, and voice prompts are kept in focused `d1_*.py` modules.
+- `lightbrowse/browser_actions.py` defines browser actions; `lightbrowse/qt_browser.py` adapts them to Qt WebEngine. Goal interpretation and independent completion checks live in `goal_language.py`, `goal_contracts.py`, and `goal_state_verifier.py`.
+- `lightbrowse/app.py` composes the desktop UI and workers. Keep device/model setup and background work in their dedicated worker and provisioning modules.
+
+Keep these boundaries descriptive, not absolute: when moving a responsibility, update the architecture overview, the affected subsystem tests, and the relevant README index in the same change. Avoid broad file moves where workflows or frozen evidence refer to stable paths.
+
+## Evaluation data and generated files
+
+The many numbered files in `docs/evaluation/data/` are versioned evaluation inputs and selected sanitized results, not disposable build output. Keep frozen manifests and their result summaries immutable; create a new version when acceptance cases change. Older generators are archived for reproducibility, while full traces, participant audio, consent records, model weights, and package artifacts stay outside Git. The evaluation index identifies which run is current; do not infer that from the largest filename suffix alone.
+
+Before moving or deleting a script or build input, search its references in `.github/workflows/`, the documentation indexes, and packaging scripts. Update every caller and index in the same change. The script and test indexes are intended to enumerate the current top-level entry points and test modules.
 
 ## Working conventions
 
@@ -29,4 +46,4 @@ Root files are intentionally limited to project metadata, launch/build configura
 
 ## Local workflow
 
-Follow the [development setup guide](docs/development-setup.md) for the pinned environment, model provisioning, and license prompts. Use the [test index](tests/README.md) and [script index](scripts/README.md) to select focused checks. Windows package workflow and evidence are documented in [`docs/packaging/README.md`](docs/packaging/README.md).
+Follow the [development setup guide](docs/development-setup.md) for the pinned environment, model provisioning, and license prompts. The [test index](tests/README.md) documents the CI-equivalent source check and pytest for development reporting. Use the [script index](scripts/README.md) to select focused checks. Windows package workflow and evidence are documented in [`docs/packaging/README.md`](docs/packaging/README.md).

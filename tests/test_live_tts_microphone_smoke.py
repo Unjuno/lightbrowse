@@ -1,6 +1,12 @@
 import unittest
 
-from scripts.live_tts_microphone_smoke import readiness_snapshot, run_voice_test_app
+from lightbrowse.agent_loop import Action, Observation
+from scripts.live_tts_microphone_smoke import (
+    is_allowed_media_pause_smoke_action,
+    media_pause_fixture_passed,
+    readiness_snapshot,
+    run_voice_test_app,
+)
 
 
 class ReadinessSnapshotTests(unittest.TestCase):
@@ -67,6 +73,61 @@ class LiveTtsReplayHarnessTests(unittest.TestCase):
         self.assertEqual(window.sample_rate, 16000)
         self.assertIsInstance(window.input_stream, FakeFileInput)
         self.assertTrue(window.input_stream.started)
+
+
+class MediaPauseSmokeTests(unittest.TestCase):
+    def setUp(self):
+        self.observation = Observation(
+            "fresh", "https://fixture.lightbrowse.test/", candidates=("video-1",),
+            candidate_roles={"video-1": "video"},
+            candidate_media_state={"video-1": {"paused": False}},
+        )
+
+    def test_allowlist_only_accepts_pause_on_a_fresh_playing_fixture_video(self):
+        action = Action("media", "fresh", "video-1", {"command": "pause"})
+
+        self.assertTrue(is_allowed_media_pause_smoke_action(action, self.observation))
+        self.assertFalse(is_allowed_media_pause_smoke_action(
+            Action("media", "fresh", "video-1", {"command": "play"}), self.observation
+        ))
+        self.assertFalse(is_allowed_media_pause_smoke_action(
+            Action("click", "fresh", "video-1", {}), self.observation
+        ))
+        self.assertFalse(is_allowed_media_pause_smoke_action(
+            Action("media", "fresh", "stale", {"command": "pause"}), self.observation
+        ))
+        already_paused = Observation(
+            "fresh", "https://fixture.lightbrowse.test/", candidates=("video-1",),
+            candidate_roles={"video-1": "video"},
+            candidate_media_state={"video-1": {"paused": True}},
+        )
+        self.assertFalse(is_allowed_media_pause_smoke_action(action, already_paused))
+
+    def test_media_fixture_requires_a_model_selected_action_and_verified_pause(self):
+        self.assertTrue(media_pause_fixture_passed(
+            recognized_goal_verified=True,
+            selected_actions=["click", "media"],
+            successful_actions=["media"],
+            executed_actions=["media"],
+        ))
+        self.assertFalse(media_pause_fixture_passed(
+            recognized_goal_verified=False,
+            selected_actions=["media"],
+            successful_actions=["media"],
+            executed_actions=["media"],
+        ))
+        self.assertFalse(media_pause_fixture_passed(
+            recognized_goal_verified=True,
+            selected_actions=["media"],
+            successful_actions=[],
+            executed_actions=[],
+        ))
+        self.assertFalse(media_pause_fixture_passed(
+            recognized_goal_verified=True,
+            selected_actions=["click", "media"],
+            successful_actions=["click", "media"],
+            executed_actions=["click", "media"],
+        ))
 
 
 if __name__ == "__main__":

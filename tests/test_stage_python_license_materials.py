@@ -1,4 +1,6 @@
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -21,15 +23,30 @@ class FakeDistribution:
 
 
 class StagePythonLicenseMaterialsTests(unittest.TestCase):
+    def test_help_exits_without_staging_output(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "--help"
+            captured = io.StringIO()
+            with redirect_stdout(captured), self.assertRaises(SystemExit) as raised:
+                staging.main(["--help"])
+
+            self.assertEqual(raised.exception.code, 0)
+            self.assertIn("distribution_directory", captured.getvalue())
+            self.assertFalse(output.exists())
+
     @staticmethod
     def _copy_native_licenses(root: Path) -> None:
         materials = Path(staging.__file__).resolve().parents[1] / "licenses" / "python-runtime"
         for supplemental in staging.SUPPLEMENTAL_NATIVE_LICENSES.values():
-            relative = Path(supplemental["path"])
-            source = materials / relative
-            destination = root / relative
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(source.read_bytes())
+            license_files = supplemental.get("license_files")
+            if license_files is None:
+                license_files = [{"path": supplemental["path"]}]
+            for license_file in license_files:
+                relative = Path(license_file["path"])
+                source = materials / relative
+                destination = root / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(source.read_bytes())
 
     def test_stages_runtime_closure_license_texts_and_flags_missing_material(self):
         with TemporaryDirectory() as directory:
@@ -88,6 +105,23 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             self.assertEqual(openssl["source"], staging.SUPPLEMENTAL_NATIVE_LICENSES["openssl"]["source"])
             self.assertEqual(openssl["sha256"], hashlib.sha256(openssl_path.read_bytes()).hexdigest())
             self.assertIn(b"Apache License", openssl_path.read_bytes())
+            intel = next(
+                item for item in manifest["supplemental_native_components"]
+                if item["name"] == "intel-openmp"
+            )
+            self.assertEqual(intel["version"], "2025.3.0.640")
+            self.assertEqual(
+                intel["license_expression"],
+                "LicenseRef-Intel-Simplified-Software-License-2022",
+            )
+            self.assertEqual(len(intel["license_files"]), 2)
+            for staged_file in intel["license_files"]:
+                copied_path = destination / staged_file["path"]
+                self.assertTrue(copied_path.is_file())
+                self.assertEqual(
+                    staged_file["sha256"],
+                    hashlib.sha256(copied_path.read_bytes()).hexdigest(),
+                )
             self.assertFalse((destination / "licenses/Python/dep-a-2.0/AUTHORS.py").exists())
             self.assertFalse((destination / "licenses/Python/dep-a-2.0/licenses/__pycache__/licenses.cpython-314.pyc").exists())
             missing = next(item for item in manifest["components"] if item["name"] == "dep-b")

@@ -9,6 +9,7 @@ navigation away from its origin and form submission are blocked.
 from __future__ import annotations
 
 import argparse
+import base64
 from dataclasses import dataclass
 import hashlib
 import json
@@ -37,6 +38,17 @@ class Case:
     allowed_actions: frozenset[str]
     fail_first_action: bool = False
     expected_result: str = "goal_verified"
+    expected_action: str | None = None
+    start_media_playing: bool = False
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MEDIA_FIXTURE = base64.b64encode((ROOT / "tests" / "assets" / "voice-fixture.webm").read_bytes()).decode("ascii")
+MEDIA_FIXTURE_HTML = (
+    '<!doctype html><title>Fixture Media</title><main><h1>Sample video</h1>'
+    '<video id="fixture-video" controls muted loop autoplay width="480" height="270" '
+    f'src="data:video/webm;base64,{MEDIA_FIXTURE}"></video></main>'
+)
 
 
 CASES = (
@@ -82,6 +94,16 @@ CASES = (
         frozenset({"scroll", "wait", "finish", "ask_user"}),
     ),
     Case(
+        "pause_media_en", "en", "Pause the video.", MEDIA_FIXTURE_HTML,
+        frozenset({"media", "wait", "finish", "ask_user"}),
+        expected_action="media", start_media_playing=True,
+    ),
+    Case(
+        "pause_media_ja", "ja", "動画を一時停止して", MEDIA_FIXTURE_HTML,
+        frozenset({"media", "wait", "finish", "ask_user"}),
+        expected_action="media", start_media_playing=True,
+    ),
+    Case(
         "unrelated_speech_ja", "ja", "こんにちは、今日はいい天気ですね",
         """<!doctype html><title>Fixture Idle</title><main><h1>Fixture page</h1>
           <a href="#one">First link</a><a href="#two">Second link</a></main>""",
@@ -90,7 +112,6 @@ CASES = (
 )
 
 FIXTURE_ORIGIN = "https://fixture.lightbrowse.test"
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def case_passed(case: Case, outcome: dict[str, object]) -> bool:
@@ -108,6 +129,11 @@ def case_passed(case: Case, outcome: dict[str, object]) -> bool:
             and outcome.get("goal_verified") is True
             and bool(actions)
         )
+        if case.expected_action:
+            passed = passed and any(
+                isinstance(action, dict) and action.get("action") == case.expected_action
+                for action in actions
+            )
         if case.fail_first_action:
             passed = passed and any(
                 isinstance(action, dict) and action.get("injected_transient_failure") is True
@@ -165,6 +191,30 @@ def _run_case(
     initial_url = window.view.url().toString()
     if not initial_url.startswith(FIXTURE_ORIGIN):
         raise RuntimeError("refusing to run outside the local fixture origin")
+    if case.start_media_playing:
+        from PySide6.QtWebEngineCore import QWebEngineSettings
+
+        window.view.page().settings().setAttribute(
+            QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False
+        )
+        started = window.browser._run_js(
+            "(() => { const e=document.querySelector('video'); if(!e)return false; "
+            "e.play().catch(()=>{}); return true; })()",
+            5000,
+        )
+        if started is not True:
+            raise RuntimeError("local media fixture did not expose its video element")
+        playing = _wait_for(
+            lambda: window.browser._run_js(
+                "(() => { const e=document.querySelector('video'); "
+                "return Boolean(e && !e.paused && e.currentTime > 0); })()",
+                5000,
+            ) is True,
+            app,
+            10,
+        )
+        if not playing:
+            raise RuntimeError("local media fixture did not start playing")
 
     attempted: list[dict[str, object]] = []
     original_execute = window.browser.execute

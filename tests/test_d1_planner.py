@@ -19,6 +19,31 @@ from tests.d1_test_fakes import (
 
 
 class D1PlannerTests(unittest.TestCase):
+    def test_explicit_media_commands_direct_d1_to_media_actions_not_video_clicks(self):
+        observation = Observation(
+            "playing-video", "https://fixture.lightbrowse.test/",
+            candidates=("video-0",), candidate_roles={"video-0": "video"},
+            candidate_descriptions={"video-0": "video Local media"},
+            candidate_media_state={"video-0": {"paused": False}},
+        )
+        offered = offer_browser_actions(observation, "Pause the video.")
+        client = FakeChoiceClient(["media_player", "media:video-0:pause"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(
+            "Pause the video.", observation, ()
+        )
+
+        self.assertEqual(action.action_type, "media")
+        self.assertEqual(action.parameters.get("command"), "pause")
+        route_choices = client.requests[0][1]
+        action_choices = client.requests[1][1]
+        self.assertEqual(set(route_choices), {"media_player", "ask_user", "finish"})
+        self.assertIn("media:video-0:pause", action_choices)
+        self.assertNotIn("click:video-0", action_choices)
+        self.assertTrue(any(choice.startswith("media:") for choice in action_choices))
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("Never click a video or audio element to control playback", instructions)
+
     def test_named_offscreen_same_origin_link_is_promoted_before_search_routes(self):
         target = "docs:o0"
         search = "docs:e9"

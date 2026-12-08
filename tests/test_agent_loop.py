@@ -10,6 +10,7 @@ from lightbrowse.agent_loop import (
     Observation,
     LoopStatus,
 )
+from lightbrowse.goal_state_verifier import LiveGoalVerifier
 
 
 class FakeBrowser:
@@ -563,6 +564,39 @@ class AgentLoopTests(unittest.TestCase):
         self.assertFalse(result.goal_check.verifiable)
         self.assertIn("no independent", result.reason)
         self.assertEqual(browser.actions, [])
+
+    def test_form_submission_navigation_without_success_evidence_is_not_completion(self):
+        class SubmittingBrowser:
+            def __init__(self):
+                self.url = "https://example.test/contact"
+                self.observation_number = 0
+
+            def observe(self):
+                self.observation_number += 1
+                if self.observation_number == 1:
+                    return Observation(
+                        "obs-1", self.url, candidates=("send",),
+                        candidate_descriptions={"send": "button Send"},
+                        candidate_roles={"send": "button"},
+                        candidate_visible={"send": True},
+                    )
+                return Observation("obs-2", self.url, title="Thank you")
+
+            def execute(self, _action, _observation):
+                self.url = "https://example.test/contact/thanks"
+                return ActionResult(True, True, "page navigated")
+
+        browser = SubmittingBrowser()
+        planner = FakePlanner([click("obs-1", "send")])
+        result = AgentLoop(
+            browser.observe, planner, browser.execute, LiveGoalVerifier().check
+        ).run('Type "Hello world" into the message field and send')
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertFalse(result.goal_check.achieved)
+        self.assertFalse(result.goal_check.verifiable)
+        self.assertTrue(result.goal_check.requires_user)
+        self.assertEqual(len(result.steps), 1)
 
     def test_stale_model_target_is_reobserved_without_guessing_a_replacement(self):
         browser = FakeBrowser()

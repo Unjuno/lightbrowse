@@ -16,6 +16,7 @@ from .agent_loop import Action, AgentStep, GoalCheck, Observation
 from .d1_protocol import D1Choice, parse_systemone_choice, parse_systemone_noul
 from .d1_action_finalizer import D1ActionFinalizer
 from .d1_trace import D1DecisionTrace
+from .d1_voice_prompts import build_transcript_fidelity_prompt, build_voice_intent_prompt
 from .d1_requests import (
     MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN,
     MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY,
@@ -298,68 +299,9 @@ class D1Planner:
         if self._require_intent_approval:
             if "ask-user" not in offered:
                 raise ValueError("microphone intent gate requires an ask-user action")
-            intent_choices = {
-                "browser_request": "CLEAR COMMAND: the utterance asks the browser to do something. Examples: 'Search YouTube for cats', 'find a video about birds', 'open Python downloads', 'scroll to the end', 'Type cat video into a Search box'.",
-                "not_browser_request": "NO COMMAND: a greeting, acknowledgement, question to the assistant, commentary, or statement that does not ask the browser to act.",
-                "unclear": "INCOMPLETE COMMAND: the speaker is trying to control the browser, but the requested action or its target is missing or ambiguous.",
-            }
-            intent_instructions = (
-                "Classify the original utterance for a continuously listening voice-controlled browser. "
-                "The ASR transcript in state.asr_transcript is the words recognized from the attached audio; "
-                "original_utterance is the same text for convenience. Use both the audio and transcript. "
-                "Select exactly one category. A clear imperative browser command is browser_request even if phrased politely, "
-                "and even when the user says only 'search for X' without naming YouTube or a browser. "
-                "For example, 'Search YouTube for cat videos' is browser_request, not unclear. "
-                "Greetings, acknowledgements, questions to the assistant, commentary, and statements without a browser command "
-                "are not_browser_request and should be silently ignored. "
-                "Use unclear only for an attempted but incomplete browser command, such as 'open that one' when no item is identifiable. "
-                "Judge whether the utterance requests browser action, not whether the target is currently visible or the action can be completed immediately. "
-                "An explicit action and intended object make it a browser_request even when the page must first be found or opened; "
-                "the action planner can decide the next step or ask about genuinely missing details. "
-                "Do not infer a request from the current webpage or topic keywords. "
-                "The speaker does not need to mention a browser or website: a clear imperative goal such as "
-                "finding a video, playing media, opening a page, searching for a topic, or entering text "
-                "is a browser request. For example, 'Type cat video into the Search box' is browser_request, not unclear. "
-                "In Japanese, phrases like 「動画を再生して」, 「この話題を調べて」, "
-                "and 「前のページに戻って」 are clear requests even without mentioning a browser. "
-                "Filling a field, selecting an option, selecting or replacing text, pressing a key, and scrolling to a named part "
-                "of a page are also explicit browser requests; for example, 'Set the sample carrier to Blue insulated case', "
-                "'Select all text in the current field', 'Press Enter to continue', and 'Reach the end of the planting journal'. "
-                "In Japanese, 「検索ボックスに猫の動画と入力して」 is a clear request to enter the exact value 「猫の動画」 in a search field. "
-                "Use the original spoken audio "
-                "as the source of truth; the machine translation is only a possibly inaccurate aid. "
-                "Machine translation may mistranslate short Japanese action verbs; do not reject an "
-                "otherwise clear request because its translation sounds awkward."
+            intent_choices, intent_instructions = build_voice_intent_prompt(
+                self._input_language, observation.voice_text_alternatives
             )
-            if self._input_language == "ja":
-                intent_choices = {
-                    "browser_request": "明確なブラウザー操作の依頼。例:「YouTubeで猫の動画を検索して」「動画を再生して」「検索欄に猫の動画と入力して」「下までスクロールして」。",
-                    "not_browser_request": "ブラウザー操作の依頼ではない。挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明。",
-                    "unclear": "ブラウザーを操作する意図はあるが、対象や操作が不足または曖昧。例:対象が分からない「それを開いて」。",
-                }
-                intent_instructions = (
-                    "常時待機する音声操作ブラウザーのため、元の発話を次の3種類のどれか1つに分類してください。"
-                    "state.asr_transcriptは音声認識の文字起こし、original_utteranceは同じ発話のテキストです。"
-                    "添付音声と文字起こしの両方を使い、発話者がブラウザーに操作を求めたかを判定してください。"
-                    "明確な操作と対象があればbrowser_requestです。丁寧な言い方や短い命令でも依頼として扱います。"
-                    "ブラウザーやサイトの名前を言う必要はありません。例えば「YouTubeで猫の動画を検索して」や"
-                    "「検索ボックスに猫の動画と入力して」は明確なブラウザー操作の依頼です。"
-                    "「ダウンロードのページを開いて」「前のページに戻って」のような短いページ移動の依頼もbrowser_requestです。"
-                    "ページ内の入力、選択、テキスト置換、キー入力、スクロールもブラウザー操作です。"
-                    "対象ページをまだ開いていないことや対象が現在画面に見えないことを理由にunclearにしないでください。"
-                    "挨拶、相づち、アシスタントへの質問、雑談、操作を求めていない説明はnot_browser_requestです。"
-                    "操作の依頼だが対象や必要な詳細が特定できない場合だけunclearにしてください。"
-                    "現在のページや話題だけから操作依頼を推測しないでください。添付された元音声を優先し、"
-                    "機械翻訳が不自然でも、明確な日本語の依頼を拒否しないでください。"
-                )
-            if observation.voice_text_alternatives:
-                alternatives = " | ".join(observation.voice_text_alternatives[:2])
-                intent_instructions += (
-                    " 独立した音声認識器による別候補がstate.asr_alternative_transcriptsにあります。"
-                    "文字起こし同士で一致するかではなく、元音声と発話の意味から操作対象を判断してください。"
-                    "候補が異なる内容語を示す場合、どちらも自動的に正しいと扱わず、音声で区別できなければunclearです。"
-                    f" 別候補: {alternatives}。"
-                )
             intent_request = {
                 "state": {
                     "original_utterance": goal,
@@ -378,39 +320,9 @@ class D1Planner:
             }
             fidelity_options = None
             if self._input_audio_wav is not None:
-                if self._input_language == "ja":
-                    fidelity_instructions = (
-                        "元の日本語音声と文字起こしを比べてください。文字起こしが、話された依頼の意味と具体的な入力値を保っていればmatchesです。"
-                        "かな・漢字の表記差や句読点、フィラーの省略は、発音された語と値が同じなら不一致ではありません。"
-                        "発話された内容語や値が変わった、足りない、または追加された場合はmismatchです。音声が聞き取れない場合はuncertainです。"
-                    )
-                    fidelity_options = {
-                        "matches": "音声と文字起こしが同じ依頼と具体的な値を表している。",
-                        "mismatch": "音声と文字起こしで内容語または具体的な値が異なるか欠けている。",
-                        "uncertain": "音声が不明瞭で比較できない。",
-                    }
-                else:
-                    fidelity_instructions = (
-                        "Compare only the transcript's meaning and exact values with the original microphone audio. Do not judge whether the request is actionable; "
-                        "a separate check decides that. For example, if the audio says 'Search YouTube for cats' and the transcript says the same words, choose matches. "
-                        "Do not require punctuation, capitalization, command verbs, or filler words to match exactly; ASR may omit an action word while preserving "
-                        "the spoken request. Choose mismatch only when the audio clearly changes, adds, or omits a meaningful topic or exact value. "
-                        "Choose uncertain only when the audio is unclear or the key value cannot be checked."
-                    )
-                    fidelity_options = {
-                        "matches": "The transcript faithfully preserves the spoken request and all relevant exact values.",
-                        "mismatch": "The transcript changes or omits a relevant spoken word or value.",
-                        "uncertain": "The speech or transcript comparison is unclear.",
-                    }
-                if observation.voice_text_alternatives:
-                    alternatives = " | ".join(observation.voice_text_alternatives[:2])
-                    fidelity_instructions += (
-                        " Independent ASR alternative transcript(s): " + alternatives + ". "
-                        "Compare the primary transcript and each alternative with the attached original audio. "
-                        "If a content word or exact query is changed, do not mark the primary as matches merely because it sounds similar; "
-                        "for Japanese homophones, use the surrounding phrase to identify the most natural spoken meaning; "
-                        "choose uncertain when the audio and context cannot resolve it."
-                    )
+                fidelity_instructions, fidelity_options = build_transcript_fidelity_prompt(
+                    self._input_language, observation.voice_text_alternatives
+                )
                 fidelity_question = {
                     "type": "choice",
                     "instructions": fidelity_instructions,
@@ -579,6 +491,7 @@ class D1Planner:
                     for choice_id, item in voice_text_actions.items()
                     if item[1].action_type == "type_text"
                     or item[1].parameters.get("asr_alternative") is True
+                    or item[1].parameters.get("spoken_value_alternative") is True
                 })
             model_context_parts.append(
                 "Prior D1 voice-intent check approved this as a browser request "
@@ -1035,6 +948,15 @@ class D1Planner:
                     alternative_query = explicit_search_query(alternative)
                     if alternative_site == requested_search_site and alternative_query:
                         accepted_search_queries.add(alternative_query)
+                accepted_search_queries.update(
+                    action.parameters.get("destination")
+                    for _action_id, (_description, action) in offered.items()
+                    if action.action_type == "navigate"
+                    and action.parameters.get("mode") == "search"
+                    and action.parameters.get("search_site") == requested_search_site
+                    and action.parameters.get("spoken_value_alternative") is True
+                    and isinstance(action.parameters.get("destination"), str)
+                )
                 exact_search_actions = {
                     action_id: description
                     for action_id, (description, action) in offered.items()
@@ -1299,6 +1221,26 @@ class D1Planner:
                 "and do not substitute a one-viewport scroll. "
                 if explicit_scroll else ""
             )
+            if explicit_playback:
+                media_actions = {
+                    choice_id: description
+                    for choice_id, (description, action) in offered.items()
+                    if action.action_type == "media"
+                }
+                if media_actions:
+                    # Keep D1's two-stage decision intact, but route an explicit
+                    # playback request into the media action family so generic
+                    # clicks on the video element do not compete with it.
+                    route_controls = {
+                        key: description
+                        for key, description in route_options.items()
+                        if key in {"ask_user", "finish"}
+                    }
+                    route_options = {
+                        "media_player": category_descriptions["media"],
+                        **route_controls,
+                    }
+                    direct_route_actions = {}
             named_destination_instruction = (
                 f"The user explicitly named the destination page {named_destination!r}. "
                 "If the current page contains related content, a relevant section, or a plausible navigation route, "
@@ -1337,7 +1279,8 @@ class D1Planner:
                     "If scrolling was requested to reveal an element for another operation, use the element as soon as it is visible. "
                     "Prioritize the original user request; a machine translation may be inaccurate. "
                     "Filling a visible page field changes the current page; it is not a web search, even if the field is labeled Search. "
-                    "For explicit play or pause requests, prefer the exact media operation if offered. "
+                    "For explicit play, pause, stop, seek, mute, or volume requests, choose an exact offered media operation for the matching player. "
+                    "Never click a video or audio element to control playback; clicking can toggle or change state unpredictably. "
                     "Search providers are alternatives for the same user goal: for a requested playable song or video, prefer an offered media-focused provider because it exposes playable items; for general information or webpages, prefer a broad web search. "
                     "This is a preference, not a fixed route: use the current page when it directly supports the goal, and choose another offered route when the current evidence makes it more useful. "
                     "For a clear requested outcome whose content is not on the current page, choose search/navigation when offered; "

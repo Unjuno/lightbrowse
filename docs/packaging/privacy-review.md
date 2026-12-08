@@ -1,12 +1,22 @@
 # Privacy and network review
 
-Status: preliminary source review plus a limited exact-package startup probe; **not a release clearance**.
+Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## 2026-12-08 latest PR exact-package idle probe (run 47937307817)
+## 2026-12-08 exact-package active listening and browsing probe
 
-The hosted Windows review built the 592-file package for PR head `4f85f5b8ab3ab39ae59dda6fd7b96e49a0e4d882`; `main.exe` SHA-256 is `f6aec569cb4641bc7dfbc6b5017d718f0cb281d6884e12978e7d9bd2c384d98f`. The identity-bound 20-second probe with `--no-microphone` exited normally (0) and recorded no sampled process-owned TCP/UDP-local endpoints, child processes, or files in monitored roots. Audit JSON: `D:/CodexData/Lightbrowse/run-47937307817-audit/lightbrowse-package-privacy-probe.json`.
+Ran the exact extracted Windows review package from workflow [47951532461](https://github.com/Unjuno/lightbrowse/actions/runs/47951532461), with `main.exe` SHA-256 `7673ee020b00d2ce7987b602f73b8316b665fa0c3fadc570a2b7049cf63b9bba`. The app ran from isolated `APPDATA`, `LOCALAPPDATA`, and temporary roots; model assets were supplied from an already populated external store. It entered microphone-listening state and reported D1 ready. No Windows microphone permission prompt appeared.
 
-This remains an idle-startup probe only; it does not cover listening, ASR/D1, provisioning, browsing, transient network activity, or unmonitored storage. The full 589 MB package was not independently extracted and compared to its inventory. Do not treat the idle result as active-use privacy clearance. See the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47937307817) and [current status](../evaluation/current-status.md).
+Using generated speech played through the selected physical speaker and captured by the USB microphone, one YouTube search command was recognized and accepted by D1. The packaged app opened YouTube results for “cat videos” and independently verified the resulting page state. YouTube then played a sponsored video ad automatically. A generated “pause the video” prompt was classified as not a browser request, so the video was not paused; the app was closed normally to stop playback. The app process exited, no child process remained, and no files appeared under the isolated monitored roots. No audio file was saved. These are package-level synthetic voice and one-site diagnostics, not human speech acceptance.
+
+A 100 ms process-tree TCP sampling window during the 35-second interaction observed remote HTTPS connections and one loopback connection to the pre-existing D1 server on `127.0.0.1:9932`. This confirms that active browsing produced network traffic; the sample did not resolve remote IPs to hostnames or inspect TLS contents. UDP remote destinations, brief connections between samples, DNS payloads, other processes, and storage outside the isolated roots were not measured. The external D1 server was outside the app process tree and its own network activity was not audited. The app itself wrote no files to the monitored roots during this short run.
+
+This improves active-use evidence for this exact package but is not a complete privacy clearance: it covers one synthetic search, not model provisioning, varied browsing/form submission/download behavior, packet contents, all network destinations, or persistence outside the monitored locations. The package remains unsigned and other release gates remain open. Audit working directory: `D:/CodexData/Lightbrowse/package-active-privacy-20261208/`.
+
+## 2026-12-08 latest Windows exact-package idle probe (run 47951532461)
+
+The hosted Windows review built the 592-file package for source commit `40b900e87116c539cf1b09b8d7cd0d6383c6ea03`; `main.exe` SHA-256 is `7673ee020b00d2ce7987b602f73b8316b665fa0c3fadc570a2b7049cf63b9bba`. The identity-bound 20-second probe with `--no-microphone` exited normally (0) and recorded no sampled process-owned TCP/UDP-local endpoints, child processes, or files in monitored roots. Audit JSON: `D:/CodexData/Lightbrowse/run-47951532461-audit/lightbrowse-package-privacy-probe.json`.
+
+This remains an idle-startup probe only; it does not cover listening, ASR/D1, provisioning, browsing, transient network activity, or unmonitored storage. The package received a composite range-based integrity check; the full outer ZIP was not downloaded and hashed. Do not treat the idle result as active-use privacy clearance. See the [workflow run](https://github.com/Unjuno/lightbrowse/actions/runs/47951532461) and [current status](../evaluation/current-status.md).
 
 ## 2026-12-08 previous PR exact-package idle probe (run 47862420667)
 

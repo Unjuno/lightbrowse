@@ -135,7 +135,10 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("-Destination $output", script)
         self.assertNotIn("tar.exe -xf $archivePath", script)
         self.assertIn("SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3", script)
-        self.assertIn("CORRESPONDING-SOURCE.txt", script)
+        self.assertIn("SOURCE-CANDIDATE.txt", script)
+        self.assertIn("The SDK DLL hashes are checked against the official SDK archive", script)
+        self.assertIn("not a durable source offer or recipient relinking kit", script)
+        self.assertNotIn("CORRESPONDING-SOURCE.txt", script)
         self.assertIn("$_.Name -ne 'qtwebengine_devtools_resources.debug.pak'", script)
         self.assertIn("$_.Name -ne 'qtwebengine_devtools_resources.pak'", script)
         self.assertIn("$_.Name -NotLike '*.debug.pak'", script)
@@ -167,6 +170,9 @@ class WindowsBuildConfigurationTests(unittest.TestCase):
         self.assertIn("Python\\components.json", workflow)
         self.assertIn("lightbrowse-native-pe-inventory.csv", workflow)
         self.assertIn("lightbrowse-license-materials", workflow)
+        self.assertIn("QtWebEngine\\SOURCE-CANDIDATE.txt", workflow)
+        self.assertIn("qtwebengine_source_candidate_sha256", workflow)
+        self.assertNotIn("qtwebengine_corresponding_source_sha256", workflow)
 
 
 if __name__ == "__main__":

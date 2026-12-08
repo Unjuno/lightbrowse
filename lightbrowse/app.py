@@ -37,6 +37,7 @@ from .app_workers import (
     _AssetSetupWorker,
     _BridgeRequest,
 )
+from .asset_terms import ASSET_TERMS_HTML
 from .d1_transport import D1SystemOneClient
 from .live_goal_verifier import (
     named_open_target,
@@ -83,8 +84,8 @@ def _open_source_notices_text(license_directory: Path) -> tuple[str, str]:
         "Third-party terms vary by component. Qt WebEngine includes LGPL/GPL-licensed components and "
         "Chromium carries separate third-party terms. License texts, notices, and SBOMs are in the "
         f"package license folder:\n{license_directory}\n\n"
-        "QtWebEngine/CORRESPONDING-SOURCE.txt identifies the Qt WebEngine source archive. That reference "
-        "does not by itself satisfy all redistribution or relinking requirements.",
+        "QtWebEngine/SOURCE-CANDIDATE.txt identifies an upstream Qt WebEngine archive for review. "
+        "Its correspondence to the packaged binary has not been established, and it is not a source offer.",
     )
 
 
@@ -541,12 +542,12 @@ class LightbrowseWindow(QMainWindow):
             "Lightbrowse needs about 2.17 GB of D1 Omni 2B weights, plus the local speech and inference runtime assets. Downloads require an internet connection; inference runs locally after setup. Japanese and English requests are sent to D1 in their original language."
         )
         dialog.setInformativeText(
-            "Before any download begins, review and accept Liquid AI's LFM Open License v1.0. Commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by this license. Redistribution, attribution, and patent terms also apply.<br><br>Full license: <a href=\"https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE\">Liquid AI model license</a>"
+            ASSET_TERMS_HTML
         )
         dialog.setStandardButtons(
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        dialog.button(QMessageBox.StandardButton.Yes).setText("Accept and download")
+        dialog.button(QMessageBox.StandardButton.Yes).setText("Accept D1 terms and download")
         dialog.button(QMessageBox.StandardButton.No).setText("Cancel")
         dialog.setDefaultButton(QMessageBox.StandardButton.No)
         if dialog.exec() != QMessageBox.StandardButton.Yes:

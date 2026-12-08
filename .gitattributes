@@ -1,11 +1,7 @@
-docs/evaluation/browser-release-held-out-v3.json text eol=lf
-docs/evaluation/browser-release-held-out-v4.json text eol=lf
-docs/evaluation/recovery-held-out-v2.json text eol=lf
-docs/evaluation/browser-release-held-out-v5.json text eol=lf
-docs/evaluation/browser-release-held-out-v6.json text eol=lf
 docs/evaluation/*held-out*.json text eol=lf
 docs/evaluation/data/*.json text eol=lf
 licenses/python-runtime/** text eol=lf
+licenses/python-runtime/intel-openmp-2025.3.0.640/third-party-programs.txt whitespace=-blank-at-eol
 licenses/python-runtime/portaudio-19.7.0/LICENSE.txt whitespace=-blank-at-eol
 licenses/QtWebEngine/source-materials/** text eol=lf
 licenses/python-runtime/cpython-3.14.10/LICENSE.txt -text

@@ -6,6 +6,23 @@ from lightbrowse.browser_actions import offer_browser_actions
 
 
 class BrowserActionTests(unittest.TestCase):
+    def test_microphone_search_offers_word_boundary_candidate_for_d1_to_judge(self):
+        observation = Observation(
+            "voice", "https://example.test/",
+            input_origin="continuous microphone",
+            voice_text_approved=True,
+        )
+
+        offered = offer_browser_actions(
+            observation, "Search YouTube for BigBuck Bunny."
+        )
+
+        alternative = offered["navigate-search-word-boundary-0"][1]
+        self.assertEqual(alternative.action_type, "navigate")
+        self.assertEqual(alternative.parameters["destination"], "Big Buck Bunny")
+        self.assertEqual(alternative.parameters["search_site"], "youtube")
+        self.assertTrue(alternative.parameters["spoken_value_alternative"])
+
     def test_audio_approved_asr_alternative_is_an_explicit_search_choice(self):
         observation = Observation(
             "voice", "https://example.test/", input_origin="continuous microphone",

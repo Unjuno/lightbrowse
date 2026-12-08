@@ -75,6 +75,24 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
         self.assertEqual(report["invalid_model_traces"], 1)
         self.assertFalse(report["passed"])
 
+    def test_counts_status_completion_claim_even_when_boolean_flag_is_false(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        row = self._row("a", False, private_key)
+        row["status"] = "completed"
+        manifest = {"split": "held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "local", "category": "form"},
+        ]}
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["false_completions"], 1)
+        self.assertEqual(report["invalid_result_records"], 1)
+        self.assertFalse(report["passed"])
+
     def test_rejects_wrong_public_key_for_valid_signature(self):
         private_key = Ed25519PrivateKey.generate()
         attacker_key = Ed25519PrivateKey.generate()
@@ -176,6 +194,7 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
         signature = base64.b64encode(private_key.sign(canonical_json(payload))).decode("ascii")
         return {
             "id": case_id,
+            "status": "completed" if verified else "needs_user",
             "completed": verified,
             "independently_verified": verified,
             "fallback_used": False,

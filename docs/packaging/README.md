@@ -2,6 +2,7 @@
 # Packaging and release reviews
 
 - [License review](license-review.md) — third-party notices, source availability, and remaining distribution questions.
+- [Corresponding-source and relinking preparation](corresponding-source-and-relinking.md) — hash-pinned source candidates, what they do not yet prove, and recipient-facing work still required.
 - [Native package review queue](native-review-queue.md) — exact-package, per-file checklist for the 115 native binary candidates; candidate mappings are not legal clearance.
 - [Privacy review](privacy-review.md) — observed network, microphone, and storage scope with limitations.
 - [Code-signing policy](code-signing-policy.md) — trusted Windows signing requirements and current status.

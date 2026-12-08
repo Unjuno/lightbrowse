@@ -617,8 +617,8 @@ class LiveGoalVerifierTests(unittest.TestCase):
             ),
         )
         self.assertFalse(result.achieved)
-        self.assertTrue(result.verifiable)
-        self.assertIn("no new success status", result.evidence)
+        self.assertFalse(result.verifiable)
+        self.assertIn("no explicit success condition", result.evidence)
 
     def test_submission_requires_new_explicit_status_confirmation(self):
         goal = '「Hello world」をmessage fieldに入力して送信して、confirm "Message sent"'
@@ -652,7 +652,7 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
 
-    def test_submission_is_verified_by_successful_post_submit_navigation(self):
+    def test_submission_navigation_without_success_evidence_requires_user_confirmation(self):
         goal = 'Type "Hello world" into the message field and send'
         verifier = LiveGoalVerifier()
         verifier.begin_goal(goal)
@@ -670,9 +670,10 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertFalse(verifier.check(goal, initial).achieved)
         self.assertFalse(verifier.check(goal, typed).achieved)
         result = verifier.check(goal, submitted)
-        self.assertTrue(result.achieved)
-        self.assertTrue(result.verifiable)
-        self.assertIn("navigation", result.evidence)
+        self.assertFalse(result.achieved)
+        self.assertFalse(result.verifiable)
+        self.assertTrue(result.requires_user)
+        self.assertIn("confirm the outcome", result.evidence)
 
     def test_submission_navigation_must_finish_successfully(self):
         goal = 'Type "Hello world" into the message field and send'

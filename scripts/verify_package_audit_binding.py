@@ -145,8 +145,12 @@ def verify_package_audit_binding(
         raise ValueError("privacy report executable hash differs from the packaged main.exe")
     if report.get("package_inventory_sha256") != inventory_file_digest:
         raise ValueError("privacy report does not bind to the exact full-package inventory")
-    if report.get("transcript_or_audio_recorded") is True:
-        raise ValueError("privacy report states that audio or transcripts were recorded")
+    if report.get("probe_mode") != "idle_no_microphone":
+        raise ValueError("privacy report probe mode must explicitly identify the idle no-microphone scope")
+    if report.get("microphone") != "disabled via --no-microphone":
+        raise ValueError("privacy report must explicitly record that the microphone was disabled")
+    if report.get("transcript_or_audio_recorded") is not False:
+        raise ValueError("privacy report must explicitly state that no audio or transcripts were recorded")
 
     return {
         "source_commit": summary_commit,

@@ -44,6 +44,8 @@ class PackageAuditBindingTests(unittest.TestCase):
             "run_id": run_id,
             "executable_sha256": executable_hash,
             "package_inventory_sha256": hashlib.sha256(inventory.read_bytes()).hexdigest(),
+            "probe_mode": "idle_no_microphone",
+            "microphone": "disabled via --no-microphone",
             "transcript_or_audio_recorded": False,
         }), encoding="utf-8")
         return package, inventory, summary, report
@@ -88,6 +90,24 @@ class PackageAuditBindingTests(unittest.TestCase):
             data["transcript_or_audio_recorded"] = True
             report.write_text(json.dumps(data), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "audio or transcripts"):
+                verify_package_audit_binding(package, inventory, summary, report)
+
+    def test_rejects_idle_report_without_explicit_probe_scope(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package, inventory, summary, report = self.create_artifacts(Path(temporary))
+            data = json.loads(report.read_text(encoding="utf-8"))
+            del data["probe_mode"]
+            report.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "probe mode"):
+                verify_package_audit_binding(package, inventory, summary, report)
+
+    def test_rejects_active_report_mislabeled_as_idle_probe(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package, inventory, summary, report = self.create_artifacts(Path(temporary))
+            data = json.loads(report.read_text(encoding="utf-8"))
+            data["probe_mode"] = "active_microphone"
+            report.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "probe mode"):
                 verify_package_audit_binding(package, inventory, summary, report)
 
 

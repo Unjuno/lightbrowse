@@ -252,12 +252,9 @@ class LiveGoalVerifier:
                         "explicit submission confirmation appeared in a visible status/alert "
                         f"after the request began: {newly_visible}",
                     )
-                # A successful form submission commonly navigates or replaces the
-                # form, leaving no field value or status node to inspect. Treat a
-                # completed, successful navigation to a different page as an
-                # independently observable postcondition. Same-URL AJAX submits
-                # still need a newly visible status confirmation; otherwise the
-                # verifier must not claim success.
+                # A URL change proves navigation, not that the submitted data was
+                # accepted. Without an explicit success condition, keep the result
+                # unverified and ask the user after a completed navigation.
                 navigated_after_submit = (
                     bool(self._initial_url)
                     and observation.url != self._initial_url
@@ -265,12 +262,13 @@ class LiveGoalVerifier:
                     and not observation.page_load_failed
                     and not observation.url.startswith(("about:", "data:"))
                 )
-                if navigated_after_submit:
-                    return GoalCheck(True, "submission was followed by a successful page navigation")
                 return GoalCheck(
                     False,
-                    "the requested submission has no new success status or completed navigation to verify it",
-                    verifiable=True,
+                    "the submission has no explicit success condition; "
+                    + ("the page navigated, so confirm the outcome" if navigated_after_submit
+                       else "specify a success message or confirm the outcome"),
+                    verifiable=False,
+                    requires_user=navigated_after_submit,
                 )
             expected_value, requested_target = text_entry
             target_terms = normalized_target_terms(_TARGET_SYNONYMS.get(requested_target, requested_target.removesuffix("欄")))

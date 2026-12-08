@@ -66,6 +66,19 @@ class TranscriptSimulationSmokeScoringTests(unittest.TestCase):
         self.assertFalse(case_passed(case, {**outcome, "actions": [{"action": "click"}]}))
         self.assertFalse(case_passed(case, {**outcome, "goal_verified": True}))
 
+    def test_media_pause_requires_a_media_action_and_independent_verification(self):
+        case = next(case for case in CASES if case.name == "pause_media_en")
+        outcome = {
+            "status": "completed",
+            "goal_verified": True,
+            "final_url_is_fixture": True,
+            "actions": [{"action": "media"}],
+        }
+
+        self.assertTrue(case_passed(case, outcome))
+        self.assertFalse(case_passed(case, {**outcome, "actions": [{"action": "click"}]}))
+        self.assertFalse(case_passed(case, {**outcome, "goal_verified": False}))
+
 
 if __name__ == "__main__":
     unittest.main()

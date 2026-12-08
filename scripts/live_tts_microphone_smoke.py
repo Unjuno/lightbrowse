@@ -7,6 +7,7 @@ evaluation. It does not save microphone audio or the recognized transcript.
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import re
 import subprocess
@@ -19,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import QTimer
+from PySide6.QtWebEngineCore import QWebEngineSettings
 from PySide6.QtWidgets import QApplication
 from unittest.mock import patch
 
@@ -52,6 +54,35 @@ PROMPTS = {
     ("en", "negative"): ("Microsoft Zira Desktop", "Hello, how are you?"),
     ("ja", "negative"): ("Microsoft Haruka Desktop", "こんにちは。今日はいい天気ですね。"),
 }
+
+
+def is_allowed_media_pause_smoke_action(action, observation) -> bool:
+    """Keep this real-ASR smoke task confined to pausing its local fixture video."""
+    target_id = action.target_id
+    state = observation.candidate_media_state.get(target_id or "", {})
+    return bool(
+        action.action_type == "media"
+        and action.observation_id == observation.observation_id
+        and action.parameters.get("command") == "pause"
+        and target_id in observation.candidates
+        and observation.candidate_visible.get(target_id, True)
+        and observation.candidate_roles.get(target_id) == "video"
+        and state.get("paused") is False
+    )
+
+
+def media_pause_fixture_passed(
+    *, recognized_goal_verified: bool, selected_actions: list[str],
+    successful_actions: list[str], executed_actions: list[str],
+) -> bool:
+    """Require recovery to a D1 pause action and independent media-state completion."""
+    return bool(
+        recognized_goal_verified
+        and "media" in selected_actions
+        and "media" in successful_actions
+        and executed_actions
+        and all(action in {"media", "wait"} for action in executed_actions)
+    )
 
 
 def resolve_expected_value(
@@ -237,6 +268,10 @@ def main() -> int:
         "--navigation-fixture", action="store_true",
         help="Run a spoken link-navigation task on a local fixture; only the named fixture link can be clicked",
     )
+    parser.add_argument(
+        "--media-pause-fixture", action="store_true",
+        help="Run a real-ASR spoken pause task against a bundled local video; only pause on that video is allowed",
+    )
     parser.add_argument("--asr-backend", choices=("whisper", "reazon-ja", "routed"), default="routed",
                         help="Use Whisper only, Reazon Japanese only, or the production language router")
     parser.add_argument("--auto-dispatch", action="store_true",
@@ -264,10 +299,11 @@ def main() -> int:
         )
     except ValueError as exc:
         parser.error(str(exc))
-    if (args.youtube_search or args.navigation_fixture) and args.kind != "positive":
-        parser.error("navigation and YouTube smoke tasks require --kind positive")
-    if args.youtube_search and args.navigation_fixture:
-        parser.error("--youtube-search and --navigation-fixture are mutually exclusive")
+    fixture_modes = sum((args.youtube_search, args.navigation_fixture, args.media_pause_fixture))
+    if fixture_modes and args.kind != "positive":
+        parser.error("browser action smoke tasks require --kind positive")
+    if fixture_modes > 1:
+        parser.error("YouTube, navigation, and media fixture modes are mutually exclusive")
     if args.youtube_search and (args.prompt is None or args.expected_value is None):
         parser.error("--youtube-search requires an explicit --prompt and --expected-value")
     if args.navigation_fixture:
@@ -276,6 +312,12 @@ def main() -> int:
         allowed_target = "ダウンロード" if args.language == "ja" else "python downloads"
         if args.expected_value.casefold().strip() != allowed_target.casefold():
             parser.error(f"--navigation-fixture target for {args.language} must be {allowed_target!r}")
+    if args.media_pause_fixture:
+        if args.prompt is None or args.expected_value is None:
+            parser.error("--media-pause-fixture requires an explicit --prompt and --expected-value")
+        allowed_phrase = "動画を一時停止して" if args.language == "ja" else "pause the video"
+        if args.expected_value.casefold().strip(" .。！!") != allowed_phrase.casefold():
+            parser.error(f"--media-pause-fixture target for {args.language} must be {allowed_phrase!r}")
     replay_samples = _read_pcm16_mono_16khz(args.audio_file.resolve(strict=True)) if args.audio_file else None
     replay_ready = threading.Event()
 
@@ -414,12 +456,46 @@ def main() -> int:
           <a href="#help">Help</a></main>
           <section id="downloads" style="margin-top:900px"><h2>Python downloads</h2></section>
           <section id="help"><h2>Help</h2></section>'''
+    elif args.media_pause_fixture:
+        video_path = Path(__file__).resolve().parents[1] / "tests" / "assets" / "voice-fixture.webm"
+        video_data = base64.b64encode(video_path.read_bytes()).decode("ascii")
+        window.browser.view.page().settings().setAttribute(
+            QWebEngineSettings.WebAttribute.PlaybackRequiresUserGesture, False
+        )
+        fixture_html = (
+            '<!doctype html><title>Local media pause fixture</title>'
+            '<main><h1>Local media pause fixture</h1>'
+            '<video id="fixture-video" controls muted loop autoplay width="480" height="270" '
+            f'src="data:video/webm;base64,{video_data}"></video></main>'
+        )
     else:
         fixture_html = '<title>Voice fixture</title><input type="search" aria-label="Search">'
     load_fixture(window.browser.view, fixture_html)
+    if args.media_pause_fixture:
+        if not window.browser.view.url().toString().startswith("https://fixture.lightbrowse.test/"):
+            raise RuntimeError("refusing to run the media task outside the local fixture origin")
+        window.browser._run_js(
+            "(() => { const video = document.querySelector('#fixture-video'); "
+            "if (video) video.play().catch(() => {}); return Boolean(video); })()",
+            5000,
+        )
+        playback_deadline = time.monotonic() + 8
+        while time.monotonic() < playback_deadline:
+            app.processEvents()
+            playing = window.browser._run_js(
+                "(() => { const video = document.querySelector('#fixture-video'); "
+                "return Boolean(video && !video.paused && video.currentTime > 0); })()",
+                1000,
+            )
+            if playing is True:
+                break
+            time.sleep(0.05)
+        else:
+            raise RuntimeError("bundled local video did not start before the media-pause smoke task")
     selected_actions: list[str] = []
     executed_actions: list[str] = []
     successful_actions: list[str] = []
+    rejected_actions: list[str] = []
     action_details: list[dict[str, object]] = []
     voice_gate_details: list[dict[str, object]] = []
     execute = window.browser.execute
@@ -427,13 +503,16 @@ def main() -> int:
     def restricted_execute(action, observation):
         selected_actions.append(action.action_type)
         allowed = (
-            is_allowed_navigation_smoke_action(action, observation, expected_value)
+            is_allowed_media_pause_smoke_action(action, observation)
+            if args.media_pause_fixture
+            else is_allowed_navigation_smoke_action(action, observation, expected_value)
             if args.navigation_fixture
             else is_allowed_youtube_search_smoke_action(action, observation, expected_value)
             if args.youtube_search
             else is_allowed_local_search_smoke_action(action, observation)
         )
         if not allowed:
+            rejected_actions.append(action.action_type)
             execution = ActionResult(False, False, "Action is outside the constrained voice smoke scope")
         else:
             executed_actions.append(action.action_type)
@@ -555,8 +634,16 @@ def main() -> int:
                 transcript_rejected = True
         value = (
             None
-            if args.navigation_fixture
+            if args.navigation_fixture or args.media_pause_fixture
             else window.browser._run_js('document.querySelector("input[type=search]")?.value', 1000)
+        )
+        media_paused = (
+            window.browser._run_js(
+                "(() => { const video = document.querySelector('#fixture-video'); "
+                "return Boolean(video && video.paused); })()",
+                1000,
+            )
+            if args.media_pause_fixture else None
         )
         input_peak_percent = round(max(input_levels, default=0.0) * 100, 1)
         activity = window.activity_label.text()
@@ -579,6 +666,13 @@ def main() -> int:
                 observed_url=current_url,
                 recognized_goal_verified=verified,
                 successful_actions=successful_actions,
+            )
+        elif args.media_pause_fixture:
+            fixture_success = media_pause_fixture_passed(
+                recognized_goal_verified=media_paused is True,
+                selected_actions=selected_actions,
+                successful_actions=successful_actions,
+                executed_actions=executed_actions,
             )
         else:
             fixture_success = spoken_fixture_passed(
@@ -617,6 +711,7 @@ def main() -> int:
                 "auto_task_started": auto_task_started,
                 "transcript_review_rejected": transcript_rejected,
                 "selected_action_types": selected_actions,
+                "rejected_action_types": rejected_actions,
                 "executed_action_types": executed_actions,
                 "successful_action_types": successful_actions,
                 "field_changed_to_expected": value == expected_value,
@@ -632,6 +727,15 @@ def main() -> int:
                         successful_actions=successful_actions,
                     )
                     if args.navigation_fixture else None
+                ),
+                "media_pause_fixture_verified": (
+                    media_pause_fixture_passed(
+                        recognized_goal_verified=media_paused is True,
+                        selected_actions=selected_actions,
+                        successful_actions=successful_actions,
+                        executed_actions=executed_actions,
+                    )
+                    if args.media_pause_fixture else None
                 ),
                 "youtube_search_url_host": (
                     urlsplit(current_url).hostname

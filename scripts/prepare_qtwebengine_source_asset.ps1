@@ -87,7 +87,7 @@ foreach ($source in $qtModuleSources) {
 }
 
 $metadata = @"
-Component: Qt LGPL source companion assets for the reviewed Windows package
+Component: Qt/PySide upstream source archive candidates for review
 
 Qt WebEngine 6.140.0:
 Archive: $sourceName
@@ -106,9 +106,11 @@ These hash-pinned upstream source archives are evidence for the named
 components only. Qt modules:
 $($moduleMetadata -join "`n")
 
-These archives do not replace the exact binary-to-source and license crosswalk,
-any additional third-party build inputs and notices, recipient relinking
-instructions, installation information, or legal clearance.
+These archives are hash-verified upstream source candidates. Exact binary-to-source
+correspondence is not established by this manifest. The archives do not replace
+the exact binary-to-source and license crosswalk, any additional third-party build
+inputs and notices, recipient relinking instructions, installation information,
+or legal clearance.
 "@
 Set-Content -LiteralPath (Join-Path $outputPath 'SOURCE-ARCHIVE-METADATA.txt') -Value $metadata -Encoding utf8
 Write-Output "Verified Qt WebEngine source archive: $archivePath ($actualSha256)"

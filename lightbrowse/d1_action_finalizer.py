@@ -2,29 +2,16 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
 from .agent_loop import Action, AgentStep, Observation
 from .d1_protocol import D1Choice
-from .d1_requests import _preflight_spoken_value_action, build_systemone_request
+from .d1_requests import _preflight_spoken_value_action
 from .d1_transport import D1SystemOneClient
-from .live_goal_verifier import (
-    explicit_search_query,
-    explicit_url,
-    form_value_postconditions,
-)
-
-MIN_VISUAL_CLICK_CONFIRMATION_PROBABILITY = 0.65
-_VISUAL_REFERENCE_RE = re.compile(
-    r"見える|見えて|見て|これ|それ|あれ|ここ|そこ|左|右|上|下|中央|角|端|"
-    r"黄色|黄|赤|青|緑|黒|白|紫|丸|四角|形|色|アイコン|っぽい|"
-    r"\b(?:visible|this|that|there|here|left|right|top|bottom|center|corner|"
-    r"yellow|red|blue|green|black|white|purple|circle|square|shape|color|icon|looks like)\b",
-    re.IGNORECASE,
-)
+from .d1_transcript_values import compare_transcript_value
+from .d1_visual_confirmation import confirm_visual_click, needs_visual_click_confirmation
 
 
 class D1ActionFinalizer:
@@ -92,53 +79,16 @@ class D1ActionFinalizer:
                 )
             )
         ):
-            transcript_value_mismatch = False
-            transcript_value_approved = False
-            if action.action_type == "type_text":
-                dictated_values = {
-                    value for _target, value in form_value_postconditions(self.goal)
-                }
-                alternative_values = {
-                    value
-                    for alternative in self.observation.voice_text_alternatives
-                    for _target, value in form_value_postconditions(alternative)
-                }
-                proposed_value = action.parameters.get("text")
-                transcript_value_mismatch = bool(
-                    (dictated_values or alternative_values)
-                    and proposed_value not in dictated_values | alternative_values
+            transcript_value = compare_transcript_value(
+                self.goal, self.observation, action
+            )
+            if transcript_value.mismatch and not (
+                action.action_type == "type_text"
+                or (
+                    action.action_type == "navigate"
+                    and action.parameters.get("mode") == "search"
                 )
-                transcript_value_approved = bool(
-                    dictated_values and proposed_value in dictated_values
-                )
-            elif action.action_type == "navigate":
-                destination = action.parameters.get("destination")
-                mode = action.parameters.get("mode")
-                if mode == "search":
-                    dictated_query = explicit_search_query(self.goal)
-                    transcript_value_approved = (
-                        dictated_query is not None
-                        and destination == dictated_query
-                        and (not self.observation.voice_text_alternatives)
-                    )
-                    alternative_queries = {
-                        explicit_search_query(alternative)
-                        for alternative in self.observation.voice_text_alternatives[:2]
-                    }
-                    transcript_value_mismatch = bool(
-                        dictated_query is not None
-                        and destination != dictated_query
-                        and (destination not in alternative_queries)
-                    )
-                else:
-                    dictated_url = explicit_url(self.goal)
-                    transcript_value_approved = (
-                        dictated_url is not None and destination == dictated_url
-                    )
-                    transcript_value_mismatch = bool(
-                        dictated_url is not None and destination != dictated_url
-                    )
-            if transcript_value_mismatch:
+            ):
                 ask_action = self.offered["ask-user"][1]
                 trace = {
                     **trace,
@@ -155,7 +105,7 @@ class D1ActionFinalizer:
                     ),
                     trace,
                 )
-            if transcript_value_approved:
+            if transcript_value.approved:
                 if action.action_type == "type_text":
                     spoken_value_approved = action.parameters["text"]
                 elif (
@@ -191,8 +141,10 @@ class D1ActionFinalizer:
                             if (
                                 alternate_action.action_type != "navigate"
                                 or alternate_action.parameters.get("mode") != "search"
-                                or alternate_action.parameters.get("asr_alternative")
-                                is not True
+                                or not (
+                                    alternate_action.parameters.get("asr_alternative") is True
+                                    or alternate_action.parameters.get("spoken_value_alternative") is True
+                                )
                                 or (
                                     alternate_action.parameters.get("search_site")
                                     != selected_site
@@ -283,68 +235,33 @@ class D1ActionFinalizer:
                     and action.parameters.get("mode") == "search"
                 ):
                     spoken_value_approved = action.parameters["destination"]
-        if (
-            self._verify_visual_clicks
-            and action.action_type == "click"
-            and (self.observation.screenshot is not None)
-            and _VISUAL_REFERENCE_RE.search(self.goal)
+        if needs_visual_click_confirmation(
+            goal=self.goal,
+            observation=self.observation,
+            action=action,
+            enabled=self._verify_visual_clicks,
         ):
-            if "ask-user" not in self.offered:
-                raise ValueError(
-                    "visual click confirmation requires an ask-user action"
-                )
-            target_description = (
-                self.observation.candidate_descriptions.get(action.target_id, "")
-                if action.target_id is not None
-                else choice_description or "screenshot coordinate"
+            confirmed_action, confidence = confirm_visual_click(
+                goal=self.goal,
+                observation=self.observation,
+                action=action,
+                selected_choice=selected_choice,
+                trace=trace,
+                choice_description=choice_description,
+                offered=self.offered,
+                history=self.history,
+                calls=self.calls,
+                decide_with_trace=self.decide_with_trace,
+                action_with_decision=self.action_with_decision,
             )
-            bounds = self.observation.candidate_bounds.get(action.target_id or "")
-            coordinate = action.parameters.get("coordinate")
-            proposed_target = target_description or "screenshot coordinate"
-            if bounds is not None:
-                proposed_target += (
-                    f" at viewport rectangle {tuple(round(value) for value in bounds)}"
-                )
-            if isinstance(coordinate, Mapping):
-                proposed_target += f" at viewport coordinate ({coordinate.get('x')}, {coordinate.get('y')})"
-            confirmation_options = {
-                "execute-confirmed-click": f"The proposed click on {proposed_target} matches the target the user described in the screenshot.",
-                "ask-user": "The proposed click does not match a target visible in the screenshot, or the target is unclear; ask the user without clicking.",
-            }
-            confirmation_request = build_systemone_request(
-                self.goal,
-                self.observation,
-                confirmation_options,
-                self.history,
-                instructions="Review the proposed click before it is executed. Compare the original request with the current screenshot and DOM description. Choose execute-confirmed-click only when the exact proposed target clearly matches what the user referred to. If the target is absent, unrelated, or uncertain, choose ask-user. This decision does not execute a click.",
-                decision_context=f"Proposed click target: {proposed_target}.",
-            )
-            confirmation = self.decide_with_trace(
-                confirmation_request, confirmation_options, "visual-target-confirmation"
-            )
-            combined_trace = {
-                **dict(trace),
-                "visual_target_confirmation": dict(confirmation.raw_response),
-                "calls": self.calls,
-            }
-            if (
-                confirmation.choice_id == "ask-user"
-                or confirmation.confidence is None
-                or confirmation.confidence < MIN_VISUAL_CLICK_CONFIRMATION_PROBABILITY
-            ):
-                ask_action = self.offered["ask-user"][1]
-                return self.preserve_intent_approval(
-                    self.action_with_decision(ask_action, confirmation, combined_trace)
-                )
-            confirmed_action = self.action_with_decision(
-                action, selected_choice, combined_trace
-            )
+            if confidence is None:
+                return self.preserve_intent_approval(confirmed_action)
             return self.preserve_intent_approval(
                 replace(
                     confirmed_action,
                     parameters={
                         **confirmed_action.parameters,
-                        "visual_target_confirmation_probability": confirmation.confidence,
+                        "visual_target_confirmation_probability": confidence,
                     },
                 )
             )

@@ -570,8 +570,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertIn("package license folder", details)
             self.assertIn("licenses", details)
             self.assertIn("LGPL", details)
-            self.assertIn("CORRESPONDING-SOURCE.txt", details)
-            self.assertIn("does not by itself satisfy all redistribution or relinking requirements", details)
+            self.assertIn("SOURCE-CANDIDATE.txt", details)
+            self.assertIn("correspondence to the packaged binary has not been established", details)
+            self.assertIn("not a source offer", details)
             window.close()
 
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
