@@ -2,9 +2,9 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest completed exact-package idle probe (run 48045546128)
+## Latest completed exact-package idle probe (run 48059936461)
 
-The latest completed package, `main.exe` SHA-256 `afb7a7879ebe4d74f2bc1960ed24d8cb4afc01b253c59ddb7491dc37cd21392c`, was observed for 20 seconds with `--no-microphone`. It exited normally and the isolated probe sampled no process-owned TCP connections, UDP local endpoints, remaining child processes, or files in monitored roots. The probe explicitly excludes microphone input, model installation/download, D1 inference, and user-supplied page text. It also cannot capture brief connections between samples, UDP remote destinations, TLS contents, detached helpers, or storage outside monitored roots. This is idle-startup evidence only, not active-use privacy clearance. See [workflow run 48045546128](https://github.com/Unjuno/lightbrowse/actions/runs/48045546128), [current status](../evaluation/current-status.md), and the [package-bound audit details](native-review-queue.md#latest-completed-package-and-evidence).
+The latest completed package, `main.exe` SHA-256 `f52d615c15da8a68b5a0a2e9a1b992a7fce48c031007bf00b70f7c52205f46d8`, was observed for 20 seconds with `--no-microphone`. It exited normally and the isolated probe sampled no process-owned TCP connections, UDP local endpoints, remaining child processes, or files in monitored roots. The probe explicitly excludes microphone input, model installation/download, D1 inference, and user-supplied page text. It also cannot capture brief connections between samples, UDP remote destinations, TLS contents, detached helpers, or storage outside monitored roots. This is idle-startup evidence only, not active-use privacy clearance. See [workflow run 48059936461](https://github.com/Unjuno/lightbrowse/actions/runs/48059936461), [current status](../evaluation/current-status.md), and the [package-bound audit details](native-review-queue.md#latest-completed-package-and-evidence).
 
 The previous completed idle probe, run [48021195288](https://github.com/Unjuno/lightbrowse/actions/runs/48021195288), used a different executable hash. It remains in the evaluation history but does not identify this newer package.
 
