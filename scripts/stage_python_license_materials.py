@@ -417,6 +417,9 @@ def stage_python_license_materials(
             "license_expression": supplemental.get("license_expression"),
             "source": supplemental["source"],
         }
+        for provenance_field in ("binary_sha256", "source_package_sha256"):
+            if provenance_field in supplemental:
+                native_component[provenance_field] = supplemental[provenance_field]
         if len(staged_files) == 1 and "license_files" not in supplemental:
             native_component["license_file"] = staged_files[0]["path"]
             native_component["sha256"] = staged_files[0]["sha256"]

@@ -111,6 +111,14 @@ class StagePythonLicenseMaterialsTests(unittest.TestCase):
             )
             self.assertEqual(intel["version"], "2025.3.0.640")
             self.assertEqual(
+                intel["binary_sha256"],
+                staging.SUPPLEMENTAL_NATIVE_LICENSES["intel-openmp"]["binary_sha256"],
+            )
+            self.assertEqual(
+                intel["source_package_sha256"],
+                staging.SUPPLEMENTAL_NATIVE_LICENSES["intel-openmp"]["source_package_sha256"],
+            )
+            self.assertEqual(
                 intel["license_expression"],
                 "LicenseRef-Intel-Simplified-Software-License-2022",
             )
