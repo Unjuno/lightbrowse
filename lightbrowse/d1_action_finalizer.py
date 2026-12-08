@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
-from .agent_loop import Action, AgentStep, Observation
+from .agent_loop_types import Action, AgentStep, Observation
 from .d1_protocol import D1Choice
 from .d1_requests import _preflight_spoken_value_action
 from .d1_transport import D1SystemOneClient

@@ -20,6 +20,8 @@ This guide explains where changes belong and how to preserve release evidence. P
 
 Root files are intentionally limited to project metadata, launch/build configuration, contributor instructions, and the roadmap. Historical holdout generators stay under `scripts/archive/holdout_generators/`; current task runners and audits stay directly under `scripts/` because CI and the documented commands invoke those paths. Do not relocate Windows build inputs without updating the packaging workflow and its references.
 
+Repository text files use UTF-8, LF, and a final newline as configured in `.editorconfig`. Python and PowerShell use four-space indentation. Markdown preserves intentional trailing spaces (for example, hard line breaks). Keep generated coverage reports, OS metadata files, and local caches out of version control.
+
 ### Main code boundaries
 
 - `lightbrowse/agent_loop.py` owns the observe/decide/act/verify cycle; shared loop contracts live in `lightbrowse/agent_loop_types.py`.

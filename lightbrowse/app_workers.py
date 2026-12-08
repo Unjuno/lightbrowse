@@ -8,13 +8,14 @@ from pathlib import Path
 
 from PySide6.QtCore import QThread, Signal
 
-from .agent_loop import AgentLoop, Action, ActionResult, GoalCheck, Observation
+from .agent_loop import AgentLoop
+from .agent_loop_types import Action, ActionResult, GoalCheck, Observation
 from .browser_actions import offer_browser_actions
 from .d1_decision import D1Planner
 from .d1_transport import D1SystemOneClient
 from .d1_verifiers import D1AudioFieldVerifier
-from .live_goal_verifier import (
-    LiveGoalVerifier,
+from .goal_state_verifier import LiveGoalVerifier
+from .goal_language import (
     is_form_entry_only_goal,
     needs_form_values,
     with_approved_search_query,

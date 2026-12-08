@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any, Literal, Mapping
 from urllib.parse import parse_qsl, urlsplit
 
-from .agent_loop import Action, AgentStep, Observation
+from .agent_loop_types import Action, AgentStep, Observation
 from .d1_protocol import D1Choice
 from .d1_action_finalizer import D1ActionFinalizer
 from .d1_trace import D1DecisionTrace

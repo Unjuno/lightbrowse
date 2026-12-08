@@ -7,7 +7,7 @@ import math
 import unicodedata
 from urllib.parse import parse_qs, urlsplit
 
-from .agent_loop import Action, Observation
+from .agent_loop_types import Action, Observation
 
 
 def character_edit_distance(reference: str, hypothesis: str) -> int:

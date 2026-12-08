@@ -1,3 +1,5 @@
+import csv
+import hashlib
 from pathlib import Path
 import re
 import unittest
@@ -52,6 +54,28 @@ class RepositoryIndexTests(unittest.TestCase):
         self.assertTrue(harness.is_file())
         self.assertIn(f"`{harness.name}`", index)
 
+    def test_package_crosswalk_snapshot_is_hash_bound_and_unreviewed(self):
+        relative = Path("docs/packaging/data/native-component-crosswalk-48156255430.csv")
+        crosswalk_path = ROOT / relative
+        index_path = ROOT / "docs" / "packaging" / "data" / "README.md"
+        inventory_sha256 = "8e72cf0dc0f702de8a141e018fe4666df2c729ece93ca67ccd31dabad7597182"
+        crosswalk_sha256 = "27935cf07241fd4e360257e7959e23da92d45e4b5e5a174567dfc70e557e6c48"
+
+        self.assertTrue(crosswalk_path.is_file())
+        self.assertEqual(hashlib.sha256(crosswalk_path.read_bytes()).hexdigest(), crosswalk_sha256)
+        with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 115)
+        paths = [row["path"].casefold() for row in rows]
+        self.assertEqual(len(paths), len(set(paths)), "Crosswalk contains duplicate package paths")
+        self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
+
+        index = index_path.read_text(encoding="utf-8")
+        self.assertIn(crosswalk_sha256, index)
+        self.assertIn(inventory_sha256, index)
+        self.assertIn("115", index)
+        self.assertIn("UNREVIEWED", index)
+
     def test_repository_navigation_markdown_links_resolve(self):
         navigation_files = [
             ROOT / "README.md",
@@ -62,8 +86,10 @@ class RepositoryIndexTests(unittest.TestCase):
             ROOT / "docs" / "evaluation" / "voice-dataset-review.md",
             ROOT / "docs" / "evaluation" / "data" / "README.md",
             ROOT / "docs" / "packaging" / "README.md",
+            ROOT / "docs" / "packaging" / "data" / "README.md",
             ROOT / "docs" / "packaging" / "corresponding-source-and-relinking.md",
             ROOT / "docs" / "packaging" / "license-review.md",
+            ROOT / "docs" / "packaging" / "license-review-history.md",
             ROOT / "docs" / "packaging" / "native-review-queue.md",
             ROOT / "scripts" / "README.md",
             ROOT / "scripts" / "archive" / "README.md",
@@ -83,6 +109,28 @@ class RepositoryIndexTests(unittest.TestCase):
                     broken.append(f"{source.relative_to(ROOT)} -> {target}")
 
         self.assertFalse(broken, "Broken repository navigation links: " + "; ".join(broken))
+
+    def test_all_repository_markdown_relative_links_resolve(self):
+        excluded = {".git", ".venv", ".models", ".pytest_cache", ".ruff_cache"}
+        markdown_files = [
+            path for path in ROOT.rglob("*.md")
+            if not any(part in excluded for part in path.relative_to(ROOT).parts)
+        ]
+        broken: list[str] = []
+
+        for source in markdown_files:
+            markdown = source.read_text(encoding="utf-8")
+            for target in re.findall(r"(?<!!)\[[^\]]*\]\(([^)]+)\)", markdown):
+                if target.startswith(("http://", "https://", "mailto:", "#")):
+                    continue
+                relative_path = unquote(target.split("#", 1)[0].split("?", 1)[0])
+                if relative_path and not (source.parent / relative_path).exists():
+                    broken.append(f"{source.relative_to(ROOT)} -> {target}")
+
+        self.assertFalse(
+            broken,
+            f"Broken relative Markdown links across {len(markdown_files)} files: " + "; ".join(broken),
+        )
 
     def test_literal_gitattributes_paths_resolve(self):
         attributes = (ROOT / ".gitattributes").read_text(encoding="utf-8")

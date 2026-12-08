@@ -1,6 +1,12 @@
 # Human voice acceptance data review
 
-Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
+Review state: no qualifying existing human-spoken Japanese/English browser-command acceptance set has been identified as of 2026-12-09. Dated follow-ups record the candidate sources, task fit, and rights boundaries; a dataset card or download link alone does not establish permission for this evaluation.
+
+## 2026-12-09 Japanese conversational-audio candidate
+
+MagicHub's [Japanese Duplex Conversation Training Dataset](https://magichub.com/datasets/japanese-duplex-conversation-training-dataset/) is described as 10.35 hours of human Japanese conversational WAV recorded indoors on mobile devices. The publisher identifies the dataset as CC BY-NC-ND 4.0, states that it is not for commercial use and is for academic research, and requires sign-in to download. The linked [Magic Data Open-Source License v1.1](https://magichub.com/magic-data-open-source-license/) further says the data is for personal and non-commercial use unless otherwise specified and prohibits redistribution or reproduction without permission.
+
+This is conversational negative-audio material, not spoken browser goals, so it cannot measure positive command accuracy. Its published restrictions do not establish eligibility for the product's public-release acceptance evaluation; do not download or count it without a use grant covering that purpose. No terms were accepted and no audio was downloaded. The bilingual human positive gate remains open.
 
 ## 2026-12-08 English natural-conversation negative diagnostic
 

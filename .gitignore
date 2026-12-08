@@ -4,6 +4,9 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 *.egg-info/
 dist/
 build/
@@ -12,3 +15,6 @@ Lightbrowse.dist/
 /artifacts/
 lightbrowse-package-build.*.log
 .pysidedeploy-build-*.spec
+.DS_Store
+Thumbs.db
+Desktop.ini

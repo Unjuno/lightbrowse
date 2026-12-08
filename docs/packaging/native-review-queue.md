@@ -4,9 +4,13 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest completed PR package review is run [48131335767](https://github.com/Unjuno/lightbrowse/actions/runs/48131335767), for PR head `dfb728b5827136c66e8ed2d0d5fdee400e66c0a2`; its merge commit `9a54d1cd6f5040a6766b0e40a880f105f70dbd6c` has the same tree. Its 594-file inventory binds `main.exe` SHA-256 `ac46f5d8f5b123f23642e1364b92391098b4ab2e96a4445ee1341665369ec4fc`. The package ZIP artifact is ID `16202165513`, 589,254,305 bytes, with GitHub digest `9a57179ec3dfa4e90d4a797ae3780e923b220d90e145332fd9e9d8e47ef0e589`; it has not been independently downloaded and compared. The workflow staged Qt WebEngine runtime/notices but skipped Qt/PySide source candidates. Its crosswalk is documented in the [release status](../evaluation/current-status.md); rows remain technical leads, not legal conclusions.
+The latest completed package build is manual Windows run [48156255430](https://github.com/Unjuno/lightbrowse/actions/runs/48156255430), for PR head `c5d4556a688f8f35dc77021cc7e31dc6ef0f909f`. Its 594-file inventory binds `main.exe` SHA-256 `ad3e9a54bfc4e187ab57d487badb433aaf048566c797e6946e20b8583ffc3069` and inventory CSV SHA-256 `8e72cf0dc0f702de8a141e018fe4666df2c729ece93ca67ccd31dabad7597182`. Package ZIP artifact `16213522176` is 589,254,641 bytes, with GitHub digest `dd13dd6d7e4f9e757c31e163985c5b56e29c37df010e7bf692e43324617cab73`; its digest and all 594 package entries were independently verified against the inventory. The run staged Qt WebEngine runtime/notices and Qt/PySide source candidates. Its 115-row crosswalk CSV SHA-256 is `27935cf07241fd4e360257e7959e23da92d45e4b5e5a174567dfc70e557e6c48` and remains wholly **UNREVIEWED**, with 6 candidate license expressions and 6 candidate notice paths missing. This is technical provenance, not distribution clearance.
 
-The latest independently downloaded and inventory-matched package archive is the earlier PR run [48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767). Its exact inventory, crosswalk, and verification details follow below. The old manual source-candidate run [48089933050] is not bound to either reviewed package and is not a durable source offer.
+The exact crosswalk snapshot is now preserved in [`data/native-component-crosswalk-48156255430.csv`](data/native-component-crosswalk-48156255430.csv), indexed by the [packaging evidence data README](data/README.md). Verify its SHA-256 before using it. It is a candidate mapping tied to this package inventory, not an approval; all rows remain **UNREVIEWED**.
+
+The prior independently verified package details follow below; the newest package is documented above and its CI identity is in the [Windows review history](windows-review-history.md#latest-package-build-with-source-candidates-2026-12-09-run-48156255430).
+
+## Previous independently verified package (run 48117139767)
 
 | Item | Evidence |
 | --- | --- |

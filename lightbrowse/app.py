@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from .agent_loop import Action, ActionResult, LoopResult, LoopStatus, Observation
+from .agent_loop_types import Action, ActionResult, LoopResult, LoopStatus, Observation
 from .asr_assets import MissingASRModel, installed_asr_model, installed_japanese_asr_model
 from .app_workers import (
     AUTO_MICROPHONE_DECISION_CONTEXT,
@@ -39,7 +39,7 @@ from .app_workers import (
 )
 from .asset_terms import ASSET_TERMS_HTML
 from .d1_transport import D1SystemOneClient
-from .live_goal_verifier import (
+from .goal_language import (
     named_open_target,
     needs_form_values,
     needs_playback_sample,
@@ -163,7 +163,8 @@ class LightbrowseWindow(QMainWindow):
         self.hands_free_checkbox = QCheckBox("Hands-free voice control")
         self.hands_free_checkbox.setChecked(True)
         self.hands_free_checkbox.setToolTip(
-            "Automatically run clear Japanese or English requests. Ambiguous speech is ignored; transcript mismatches for clear requests can be reviewed."
+            "Automatically run clear Japanese or English requests. Ambiguous speech is ignored; "
+            "transcript mismatches for clear requests can be reviewed."
         )
         self.cancel_pending_button = QPushButton("Cancel request")
         self.setup_models_button = QPushButton("Install local AI models")

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .agent_loop_types import Action, Observation
-from .live_goal_verifier import explicit_search_query, explicit_url, form_value_postconditions
+from .goal_language import explicit_search_query, explicit_url, form_value_postconditions
 
 
 @dataclass(frozen=True)

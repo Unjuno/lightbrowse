@@ -31,6 +31,15 @@ SUPPORTED_ACTIONS = frozenset(
     }
 )
 
+# Keep the accepted keyboard surface with the action contracts. Action offer
+# generation and Qt execution both consume this same allowlist.
+TEXT_FIELD_KEYS = (
+    "ENTER", "ESC", "TAB", "SHIFT+TAB", "SPACE", "BACKSPACE", "DELETE",
+    "HOME", "END", "LEFT", "RIGHT", "CTRL+A", "CTRL+C", "CTRL+V",
+    "CTRL+X", "CTRL+Z",
+)
+SUPPORTED_KEYS = frozenset(TEXT_FIELD_KEYS)
+
 
 class LoopStatus(str, Enum):
     COMPLETED = "completed"
@@ -193,9 +202,7 @@ def _validate_action(action: Action, observation: Observation) -> str | None:
         ):
             return "coordinate_out_of_bounds"
     if action.action_type == "press_key":
-        # Keep the model's keyboard surface identical to the choices produced
-        # by browser_actions. Never let an arbitrary model string reach Qt.
-        from .browser_actions import SUPPORTED_KEYS
+        # Never let an arbitrary model string reach Qt.
         key = action.parameters.get("key")
         if not isinstance(key, str) or key.upper() not in SUPPORTED_KEYS:
             return "unsupported_key"

@@ -8,9 +8,9 @@ from collections import defaultdict
 from typing import Any, Mapping
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
-from .agent_loop import Action, AgentStep, Observation
+from .agent_loop_types import Action, AgentStep, Observation
 from .d1_protocol import parse_systemone_choice
-from .live_goal_verifier import explicit_search_query, named_open_target, normalized_target_terms
+from .goal_language import explicit_search_query, named_open_target, normalized_target_terms
 
 _MAX_TARGET_ACTION_CHOICES = 16
 

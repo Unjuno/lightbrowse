@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
-from .agent_loop import GoalCheck, Observation
+from .agent_loop_types import GoalCheck, Observation
 from .goal_language import (
     SEARCH_HOSTS,
     SEARCH_RESULT_HOSTS,
@@ -86,6 +86,24 @@ class LiveGoalVerifier:
                 self._normalize_status(message) for message in observation.status_messages
             )
             self._initial_seek_id = observation.media_seek.observation_id if observation.media_seek else None
+
+        # Validate an explicit destination before any single-action verifier can
+        # return. Otherwise a compound request such as "open this URL and select
+        # all" could be marked complete on the right action but wrong page.
+        destination = explicit_url(goal)
+        if destination:
+            if observation.is_loading or observation.page_load_failed:
+                return GoalCheck(False, "requested page has not loaded successfully")
+            destination_matched = matches_destination(observation.url, destination)
+            if (not destination_matched and observation.original_history_url
+                    and matches_destination(observation.original_history_url, destination)):
+                return GoalCheck(
+                    False,
+                    "The requested address redirected to a different URL. Confirm the page shown.",
+                    requires_user=True,
+                )
+            if not destination_matched:
+                return GoalCheck(False, "current URL does not match the requested destination")
 
         if re.fullmatch(
             r"(?:このページを)?(?:再読み込み|リロード)して(?:ください)?"
@@ -198,25 +216,37 @@ class LiveGoalVerifier:
             )
 
         text_entry = text_entry_postcondition(goal)
-        destination = explicit_url(goal)
         media_request = _URL.sub("", goal)
         has_media_postcondition = any(pattern.search(media_request) for pattern, _, _ in _MEDIA_GOALS)
         has_media_postcondition = has_media_postcondition or explicit_media_volume(media_request) is not None
+        has_scroll_postcondition = (
+            _SCROLL_BOTTOM.search(goal) is not None or _SCROLL_TOP.search(goal) is not None
+        )
+        has_search_postcondition = explicit_search_query(goal) is not None
         if destination:
-            if observation.is_loading or observation.page_load_failed:
-                return GoalCheck(False, "requested page has not loaded successfully")
-            matched = matches_destination(observation.url, destination)
-            if (not matched and observation.original_history_url
-                    and matches_destination(observation.original_history_url, destination)):
+            has_follow_up_postcondition = (
+                text_entry is not None
+                or bool(form_value_postconditions(goal))
+                or has_media_postcondition
+                or has_scroll_postcondition
+                or has_search_postcondition
+                or bool(_SUBMISSION_INTENT.search(goal))
+            )
+            if not has_follow_up_postcondition:
+                has_unparsed_clause = bool(re.search(
+                    r"\s+\b(?:and|then|after)\b|それから|その後|そして|してから",
+                    goal,
+                    re.IGNORECASE,
+                ))
+                if has_unparsed_clause:
+                    return GoalCheck(
+                        False,
+                        "the requested URL is open, but another goal clause has no supported independent check",
+                        verifiable=False,
+                    )
                 return GoalCheck(
-                    False,
-                    "The requested address redirected to a different URL. Confirm the page shown.",
-                    requires_user=True,
-                )
-            if not matched or (text_entry is None and not has_media_postcondition):
-                return GoalCheck(
-                    matched,
-                    f"current URL matches the requested destination: {matched}",
+                    True,
+                    "current URL matches the requested destination: True",
                 )
 
         query = explicit_search_query(goal)

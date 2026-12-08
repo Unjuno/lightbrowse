@@ -5,8 +5,8 @@ from __future__ import annotations
 import re
 from urllib.parse import parse_qs, urlsplit
 
-from .agent_loop import Action, Observation
-from .live_goal_verifier import (
+from .agent_loop_types import Action, Observation, SUPPORTED_KEYS, TEXT_FIELD_KEYS
+from .goal_language import (
     explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
     matches_destination, named_open_target, needs_playback_sample, SEARCH_RESULT_HOSTS, text_entry_postcondition,
 )
@@ -20,12 +20,7 @@ _COMMAND_LIKE_REQUEST = re.compile(
     r"記入して|再生して|一時停止して|止めて|戻して|進めて|音量を)",
     re.IGNORECASE,
 )
-_TEXT_FIELD_KEYS = (
-    "ENTER", "ESC", "TAB", "SHIFT+TAB", "SPACE", "BACKSPACE", "DELETE",
-    "HOME", "END", "LEFT", "RIGHT", "CTRL+A", "CTRL+C", "CTRL+V",
-    "CTRL+X", "CTRL+Z",
-)
-SUPPORTED_KEYS = frozenset(_TEXT_FIELD_KEYS)
+_TEXT_FIELD_KEYS = TEXT_FIELD_KEYS
 _VISUAL_GRID_SIZE = 3
 _GRID_VERTICAL = ("top", "middle", "bottom")
 _GRID_HORIZONTAL = ("left", "center", "right")

@@ -5,8 +5,8 @@ from __future__ import annotations
 import base64
 from typing import Any, Callable, Mapping, Sequence
 
-from .agent_loop import GoalCheck, Observation
-from .live_goal_verifier import form_value_postconditions, normalized_target_terms
+from .agent_loop_types import GoalCheck, Observation
+from .goal_language import form_value_postconditions, normalized_target_terms
 from .d1_requests import (
     MIN_AUDIO_TRANSCRIPT_MATCH_MARGIN,
     MIN_AUDIO_TRANSCRIPT_MATCH_PROBABILITY,

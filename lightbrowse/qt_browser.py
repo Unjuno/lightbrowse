@@ -14,9 +14,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWebEngineCore import QWebEngineLoadingInfo, QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
-from .agent_loop import Action, ActionResult, MediaSeek, Observation
-from .browser_actions import SUPPORTED_KEYS
-from .live_goal_verifier import SEARCH_HOSTS
+from .agent_loop_types import Action, ActionResult, MediaSeek, Observation, SUPPORTED_KEYS
+from .goal_language import SEARCH_HOSTS
 from .qt_page_scripts import _FRAME_DOCUMENTS_JS, _OBSERVE_JS
 
 _SEARCH_PATHS = {

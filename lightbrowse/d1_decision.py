@@ -8,7 +8,7 @@ import time
 from dataclasses import replace
 from typing import Any, Callable, Literal, Mapping
 
-from .agent_loop import Action, AgentStep, Observation
+from .agent_loop_types import Action, AgentStep, Observation
 from .d1_protocol import D1Choice, parse_systemone_choice, parse_systemone_noul  # Compatibility exports.
 from .d1_action_selection import D1ActionSelection, D1PreparedDecision
 from .d1_voice_prompts import build_transcript_fidelity_prompt, build_voice_intent_prompt
@@ -22,7 +22,7 @@ from .d1_requests import (
     build_systemone_request,
 )
 from .d1_transport import D1SystemOneClient
-from .live_goal_verifier import (
+from .goal_language import (
     explicit_history_step,
     explicit_scroll_direction,
     explicit_url,

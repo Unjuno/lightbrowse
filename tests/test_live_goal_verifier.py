@@ -88,6 +88,34 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertTrue(result.achieved)
         self.assertTrue(result.verifiable)
 
+    def test_explicit_url_and_scroll_goal_requires_both_postconditions(self):
+        goal = "Open https://example.com/docs and scroll to the bottom"
+        at_url_only = Observation(
+            "o1", "https://example.com/docs", viewport_size=(1000, 800),
+            scroll_y=100, scroll_height=2000,
+        )
+        at_bottom = Observation(
+            "o2", "https://example.com/docs", viewport_size=(1000, 800),
+            scroll_y=1200, scroll_height=2000,
+        )
+
+        self.assertFalse(self.verifier.check(goal, at_url_only).achieved)
+        self.assertTrue(self.verifier.check(goal, at_bottom).achieved)
+
+    def test_explicit_url_with_unsupported_followup_fails_closed(self):
+        goal = "Open https://example.com/docs and select all text in the focused field"
+        wrong_page = Observation(
+            "o1", "https://other.example/", focused_candidate="editor",
+            focused_text_selected_all=True,
+        )
+        requested_page = Observation(
+            "o2", "https://example.com/docs", focused_candidate="editor",
+            focused_text_selected_all=True,
+        )
+
+        self.assertFalse(self.verifier.check(goal, wrong_page).achieved)
+        self.assertFalse(self.verifier.check(goal, requested_page).achieved)
+
     def test_explicit_spoken_url_is_normalized_before_d1_destination_selection(self):
         self.assertEqual(
             explicit_url("Go to python.org slash downloads."),

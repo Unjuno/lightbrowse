@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from .agent_loop import GoalCheck, Observation
+from .agent_loop_types import GoalCheck, Observation
 
 
 def _control_description_key(description: str) -> str:
