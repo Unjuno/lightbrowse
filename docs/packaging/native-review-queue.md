@@ -4,21 +4,21 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest completed exact-package audit is run [48025736384](https://github.com/Unjuno/lightbrowse/actions/runs/48025736384). All candidate rows are technical leads only, not legal conclusions.
+The latest completed exact-package audit is run [48029010405](https://github.com/Unjuno/lightbrowse/actions/runs/48029010405). All candidate rows are technical leads only, not legal conclusions.
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 48025736384](https://github.com/Unjuno/lightbrowse/actions/runs/48025736384), completed 2026-12-08 |
-| Source commit | Merge commit `c18b456d46145286f95bde2bf0a3c6af03fead8f`; PR head `e5e5992380e6a61d3a32e17615fc57fee3395a94` |
-| Package executable | `main.exe`, SHA-256 `90d940c48318dcacf121cf7d6036032f4ca237b4ec01fd2b2cf9e9c5ae8835df`; Authenticode **NotSigned** |
-| Package inventory | 594 files / 589,032,016 bytes; CSV SHA-256 `e84f2940b0679c9d9b250eb14d3578dfde56c8f4aa3c79b80db4758a3844b9db` |
-| Native PE inventory | 115 rows; CSV SHA-256 `5c3645f05ee8ec3a7728e6182f1bedb5bd65aeb540d92831344f1e66882838e0` |
-| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `346219c95bcf1982dbc3adaf2c0c6b50ecc57658ae431d5040d114c44cf0be28` |
+| Workflow | [Windows review run 48029010405](https://github.com/Unjuno/lightbrowse/actions/runs/48029010405), completed 2026-12-08 |
+| Source commit | Merge commit `aefef084fc2d9451a7dd354326dfe2c70119666e`; PR head `331094bba3e990231cfce6b72328b8ab65049ee8` |
+| Package executable | `main.exe`, SHA-256 `d95fde6687511c58b92cba1ddd1022b09aabc19e444e100699282b05355d6849`; Authenticode **NotSigned** |
+| Package inventory | 594 files / 589,032,016 bytes; CSV SHA-256 `0202393f92f5ffca3f4cdf7ff3b647cbd6a9dbbb9ff733de2becb0d6b913f99f` |
+| Native PE inventory | 115 rows; CSV SHA-256 `ef77bb9a3cda57b5fb62b1f4b4aced60b143b9cba317c88a42ec46232c585c09` |
+| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `5970e260152365dea4ad88c37eecd166c5bcba9f0b0c8f340a67d6b16b4d7837` |
 | Current candidate gaps | 7 rows without license-expression candidate, 7 without notice path, 1 without source reference |
 | License-material index | 92 files; CSV SHA-256 `e942b0ce34f46d1d30ea51def14fe4ca8d5c50bc005698cd5957763fc1a6e734` |
 | Python component manifest | 37 components and 60 license references, as recorded by the package-bound verifier |
-| Audit artifact | `lightbrowse-windows-audit-48025736384`, GitHub artifact ID `16153685227`; temporary local copy: `D:\CodexData\Temp\lightbrowse-audit-48025736384\` |
-| Package artifact | `lightbrowse-windows-review-48025736384`, GitHub artifact ID `16152122718`; expires 2026-12-15 09:19 UTC |
+| Audit artifact | `lightbrowse-windows-audit-48029010405`, GitHub artifact ID `16154520996`; expires 2027-01-07 09:34 UTC |
+| Package artifact | `lightbrowse-windows-review-48029010405`, GitHub artifact ID `16153468524`; expires 2026-12-15 09:34 UTC |
 | Package privacy probe | Isolated 20-second no-microphone startup; no sampled endpoints or monitored-root files. Probe explicitly excludes microphone, provisioning/download, D1 inference, and user page text. |
 
 The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
