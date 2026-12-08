@@ -4,11 +4,13 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest independently verified exact-package audit is PR run [48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767). Its merge commit `8a1449b3c8bd8efe1298a0652ccb9821669a47be` has the same tree as PR head `196f46eda9389b5dd82d944018ac46c57eb261b1`. The push-triggered workflow staged Qt WebEngine runtime/notices but skipped Qt/PySide source candidates. The earlier workflow-dispatch package `48089933050` staged eight candidates, but these are not tied to this package and remain temporary, not a durable source offer. All crosswalk rows are technical leads only, not legal conclusions.
+The latest completed PR package review is run [48131335767](https://github.com/Unjuno/lightbrowse/actions/runs/48131335767), for PR head `dfb728b5827136c66e8ed2d0d5fdee400e66c0a2`; its merge commit `9a54d1cd6f5040a6766b0e40a880f105f70dbd6c` has the same tree. Its 594-file inventory binds `main.exe` SHA-256 `ac46f5d8f5b123f23642e1364b92391098b4ab2e96a4445ee1341665369ec4fc`. The package ZIP artifact is ID `16202165513`, 589,254,305 bytes, with GitHub digest `9a57179ec3dfa4e90d4a797ae3780e923b220d90e145332fd9e9d8e47ef0e589`; it has not been independently downloaded and compared. The workflow staged Qt WebEngine runtime/notices but skipped Qt/PySide source candidates. Its crosswalk is documented in the [release status](../evaluation/current-status.md); rows remain technical leads, not legal conclusions.
+
+The latest independently downloaded and inventory-matched package archive is the earlier PR run [48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767). Its exact inventory, crosswalk, and verification details follow below. The old manual source-candidate run [48089933050] is not bound to either reviewed package and is not a durable source offer.
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767), completed 2026-12-09 |
+| Independently verified package workflow | [Windows review run 48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767), completed 2026-12-09 |
 | Source commit/tree | PR head `196f46eda9389b5dd82d944018ac46c57eb261b1`; merge commit `8a1449b3c8bd8efe1298a0652ccb9821669a47be` has the same tree |
 | Package executable | `main.exe`, SHA-256 `e970b069744b890e8a8cf7ad4d99d2d2fe5a3966d49dd53b983adafab15db676`; Authenticode **NotSigned** |
 | Package inventory | 594 files / 589,029,136 bytes; CSV SHA-256 `4267c06386ec216e43cd2525bcf7b2ab2ba13c09d3167d3a5e9cfa4d28ccfd64` |
