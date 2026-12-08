@@ -3865,6 +3865,10 @@ Package artifact `16187234572` is 589,254,305 bytes with published SHA-256 `dc66
 
 The exact-package 20-second `--no-microphone` idle probe exited 0 and observed no sampled endpoints, child processes, or monitored-root files. It excludes active microphone/ASR/D1, provisioning, browsing, transient traffic, and unmonitored storage. The package is unsigned; human speech, active-use privacy, complete component/notice and corresponding-source review, clean first-run model setup, and signing remain open. Public distribution remains **NOT READY**.
 
+## 2026-12-09 PR Windows package candidate (CI 48184760753)
+
+After source-tree evidence was consolidated in commit `8e8e2829c1f8b5a5b67996461eeb651eab69af82`, PR CI passed on merge-source commit `9abe5813b99fc7225543c783720016ec4eec5075`. All **767 source tests** and the PowerShell process-tree regression passed. The unsigned review package passed staged WebEngine/JavaScript/render smoke, clean-folder launch, per-user install/launch/uninstall, and a 20-second exact-package idle probe with the microphone disabled. Its downloaded ZIP digest matched GitHub, and all **594/594** package members matched the inventory. This is not a release candidate: the package remains unsigned, Qt/PySide source-candidate staging was skipped, and the idle probe does not cover active voice or browsing. Package hashes and exact limits are in the [Windows review history](../packaging/windows-review-history.md).
+
 ## 2026-12-09 PR Windows review and independent artifact check (CI 48110409872)
 
 PR run [48110409872](https://github.com/Unjuno/lightbrowse/actions/runs/48110409872) completed successfully. Its workflow merge commit `98d7408f4044bbb2326f8be4ed77707021bd004a` has the same Git tree (`71d98445a56c0442cc397e1804e3613cebc5e2f7`) as PR head `a2b6c64e6ce4316eb309d49bec7968a853ab85c2`. The full source suite, process-tree regression, Windows package build, Qt WebEngine staging, exact-package no-microphone probe, inventory, and diagnostics passed. The PR workflow skipped Qt/PySide source-candidate staging.

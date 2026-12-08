@@ -76,6 +76,28 @@ class RepositoryIndexTests(unittest.TestCase):
         self.assertIn("115", index)
         self.assertIn("UNREVIEWED", index)
 
+    def test_latest_package_crosswalk_snapshot_is_hash_bound_and_unreviewed(self):
+        relative = Path("docs/packaging/data/native-component-crosswalk-48184760753.csv")
+        crosswalk_path = ROOT / relative
+        index_path = ROOT / "docs" / "packaging" / "data" / "README.md"
+        inventory_sha256 = "a33f28180bcc32ee0e0ab6c6a495bf12a4a909d893d8e2fe711900ce298a5ae9"
+        crosswalk_sha256 = "ad13eae900af375bfc3756e52caeabe90da0add70bebf6fb5a4e73bc40a8b2e5"
+
+        self.assertTrue(crosswalk_path.is_file())
+        self.assertEqual(hashlib.sha256(crosswalk_path.read_bytes()).hexdigest(), crosswalk_sha256)
+        with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 115)
+        paths = [row["path"].casefold() for row in rows]
+        self.assertEqual(len(paths), len(set(paths)), "Crosswalk contains duplicate package paths")
+        self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
+
+        index = index_path.read_text(encoding="utf-8")
+        self.assertIn(crosswalk_sha256, index)
+        self.assertIn(inventory_sha256, index)
+        self.assertIn("115", index)
+        self.assertIn("UNREVIEWED", index)
+
     def test_repository_navigation_markdown_links_resolve(self):
         navigation_files = [
             ROOT / "README.md",
