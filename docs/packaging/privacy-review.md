@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe (run 48117139767)
+## Latest current-branch exact-package idle probe attempt (run 48127753903)
+
+Windows PR review run [48127753903](https://github.com/Unjuno/lightbrowse/actions/runs/48127753903) built the package and passed the source suite, but its 20-second `--no-microphone` probe failed the post-close child-process assertion on `vctip.exe`. Lightbrowse itself requested normal close, exited with code 0, and the probe sampled no TCP endpoints or monitored-root files. GitHub Actions later cleaned an orphan `vctip` process. A PID-reuse misattribution from the preceding build stage is suspected; the probe report was not uploaded, so its exact process-parent timestamps cannot be checked. The package inventory and review ZIP steps were skipped after the failed probe.
+
+The process-tree matcher now compares process creation timestamps with the Lightbrowse root instance and includes a fixture for old orphan processes and root PID reuse. The fixture passes locally; this run's exact Windows probe has not yet validated the correction. See [Windows review history](windows-review-history.md) for the run and follow-up status.
+
+## Previous successful current-branch exact-package idle probe (run 48117139767)
 
 Windows PR review run [48117139767](https://github.com/Unjuno/lightbrowse/actions/runs/48117139767) built merge commit `8a1449b3c8bd8efe1298a0652ccb9821669a47be`, whose tree matches PR head `196f46eda9389b5dd82d944018ac46c57eb261b1`. The exact-package 20-second `--no-microphone` probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Package artifact `16193108847` (589,254,305 bytes) has SHA-256 `bc18834cfe87d656ccdb7cd31f14b9c92695baeaad3bffd859bcec5b0a0d9e9c`; package inventory SHA-256: `4267c06386ec216e43cd2525bcf7b2ab2ba13c09d3167d3a5e9cfa4d28ccfd64`. The package executable is unsigned.
 

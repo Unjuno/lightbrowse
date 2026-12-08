@@ -70,9 +70,10 @@ function Get-DirectorySnapshot([string[]]$Roots) {
     Write-Output -NoEnumerate (@($items | Sort-Object path))
 }
 
-function Get-ProcessTree([int]$RootProcessId) {
+function Get-ProcessTree([int]$RootProcessId, [DateTime]$RootProcessCreatedUtc) {
     $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
-    return Get-ProcessTreeIds -RootProcessId $RootProcessId -ProcessRows $processes
+    return Get-ProcessTreeIds -RootProcessId $RootProcessId `
+        -RootProcessCreatedUtc $RootProcessCreatedUtc -ProcessRows $processes
 }
 
 $connections = @{}
@@ -98,9 +99,10 @@ try {
     $before = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
     $process = Start-Process -FilePath $application -ArgumentList '--no-microphone' `
         -WorkingDirectory (Split-Path -Parent $application) -WindowStyle Normal -PassThru
+    $rootProcessCreatedUtc = $process.StartTime.ToUniversalTime()
     $deadline = [DateTime]::UtcNow.AddSeconds($ObserveSeconds)
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
-        $ids = Get-ProcessTree -RootProcessId $process.Id
+        $ids = Get-ProcessTree -RootProcessId $process.Id -RootProcessCreatedUtc $rootProcessCreatedUtc
         $processRows = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
             Where-Object { $ids.Contains([int]$_.ProcessId) })
         $processNames = @{}
@@ -179,7 +181,7 @@ try {
     # Keep checking the original process tree for a bounded grace period.
     $childProcessDeadline = [DateTime]::UtcNow.AddSeconds(10)
     do {
-        $treeIds = Get-ProcessTree -RootProcessId $process.Id
+        $treeIds = Get-ProcessTree -RootProcessId $process.Id -RootProcessCreatedUtc $rootProcessCreatedUtc
         [void]$treeIds.Remove([int]$process.Id)
         $remainingProcessesAfterClose = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
             Where-Object { $treeIds.Contains([int]$_.ProcessId) } |
@@ -231,7 +233,7 @@ try {
         model_store_file_count_after = @($after | Where-Object { $_.path -like 'local/Lightbrowse/models/*' }).Count
         limits = @(
             'Process-owned established TCP sockets and UDP local endpoints are sampled every 250 ms. UDP remote destinations, brief TCP sockets, TLS contents, and other OS processes are not captured.',
-            'Child processes are checked by Windows parent-process ancestry for up to 10 seconds after the main process exits; detached/reparented helpers may be missed, and PID reuse can conservatively include an unrelated process.',
+            'Child processes are checked by Windows parent-process ancestry for up to 10 seconds after the main process exits. Creation timestamps exclude earlier processes whose numeric PID was reused; detached/reparented helpers may still be missed.',
             'No microphone input, model installation/download, D1 inference, or user-supplied page text is included.',
             'This is an isolated no-microphone startup and default-page probe, not a complete privacy audit.'
         )
