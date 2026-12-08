@@ -2,11 +2,11 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe (run 48068195451)
+## Latest current-branch exact-package idle probe (run 48075242485)
 
-The current PR review workflow [48068195451](https://github.com/Unjuno/lightbrowse/actions/runs/48068195451) built workflow merge commit `84d842d589bf9ef1f355ae232472cd08f23f6362` from PR head `efbb1159011c7cee95b7c7e99e9e1eaa07994f13`. Its 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `319f32cba92e0c01330f7c23188496dc4e435c6339297783a927aeda4f57decb`. The workflow's 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or files under monitored roots. Audit artifact SHA-256: `eeff23da54f9f9b59c991215b3d89b731f37b6972996d4cca7d07482bf312cfc`.
+The current PR review workflow [48075242485](https://github.com/Unjuno/lightbrowse/actions/runs/48075242485) built workflow merge commit `f2eeed713927451a6ac0a2df1ded07e0d2bface3` from PR head `00028b36a9d4cb96e43dcc6e733d4d08e649dd04`. Its 594-file package inventory is 589,029,136 bytes; `main.exe` SHA-256 is `e9d899ef42964ae9103fbcd996185976fb289049d188b117b7bd17e67e5a89a0`. The workflow's 20-second `--no-microphone` idle probe exited normally with no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or files under monitored roots. Audit artifact digest: `e155140a0eb5910863b33713a71e55241b5494fd9eaa7ca94b1b0c7650acbd2d`; package inventory SHA-256: `5e87d035701a443b85eaa920afd14b4be0e72fbeb2793445c7c641428145f0df`.
 
-I reconstructed this run's package payload outside Git by using preceding package files whose hashes matched this run's inventory and fetching the new executable by ZIP byte range. All 594 paths, sizes, and hashes matched the CI inventory; the full package ZIP itself was not downloaded. An attempt to launch the reconstructed unsigned executable for an active synthetic-audio probe was rejected by the local execution policy, so there is no new active-use result for this executable. This probe remains idle-only and does not establish privacy clearance. The older synthetic microphone-to-YouTube-search probe below applies to a different executable hash.
+The probe explicitly disabled microphone input and exercised only idle startup/default-page rendering. It does not cover active voice, ASR/D1 inference, setup/download, browsing, transient network connections, TLS contents, UDP remote destinations, or storage outside monitored roots. This remains idle-only evidence and does not establish privacy clearance. The older synthetic microphone-to-YouTube-search probe below applies to a different executable hash.
 
 ## Latest completed exact-package idle probe (run 48059936461)
 
