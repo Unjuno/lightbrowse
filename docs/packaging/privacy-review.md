@@ -2,7 +2,13 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## 2026-12-08 exact-package active listening and browsing probe
+## Latest completed exact-package idle probe (run 48021195288)
+
+The latest completed package, `main.exe` SHA-256 `0b575c1362bd6247b05dd79e7b4b27fc0103d94559ea151cc841f108a36e19f3`, was observed for 20 seconds with `--no-microphone`. It exited normally and the isolated probe sampled no process-owned TCP connections, UDP local endpoints, remaining child processes, or files in monitored roots. The probe explicitly excludes microphone input, model installation/download, D1 inference, and user-supplied page text. It also cannot capture brief connections between samples, UDP remote destinations, TLS contents, detached helpers, or storage outside monitored roots. This is idle-startup evidence only, not active-use privacy clearance. See [workflow run 48021195288](https://github.com/Unjuno/lightbrowse/actions/runs/48021195288), [current status](../evaluation/current-status.md), and the [package-bound audit details](native-review-queue.md#latest-completed-package-and-evidence).
+
+The older active-use probe below used package run 47951532461. Its results remain useful for the behavior it observed, but are not evidence about the newer executable.
+
+## Previous exact-package active listening and browsing probe (run 47951532461)
 
 Ran the exact extracted Windows review package from workflow [47951532461](https://github.com/Unjuno/lightbrowse/actions/runs/47951532461), with `main.exe` SHA-256 `7673ee020b00d2ce7987b602f73b8316b665fa0c3fadc570a2b7049cf63b9bba`. The app ran from isolated `APPDATA`, `LOCALAPPDATA`, and temporary roots; model assets were supplied from an already populated external store. It entered microphone-listening state and reported D1 ready. No Windows microphone permission prompt appeared.
 

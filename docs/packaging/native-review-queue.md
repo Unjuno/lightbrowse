@@ -2,7 +2,28 @@
 
 This is a technical review queue for the exact Windows review package below. It is not legal advice or distribution clearance. Every native-file row remains **UNREVIEWED** until a reviewer checks the exact packaged file, its owning component, applicable terms, notices, source duties, and redistribution eligibility.
 
-## Bound package and evidence
+## Latest completed package and evidence
+
+The latest completed exact-package audit is run [48021195288](https://github.com/Unjuno/lightbrowse/actions/runs/48021195288). A newer workflow is in progress; this queue remains bound to the latest completed package until that run produces an audit. All candidate rows are technical leads only, not legal conclusions.
+
+| Item | Evidence |
+| --- | --- |
+| Workflow | [Windows review run 48021195288](https://github.com/Unjuno/lightbrowse/actions/runs/48021195288), completed 2026-12-08 |
+| Source commit | Merge commit `9c80cdc832cdaa126dfe01e23414e661fd103b21`; PR head `a8505b43a2cc923c532efc7c569545b7e8e6ecda` |
+| Package executable | `main.exe`, SHA-256 `0b575c1362bd6247b05dd79e7b4b27fc0103d94559ea151cc841f108a36e19f3`; Authenticode **NotSigned** |
+| Package inventory | 594 files / 589,032,016 bytes; CSV SHA-256 `5629a3d60cf4e1813c6a78de5b8a769f45490906ace475f470deb671ffe113ca` |
+| Native PE inventory | 115 rows; CSV SHA-256 `179377f0e1053127ff24bd1c516f5c4a9a379cb3436290bb713d63eac1eafde0` |
+| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `d6be3f91d22b9f8d1b2f1a1da4da4a1a978c157d401226f0f56978bc35861919` |
+| Current candidate gaps | 7 rows without license-expression candidate, 7 without notice path, 1 without source reference |
+| License-material index | 92 files; CSV SHA-256 `e942b0ce34f46d1d30ea51def14fe4ca8d5c50bc005698cd5957763fc1a6e734` |
+| Python component manifest | 37 components and 60 license references, as recorded by the package-bound verifier |
+| Audit artifact | `lightbrowse-windows-audit-48021195288`, GitHub artifact ID `16150327799`; temporary local copy: `D:\CodexData\Temp\lightbrowse-audit-48021195288\` |
+| Package artifact | `lightbrowse-windows-review-48021195288`, GitHub artifact ID `16151790240`; expires 2026-12-15 08:50 UTC |
+| Package privacy probe | Isolated 20-second no-microphone startup; no sampled endpoints or monitored-root files. Probe explicitly excludes microphone, provisioning/download, D1 inference, and user page text. |
+
+The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
+
+## Previous manually inspected package (run 47951532461)
 
 | Item | Evidence |
 | --- | --- |
