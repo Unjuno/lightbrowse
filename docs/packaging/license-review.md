@@ -2,7 +2,7 @@
 
 Status: **OPEN — not cleared for distribution**
 
-The latest Windows review package candidate is run [47951532461](https://github.com/Unjuno/lightbrowse/actions/runs/47951532461). Its packaged Qt WebEngine Core DLL hash matches the official Qt 6.140.0 SDK binary; historical SDK/SPDX review traced that runtime to the corresponding source release. The source pointer and temporary workflow archive still do not provide a durable source offer or recipient relinking kit, and other native components remain unreviewed. The native review queue is bound to the latest package inventory. See the [release status](../evaluation/current-status.md) for the gate summary.
+The latest Windows review package is run [48012479577](https://github.com/Unjuno/lightbrowse/actions/runs/48012479577), built from PR tree `01b9201d2602fc4c84e6d31c921b34997df66a6f`. Its 594-file inventory and executable identity are recorded in the [evaluation history](../evaluation/history.md). The package includes the hash-verified Qt 6.140.0 WebEngine SDK runtime and notice materials. All 115 native crosswalk rows still require manual component review, and this pull-request run did not stage exact-package Qt/PySide source candidates. The package is unsigned and is not approved for distribution. Older source-candidate evidence is not evidence of correspondence to this package. See the [release status](../evaluation/current-status.md) for the full gate summary.
 
 ## 2026-12-08 latest manual Windows review (run 47951532461)
 
