@@ -73,6 +73,7 @@ jobs:
 
       - name: Test privacy audit process-tree logic
         shell: pwsh
+        timeout-minutes: 2
         run: .\tests\test_privacy_audit_process_tree.ps1
 
       - name: Install pinned Windows build tool
