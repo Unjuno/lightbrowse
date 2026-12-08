@@ -4,23 +4,23 @@ This is a technical review queue for the exact Windows review package below. It 
 
 ## Latest completed package and evidence
 
-The latest completed exact-package audit is PR run [48104420939](https://github.com/Unjuno/lightbrowse/actions/runs/48104420939). Its merge commit `4601f03b048c16f709e7971040fa32142a2a6bdd` has the same tree as PR head `eb479c8d52753ac538a1fcccb19db13e86dadd32`. The push-triggered workflow staged Qt WebEngine runtime/notices but skipped Qt/PySide source candidates. The earlier workflow-dispatch package `48089933050` staged eight candidates, but these are not tied to this package and remain temporary, not a durable source offer. All crosswalk rows are technical leads only, not legal conclusions.
+The latest independently verified exact-package audit is PR run [48110409872](https://github.com/Unjuno/lightbrowse/actions/runs/48110409872). Its merge commit `98d7408f4044bbb2326f8be4ed77707021bd004a` has the same tree as PR head `a2b6c64e6ce4316eb309d49bec7968a853ab85c2`. The push-triggered workflow staged Qt WebEngine runtime/notices but skipped Qt/PySide source candidates. The earlier workflow-dispatch package `48089933050` staged eight candidates, but these are not tied to this package and remain temporary, not a durable source offer. All crosswalk rows are technical leads only, not legal conclusions.
 
 | Item | Evidence |
 | --- | --- |
-| Workflow | [Windows review run 48104420939](https://github.com/Unjuno/lightbrowse/actions/runs/48104420939), completed 2026-12-08 |
-| Source commit/tree | PR head `eb479c8d52753ac538a1fcccb19db13e86dadd32`; merge commit `4601f03b048c16f709e7971040fa32142a2a6bdd` has the same tree |
-| Package executable | `main.exe`, SHA-256 `e9bb9919595cf3cb3c86bea52e3ebb8fa99a84b47f8e546fed5e13054c7001a0`; Authenticode **NotSigned** |
-| Package inventory | 594 files / 589,029,136 bytes; CSV SHA-256 `ce77020f1612c49bd40e6b75f7dffd7ab4fae5698c08d584fba70b2e92d2fe9a` |
+| Workflow | [Windows review run 48110409872](https://github.com/Unjuno/lightbrowse/actions/runs/48110409872), completed 2026-12-08 |
+| Source commit/tree | PR head `a2b6c64e6ce4316eb309d49bec7968a853ab85c2`; merge commit `98d7408f4044bbb2326f8be4ed77707021bd004a` has the same tree |
+| Package executable | `main.exe`, SHA-256 `4830dda106a5782f25e52878806b4fed4007cdfa2477c2c1786a5ad430f15250`; Authenticode **NotSigned** |
+| Package inventory | 594 files / 589,029,136 bytes; CSV SHA-256 `37c43e5df7be3ac0832cc3878f5d1d6a1158e00c6f0883655f64a51d9258d5f4` |
 | Native PE inventory | 115 rows; see exact-run external audit bundle below |
-| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `10cfe3b9d6ff85ad74e16083c72fc171879b7d006ae54b72d445a49542c8bad4` |
+| Candidate crosswalk | 115 rows, all **UNREVIEWED**; CSV SHA-256 `0f2d03ca7936b67e931855850b264c976b884abda0bb5513f5f3ec00eb645576` |
 | Current candidate gaps | 6 rows without license-expression candidate, 6 without notice path, 0 without source reference |
 | License-material index | 92 files; CSV SHA-256 `0d3cf3c61e90bc1b924b8391671cd98ac4f7ac766acf32aac1cbb132f8134454` |
 | Python component manifest | 37 components and 60 license references, as recorded by the package-bound verifier |
-| Audit artifact | `lightbrowse-windows-audit-48104420939`, GitHub artifact ID `16188099592`; digest `47441850cd2e8c61889bb4e700116228f487ef268e94d2a9a87c795c64fbcdfb`; expires 2027-01-07 |
-| Package artifact | `lightbrowse-windows-review-48104420939`, GitHub artifact ID `16187234572`; 589,254,305 bytes; digest `dc66ea809796e309472a2b9326576c803bb32ffaae94c3013e8abeec7c8562e1`; expires 2026-12-15 16:32:56 UTC |
+| Audit artifact | `lightbrowse-windows-audit-48110409872`, GitHub artifact ID `16191082221`; digest `46de3affbbdf090e9b91d8527ba9501b1a2aefd6710ef0ba9a119ad4a3c6212c`; expires 2027-01-07 17:02:43 UTC |
+| Package artifact | `lightbrowse-windows-review-48110409872`, GitHub artifact ID `16191711176`; 589,254,305 bytes; digest `1063f04c7859a97e677c26cc4b7cb0b367b69eeb446c444f70f186dfca58418f`; expires 2026-12-15 17:02:45 UTC |
 | Qt/PySide source candidates | Not staged by this push/PR workflow. The older manual source-candidate artifact is not tied to this package and is not a durable source offer. |
-| Audit files | Downloaded outside Git to `D:/CodexData/Lightbrowse/audit-48104420939/`; inventory, probe, and candidate crosswalk file hashes are recorded in [evaluation history](../evaluation/history.md). |
+| Audit files | Downloaded outside Git to `D:/CodexData/Lightbrowse/audit-48110409872/`; inventory, probe, and candidate crosswalk file hashes are recorded in [evaluation history](../evaluation/history.md). |
 | Package privacy probe | Isolated 20-second no-microphone startup, normal exit code 0; no sampled TCP/UDP-local endpoints, remaining child processes, or monitored-root files. It excludes active microphone/ASR/D1, provisioning/download, browsing, transient TCP, remote UDP, TLS contents, and unmonitored storage. |
 
 The package artifact was independently downloaded on 2026-12-09. Its 589,254,305-byte ZIP matched GitHub's artifact digest exactly, and the 594 files below `lightbrowse-release-candidate/Lightbrowse.dist/` matched the CI inventory by path, byte count, and SHA-256 with zero missing, extra, or mismatched files. The inventory and archive digest are recorded above; reproducible verification uses [`verify_windows_package_artifact.py`](../../scripts/verify_windows_package_artifact.py). The verifier reads members directly from the ZIP without extracting or executing them. This confirms package-byte integrity only. The older source candidates are upstream archives whose hashes were checked by the staging script; exact binary/source correspondence has not been independently established. The audit and package are temporary GitHub Actions artifacts, not a durable source offer. This inventory and probe do not clear redistribution, active-use privacy, or signing.

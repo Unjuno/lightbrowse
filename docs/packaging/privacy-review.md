@@ -2,9 +2,9 @@
 
 Status: preliminary source review plus limited exact-package idle and active-use probes; **not a release clearance**.
 
-## Latest current-branch exact-package idle probe (run 48104420939)
+## Latest current-branch exact-package idle probe (run 48110409872)
 
-Windows PR review run [48104420939](https://github.com/Unjuno/lightbrowse/actions/runs/48104420939) built merge commit `4601f03b048c16f709e7971040fa32142a2a6bdd`, whose tree matches PR head `eb479c8d52753ac538a1fcccb19db13e86dadd32`. The exact-package 20-second `--no-microphone` probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Package artifact `16187234572` (589,254,305 bytes) has SHA-256 `dc66ea809796e309472a2b9326576c803bb32ffaae94c3013e8abeec7c8562e1`; package inventory SHA-256: `ce77020f1612c49bd40e6b75f7dffd7ab4fae5698c08d584fba70b2e92d2fe9a`. The package executable is unsigned.
+Windows PR review run [48110409872](https://github.com/Unjuno/lightbrowse/actions/runs/48110409872) built merge commit `98d7408f4044bbb2326f8be4ed77707021bd004a`, whose tree matches PR head `a2b6c64e6ce4316eb309d49bec7968a853ab85c2`. The exact-package 20-second `--no-microphone` probe exited normally with code 0 and recorded no sampled process-owned TCP connections, UDP local endpoints, remaining child processes, or monitored-root files. Package artifact `16191711176` (589,254,305 bytes) has SHA-256 `1063f04c7859a97e677c26cc4b7cb0b367b69eeb446c444f70f186dfca58418f`; package inventory SHA-256: `37c43e5df7be3ac0832cc3878f5d1d6a1158e00c6f0883655f64a51d9258d5f4`. The package executable is unsigned.
 
 The probe excludes active microphone/ASR/D1 use, model setup/download, user page text, transient TCP connections, remote UDP endpoints, TLS contents, and storage outside monitored roots. It is bounded idle-startup evidence, not active-use privacy clearance. The full package artifact was independently checked against GitHub's published digest and all 594 inventory paths, sizes, and hashes; that verifies package bytes only.
 
