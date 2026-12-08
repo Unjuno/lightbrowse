@@ -2,6 +2,14 @@
 
 Checked 2026-12-04 for existing Japanese and English speech data suitable for the release acceptance set.
 
+## 2026-12-08 English natural-conversation negative diagnostic
+
+The [DataHive English conversation sample](https://huggingface.co/datasets/datahiveai/en-us-conversations-sample) contains 36 unscripted English calls from 63 speakers. Its Hugging Face card states that participants consented to recording and sharing with customers, and that the open sample is CC BY 4.0 for research/commercial evaluation; resale is not permitted without written authorization. The card also warns that names spoken aloud can remain in audio/transcripts. Audio and metadata were kept outside Git; do not expose source transcripts.
+
+At the pinned revision `01e21e0daf6a2120c7ffee4f97df60c1e7cb6e87`, 100 non-overlapping 20-second clips were selected from 28 source calls and replayed through VAD, local ASR, confidence gating, and D1's browser-intent gate. All **100/100** clips produced VAD speech; D1 made **257** negative-intent decisions across 297 speech segments, while 40 clips/segments were suppressed by the ASR confidence gate. False activations: **0/100 clips**; decision errors: **0**; browser actions: **0**. The run used a frozen manifest (SHA-256 `deccdd23b9637b767962e88740c33f7d6b411cadcb6ada414bb67ef14ed1a6d8`) and saved no transcripts or waveforms in its result. Result outside Git: `D:/CodexData/Lightbrowse/datahive-en-conversation-negative-results.json`, SHA-256 `bc655b395a38c44bc00e15d973e7eb7d5114f37509a812e2478d3f4ec0619013`.
+
+This adds English human conversation-only negative evidence. It is an offline clip replay, not a continuous microphone/ambient-noise test; it has no positive browser requests, covers no Japanese conversation, and the clips are clustered within 28 calls. It does not close the bilingual speech gate. Keep the recordings and detailed rows outside Git.
+
 ## 2026-12-08 follow-up on bilingual audio corpora
 
 The Kyoto University Language Media Processing Lab's [SpeechBSD dataset card](https://huggingface.co/datasets/ku-nlp/speech-bsd-hf) describes 20,000 Japanese and 20,000 English human-recorded dialogue utterances with transcripts and speaker metadata. It is a Japanese-English dialogue translation corpus, not a set of spoken browser goals, and the hosted files are gated behind accepting the dataset conditions. The dataset card identifies **CC BY-NC-SA 4.0**. That noncommercial/share-alike grant does not clear a benchmark for a general public software release, and the speech-domain mismatch remains even for internal diagnostics. No access terms were accepted and no data was downloaded.

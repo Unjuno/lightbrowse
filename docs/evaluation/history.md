@@ -1,5 +1,11 @@
 # Historical evaluation log
 
+## 2026-12-08 English natural-conversation negative audio diagnostic
+
+Used 100 non-overlapping 20-second clips from 28 calls in DataHive's English conversation sample at revision `01e21e0daf6a2120c7ffee4f97df60c1e7cb6e87`; the sample card states CC BY 4.0 and consent for recording/sharing, and forbids resale without written permission. The frozen relative-path manifest SHA-256 is `deccdd23b9637b767962e88740c33f7d6b411cadcb6ada414bb67ef14ed1a6d8`. Offline VAD→ASR→D1 intent-gate replay found speech in **100/100** clips, **297** speech segments, **40** confidence-gate suppressions, and **257** D1 gate decisions. False activations: **0/100 clips**; decision errors: **0**; browser actions: **0**. The sanitized result says no transcript or waveform was persisted. Result outside Git: `D:/CodexData/Lightbrowse/datahive-en-conversation-negative-results.json`, SHA-256 `bc655b395a38c44bc00e15d973e7eb7d5114f37509a812e2478d3f4ec0619013`.
+
+This is an English natural-conversation negative diagnostic only. It is not live microphone, ambient-noise, Japanese-conversation, or positive command accuracy evidence, and its 100 clips are clustered in 28 source conversations. Do not combine it with read-speech negatives to claim live false-trigger performance.
+
 ## 2026-12-08 current clean-source v52 browser regression
 
 Replayed the frozen browser v52 manifest after committing its generator and index. The source tree was clean at `a20d1ca8cef03e5fc49c7d246118460c708f0bb4`; D1 Omni 2B Q8_0 and the manifest were unchanged from the first v52 run. The independent scorer again recorded **50/50** (local **36/36**, public **14/14**), with zero false completions, invalid model traces, and invalid result rows. Result outside Git: `D:/CodexData/Lightbrowse/browser-regression-v52-a20d1ca.json`, SHA-256 `f52bfa663f3134a28493850917a29ba06212644a1c6fc848778721241f4bbc3b`. This is a clean-source regression replay of the already-exposed v52 set, not another fresh acceptance set or packaged-binary evaluation.
