@@ -24,6 +24,12 @@ The latest completed exact-package audit is workflow-dispatch run [48059936461](
 
 The audit and package are temporary GitHub Actions artifacts, not a durable source offer. Preserve or reacquire and re-hash these files before relying on them later. This inventory and probe do not clear redistribution, active-use privacy, or signing.
 
+## Official Microsoft redistributable snapshot (2026-12-08)
+
+I downloaded the current x64 Visual C++ v14 redistributable from Microsoft's documented `https://aka.ms/vc14/vc_redist.x64.exe` link. It redirected to Microsoft's Visual Studio download host. The installer is 18,863,624 bytes, reports file/product version **14.52.37029.0**, has SHA-256 `9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9`, and its Authenticode signature validates to Microsoft Corporation (certificate thumbprint `AB172913A2960A224809EE8A0C371CD47A079B72`). The local copy is outside Git at `D:\CodexData\Temp\lightbrowse-vc-redist-review\VC_redist.x64.exe`.
+
+This installer is newer than the exact runtime members in the current package: the `msvcp140*.dll` files are 14.44.35211.0 and the `vcruntime140*.dll` files are 14.51.36247.0. Therefore the downloaded installer is **not** evidence of byte-for-byte provenance for the six package rows. Microsoft says the unmodified files in the applicable Visual Studio `VC\redist` tree may be redistributed only subject to that edition's license terms, and its current guidance limits runtime redistribution to licensed Visual Studio users ([redistribution guidance](https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files), [Visual Studio 2026 distributable list](https://learn.microsoft.com/en-us/visualstudio/releases/2026/redistribution)). The installer signature establishes publisher and file integrity only. The licensed build party, exact applicable terms, permitted-list membership for the shipped files, and required notice remain unresolved; all six rows stay **UNREVIEWED**.
+
 ## Previous completed package (run 48029010405)
 
 That earlier package is recorded in the [evaluation history](../evaluation/history.md). It had the same file count and size, but a different executable and audit hash; do not substitute its package identity for this queue's current binding.
