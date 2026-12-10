@@ -133,6 +133,7 @@ class D1ActionSelection:
 
         route_choice = None
         route_raw = None
+        direct_route_actions: dict[str, str] = {}
         explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
         if self._strategy == "flat":
             # Evaluation option: let D1 choose the exact operation in one typed
@@ -194,7 +195,6 @@ class D1ActionSelection:
                 "media": "media_player",
                 "visual": "visual_target",
             }
-            direct_route_actions: dict[str, str] = {}
             route_options = {}
             select_all = is_select_all_request(goal)
             form_conditions = form_value_postconditions(goal)
@@ -926,6 +926,15 @@ class D1ActionSelection:
                     _action_with_decision(selected_action, route_choice, {"route": route_raw, "calls": calls})
                 )
             selected_offers = dict(grouped[selected_group])
+            # Keep concrete actions that were offered at the route level and
+            # belong to the selected family. The model may choose the family
+            # instead of that action; its exact-action follow-up must still be
+            # able to select the same candidate.
+            selected_offers.update({
+                choice_id: grouped[selected_group][choice_id]
+                for choice_id in direct_route_actions
+                if choice_id in grouped[selected_group]
+            })
         else:
             selected_group = next(iter(grouped), None)
             selected_offers = dict(grouped.get(selected_group, {}))
@@ -951,7 +960,15 @@ class D1ActionSelection:
             if action.target_id is not None
         })
         selected_offers, omitted_targets = _bound_target_action_choices(
-            selected_offers, observation, goal=goal
+            selected_offers,
+            observation,
+            goal=goal,
+            priority_target_ids=tuple(
+                selected_offers[choice_id][1].target_id
+                for choice_id in direct_route_actions
+                if choice_id in selected_offers
+                and selected_offers[choice_id][1].target_id is not None
+            ),
         )
         descriptions = {choice_id: description for choice_id, (description, _) in selected_offers.items()}
         decision_context = (

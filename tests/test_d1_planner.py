@@ -366,6 +366,45 @@ class D1PlannerTests(unittest.TestCase):
                         client.requests[0][0]["questions"]["next_action"]["instructions"],
                     )
 
+    def test_concrete_entry_choice_survives_exact_action_target_limit(self):
+        target_ids = tuple(f"field-{index}" for index in range(20))
+        observation = Observation(
+            "dense-form", "https://example.test/form",
+            candidates=target_ids,
+            candidate_descriptions={target: "textarea" for target in target_ids},
+            candidate_roles={target: "textbox" for target in target_ids},
+            candidate_bounds={
+                target: (10.0, float(index * 20), 200.0, 18.0)
+                for index, target in enumerate(target_ids)
+            },
+            viewport_size=(900, 600),
+        )
+        goal = "Please type 'frosted glass' in the source editor."
+        offered = {
+            f"click:{target}": (
+                f"Focus visible text field {target}",
+                Action("click", observation.observation_id, target),
+            )
+            for target in target_ids
+        }
+        offered["type:field-19"] = (
+            "Enter the supplied text in the visible text field",
+            Action("type_text", observation.observation_id, "field-19", {"text": "frosted glass"}),
+        )
+        offered["navigate-search"] = (
+            "Search the web",
+            Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": goal}),
+        )
+        client = FakeChoiceClient(["use_current_page", "type:field-19"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "field-19")
+        self.assertIn("type:field-19", client.requests[0][1])
+        self.assertIn("type:field-19", client.requests[1][1])
+        self.assertLessEqual(len(client.requests[1][1]), 17)
+
     def test_scroll_history_identifies_a_newly_visible_editor(self):
         before = Observation("top", "https://example.test/edit", scroll_y=0)
         after = Observation(
