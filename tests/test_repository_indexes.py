@@ -110,6 +110,11 @@ class RepositoryIndexTests(unittest.TestCase):
                 "9cf66e915145910554610167ea7fd228165448222efa136209f2ba8a4f8a77c5",
                 "09b3992660fc3331ba4f949c2bbe98c5999e7d348cb73e0997129ffd9a202c29",
             ),
+            (
+                "native-component-crosswalk-48611191877.csv",
+                "40af14282ad9ea70d147cdb99644709eb8f315623bca602471b871cf42040589",
+                "17ea84752bae8a555b4ab1466d0efda5b9a0d77188dea8bb145b4d7da5798d0e",
+            ),
         )
         index = (ROOT / "docs" / "packaging" / "data" / "README.md").read_text(encoding="utf-8")
 
