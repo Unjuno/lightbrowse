@@ -377,6 +377,47 @@ class PublicCanonicalContractTests(unittest.TestCase):
             action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
         ))
 
+    def test_public_wikipedia_draft_allows_only_visible_non_submitting_intro_button(self):
+        goal = "Put 'Unsent marker jade 391' in the Wikipedia source editor. Do not submit."
+        target = "wiki-edit:e2"
+        editor = "wiki-edit:e1"
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=(target, editor), candidate_roles={target: "button", editor: "textarea"},
+            candidate_descriptions={target: "button 編集の開始"},
+            candidate_occluded={target: False, editor: True},
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "text": "Unsent marker jade 391",
+        }
+        action = Action("click", observation.observation_id, target)
+        self.assertTrue(is_allowed_public_action(
+            action, observation, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+
+        rejected = (
+            Observation(observation.observation_id, observation.url, candidates=(target, editor),
+                         candidate_roles={target: "button", editor: "textarea"},
+                         candidate_descriptions={target: "button 編集の開始"},
+                         candidate_occluded={target: True}),
+            Observation(observation.observation_id,
+                        "https://en.wikipedia.org/wiki/Wikipedia:Sandbox",
+                        candidates=(target,), candidate_roles={target: "button"},
+                        candidate_descriptions={target: "button 編集の開始"}),
+            Observation(observation.observation_id, observation.url, candidates=(target,),
+                         candidate_roles={target: "button"},
+                         candidate_descriptions={target: "button Save changes"}),
+            Observation(observation.observation_id, observation.url, candidates=(target,),
+                         candidate_roles={target: "link"},
+                         candidate_descriptions={target: "button 編集の開始"}),
+        )
+        for altered in rejected:
+            with self.subTest(description=altered.candidate_descriptions, url=altered.url):
+                self.assertFalse(is_allowed_public_action(
+                    action, altered, [observation.url], goal=goal, allowed_form_entry=policy,
+                ))
+
     def test_public_wikipedia_select_all_requires_exact_focused_unsent_editor(self):
         goal = "Put 'Unsent field note saffron 932' in the Wikipedia source editor. Do not submit."
         target = "wiki-edit:e0"

@@ -152,17 +152,20 @@ class D1ActionSelection:
             visible_page_targets = [
                 observation.candidate_descriptions.get(element_id, element_id)
                 for element_id in observation.candidates
+                if observation.candidate_occluded.get(element_id) is not True
                 if observation.candidate_roles.get(element_id)
                 in {"link", "button", "textbox", "searchbox", "textarea", "contenteditable", "combobox", "video", "audio"}
             ][:12]
             visible_link_targets = [
                 observation.candidate_descriptions.get(element_id, element_id)
                 for element_id in observation.candidates
+                if observation.candidate_occluded.get(element_id) is not True
                 if observation.candidate_roles.get(element_id) == "link"
             ][:12]
             visible_button_targets = [
                 observation.candidate_descriptions.get(element_id, element_id)
                 for element_id in observation.candidates
+                if observation.candidate_occluded.get(element_id) is not True
                 if observation.candidate_roles.get(element_id) == "button"
             ][:12]
             page_examples = (

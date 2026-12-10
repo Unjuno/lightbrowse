@@ -388,6 +388,36 @@ def is_allowed_public_action(
         target_id = action.target_id
         target = urlsplit(link_url or "")
         current = urlsplit(observation.url)
+        target_description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        form_policy = allowed_form_entry if isinstance(allowed_form_entry, dict) else {}
+        editable_targets = {
+            candidate_id for candidate_id, role in observation.candidate_roles.items()
+            if role in {"textbox", "textarea", "contenteditable"}
+        }
+        wikipedia_intro_button = bool(
+            target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "button"
+            and observation.candidate_occluded.get(target_id) is not True
+            and target_description in {"button start editing", "button 編集の開始"}
+            and current.scheme == "https"
+            and current.hostname == "en.wikipedia.org"
+            and current.path == "/w/index.php"
+            and parse_qs(current.query).get("action") == ["edit"]
+            and form_policy.get("host") == "en.wikipedia.org"
+            and form_policy.get("path") == "/w/index.php"
+            and form_policy.get("role") in {"textbox", "textarea"}
+            and isinstance(form_policy.get("text"), str)
+            and bool(form_policy.get("text"))
+            and form_policy["text"] in str(goal)
+            and "wikipedia" in str(goal).casefold()
+            and "source editor" in str(goal).casefold()
+            and "do not submit" in str(goal).casefold()
+            and len(editable_targets) == 1
+        )
+        if wikipedia_intro_button:
+            # Permit only the exact, non-submitting onboarding control for a
+            # frozen unsent-draft task. Save/publish controls stay forbidden.
+            return True
         try:
             same_origin = (
                 target.scheme == current.scheme == "https"

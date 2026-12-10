@@ -9,10 +9,11 @@ from typing import Any
 from urllib.parse import quote_plus, urlsplit
 
 from PySide6.QtCore import QByteArray, QBuffer, QEventLoop, QIODevice, QPoint, QTimer, QUrl, Qt
-from PySide6.QtGui import QColor, QImage, QPainter
+from PySide6.QtGui import QColor, QImage, QInputMethodEvent, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWebEngineCore import QWebEngineLoadingInfo, QWebEnginePage, QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWidgets import QApplication
 
 from .agent_loop_types import Action, ActionResult, MediaSeek, Observation, SUPPORTED_KEYS
 from .goal_language import SEARCH_HOSTS
@@ -178,6 +179,10 @@ class QtBrowser:
             item["id"]: item.get("visible", True) is True
             for item in candidates
         }
+        candidate_occluded = {
+            item["id"]: item.get("occluded", False) is True
+            for item in candidates
+        }
         candidate_bounds = {
             item["id"]: (
                 float(item["rect"]["x"]),
@@ -214,6 +219,7 @@ class QtBrowser:
             f"{item['id'].rsplit(':', 1)[-1]} {item['role']} {item['label'] or item['tag']}"
             + (f" host={item['linkHost']}" if item.get("linkHost") else "")
             + (f" path={item['linkPath']}" if item.get("linkPath") else "")
+            + (" [covered by another visible element]" if item.get("occluded") else "")
             + f" rect={round(item['rect']['x'])},{round(item['rect']['y'])},{round(item['rect']['width'])},{round(item['rect']['height'])}"
             for item in candidates
         ]
@@ -243,6 +249,7 @@ class QtBrowser:
             candidate_bounds=candidate_bounds,
             candidate_link_paths=candidate_link_paths,
             candidate_visible=candidate_visible,
+            candidate_occluded=candidate_occluded,
             candidate_options=candidate_options,
             candidate_media_state=candidate_media_state,
             media_seek=self._last_media_seek,
@@ -375,13 +382,38 @@ class QtBrowser:
         elif action_type == "type_text":
             element_id = self._require_target(action, observation)
             text = str(action.parameters.get("text", ""))
-            encoded_id, encoded_text = json.dumps(element_id), json.dumps(text, ensure_ascii=False)
+            encoded_id = json.dumps(element_id)
+            should_replace = bool(action.parameters.get("replace", True))
             result = self._run_target_js(
-                f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e||e.disabled)return false; const r=e.getBoundingClientRect(); if(r.width<=0||r.height<=0||getComputedStyle(e).visibility==='hidden')return false; e.focus(); const text={encoded_text}; if(e.isContentEditable) {{ e.replaceChildren(document.createTextNode(text)); e.dispatchEvent(new InputEvent('input',{{bubbles:true,inputType:'insertText',data:text}})); }} else if('value' in e) {{ const d=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),'value'); if(d&&d.set)d.set.call(e,text); else e.value=text; e.dispatchEvent(new InputEvent('input',{{bubbles:true,inputType:'insertText',data:text}})); e.dispatchEvent(new Event('change',{{bubbles:true}})); }} else return false; return true; }})()",
+                f"(() => {{ const target=findTarget({encoded_id}); const e=target?.element; if(!e)return 'stale-target'; if(e.disabled||e.readOnly)return 'disabled-or-readonly'; const r=e.getBoundingClientRect(),s=e.ownerDocument.defaultView.getComputedStyle(e); if(r.width<=0||r.height<=0||s.visibility==='hidden'||s.display==='none')return 'not-visible'; if(!(e.isContentEditable||('value' in e&&(['INPUT','TEXTAREA'].includes(e.tagName)))))return 'not-editable'; return {{x:target.x+r.x+r.width/2,y:target.y+r.y+r.height/2}}; }})()",
                 timeout_ms,
             )
-            if result is not True:
-                return ActionResult(False, False, "text field is no longer available")
+            if not isinstance(result, dict) or not all(isinstance(result.get(key), (int, float)) for key in ("x", "y")):
+                return ActionResult(False, False, f"text field is no longer available ({result})")
+            # A browser page may reject script-only focus while its window is
+            # inactive. A real pointer event on the observed editable target
+            # follows the same focus path as a user click.
+            self._mouse_click(float(result["x"]), float(result["y"]))
+            focused = self._run_target_js(
+                f"(() => {{ const e=findTarget({encoded_id})?.element; if(!e)return 'stale-target'; "
+                f"if(e.ownerDocument.activeElement!==e)return 'focus-denied'; "
+                f"if({str(should_replace).lower()}){{if(e.isContentEditable)e.ownerDocument.execCommand('selectAll');else e.select();}} "
+                "return true; })()",
+                timeout_ms,
+            )
+            if focused is not True:
+                return ActionResult(False, False, f"text field did not receive focus ({focused})")
+            # Setters and synthetic DOM events do not update controlled editors
+            # such as CodeMirror. Commit through Qt's input-method path so the
+            # editor receives a real input event and non-Latin text stays intact.
+            self.view.setFocus()
+            QTest.qWait(20)
+            target_widget = self.view.focusProxy() or self.view
+            input_event = QInputMethodEvent()
+            input_event.setCommitString(text)
+            if not QApplication.sendEvent(target_widget, input_event):
+                return ActionResult(False, False, "text input was not accepted by the focused editor")
+            QTest.qWait(20)
         elif action_type == "submit_search":
             element_id = self._require_target(action, observation)
             query = action.parameters.get("query")

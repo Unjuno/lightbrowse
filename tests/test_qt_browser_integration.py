@@ -19,6 +19,7 @@ from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from lightbrowse.agent_loop import Action, Observation
+from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import LiveGoalVerifier
 from lightbrowse.d1_requests import build_systemone_request
@@ -69,6 +70,28 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             and fresh.candidate_visible.get(candidate) is True
             for candidate in fresh.candidates
         ))
+
+    def test_controls_covered_by_dialog_are_not_offered_for_action(self):
+        inserted = self.browser._run_js(
+            "(() => { const layer=document.createElement('div'); layer.id='dialog-layer'; "
+            "layer.style='position:fixed;inset:0;z-index:99999;background:#fff'; "
+            "layer.innerHTML='<button aria-label=Continue>Continue</button>'; "
+            "document.body.append(layer); return true; })()",
+            3000,
+        )
+        self.assertTrue(inserted)
+        observation = self.browser.observe()
+        query = next(key for key, label in observation.candidate_descriptions.items()
+                     if label == "textbox Search query")
+        continue_button = next(key for key, label in observation.candidate_descriptions.items()
+                               if label == "button Continue")
+
+        self.assertTrue(observation.candidate_occluded[query])
+        self.assertFalse(observation.candidate_occluded[continue_button])
+        offered = offer_browser_actions(observation, "Replace the Search query field with 'new query'.")
+        self.assertFalse(any(action.target_id == query for _label, action in offered.values()))
+        self.assertTrue(any(action.action_type == "click" and action.target_id == continue_button
+                            for _label, action in offered.values()))
 
     def test_offscreen_link_ranking_keeps_exact_name_ahead_of_common_title_terms(self):
         links = "".join(
@@ -1232,6 +1255,30 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             key for key, description in updated.candidate_descriptions.items() if "Notes" in description
         )
         self.assertEqual(updated.form_values[updated_target], "Draft response")
+
+    def test_type_text_uses_trusted_input_for_controlled_contenteditable_editor(self):
+        setup = self.browser._run_js(
+            "(() => { const e=document.querySelector('#notes'); let model='Initial note'; "
+            "e.innerText=model; e.addEventListener('input', event => { "
+            "if (!event.isTrusted) { e.innerText=model; return; } "
+            "model=e.innerText; e.dataset.trustedInput=String(event.isTrusted); }); return true; })()",
+            3000,
+        )
+        self.assertTrue(setup)
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target,
+                   {"text": "統制エディターの入力", "replace": True}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').innerText", 3000),
+                         "統制エディターの入力")
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').dataset.trustedInput", 3000),
+                         "true")
 
     def test_scroll_action_changes_scroll_position_and_observation(self):
         observation = self.browser.observe()

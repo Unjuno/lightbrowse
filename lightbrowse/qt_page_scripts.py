@@ -162,7 +162,11 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media});
+    const hit = doc.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    const rootNode = el.getRootNode();
+    const shadowHost = rootNode && rootNode.host;
+    const centerReceivesPointer = Boolean(hit && (hit === el || el.contains(hit) || hit === shadowHost));
+    candidates.push({id, role, label, tag, type: el.getAttribute('type') || '', linkHost, linkPath, searchSameOrigin, formValue, rect: {x: rect.x + x, y: rect.y + y, width: rect.width, height: rect.height}, options, media, occluded: !centerReceivesPointer});
   }
   }
   const matchedOffscreenLinks = [];
@@ -200,7 +204,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       const id = `${token}:o${index}`;
       el.setAttribute('data-lightbrowse-id', id);
       candidates.push({id, role: 'link', label, tag: 'a', linkHost: destination.host,
-        linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null,
+        linkPath: destination.pathname.slice(0, 180), searchSameOrigin: null, formValue: null, occluded: false,
         rect: {x: rect.x, y: rect.y, width: rect.width, height: rect.height}, options: [], media: null, visible: false});
     }
   }

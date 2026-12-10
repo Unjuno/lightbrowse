@@ -356,6 +356,10 @@ def offer_browser_actions(
         and bool(parse_qs(current_url.query).get("v"))
     )
     for element_id in observation.candidates:
+        if observation.candidate_occluded.get(element_id) is True:
+            # Do not offer actions that a dialog or overlay currently blocks.
+            # D1 can choose a visible dismiss/continue control, then re-observe.
+            continue
         candidate_key = _stable_candidate_key(element_id)
         description = observation.candidate_descriptions.get(element_id, element_id)
         role = observation.candidate_roles.get(element_id, "")

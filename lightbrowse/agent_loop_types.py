@@ -106,6 +106,8 @@ class Observation:
     # Query strings and fragments are intentionally excluded because they may carry secrets.
     candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
     candidate_visible: Mapping[str, bool] = field(default_factory=dict)
+    # A target can be geometrically visible but covered by a dialog or overlay.
+    candidate_occluded: Mapping[str, bool] = field(default_factory=dict)
     # Voice-derived text is withheld from action generation until the planner
     # independently approves the utterance against its audio.
     input_origin: str | None = field(default=None, repr=False, compare=False)
