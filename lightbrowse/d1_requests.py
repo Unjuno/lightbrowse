@@ -319,6 +319,7 @@ def _bound_target_action_choices(
     offered: Mapping[str, tuple[str, Action]], observation: Observation,
     limit: int = _MAX_TARGET_ACTION_CHOICES,
     *, goal: str | None = None, priority_target_ids: tuple[str, ...] = (),
+    priority_action_ids: tuple[str, ...] = (),
 ) -> tuple[dict[str, tuple[str, Action]], int]:
     """Keep a spatially/semantically diverse subset when a page has many controls.
 
@@ -377,11 +378,25 @@ def _bound_target_action_choices(
     selected_ids: set[str] = set()
     selected_action_ids: set[str] = set()
     selected_action_count = 0
+    # Preserve the concrete action selected at the operation-family stage.
+    # A target may expose many keyboard actions; reserving every sibling can
+    # exceed the cap and accidentally remove the exact action D1 just selected.
+    for choice_id in dict.fromkeys(priority_action_ids):
+        offered_action = offered.get(choice_id)
+        if offered_action is None or selected_action_count >= limit:
+            continue
+        selected_action_ids.add(choice_id)
+        selected_action_count += 1
+        target_id = offered_action[1].target_id
+        if target_id is not None:
+            selected_ids.add(target_id)
     # Preserve targets that were already offered as a concrete, goal-relevant
     # choice during operation-family selection. If the model instead chose the
     # broader family, dropping those candidates here would make that earlier
     # choice disappear from the exact-action decision.
     for target_id in dict.fromkeys(priority_target_ids):
+        if target_id in selected_ids:
+            continue
         action_ids = by_id.get(target_id, ())
         if not action_ids:
             continue

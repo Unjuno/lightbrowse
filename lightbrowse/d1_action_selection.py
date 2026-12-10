@@ -977,6 +977,7 @@ class D1ActionSelection:
                 for _description, action in selected_route_actions.values()
                 if action.target_id is not None
             ),
+            priority_action_ids=tuple(selected_route_actions),
         )
         descriptions = {choice_id: description for choice_id, (description, _) in selected_offers.items()}
         decision_context = (

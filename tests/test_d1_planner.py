@@ -479,6 +479,37 @@ class D1PlannerTests(unittest.TestCase):
         self.assertIn("type:e37:quoted-0", client.requests[0][1])
         self.assertIn("type:e37:quoted-0", client.requests[1][1])
 
+    def test_concrete_entry_survives_target_with_more_actions_than_choice_limit(self):
+        candidate_ids = tuple(f"wiki:e{index}" for index in range(38))
+        descriptions = {
+            target: f"link Wikipedia navigation section {index}"
+            for index, target in enumerate(candidate_ids[:-1])
+        }
+        descriptions[candidate_ids[-1]] = "textbox div"
+        roles = {target: "link" for target in candidate_ids[:-1]}
+        roles[candidate_ids[-1]] = "textbox"
+        observation = Observation(
+            "wiki-focused-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=candidate_ids, candidate_descriptions=descriptions, candidate_roles=roles,
+            focused_candidate=candidate_ids[-1],
+        )
+        value = "An unsent verification note for the sandbox."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("type:e37:quoted-0", offered)
+        self.assertGreater(
+            sum(action.target_id == candidate_ids[-1] for _description, action in offered.values()),
+            16,
+        )
+        client = FakeChoiceClient(["use_current_page", "type:e37:quoted-0"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, candidate_ids[-1])
+        self.assertIn("type:e37:quoted-0", client.requests[0][1])
+        self.assertIn("type:e37:quoted-0", client.requests[1][1])
+
 
     def test_scroll_history_identifies_a_newly_visible_editor(self):
         before = Observation("top", "https://example.test/edit", scroll_y=0)
