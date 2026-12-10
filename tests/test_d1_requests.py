@@ -96,6 +96,69 @@ class D1RequestTests(unittest.TestCase):
             "data:image/png;base64," + base64.b64encode(b"synthetic-image-bytes").decode(),
         )
 
+    def test_request_includes_current_media_state_for_playback_decisions(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=example",
+            title="Example video",
+            candidates=("watch:e7",),
+            candidate_descriptions={
+                "watch:e7": "video Example video media_state={'paused': True, 'currentTime': 0, 'duration': 60}",
+            },
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={
+                "watch:e7": {
+                    "paused": True,
+                    "currentTime": 0,
+                    "duration": 60,
+                    "readyState": 4,
+                    "networkState": 1,
+                    "errorCode": 3,
+                    "muted": False,
+                    "volume": 1,
+                    "primary": True,
+                },
+            },
+        )
+        options = {
+            "media:e7:play": "Play the visible video Example video",
+            "ask-user": "Ask the user to clarify the goal",
+        }
+
+        request = build_systemone_request("Play the video", observation, options)
+
+        self.assertEqual(request["state"]["media_players"], [{
+            "target_id": "e7",
+            "role": "video",
+            "description": "video Example video",
+            "paused": True,
+            "current_time_seconds": 0.0,
+            "duration_seconds": 60.0,
+            "ready_state": 4.0,
+            "network_state": 1.0,
+            "media_error_code": 3.0,
+            "muted": False,
+            "volume": 1.0,
+            "primary": True,
+        }])
+        self.assertIn("paused", json.dumps(request["state"]["media_players"]))
+        self.assertIn("ready_state", json.dumps(request["state"]["media_players"]))
+        self.assertIn("error code", request["questions"]["next_action"]["instructions"])
+
+    def test_request_respects_user_delegation_to_choose_a_suitable_result(self):
+        request = build_systemone_request(
+            "Find a suitable video about volcano lightning and play it",
+            self.observation,
+            {
+                "click:e0": "Open the matching playable video result",
+                "ask-user": "Ask the user which result to choose",
+            },
+        )
+
+        instructions = request["questions"]["next_action"]["instructions"]
+        self.assertIn("treat selection among reasonable matches as delegated", instructions)
+        self.assertIn("do not ask the user to choose among alternatives or scroll past visible candidates", instructions)
+        self.assertIn("verify playback independently", instructions)
+
     def test_request_attaches_original_wav_audio_in_memory_for_d1(self):
         audio = b"RIFF\x04\x00\x00\x00WAVEtest"
         request = build_systemone_request(

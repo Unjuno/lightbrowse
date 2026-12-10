@@ -43,7 +43,6 @@ $artifactBytes = 0 # replace with the GitHub artifact size in bytes
 
 | Script | Purpose |
 | --- | --- |
-| `create_browser_holdout_v50.py`, `create_recovery_holdout_v27.py` | Reproduce the historical v50 browser and v27 recovery manifests for regression and provenance checks. |
 | `create_browser_release_holdout_v52.py` | Freeze a new 50-case browser acceptance set from an external v51 template. Keep both input and output outside Git; the output must be a new path and is validated before model execution. |
 | `validate_browser_holdout_manifest.py`, `run_local_browser_evaluation.py`, `score_browser_holdout.py` | Validate, execute, and score browser/recovery tasks. |
 | `d1_browser_smoke.py`, `d1_action_selection_smoke.py`, `d1_form_action_smoke.py`, `d1_recovery_smoke.py`, `d1_visual_action_smoke.py`, `d1_form_smoke.py`, `d1_flat_form_choice.py`, `d1_negative_set.py`, `d1_public_scroll_smoke.py`, `d1_url_playback_smoke.py` | Focused local D1/browser diagnostics; not held-out acceptance runs. `d1_action_selection_smoke.py` checks the real local model's selection from competing page/media choices without opening a browser or microphone. |

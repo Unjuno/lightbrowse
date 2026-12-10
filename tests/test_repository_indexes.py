@@ -1,7 +1,9 @@
 import csv
 import hashlib
+import os
 from pathlib import Path
 import re
+import subprocess
 import unittest
 from urllib.parse import unquote
 
@@ -22,6 +24,38 @@ def _table_entry_names(readme: str, suffixes: tuple[str, ...]) -> set[str]:
 
 
 class RepositoryIndexTests(unittest.TestCase):
+    def test_gitignore_excludes_private_audio_models_and_preserves_synthetic_fixture(self):
+        git_environment = os.environ.copy()
+        for name in tuple(git_environment):
+            if re.fullmatch(r"GIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS)", name):
+                git_environment.pop(name)
+        protected_paths = (
+            ".models/test.gguf",
+            "artifacts/test.safetensors",
+            "nested/participant-recordings/sample.wav",
+            "consent-records/receipt.txt",
+            "private-evaluation/results.json",
+            "full-traces/trace.json",
+            "temporary/sample.mp3",
+        )
+        for relative in protected_paths:
+            with self.subTest(path=relative):
+                result = subprocess.run(
+                    ["git", "check-ignore", "--no-index", "--quiet", relative],
+                    cwd=ROOT,
+                    env=git_environment,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, f"Expected Git to ignore {relative}")
+
+        fixture = subprocess.run(
+            ["git", "check-ignore", "--no-index", "--quiet", "tests/assets/voice-fixture.webm"],
+            cwd=ROOT,
+            env=git_environment,
+            check=False,
+        )
+        self.assertEqual(fixture.returncode, 1, "Synthetic WebM test fixture must remain addable")
+
     def test_scripts_readme_indexes_every_top_level_entry_point(self):
         index = (ROOT / "scripts" / "README.md").read_text(encoding="utf-8")
         entry_points = sorted(
@@ -54,49 +88,59 @@ class RepositoryIndexTests(unittest.TestCase):
         self.assertTrue(harness.is_file())
         self.assertIn(f"`{harness.name}`", index)
 
-    def test_package_crosswalk_snapshot_is_hash_bound_and_unreviewed(self):
-        relative = Path("docs/packaging/data/native-component-crosswalk-48156255430.csv")
-        crosswalk_path = ROOT / relative
-        index_path = ROOT / "docs" / "packaging" / "data" / "README.md"
-        inventory_sha256 = "8e72cf0dc0f702de8a141e018fe4666df2c729ece93ca67ccd31dabad7597182"
-        crosswalk_sha256 = "27935cf07241fd4e360257e7959e23da92d45e4b5e5a174567dfc70e557e6c48"
+    def test_package_crosswalk_snapshots_are_hash_bound_and_unreviewed(self):
+        snapshots = (
+            (
+                "native-component-crosswalk-48156255430.csv",
+                "8e72cf0dc0f702de8a141e018fe4666df2c729ece93ca67ccd31dabad7597182",
+                "27935cf07241fd4e360257e7959e23da92d45e4b5e5a174567dfc70e557e6c48",
+            ),
+            (
+                "native-component-crosswalk-48184760753.csv",
+                "a33f28180bcc32ee0e0ab6c6a495bf12a4a909d893d8e2fe711900ce298a5ae9",
+                "ad13eae900af375bfc3756e52caeabe90da0add70bebf6fb5a4e73bc40a8b2e5",
+            ),
+            (
+                "native-component-crosswalk-48190516486.csv",
+                "08e7cc53c5e65b6bab22b11d7cdeb3cff2c84ff6c8c0b248e4fa97f84e7bb460",
+                "1b7a2a641eb7075824c56661e95d9a0a191d2a40e88b23b80b44533691e02d52",
+            ),
+            (
+                "native-component-crosswalk-48190570417.csv",
+                "9cf66e915145910554610167ea7fd228165448222efa136209f2ba8a4f8a77c5",
+                "09b3992660fc3331ba4f949c2bbe98c5999e7d348cb73e0997129ffd9a202c29",
+            ),
+        )
+        index = (ROOT / "docs" / "packaging" / "data" / "README.md").read_text(encoding="utf-8")
 
-        self.assertTrue(crosswalk_path.is_file())
-        self.assertEqual(hashlib.sha256(crosswalk_path.read_bytes()).hexdigest(), crosswalk_sha256)
-        with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as stream:
-            rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 115)
-        paths = [row["path"].casefold() for row in rows]
-        self.assertEqual(len(paths), len(set(paths)), "Crosswalk contains duplicate package paths")
-        self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
+        for filename, inventory_sha256, crosswalk_sha256 in snapshots:
+            with self.subTest(snapshot=filename):
+                crosswalk_path = ROOT / "docs" / "packaging" / "data" / filename
+                self.assertTrue(crosswalk_path.is_file())
+                self.assertEqual(hashlib.sha256(crosswalk_path.read_bytes()).hexdigest(), crosswalk_sha256)
+                with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as stream:
+                    rows = list(csv.DictReader(stream))
+                self.assertEqual(len(rows), 115)
+                paths = [row["path"].casefold() for row in rows]
+                self.assertEqual(len(paths), len(set(paths)), "Crosswalk contains duplicate package paths")
+                self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
+                self.assertIn(crosswalk_sha256, index)
+                self.assertIn(inventory_sha256, index)
+                self.assertIn("115", index)
+                self.assertIn("UNREVIEWED", index)
 
-        index = index_path.read_text(encoding="utf-8")
-        self.assertIn(crosswalk_sha256, index)
-        self.assertIn(inventory_sha256, index)
-        self.assertIn("115", index)
-        self.assertIn("UNREVIEWED", index)
+    def test_packaging_data_index_lists_every_crosswalk_snapshot(self):
+        data_dir = ROOT / "docs" / "packaging" / "data"
+        index = (data_dir / "README.md").read_text(encoding="utf-8")
+        snapshots = {path.name for path in data_dir.glob("native-component-crosswalk-*.csv")}
+        indexed = _table_entry_names(index, (".csv",))
 
-    def test_latest_package_crosswalk_snapshot_is_hash_bound_and_unreviewed(self):
-        relative = Path("docs/packaging/data/native-component-crosswalk-48184760753.csv")
-        crosswalk_path = ROOT / relative
-        index_path = ROOT / "docs" / "packaging" / "data" / "README.md"
-        inventory_sha256 = "a33f28180bcc32ee0e0ab6c6a495bf12a4a909d893d8e2fe711900ce298a5ae9"
-        crosswalk_sha256 = "ad13eae900af375bfc3756e52caeabe90da0add70bebf6fb5a4e73bc40a8b2e5"
-
-        self.assertTrue(crosswalk_path.is_file())
-        self.assertEqual(hashlib.sha256(crosswalk_path.read_bytes()).hexdigest(), crosswalk_sha256)
-        with crosswalk_path.open("r", encoding="utf-8-sig", newline="") as stream:
-            rows = list(csv.DictReader(stream))
-        self.assertEqual(len(rows), 115)
-        paths = [row["path"].casefold() for row in rows]
-        self.assertEqual(len(paths), len(set(paths)), "Crosswalk contains duplicate package paths")
-        self.assertTrue(all(row["review_status"].startswith("UNREVIEWED") for row in rows))
-
-        index = index_path.read_text(encoding="utf-8")
-        self.assertIn(crosswalk_sha256, index)
-        self.assertIn(inventory_sha256, index)
-        self.assertIn("115", index)
-        self.assertIn("UNREVIEWED", index)
+        missing = sorted(snapshots - indexed)
+        stale = sorted(indexed - snapshots)
+        self.assertFalse(
+            missing or stale,
+            f"Packaging evidence index drift; missing={missing}, stale={stale}",
+        )
 
     def test_repository_navigation_markdown_links_resolve(self):
         navigation_files = [

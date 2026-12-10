@@ -692,6 +692,117 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(len(result.steps), 2)
         self.assertIn("no observable progress", result.reason)
 
+    def test_wait_can_reobserve_same_page_until_media_clock_advances(self):
+        observation_number = 0
+        wait_count = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            return Observation(
+                f"obs-{observation_number}",
+                "https://www.youtube.com/watch?v=example",
+                title="Example video",
+                candidates=("video-0",),
+                candidate_roles={"video-0": "video"},
+                candidate_media_state={"video-0": {
+                    "paused": False,
+                    "currentTime": 1 if wait_count >= 2 else 0,
+                    "clockAdvanced": wait_count >= 2,
+                }},
+            )
+
+        class WaitPlanner:
+            def decide(self, _goal, observation, _history):
+                return Action("wait", observation.observation_id, parameters={"milliseconds": 10})
+
+        def execute(action, _observation):
+            nonlocal wait_count
+            wait_count += 1
+            return ActionResult(True, False, "reobserved")
+
+        loop = AgentLoop(
+            observe,
+            WaitPlanner(),
+            execute,
+            lambda _goal, observation: GoalCheck(
+                achieved=observation.candidate_media_state["video-0"]["clockAdvanced"],
+                evidence="media clock",
+            ),
+            max_actions=3,
+        )
+
+        result = loop.run("Play the video and verify its playback clock")
+
+        self.assertEqual(result.status, LoopStatus.COMPLETED)
+        self.assertEqual(len(result.steps), 2)
+        self.assertEqual(wait_count, 2)
+
+    def test_repeated_stagnant_wait_stops_after_recovery_decision(self):
+        browser = FakeBrowser()
+
+        class WaitPlanner:
+            def decide(self, _goal, observation, _history):
+                return Action("wait", observation.observation_id, parameters={"milliseconds": 10})
+
+        loop = AgentLoop(
+            browser.observe,
+            WaitPlanner(),
+            lambda _action, _observation: ActionResult(True, False, "no new page state"),
+            lambda _goal, _observation: GoalCheck(False, "independent state unchanged"),
+            max_actions=5,
+        )
+
+        result = loop.run("Wait for the media player to start")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 2)
+        self.assertIn("no observable progress", result.reason)
+
+    def test_wait_without_media_source_returns_specific_recovery_feedback(self):
+        observation_number = 0
+
+        def observe():
+            nonlocal observation_number
+            observation_number += 1
+            return Observation(
+                f"media-{observation_number}",
+                "https://www.youtube.com/watch?v=example",
+                candidates=("video-0",),
+                candidate_roles={"video-0": "video"},
+                candidate_media_state={"video-0": {
+                    "paused": False,
+                    "currentTime": 0,
+                    "readyState": 0,
+                    "networkState": 0,
+                    "errorCode": None,
+                    "clockAdvanced": False,
+                }},
+            )
+
+        class RecoveryPlanner:
+            def __init__(self):
+                self.contexts = []
+
+            def decide(self, _goal, current, _history):
+                self.contexts.append(current.recovery_context)
+                if len(self.contexts) == 1:
+                    return Action("wait", current.observation_id, parameters={"milliseconds": 10})
+                return Action("ask_user", current.observation_id, parameters={"question": "No media source is available."})
+
+        planner = RecoveryPlanner()
+        result = AgentLoop(
+            observe,
+            planner,
+            lambda _action, _observation: ActionResult(True, False, "same media state"),
+            lambda _goal, _observation: GoalCheck(False, "media clock has not advanced"),
+        ).run("Play the visible video")
+
+        self.assertEqual(result.status, LoopStatus.NEEDS_USER)
+        self.assertEqual(len(result.steps), 2)
+        self.assertIn("ready_state=0, network_state=0", planner.contexts[1])
+        self.assertIn("Do not repeat the same wait", planner.contexts[1])
+
     def test_first_no_progress_action_gives_model_feedback_before_retry(self):
         observation_number = 0
         current_url = "https://example.test/"

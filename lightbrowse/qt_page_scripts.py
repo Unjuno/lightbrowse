@@ -138,7 +138,7 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
     const id = `${token}:e${candidates.length}`;
     el.setAttribute('data-lightbrowse-id', id);
     const options = tag === 'select' ? [...el.options].filter(o => !o.disabled).map(o => o.textContent.trim()).slice(0, 30) : [];
-    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
+    const media = ['VIDEO','AUDIO'].includes(el.tagName) ? {paused: el.paused, currentTime: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : null, readyState: el.readyState, networkState: el.networkState, errorCode: el.error?.code ?? null, muted: el.muted, volume: el.volume, primary: el.tagName === 'VIDEO' && Boolean(el.closest('#movie_player'))} : null;
     let linkHost = '';
     let linkPath = '';
     if (tag === 'a' && el.href) {

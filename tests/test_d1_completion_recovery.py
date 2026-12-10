@@ -1967,7 +1967,7 @@ class D1CompletionRecoveryTests(unittest.TestCase):
             candidate_descriptions={"video": "video Elephants Dream animation"},
             candidate_media_state={"video": {"paused": True, "currentTime": 0}},
         )
-        client = FakeChoiceClient(["media_player", "media:video:play"])
+        client = FakeChoiceClient("media:video:play")
         planner = D1Planner(client, lambda obs: {
             "click:video": ("Click video", Action("click", obs.observation_id, "video")),
             "media:video:play": ("Play video", Action("media", obs.observation_id, "video", {"command": "play"})),
@@ -1976,16 +1976,16 @@ class D1CompletionRecoveryTests(unittest.TestCase):
         })
         action = planner.decide("Search YouTube for Elephants Dream and play a matching video", observation, ())
         self.assertEqual(action.parameters["command"], "play")
-        self.assertIn("already open", str(client.requests[0][0]))
-        self.assertEqual(set(client.requests[1][1]), {"media:video:play", "media:video:pause", "ask-user"})
-        direct_client = FakeChoiceClient(["media_player", "media:video:pause"])
+        self.assertEqual(client.requests[0][0]["state"]["media_players"][0]["paused"], True)
+        self.assertEqual(set(client.requests[0][1]), {"media:video:play", "media:video:pause"})
+        direct_client = FakeChoiceClient("media:video:pause")
         direct_planner = D1Planner(direct_client, planner._offer_actions)
         paused = direct_planner.decide("Pause the video", observation, ())
         self.assertEqual(paused.parameters["command"], "pause")
-        self.assertEqual(len(direct_client.requests), 2)
-        self.assertIn("media_player", direct_client.requests[0][1])
-        self.assertIn("click:video", direct_client.requests[0][1])
-        self.assertNotIn("click:video", direct_client.requests[1][1])
+        self.assertEqual(len(direct_client.requests), 1)
+        self.assertIn("media:video:play", direct_client.requests[0][1])
+        self.assertIn("media:video:pause", direct_client.requests[0][1])
+        self.assertNotIn("click:video", direct_client.requests[0][1])
 
     def test_japanese_song_play_request_offers_d1_the_play_choice_directly(self):
         observation = Observation("watch-song", "https://example.test/watch", candidates=("video",))

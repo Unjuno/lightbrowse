@@ -2,6 +2,8 @@
 
 The numbered generators in this directory preserve how older frozen browser and recovery manifests were created. They are historical research artifacts, not current acceptance tools.
 
+The repository root keeps only current evaluation entry points. The v50 browser and v27 recovery generators were moved here because they reproduce superseded suites; their outputs remain historical regression evidence.
+
 Run a generator from the repository root with the project environment, for example:
 
 ```powershell

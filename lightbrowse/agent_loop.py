@@ -238,6 +238,7 @@ class AgentLoop:
             else:
                 location_record["visits"] += 1
                 location_revisit_count = location_record["visits"] - 1
+            observation_wait = action.action_type == "wait"
             if state_record is None:
                 visited_states[state_signature] = {"first_step": len(steps) + 1, "visits": 1}
             else:
@@ -250,9 +251,15 @@ class AgentLoop:
                         "Review the recent actions and choose a genuinely different useful route or target, "
                         "or ask the user. Do not repeat a navigation/click cycle."
                     )
+                if observation_wait:
+                    # Waiting deliberately observes the same page again; it is
+                    # bounded by the task action/time budgets and must not be
+                    # treated as a repeated navigation cycle.
+                    revisit_context = ""
                 if pending_recovery_context:
-                    revisit_context = pending_recovery_context + " " + revisit_context
-                after = replace(after, recovery_context=revisit_context)
+                    revisit_context = " ".join(filter(None, (pending_recovery_context, revisit_context)))
+                if revisit_context:
+                    after = replace(after, recovery_context=revisit_context)
             if state_record is None and location_revisit_count == 1:
                 location_context = (
                     "This document URL was already visited earlier in the current task, "
@@ -350,6 +357,18 @@ class AgentLoop:
                     "Otherwise choose a different useful target or route, wait if the page is still loading, "
                     "or ask the user if no useful option is available."
                 )
+                if action.action_type == "wait" and any(
+                    state.get("readyState") == 0
+                    and state.get("networkState") == 0
+                    and state.get("errorCode") is None
+                    for state in after.candidate_media_state.values()
+                ):
+                    retry_feedback = (
+                        "The previous wait left the visible media element without a source "
+                        "(ready_state=0, network_state=0), and the page did not change. "
+                        "Do not repeat the same wait unless a fresh observation shows media loading. "
+                        "Choose another relevant result or search route, or ask the user if no useful alternative is available."
+                    )
                 if (
                     action.action_type == "click"
                     and action.target_id is not None
@@ -385,7 +404,7 @@ class AgentLoop:
                     checked,
                     reason="repeated actions made no observable progress; please clarify or correct the request",
                 )
-            if (
+            if not observation_wait and (
                 state_revisit_count > self._max_state_revisits
                 or location_revisit_count > self._max_state_revisits + 1
             ):

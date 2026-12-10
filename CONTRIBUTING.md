@@ -39,7 +39,7 @@ Before moving or deleting a script or build input, search its references in `.gi
 
 ## Working conventions
 
-- Keep model weights, participant recordings, consent records, and unrestricted run traces outside the checkout.
+- Keep model weights, participant recordings, consent records, and unrestricted run traces outside the checkout. `.gitignore` excludes common model/audio formats and named private-data directories; only add a narrowly scoped exception for a documented synthetic fixture.
 - Do not edit a frozen evaluation manifest or its result in place. Preserve its source revision, manifest identity, and independent verifier evidence.
 - Distinguish transcript simulation, synthetic speech, and human microphone evaluation in code and reports; one is not evidence for another.
 - Record release evidence against the exact source revision and package hash. A later build is a different candidate, even when source behavior is unchanged.

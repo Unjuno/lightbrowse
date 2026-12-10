@@ -138,6 +138,38 @@ def build_systemone_request(
         state["asr_alternative_transcripts"] = list(observation.voice_text_alternatives[:2])
     if observation.viewport_size is not None:
         state["viewport_size"] = [int(observation.viewport_size[0]), int(observation.viewport_size[1])]
+    media_players = []
+    for target_id, media_state in observation.candidate_media_state.items():
+        role = observation.candidate_roles.get(target_id)
+        if role not in {"video", "audio"} or not isinstance(media_state, Mapping):
+            continue
+        player = {
+            "target_id": _model_target_id(target_id),
+            "role": role,
+            "description": _stable_candidate_description(
+                observation.candidate_descriptions.get(target_id, role)
+            )[:180],
+        }
+        for source_key, output_key in (
+            ("paused", "paused"),
+            ("currentTime", "current_time_seconds"),
+            ("duration", "duration_seconds"),
+            ("readyState", "ready_state"),
+            ("networkState", "network_state"),
+            ("errorCode", "media_error_code"),
+            ("muted", "muted"),
+            ("volume", "volume"),
+            ("primary", "primary"),
+            ("clockAdvanced", "clock_advanced"),
+        ):
+            value = media_state.get(source_key)
+            if isinstance(value, bool):
+                player[output_key] = value
+            elif isinstance(value, (int, float)) and not isinstance(value, bool):
+                player[output_key] = round(float(value), 3)
+        media_players.append(player)
+    if media_players:
+        state["media_players"] = media_players[:8]
     target_suffixes = set()
     for choice_id in action_options:
         parts = choice_id.split(":")
@@ -228,7 +260,11 @@ def build_systemone_request(
         "Never act on an unrelated visible target. "
         "Use a web search when it is needed to complete a clear request and the requested content is not available on the current page; "
         "a request to find and play media implies discovering a suitable item unless the user says otherwise. "
-        "The user may intentionally delegate choosing an item by its type or qualities; do not require an exact title when the stated description is sufficient to find a suitable choice. "
+        "When the user asks for a suitable or matching item, or lets you choose, treat selection among reasonable matches as delegated. "
+        "If any appropriate candidate is visible, immediately choose the best matching offered candidate; do not ask the user to choose among alternatives or scroll past visible candidates. "
+        "Ask only when no reasonable match is visible or a stated requirement cannot be resolved from the available evidence. "
+        "Never treat result relevance as proof of playback; navigate to the result and verify playback independently. "
+        "For media, use each offered player's observed ready_state, network_state, error code, paused state, and clock to choose whether to wait, retry, or recover; do not claim playback until the independent clock check passes. "
         "For a clear request to type, replace, or edit text, use a visible matching text field or contenteditable area when offered; ask only if the editable target or required text is missing or ambiguous. "
         "When page_status is loading, prefer wait for navigation to settle and then observe again; "
         "do not ask for clarification solely because the requested page is still loading. "

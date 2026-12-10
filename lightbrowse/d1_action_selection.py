@@ -32,9 +32,16 @@ from .goal_language import (
     explicit_url,
     form_value_postconditions,
     is_select_all_request,
+    matches_destination,
     normalized_target_terms,
     requests_media_discovery,
 )
+
+_GENERIC_MEDIA_QUERY_TERMS = frozenset({
+    "animated", "animation", "documentary", "film", "foundation", "full",
+    "movie", "movies", "official", "open", "short", "shorts", "video",
+    "videos", "watch",
+})
 
 
 @dataclass(slots=True)
@@ -337,6 +344,149 @@ class D1ActionSelection:
                     direct_route_actions = {
                         choice_id: choice_id for choice_id in revealed_entries
                     }
+            current_player_actions = {
+                choice_id: description
+                for choice_id, (description, action) in offered.items()
+                if action.action_type == "media"
+                and action.target_id in observation.candidate_media_state
+                and action.parameters.get("command") in {"play", "pause"}
+            } if explicit_playback else {}
+            current_player_ids = {
+                offered[choice_id][1].target_id for choice_id in current_player_actions
+            }
+            requested_media_terms = normalized_target_terms(explicit_search_query(goal) or "")
+            distinctive_media_terms = tuple(
+                term for term in requested_media_terms
+                if term not in _GENERIC_MEDIA_QUERY_TERMS
+            )
+            page_title_terms = set(normalized_target_terms(observation.title))
+            exact_media_url = explicit_url(goal)
+            media_discovery_query = explicit_search_query(goal) if requests_media_discovery(goal) else None
+            media_source_uninitialized = False
+            current_page_is_selected_search_result = any(
+                step.action.action_type == "click"
+                and step.result is not None and step.result.success
+                and step.action.target_id is not None
+                and step.observation_after is not None
+                and matches_destination(step.observation_after.url, observation.url)
+                and (urlsplit(step.observation_before.url).hostname or "").casefold() == "www.youtube.com"
+                and urlsplit(step.observation_before.url).path == "/results"
+                and any(
+                    term in _candidate_search_terms(
+                        step.observation_before, step.action.target_id
+                    )
+                    for term in distinctive_media_terms
+                )
+                for step in history
+            )
+            current_media_matches_goal = bool(current_player_actions) and (
+                not media_discovery_query
+                or bool(exact_media_url and matches_destination(observation.url, exact_media_url))
+                or current_page_is_selected_search_result
+                or any(
+                    term in page_title_terms or term in _candidate_search_terms(observation, target_id)
+                    for target_id in current_player_ids
+                    for term in distinctive_media_terms
+                )
+            )
+            if current_media_matches_goal:
+                # An explicit play/pause goal with a currently observed player
+                # should not compete against unrelated navigation, scrolling,
+                # or generic page routes. D1 still chooses the exact media
+                # operation using the user's goal and the observed player state.
+                route_options = dict(current_player_actions)
+                direct_route_actions = {key: key for key in current_player_actions}
+                media_source_uninitialized = bool(current_player_ids) and all(
+                    observation.candidate_media_state.get(target_id, {}).get("readyState") == 0
+                    and observation.candidate_media_state.get(target_id, {}).get("networkState") == 0
+                    and observation.candidate_media_state.get(target_id, {}).get("errorCode") is None
+                    for target_id in current_player_ids
+                )
+                previous_wait_left_same_media_uninitialized = bool(
+                    history
+                    and history[-1].action.action_type == "wait"
+                    and history[-1].observation_after is not None
+                    and matches_destination(history[-1].observation_after.url, observation.url)
+                    and any(
+                        state.get("readyState") == 0
+                        and state.get("networkState") == 0
+                        and state.get("errorCode") is None
+                        for state in history[-1].observation_after.candidate_media_state.values()
+                    )
+                )
+                advancing_clock_missing = any(
+                    observation.candidate_media_state.get(target_id, {}).get("paused") is False
+                    and observation.candidate_media_state.get(target_id, {}).get("clockAdvanced") is not True
+                    for target_id in current_player_ids
+                )
+                wait_actions = {
+                    choice_id: description
+                    for choice_id, (description, action) in offered.items()
+                    if action.action_type == "wait"
+                    and choice_id.startswith("wait-player")
+                }
+                if advancing_clock_missing:
+                    if wait_actions:
+                        if media_source_uninitialized:
+                            # The element has not acquired a media source. Offer
+                            # D1 a compact recovery set: wait, an exact provider
+                            # search, a few relevant links, and clarification.
+                            # This keeps the decision model within its context
+                            # budget without choosing the recovery action here.
+                            recovery_options = dict(wait_actions)
+                            if previous_wait_left_same_media_uninitialized:
+                                recovery_options.clear()
+                            recovery_options.update({
+                                choice_id: description
+                                for choice_id, (description, action) in offered.items()
+                                if action.action_type == "navigate"
+                                and action.parameters.get("mode") == "search"
+                                and action.parameters.get("search_site") == explicit_search_site(goal)
+                                and action.parameters.get("destination") == explicit_search_query(goal)
+                            })
+                            scored_recovery_links = []
+                            for choice_id, (description, action) in offered.items():
+                                if action.action_type != "click" or not action.target_id:
+                                    continue
+                                if observation.candidate_roles.get(action.target_id) != "link":
+                                    continue
+                                terms = _candidate_search_terms(observation, action.target_id)
+                                score = sum(term in terms for term in distinctive_media_terms)
+                                if score:
+                                    scored_recovery_links.append((score, choice_id, description))
+                            if scored_recovery_links:
+                                best_score = max(score for score, _choice_id, _description in scored_recovery_links)
+                                recovery_options.update({
+                                    choice_id: description
+                                    for score, choice_id, description in sorted(
+                                        scored_recovery_links, key=lambda item: (-item[0], item[1])
+                                    )[:3]
+                                    if score == best_score
+                                })
+                            route_options = recovery_options
+                            route_options["ask_user"] = (
+                                "Report that the requested media player has no source and ask the user how to proceed."
+                            )
+                            direct_route_actions = {
+                                key: key for key in recovery_options if key != "ask_user"
+                            }
+                        else:
+                            # Once a loaded player reports itself unpaused,
+                            # repeating play/pause is not useful. Let D1 wait
+                            # for the independent playback-clock check.
+                            route_options = dict(wait_actions)
+                            direct_route_actions = {key: key for key in wait_actions}
+                        model_context = " ".join(filter(None, (
+                            model_context,
+                            (
+                                "The matching media element is unpaused but has no source yet (ready_state=0, network_state=0). "
+                                "Use the offered page/address routes and current screenshot to decide whether to wait or recover to another matching result; do not claim playback without clock progress."
+                                if media_source_uninitialized else
+                                "The matching media player is already unpaused, but its playback clock has not yet been observed advancing. "
+                                "Choose the offered short wait and reobserve when it is available; do not restart playback or navigate away before verifying progress."
+                            ),
+                        )))
+
             route_options["ask_user"] = (
                 "Ask for a missing detail only when it is needed to choose a useful next action. "
                 "Broad content-discovery or media-finding goals can start with an exploratory search; "
@@ -347,6 +497,11 @@ class D1ActionSelection:
                     "introduction, statement, unclear speech, or unrelated to the visible page targets."
                 )
             )
+            if current_media_matches_goal and len(current_player_ids) == 1 and not media_source_uninitialized:
+                # With one visible player and an explicit playback command,
+                # there is no missing target detail to clarify. D1 still
+                # chooses play vs pause from the current media state.
+                route_options.pop("ask_user", None)
             if "finish" in offered:
                 route_options["finish"] = (
                     "The requested end state is already visibly achieved in the current page. "
@@ -399,7 +554,12 @@ class D1ActionSelection:
                 focused_search_field
                 and (urlsplit(observation.url).hostname or "").casefold() == requested_provider_host
             )
-            if requested_search_site and requested_search_query and not focused_requested_site_search:
+            if (
+                requested_search_site
+                and requested_search_query
+                and not focused_requested_site_search
+                and not current_media_matches_goal
+            ):
                 accepted_search_queries = {requested_search_query}
                 for alternative in observation.voice_text_alternatives[:2]:
                     alternative_site = explicit_search_site(alternative)

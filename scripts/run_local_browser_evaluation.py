@@ -55,6 +55,10 @@ try:
     from .model_trace import response_and_calls
 except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
     from model_trace import response_and_calls
+try:
+    from .validate_browser_holdout_manifest import validate as validate_manifest
+except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
+    from validate_browser_holdout_manifest import validate as validate_manifest
 
 D1_2B_ARTIFACTS = {
     "d1-Omni-2B-Q8_0.gguf": (1_846_241_184, "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861"),
@@ -865,7 +869,11 @@ def main():
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
     frozen = args.manifest.read_bytes()
-    cases = json.loads(frozen)["cases"]
+    manifest = json.loads(frozen)
+    manifest_errors = validate_manifest(manifest)
+    if manifest_errors:
+        parser.error("Evaluation manifest validation failed: " + "; ".join(manifest_errors))
+    cases = manifest["cases"]
     if not cases or any(case["environment"] not in {"local", "public"} for case in cases):
         parser.error("Expected a nonempty manifest of local or public cases")
     for case in cases:

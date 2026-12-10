@@ -45,4 +45,4 @@ uv sync --locked --extra dev --python 3.14.10
 | `pyproject.toml`, `uv.lock`, `requirements-*.txt`, `pysidedeploy.spec` | Project metadata and pinned development/build configuration. |
 | `ROADMAP.md` | Milestone sequence. Measured results and release blockers stay in the current status ledger and dated evidence. |
 
-Local model weights, virtual environments, participant recordings, consent records, full traces, and package artifacts stay outside Git. See `.gitignore` and the [contributor guide](CONTRIBUTING.md) for the data boundary; model weights belong in the ignored `.models/` directory.
+Local model weights, virtual environments, participant recordings, consent records, full traces, and package artifacts stay outside Git. `.gitignore` excludes common model and raw-audio formats as well as named private-data directories. If a small synthetic fixture must be versioned, document its provenance and add a narrowly scoped exception; never force-add participant audio or full traces. Model weights belong in the ignored `.models/` directory.

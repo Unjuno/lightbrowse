@@ -27,7 +27,7 @@ class D1PlannerTests(unittest.TestCase):
             candidate_media_state={"video-0": {"paused": False}},
         )
         offered = offer_browser_actions(observation, "Pause the video.")
-        client = FakeChoiceClient(["media_player", "media:video-0:pause"])
+        client = FakeChoiceClient("media:video-0:pause")
 
         action = D1Planner(client, lambda _observation: offered).decide(
             "Pause the video.", observation, ()
@@ -36,14 +36,156 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(action.action_type, "media")
         self.assertEqual(action.parameters.get("command"), "pause")
         route_choices = client.requests[0][1]
-        action_choices = client.requests[1][1]
-        self.assertIn("media_player", route_choices)
-        self.assertIn("click:video-0", route_choices)
-        self.assertIn("media:video-0:pause", action_choices)
-        self.assertNotIn("click:video-0", action_choices)
-        self.assertTrue(any(choice.startswith("media:") for choice in action_choices))
+        self.assertIn("media:video-0:pause", route_choices)
+        self.assertIn("media:video-0:play", route_choices)
+        self.assertNotIn("click:video-0", route_choices)
+        self.assertNotIn("ask_user", route_choices)
         instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
         self.assertIn("Never click a video or audio element to control playback", instructions)
+
+    def test_explicit_playback_routes_only_to_current_player_controls(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=example",
+            title="Example video",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video Example video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {"paused": True, "currentTime": 0}},
+        )
+        goal = "https://www.youtube.com/watch?v=example を開いて動画を再生して"
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["media:e7:play"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "media")
+        self.assertEqual(action.parameters.get("command"), "play")
+        route_choices = client.requests[0][1]
+        self.assertIn("media:e7:play", route_choices)
+        self.assertIn("media:e7:pause", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+        self.assertNotIn("reload", route_choices)
+        self.assertNotIn("click:e7", route_choices)
+        self.assertNotIn("address_bar", route_choices)
+        self.assertNotIn("use_current_page", route_choices)
+        self.assertNotIn("history", route_choices)
+        self.assertNotIn("ask_user", route_choices)
+
+    def test_uninitialized_matching_player_offers_wait_search_or_ask(self):
+        observation = Observation(
+            "youtube-sintel", "https://www.youtube.com/watch?v=example",
+            title="Sintel - Full Animated Short Film - YouTube",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={
+                "watch:e7": {
+                    "paused": False, "currentTime": 0.4, "duration": 900,
+                    "readyState": 0, "networkState": 0, "errorCode": None,
+                    "clockAdvanced": False,
+                },
+            },
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel Blender Foundation official animated short film full video", "search_site": "youtube"})),
+            "media:e7:play": ("Play the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "play"})),
+            "media:e7:pause": ("Pause the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "pause"})),
+            "wait-player": ("Wait briefly for the player clock to advance", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        search_results = Observation(
+            "youtube-results", "https://www.youtube.com/results?search_query=Sintel",
+            candidates=("result:e2",),
+            candidate_descriptions={"result:e2": "link Sintel (2010) full animated short film"},
+            candidate_roles={"result:e2": "link"},
+            candidate_link_paths={"result:e2": "/watch"},
+        )
+        history = (AgentStep(
+            Action("click", search_results.observation_id, "result:e2"),
+            search_results,
+            result=ActionResult(True, True, "click executed"),
+            observation_after=observation,
+        ),)
+        client = FakeChoiceClient("wait-player")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, history)
+
+        self.assertEqual(action.action_type, "wait")
+        route_choices = client.requests[0][1]
+        self.assertIn("wait-player", route_choices)
+        self.assertIn("navigate-search", route_choices)
+        self.assertIn("ask_user", route_choices)
+
+    def test_loaded_unpaused_player_waits_before_repeating_playback(self):
+        observation = Observation(
+            "youtube-sintel-loaded", "https://www.youtube.com/watch?v=example",
+            title="Sintel - Full Animated Short Film - YouTube",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {
+                "paused": False, "currentTime": 0.4, "duration": 900,
+                "readyState": 2, "networkState": 2, "errorCode": None,
+                "clockAdvanced": False,
+            }},
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel", "search_site": "youtube"})),
+            "media:e7:play": ("Play the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "play"})),
+            "media:e7:pause": ("Pause the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "pause"})),
+            "wait-player": ("Wait for playback progress", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        client = FakeChoiceClient("wait-player")
+
+        D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(set(client.requests[0][1]), {"wait-player"})
+
+    def test_unchanged_wait_removes_repeat_and_leaves_recovery_to_d1(self):
+        previous = Observation(
+            "youtube-before-wait", "https://www.youtube.com/watch?v=example",
+            title="Sintel - YouTube",
+            candidates=("old-video",),
+            candidate_roles={"old-video": "video"},
+            candidate_media_state={"old-video": {
+                "paused": False, "currentTime": 0,
+                "readyState": 0, "networkState": 0, "errorCode": None,
+            }},
+        )
+        observation = Observation(
+            "youtube-after-wait", previous.url, title=previous.title,
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {
+                "paused": False, "currentTime": 0,
+                "readyState": 0, "networkState": 0, "errorCode": None,
+                "clockAdvanced": False,
+            }},
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel Blender Foundation official animated short film full video", "search_site": "youtube"})),
+            "wait-player": ("Wait for the player", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        history = (AgentStep(
+            Action("wait", previous.observation_id, parameters={"milliseconds": 1200}),
+            previous,
+            result=ActionResult(True, False, "wait completed"),
+            observation_after=observation,
+        ),)
+        client = FakeChoiceClient("navigate-search")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, history)
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters.get("mode"), "search")
+        self.assertIn("navigate-search", client.requests[0][1])
+        self.assertNotIn("wait-player", client.requests[0][1])
 
     def test_named_offscreen_same_origin_link_is_promoted_before_search_routes(self):
         target = "docs:o0"

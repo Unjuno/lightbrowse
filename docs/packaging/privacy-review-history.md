@@ -2,6 +2,12 @@
 
 This file preserves the dated probe records that were previously kept in [privacy-review.md](privacy-review.md). Use that page for the current summary and release decision. The archived status text and evidence retain their wording, source/package identities, and limitations; only the old page heading is marked as an archived record.
 
+## 2026-12-09 latest manual package idle probe (run 48190570417)
+
+Manual Windows run [48190570417](https://github.com/Unjuno/lightbrowse/actions/runs/48190570417) audited the package built from source commit `00f0b6b610fe651c1c7c17696cd81fdd2af24338`. `main.exe` SHA-256 is `d1b667effdd74ba486a2fc4d27f2ada82295db455b3c8110efb66faae6b66777`; the CI inventory SHA-256 is `9cf66e915145910554610167ea7fd228165448222efa136209f2ba8a4f8a77c5`. The 20-second `--no-microphone` probe exited normally with code 0 and found no sampled process-owned TCP sockets or UDP-local endpoints, no remaining child processes, and no files in monitored roots. The GitHub package artifact digest is recorded in the [Windows package history](windows-review-history.md); this ZIP was not independently downloaded and checked against its inventory.
+
+This verifies only isolated idle startup and default-page behavior. It does not include microphone input, ASR/D1 inference, model provisioning, user page text, active browsing, brief network connections, UDP remote destinations, TLS contents, detached/reparented helpers, or storage outside monitored roots. The package remains unsigned and is not privacy-cleared.
+
 ## 2026-12-09 current-source bilingual synthetic voice audit
 
 Ran `scripts/audit_source_voice_smoke.ps1` against source commit `c5d4556a688f8f35dc77021cc7e31dc6ef0f909f`, with a generated SAPI PCM WAV replayed through the production listener and routed ASR. D1 selected one navigation click for each request, and independent browser-state verification confirmed the local Downloads fixture destination. Both processes exited normally with no timeout, and `product_source_dirty` was false.

@@ -367,13 +367,12 @@ def offer_browser_actions(
             and current_youtube_results_match
             and needs_playback_sample(goal)
             and role == "link"
+            and re.search(r"(?:^|/)shorts(?:/|$)", observation.candidate_link_paths.get(element_id, ""), re.I)
             and element_id not in matching_youtube_result_ids
         ):
-            # On an already-matched YouTube results page, suppress unrelated
-            # visible titles (often sponsored clips) only when at least one
-            # candidate title shares a specific term with the user's query.
-            # If there is no visible textual match, retain all links so the
-            # user can still choose visually or D1 can ask for clarification.
+            # Prefer a full watch result over Shorts only when a textual match
+            # exists; do not use title-token matching to hide other candidates
+            # from D1's relevance decision.
             continue
         if needs_playback_sample(goal) and current_url.hostname == "www.youtube.com":
             if role in {"video", "audio"} and not youtube_watch_page:

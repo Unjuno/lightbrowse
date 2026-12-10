@@ -107,7 +107,7 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("wait-player", offer_browser_actions(starting_player, goal))
         self.assertNotIn("wait-player", offer_browser_actions(results, goal))
 
-    def test_youtube_playback_candidates_prioritize_visible_results_matching_query(self):
+    def test_youtube_playback_offers_result_links_for_d1_to_compare(self):
         goal = "Search YouTube for 'Kitbull Pixar SparkShorts film' and play a matching video."
         observation = Observation(
             "results", "https://www.youtube.com/results?search_query=Kitbull+Pixar+SparkShorts+film",
@@ -124,17 +124,35 @@ class BrowserActionTests(unittest.TestCase):
             candidate_roles={item: "link" for item in (
                 "sponsored", "sponsored-title", "kitbull-duration", "kitbull-title", "pixar-title"
             )} | {"search-filter": "button", "all-tab": "tab"},
+            candidate_bounds={"kitbull-duration": (300, 300, 40, 20)},
         )
 
         offered = offer_browser_actions(observation, goal)
 
         self.assertIn("click:kitbull-title", offered)
         self.assertIn("click:pixar-title", offered)
-        self.assertNotIn("click:sponsored", offered)
-        self.assertNotIn("click:sponsored-title", offered)
+        self.assertIn("click:sponsored", offered)
+        self.assertIn("click:sponsored-title", offered)
         self.assertNotIn("click:kitbull-duration", offered)
         self.assertNotIn("click:search-filter", offered)
         self.assertNotIn("click:all-tab", offered)
+
+    def test_youtube_playback_keeps_morphological_near_matches_for_d1(self):
+        goal = "Search YouTube for 'volcano lightning documentary' and play a matching video."
+        observation = Observation(
+            "results", "https://www.youtube.com/results?search_query=volcano+lightning+documentary",
+            candidates=("volcanic-result", "documentary-result"),
+            candidate_descriptions={
+                "volcanic-result": "link Volcanic Lightning Explained - Science Desk",
+                "documentary-result": "link Hunga Tonga eruption documentary - Earth Archive",
+            },
+            candidate_roles={"volcanic-result": "link", "documentary-result": "link"},
+        )
+
+        offered = offer_browser_actions(observation, goal)
+
+        self.assertIn("click:volcanic-result", offered)
+        self.assertIn("click:documentary-result", offered)
 
     def test_full_video_request_filters_youtube_shorts_when_a_matching_watch_result_exists(self):
         goal = "Search YouTube for 'Spring Blender movie' and play it."
