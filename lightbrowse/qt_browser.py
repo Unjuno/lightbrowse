@@ -407,7 +407,8 @@ class QtBrowser:
             focused = self._run_target_js(
                 f"(() => {{ const e=findTarget({encoded_id})?.element; if(!e)return 'stale-target'; "
                 f"if(e.ownerDocument.activeElement!==e)return 'focus-denied'; "
-                f"if({str(should_replace).lower()}){{if(e.isContentEditable)e.ownerDocument.execCommand('selectAll');else e.select();}} "
+                f"if({str(should_replace).lower()}){{if(e.isContentEditable){{const d=e.ownerDocument,s=d.getSelection(),r=d.createRange();"
+                "r.selectNodeContents(e);s.removeAllRanges();s.addRange(r);}else e.select();} "
                 "return true; })()",
                 timeout_ms,
             )

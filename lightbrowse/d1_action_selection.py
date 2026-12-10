@@ -35,6 +35,7 @@ from .goal_language import (
     matches_destination,
     normalized_target_terms,
     requests_media_discovery,
+    text_entry_postcondition,
 )
 
 _GENERIC_MEDIA_QUERY_TERMS = frozenset({
@@ -47,6 +48,15 @@ _GENERIC_MEDIA_QUERY_TERMS = frozenset({
 def _visible_link_label(description: str) -> str:
     label = re.sub(r"\s+destination=.*$", "", description.strip(), flags=re.IGNORECASE)
     return re.sub(r"^link\s+", "", label, flags=re.IGNORECASE).strip().casefold()
+
+
+def _visible_link_matches_title(description: str, title: str) -> bool:
+    label = _visible_link_label(description)
+    requested = title.strip().casefold()
+    return label == requested or any(
+        label.startswith(requested + delimiter)
+        for delimiter in (" — ", " – ", " - ")
+    )
 
 
 @dataclass(slots=True)
@@ -225,9 +235,10 @@ class D1ActionSelection:
                         choice_id: description
                         for choice_id, (description, action) in choices.items()
                         if action.action_type == "click"
-                        and _visible_link_label(
-                            observation.candidate_descriptions.get(action.target_id or "", "")
-                        ) == named_destination.strip().casefold()
+                        and _visible_link_matches_title(
+                            observation.candidate_descriptions.get(action.target_id or "", ""),
+                            named_destination,
+                        )
                     }
                 if observation.recovery_context and (
                     "unintended page" in observation.recovery_context.casefold()
@@ -321,9 +332,50 @@ class D1ActionSelection:
                             if action.action_type == "type_text"
                             and (not revealed_entry or action.target_id in newly_visible_editors)
                         }
+                        if len(entries) != 1 and entries and not revealed_entry:
+                            parsed_entry = text_entry_postcondition(goal)
+                            field_hint = parsed_entry[1] if parsed_entry else re.sub(
+                                r"[\"'“「『].*?[\"'”」』]", " ", goal
+                            )
+                            requested_field_terms = normalized_target_terms(field_hint)
+                            target_scores = {
+                                action.target_id: sum(
+                                    term in _candidate_search_terms(observation, action.target_id)
+                                    for term in requested_field_terms
+                                )
+                                for choice_id in entries
+                                for action in (choices[choice_id][1],)
+                                if action.target_id is not None
+                            }
+                            best_score = max(target_scores.values(), default=0)
+                            best_targets = {
+                                target_id for target_id, score in target_scores.items()
+                                if score == best_score and score > 0
+                            }
+                            if len(best_targets) == 1:
+                                entries = {
+                                    choice_id: description
+                                    for choice_id, description in entries.items()
+                                    if choices[choice_id][1].target_id in best_targets
+                                }
                         if len(entries) == 1 or (revealed_entry and 1 <= len(entries) <= 3):
                             route_options.update(entries)
                             direct_route_actions.update({key: key for key in entries})
+                    if group == "page" and named_destination and not explicit_query_terms:
+                        # A named page can be searched through a visible site's
+                        # own search field. Keep that concrete model-selected
+                        # action available at the route choice even when a long
+                        # page has more DOM targets than the later action list
+                        # can retain.
+                        named_page_searches = {
+                            choice_id: description
+                            for choice_id, (description, action) in choices.items()
+                            if action.action_type == "type_text"
+                            and choice_id.endswith(":named-destination")
+                        }
+                        if len(named_page_searches) == 1:
+                            route_options.update(named_page_searches)
+                            direct_route_actions.update({key: key for key in named_page_searches})
                     if group == "media" and explicit_playback:
                         playback_choices = {
                             choice_id: description
@@ -655,9 +707,49 @@ class D1ActionSelection:
                         if score == best_score
                     }
                     if best_named_links:
-                        route_options = dict(list(best_named_links.items())[:8])
-                        direct_route_actions = {choice_id: choice_id for choice_id in route_options}
-                        relevant_named_route_actions.update(route_options)
+                        named_site_search_actions = {
+                            choice_id: description
+                            for choice_id, (description, action) in offered.items()
+                            if (
+                                action.action_type == "type_text"
+                                and choice_id.endswith(":named-destination")
+                            ) or (
+                                action.action_type == "submit_search"
+                                and action.target_id in observation.candidate_roles
+                                and observation.candidate_roles[action.target_id] == "searchbox"
+                                and action.parameters.get("query", "").strip().casefold()
+                                == named_destination.strip().casefold()
+                            )
+                        }
+                        fully_matching_named_links = {
+                            choice_id: description
+                            for score, choice_id, description in named_link_scores
+                            if score == len(requested_named_terms)
+                        }
+                        if fully_matching_named_links:
+                            route_options = dict(list(fully_matching_named_links.items())[:8])
+                            direct_route_actions = {choice_id: choice_id for choice_id in route_options}
+                            relevant_named_route_actions.update(route_options)
+                            # Keep the site's search field as an alternative
+                            # to an exact visible link, but do not let generic
+                            # matches such as "RFC Standards" crowd it out.
+                            if len(named_site_search_actions) == 1:
+                                route_options.update(named_site_search_actions)
+                                direct_route_actions.update(
+                                    {choice_id: choice_id for choice_id in named_site_search_actions}
+                                )
+                        elif len(named_site_search_actions) == 1:
+                            # A named destination can be searched through the
+                            # current site even when broad link labels share
+                            # only a generic token with the requested name.
+                            route_options = dict(named_site_search_actions)
+                            direct_route_actions = {
+                                choice_id: choice_id for choice_id in named_site_search_actions
+                            }
+                        else:
+                            route_options = dict(list(best_named_links.items())[:8])
+                            direct_route_actions = {choice_id: choice_id for choice_id in route_options}
+                            relevant_named_route_actions.update(route_options)
             if len(unique_named_route_actions) == 1:
                 # The DOM has exactly one link whose visible name matches the
                 # explicitly requested destination. Keep D1 in control of whether

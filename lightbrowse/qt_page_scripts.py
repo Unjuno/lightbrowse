@@ -132,8 +132,42 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       return copy.textContent.trim();
     }).filter(Boolean).join(' ');
     const visibleLabel = tag === 'textarea' || el.isContentEditable ? '' : el.innerText;
-    const label = (referencedLabel || el.getAttribute('aria-label') || nativeLabel || visibleLabel
+    let label = (referencedLabel || el.getAttribute('aria-label') || nativeLabel || visibleLabel
         || el.getAttribute('placeholder') || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 120);
+    // Some rich-text editors hide their labeled textarea and expose an
+    // unlabeled contenteditable surface beside it. Inherit the hidden field's
+    // accessible name only when the nearest shared wrapper has exactly one
+    // named hidden text control; do not guess across unrelated controls.
+    if (!label && el.isContentEditable) {
+      let wrapper = el.parentElement;
+      for (let depth = 0; wrapper && depth < 8 && !label; depth++, wrapper = wrapper.parentElement) {
+        const namedHiddenControls = [...wrapper.querySelectorAll('textarea,input:not([type]),input[type="text"]')]
+          .filter(control => {
+            if (control === el) return false;
+            const controlStyle = doc.defaultView.getComputedStyle(control);
+            const controlRect = control.getBoundingClientRect();
+            const hidden = controlStyle.display === 'none' || controlStyle.visibility === 'hidden'
+              || controlRect.width <= 0 || controlRect.height <= 0;
+            if (!hidden) return false;
+            const ids = (control.getAttribute('aria-labelledby') || '').split(/\s+/);
+            const labelled = ids.map(id => (root.getElementById?.(id) || doc.getElementById(id))?.textContent?.trim() || '')
+              .filter(Boolean).join(' ');
+            const native = Array.from(control.labels || [], item => item.textContent.trim()).filter(Boolean).join(' ');
+            return Boolean((labelled || control.getAttribute('aria-label') || native
+              || control.getAttribute('placeholder') || control.getAttribute('title') || '').trim());
+          });
+        if (namedHiddenControls.length === 1) {
+          const control = namedHiddenControls[0];
+          const ids = (control.getAttribute('aria-labelledby') || '').split(/\s+/);
+          const labelled = ids.map(id => (root.getElementById?.(id) || doc.getElementById(id))?.textContent?.trim() || '')
+            .filter(Boolean).join(' ');
+          const native = Array.from(control.labels || [], item => item.textContent.trim()).filter(Boolean).join(' ');
+          label = (labelled || control.getAttribute('aria-label') || native
+            || control.getAttribute('placeholder') || control.getAttribute('title') || '').trim();
+        }
+      }
+      label = label.replace(/\s+/g, ' ').slice(0, 120);
+    }
     if (candidates.length >= 120) { omitted++; continue; }
     const id = `${token}:e${candidates.length}`;
     el.setAttribute('data-lightbrowse-id', id);
@@ -162,7 +196,18 @@ _OBSERVE_JS = "(() => {\n" + _FRAME_DOCUMENTS_JS + r"""
       else if (el.isContentEditable) formValue = el.innerText || '';
       else if ('value' in el) formValue = String(el.value || '').slice(0, 500);
     }
-    const hit = doc.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    // Test the center of the portion that is actually inside this document's
+    // viewport. A large editor can extend below the fold while remaining
+    // directly clickable; using its offscreen geometric center makes
+    // elementFromPoint return null and incorrectly marks the whole control as
+    // occluded.
+    const hitLeft = Math.max(rect.left, 0);
+    const hitTop = Math.max(rect.top, 0);
+    const hitRight = Math.min(rect.right, doc.defaultView.innerWidth);
+    const hitBottom = Math.min(rect.bottom, doc.defaultView.innerHeight);
+    const hit = hitRight > hitLeft && hitBottom > hitTop
+      ? doc.elementFromPoint((hitLeft + hitRight) / 2, (hitTop + hitBottom) / 2)
+      : null;
     const rootNode = el.getRootNode();
     const shadowHost = rootNode && rootNode.host;
     const centerReceivesPointer = Boolean(hit && (hit === el || el.contains(hit) || hit === shadowHost));

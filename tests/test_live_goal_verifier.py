@@ -29,6 +29,10 @@ class LiveGoalVerifierTests(unittest.TestCase):
             named_open_target("Open the Downloads page on the official Python website."),
             "Downloads",
         )
+        self.assertEqual(
+            named_open_target("Open RFC 9703 from the RFC Editor directory."),
+            "RFC 9703",
+        )
 
     def test_named_open_target_extracts_a_quoted_link_title(self):
         self.assertEqual(
@@ -40,6 +44,14 @@ class LiveGoalVerifierTests(unittest.TestCase):
         self.assertEqual(
             named_open_target("Open the official Python website."),
             "official Python",
+        )
+
+    def test_named_open_target_extracts_an_unquoted_link_title_after_context(self):
+        self.assertEqual(
+            named_open_target(
+                "From the Python standard library index, open the link titled socket."
+            ),
+            "socket",
         )
 
     def test_japanese_named_text_field_accepts_the_spoken_field_suffix(self):

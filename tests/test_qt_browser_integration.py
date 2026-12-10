@@ -93,6 +93,27 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(any(action.action_type == "click" and action.target_id == continue_button
                             for _label, action in offered.values()))
 
+    def test_partially_visible_editor_is_not_marked_occluded_by_offscreen_center(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Partially visible editor</title>
+            <div id="editor" contenteditable="true" aria-label="Draft editor"
+              style="position:absolute;top:550px;left:20px;width:400px;height:300px">Draft</div>"""
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        editor = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        self.assertTrue(observation.candidate_visible[editor])
+        self.assertFalse(observation.candidate_occluded[editor])
+        actions = offer_browser_actions(observation, 'Replace the Draft editor with "Updated draft".')
+        self.assertTrue(any(action.action_type == "type_text" and action.target_id == editor
+                            for _label, action in actions.values()))
+
     def test_offscreen_link_ranking_keeps_exact_name_ahead_of_common_title_terms(self):
         links = "".join(
             f"<a href='/module{index}.html' style='position:absolute;top:{1200 + index * 200}px'>"
@@ -1276,6 +1297,30 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         )
         self.assertEqual(updated.form_values[updated_target], "Draft response")
 
+    def test_visible_contenteditable_inherits_name_from_unique_hidden_backing_field(self):
+        self.view.setHtml(
+            """<!doctype html><title>Editor fixture</title>
+            <div id="editor-shell">
+              <textarea aria-label="Wikitext source editor" style="display:none"></textarea>
+              <div contenteditable="true" role="textbox" class="cm-content">Initial draft</div>
+            </div>""",
+            QUrl("https://editor-fixture.invalid/edit"),
+        )
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_form_values=True)
+        editor_id = next(
+            candidate_id for candidate_id, role in observation.candidate_roles.items()
+            if role == "textbox"
+        )
+
+        self.assertEqual(observation.candidate_descriptions[editor_id], "textbox Wikitext source editor")
+        self.assertEqual(observation.form_values[editor_id], "Initial draft")
+
     def test_type_text_uses_trusted_input_for_controlled_contenteditable_editor(self):
         setup = self.browser._run_js(
             "(() => { const e=document.querySelector('#notes'); let model='Initial note'; "
@@ -1299,6 +1344,27 @@ class QtBrowserIntegrationTests(unittest.TestCase):
                          "統制エディターの入力")
         self.assertEqual(self.browser._run_js("document.querySelector('#notes').dataset.trustedInput", 3000),
                          "true")
+
+    def test_type_text_replaces_contenteditable_when_select_all_command_is_unsupported(self):
+        disabled = self.browser._run_js(
+            "(() => { const original=document.execCommand.bind(document); "
+            "document.execCommand=(command,...args)=>command==='selectAll'?false:original(command,...args); "
+            "return true; })()",
+            3000,
+        )
+        self.assertTrue(disabled)
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target,
+                   {"text": "Replacement draft", "replace": True}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').innerText", 3000),
+                         "Replacement draft")
 
     def test_scroll_action_changes_scroll_position_and_observation(self):
         observation = self.browser.observe()

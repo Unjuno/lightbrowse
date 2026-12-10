@@ -704,6 +704,42 @@ class BrowserActionTests(unittest.TestCase):
             set(SUPPORTED_KEYS),
         )
 
+    def test_focused_text_control_does_not_offer_unrequested_shortcuts_for_text_entry(self):
+        observation = Observation(
+            "focused-editor-entry", "https://example.test/edit",
+            candidates=("editor",),
+            candidate_descriptions={"editor": "textbox Source editor"},
+            candidate_roles={"editor": "textbox"},
+            focused_candidate="editor",
+        )
+
+        offered = offer_browser_actions(observation, 'Type "Draft text" into the source editor.')
+
+        self.assertIn("type:editor:quoted-0", offered)
+        self.assertFalse(any(choice_id.startswith("key:") for choice_id in offered))
+
+    def test_occluded_focused_editor_does_not_offer_keyboard_actions(self):
+        observation = Observation(
+            "occluded-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("editor", "intro"),
+            candidate_descriptions={
+                "editor": "textbox div",
+                "intro": "button 編集の開始",
+            },
+            candidate_roles={"editor": "textbox", "intro": "button"},
+            candidate_occluded={"editor": True, "intro": False},
+            focused_candidate="editor",
+        )
+
+        offered = offer_browser_actions(
+            observation,
+            "Type 'An unsent note' into the Wikipedia sandbox source editor. Do not submit.",
+        )
+
+        self.assertFalse(any(choice_id.startswith("key:") for choice_id in offered))
+        self.assertNotIn("type:editor:quoted-0", offered)
+        self.assertIn("click:intro", offered)
+
 
 if __name__ == "__main__":
     unittest.main()

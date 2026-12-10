@@ -19,6 +19,7 @@ Machine-readable evaluation artifacts are grouped under [`data/`](data/): versio
 ## Evaluation entry points
 
 - `scripts/run_local_browser_evaluation.py` runs the browser suite.
+- `scripts/audit_browser_holdout_disjointness.py` compares a proposed browser or recovery manifest with prior manifest roots before model execution.
 - `scripts/score_browser_holdout.py` scores browser and recovery results, counts completion claims from both the status and boolean fields, and rejects inconsistent or unknown result statuses.
 - `scripts/record_voice_holdout.py`, `scripts/freeze_voice_holdout.py`, `scripts/run_voice_holdout.py`, and `scripts/score_voice_holdout.py` collect, freeze, execute, and score human speech metadata/audio held outside Git. The runner executes positive cases only against loopback fixtures, hashes input audio before inference, and writes sanitized result rows only.
 - `lightbrowse/voice_fixtures.py` defines the 50 fixed Japanese/English browser-state contracts consumed by the holdout scorer; it does not execute browser tasks.

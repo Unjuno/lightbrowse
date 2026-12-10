@@ -33,7 +33,7 @@ Keep these boundaries descriptive, not absolute: when moving a responsibility, u
 
 ## Evaluation data and generated files
 
-The many numbered files in `docs/evaluation/data/` are versioned evaluation inputs and selected sanitized results, not disposable build output. Keep frozen manifests and their result summaries immutable; create a new version when acceptance cases change. Older generators are archived for reproducibility, while full traces, participant audio, consent records, model weights, and package artifacts stay outside Git. The evaluation index identifies which run is current; do not infer that from the largest filename suffix alone.
+The many numbered files in `docs/evaluation/data/` are versioned evaluation inputs and selected sanitized results, not disposable build output. Keep frozen manifests and their result summaries immutable; create a new version when acceptance cases change. The current browser/recovery generator entry points are indexed in `scripts/README.md`; older generators are archived for reproducibility. Full traces, participant audio, consent records, model weights, and package artifacts stay outside Git. The evaluation index identifies which run is current; do not infer that from the largest filename suffix alone.
 
 Before moving or deleting a script or build input, search its references in `.github/workflows/`, the documentation indexes, and packaging scripts. Update every caller and index in the same change. The script and test indexes are intended to enumerate the current top-level entry points and test modules.
 

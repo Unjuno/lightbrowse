@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 from .agent_loop_types import Action, Observation, SUPPORTED_KEYS, TEXT_FIELD_KEYS
 from .goal_language import (
     explicit_media_volume, explicit_search_query, explicit_search_site, explicit_scroll_direction, explicit_url,
-    matches_destination, named_open_target, needs_playback_sample, SEARCH_RESULT_HOSTS, text_entry_postcondition,
+    is_select_all_request, matches_destination, named_open_target, needs_playback_sample, SEARCH_RESULT_HOSTS, text_entry_postcondition,
 )
 
 
@@ -21,6 +21,11 @@ _COMMAND_LIKE_REQUEST = re.compile(
     re.IGNORECASE,
 )
 _TEXT_FIELD_KEYS = TEXT_FIELD_KEYS
+_KEYBOARD_REQUEST = re.compile(
+    r"\b(?:press|keyboard|shortcut|select all|select and replace)\b|"
+    r"キーを押|キーボード|全選択|ショートカット",
+    re.IGNORECASE,
+)
 _VISUAL_GRID_SIZE = 3
 _GRID_VERTICAL = ("top", "middle", "bottom")
 _GRID_HORIZONTAL = ("left", "center", "right")
@@ -269,7 +274,16 @@ def offer_browser_actions(
         and ("search" in focused_description or "検索" in focused_description)
         and explicit_query is not None
     )
-    if focused_role in {"textbox", "searchbox", "textarea", "contenteditable", "combobox"} and not focused_is_requested_search:
+    focused_target_is_actionable = (
+        observation.focused_candidate in observation.candidates
+        and observation.candidate_occluded.get(observation.focused_candidate) is not True
+    )
+    if (
+        focused_target_is_actionable
+        and focused_role in {"textbox", "searchbox", "textarea", "contenteditable", "combobox"}
+        and not focused_is_requested_search
+        and (_KEYBOARD_REQUEST.search(goal) or is_select_all_request(goal))
+    ):
         for key in _TEXT_FIELD_KEYS:
             key_id = key.lower().replace("+", "-")
             add(

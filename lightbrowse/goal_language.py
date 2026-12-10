@@ -122,9 +122,9 @@ SEARCH_RESULT_HOSTS = frozenset({
 })
 
 _EN_TITLED_LINK_OPEN = re.compile(
-    r"^(?:please\s+)?(?:open|click|follow)\s+(?:the\s+)?"
+    r"\b(?:please\s+)?(?:open|click|follow)\s+(?:the\s+)?"
     r"(?:[A-Za-z][\w.-]*\s+)*(?:link|entry|item)\s+titled\s+"
-    r"['\"\u201c](?P<target>.+?)['\"\u201d][.!]?\s*$",
+    r"(?:['\"\u201c](?P<quoted_target>.+?)['\"\u201d]|(?P<plain_target>[^.!?]+?))[.!]?\s*$",
     re.IGNORECASE,
 )
 
@@ -445,12 +445,25 @@ def with_approved_search_query(goal: str, search_site: str, approved_query: str)
 
 def named_open_target(goal: str) -> str | None:
     text = goal.strip()
-    match = _EN_TITLED_LINK_OPEN.fullmatch(text) or _EN_OPEN.search(text)
+    titled_link = _EN_TITLED_LINK_OPEN.search(text)
+    if titled_link:
+        target = titled_link.group("quoted_target") or titled_link.group("plain_target")
+        return target.strip().strip("\"'「」『』") or None
+    match = _EN_OPEN.search(text)
     if not match:
         match = _JA_OPEN.search(text)
     if not match:
         return None
     target = match.groupdict().get("target") or match.group(1)
+    # Ignore a source location after the requested page name: "Open RFC 9703
+    # from the RFC Editor directory" names the RFC as the destination, not the
+    # whole directory phrase as searchable text.
+    target = re.sub(
+        r"\s+(?:from|via)\s+(?:the\s+)?(?:[\w.-]+\s+)*(?:directory|index|catalog(?:ue)?|list)$",
+        "",
+        target,
+        flags=re.IGNORECASE,
+    )
     return target.strip().strip("\"'「」『』") or None
 
 def normalized_target_terms(target: str) -> tuple[str, ...]:

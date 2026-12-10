@@ -225,22 +225,55 @@ class D1PlannerTests(unittest.TestCase):
 
         self.assertEqual(action.action_type, "type_text")
         self.assertEqual(action.parameters["text"], "heapq")
-        self.assertIn("type:e9:quoted-0", client.requests[0][1])
+
+    def test_named_page_can_offer_d1_a_visible_site_search_even_after_many_links(self):
+        observation = Observation(
+            "rfc-home", "https://www.rfc-editor.org/", title="RFC Editor",
+            candidates=tuple([f"rfc:e{index}" for index in range(12)] + ["rfc:e12"]),
+            candidate_roles={**{f"rfc:e{index}": "link" for index in range(12)}, "rfc:e12": "searchbox"},
+            candidate_descriptions={
+                **{f"rfc:e{index}": f"link RFC section {index}" for index in range(12)},
+                "rfc:e12": "searchbox Find an RFC",
+            },
+            candidate_search_same_origin={"rfc:e12": True},
+            form_values={"rfc:e12": ""},
+        )
+        goal = "Open RFC 9308."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("type:e12:named-destination")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "rfc:e12")
+        self.assertEqual(action.parameters["text"], "RFC 9308")
+        self.assertIn("type:e12:named-destination", client.requests[0][1])
+        self.assertFalse(any(key.startswith("click:") for key in client.requests[0][1]))
         self.assertNotIn("address_bar", client.requests[0][1])
 
-        populated = replace(
-            observation, observation_id="docs-after-type", focused_candidate="docs:e9",
-            form_values={"docs:e9": "heapq"},
+    def test_named_page_route_preserves_exact_focused_site_search_submission(self):
+        observation = Observation(
+            "rfc-home-filled", "https://www.rfc-editor.org/", title="RFC Editor",
+            candidates=tuple([f"rfc:e{index}" for index in range(12)] + ["rfc:e12"]),
+            candidate_roles={**{f"rfc:e{index}": "link" for index in range(12)}, "rfc:e12": "searchbox"},
+            candidate_descriptions={
+                **{f"rfc:e{index}": f"link RFC section {index}" for index in range(12)},
+                "rfc:e12": "searchbox Find an RFC",
+            },
+            candidate_search_same_origin={"rfc:e12": True},
+            focused_candidate="rfc:e12",
+            form_values={"rfc:e12": "RFC 9308"},
         )
-        follow_up_offers = offer_browser_actions(populated, goal)
-        self.assertIn("submit-named-search:e9", follow_up_offers)
-        submit_client = FakeChoiceClient("submit-named-search:e9")
-        submit = D1Planner(submit_client, lambda _observation: follow_up_offers).decide(
-            goal, populated, ()
-        )
-        self.assertEqual(submit.action_type, "submit_search")
-        self.assertEqual(submit.parameters["query"], "heapq")
-        self.assertIn("submit-named-search:e9", submit_client.requests[0][1])
+        goal = "Open RFC 9308."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("submit-named-search:e12")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "submit_search")
+        self.assertEqual(action.parameters["query"], "RFC 9308")
+        self.assertIn("submit-named-search:e12", client.requests[0][1])
+        self.assertFalse(any(key.startswith("click:") for key in client.requests[0][1]))
 
     def test_named_page_lookup_does_not_type_into_non_search_fields(self):
         observation = Observation(
@@ -432,6 +465,78 @@ class D1PlannerTests(unittest.TestCase):
         self.assertNotIn("use_current_page", route_choices)
         self.assertNotIn("navigate-search", route_choices)
 
+    def test_exact_editor_hint_routes_past_unrelated_site_search_box(self):
+        observation = Observation(
+            "wiki-explicit-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:search", "wiki:editor"),
+            candidate_descriptions={
+                "wiki:search": "searchbox Search Wikipedia",
+                "wiki:editor": "textbox Wikitext source editor",
+            },
+            candidate_roles={"wiki:search": "searchbox", "wiki:editor": "textbox"},
+        )
+        value = "Unsent editor observation check: record the blue cedar sample EC-731 and leave it as a draft."
+        goal = f'Type exactly "{value}" into the Wikitext source editor and leave the draft unsent.'
+        offered = offer_browser_actions(observation, goal)
+        editor_action_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:editor"
+        )
+        client = FakeChoiceClient(editor_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:editor"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn(editor_action_id, client.requests[0][1])
+        self.assertNotIn("type:wiki:search:quoted-0", client.requests[0][1])
+
+    def test_unique_visible_generic_editor_keeps_exact_text_action_as_model_choice(self):
+        observation = Observation(
+            "wiki-generic-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1", "wiki:e2"),
+            candidate_descriptions={
+                "wiki:e0": "link Read",
+                "wiki:e1": "link View history",
+                "wiki:e2": "textbox div",
+            },
+            candidate_roles={"wiki:e0": "link", "wiki:e1": "link", "wiki:e2": "textbox"},
+        )
+        value = "A short unsent field note for the archive desk."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        text_action_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:e2"
+        )
+        client = FakeChoiceClient(text_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:e2"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn(text_action_id, client.requests[0][1])
+        self.assertIn("use_current_page", client.requests[0][1])
+
+    def test_multiple_possible_editors_do_not_get_collapsed_to_one_by_role(self):
+        observation = Observation(
+            "wiki-ambiguous-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1"),
+            candidate_descriptions={"wiki:e0": "textbox div", "wiki:e1": "textarea div"},
+            candidate_roles={"wiki:e0": "textbox", "wiki:e1": "textarea"},
+        )
+        value = "A short unsent field note for review."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("ask_user")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertIn("use_current_page", client.requests[0][1])
+        self.assertNotIn("type:e0:quoted-0", client.requests[0][1])
+        self.assertNotIn("type:e1:quoted-0", client.requests[0][1])
+
     def test_explicit_entry_survives_page_route_with_many_other_controls(self):
         candidate_ids = tuple(f"wiki:e{index}" for index in range(38))
         descriptions = {
@@ -497,6 +602,11 @@ class D1PlannerTests(unittest.TestCase):
         goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
         offered = offer_browser_actions(observation, goal)
         self.assertIn("type:e37:quoted-0", offered)
+        for index in range(18):
+            offered[f"key:e37:{index}"] = (
+                f"Press an unrelated editing shortcut {index}",
+                Action("press_key", observation.observation_id, candidate_ids[-1], {"key": "TAB"}),
+            )
         self.assertGreater(
             sum(action.target_id == candidate_ids[-1] for _description, action in offered.values()),
             16,
@@ -1025,6 +1135,28 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual((result.action_type, result.target_id), ("click", "downloads"))
         self.assertEqual(len(client.requests), 1)
         self.assertEqual(set(client.requests[0][1]), {"click:downloads"})
+
+    def test_titled_link_goal_with_context_keeps_the_exact_title_as_a_choice(self):
+        observation = Observation(
+            "stdlib-index", "https://docs.python.org/3/library/",
+            candidates=("socket", "test-socket", "socketserver"),
+            candidate_descriptions={
+                "socket": "link socket — Low-level networking interface destination=/3/library/socket.html",
+                "test-socket": "link test.support.socket_helper — Utilities for socket tests destination=/3/library/test.html",
+                "socketserver": "link socketserver — A framework for network servers destination=/3/library/socketserver.html",
+            },
+            candidate_roles={"socket": "link", "test-socket": "link", "socketserver": "link"},
+        )
+        goal = "From the Python standard library index, open the link titled socket."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:socket")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "socket"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn("click:socket", client.requests[0][1])
+        self.assertNotIn("click:test-socket", client.requests[0][1])
 
     def test_focused_select_all_request_offers_shortcut_without_unrelated_keys(self):
         observation = Observation(
