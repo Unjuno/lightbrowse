@@ -44,6 +44,11 @@ _GENERIC_MEDIA_QUERY_TERMS = frozenset({
 })
 
 
+def _visible_link_label(description: str) -> str:
+    label = re.sub(r"\s+destination=.*$", "", description.strip(), flags=re.IGNORECASE)
+    return re.sub(r"^link\s+", "", label, flags=re.IGNORECASE).strip().casefold()
+
+
 @dataclass(slots=True)
 class D1PreparedDecision:
     """Inputs prepared from one fresh observation before D1 selects a route/action."""
@@ -217,8 +222,9 @@ class D1ActionSelection:
                         choice_id: description
                         for choice_id, (description, action) in choices.items()
                         if action.action_type == "click"
-                        and observation.candidate_descriptions.get(action.target_id or "", "").casefold()
-                        == f"link {named_destination.strip()}".casefold()
+                        and _visible_link_label(
+                            observation.candidate_descriptions.get(action.target_id or "", "")
+                        ) == named_destination.strip().casefold()
                     }
                 if observation.recovery_context and (
                     "unintended page" in observation.recovery_context.casefold()

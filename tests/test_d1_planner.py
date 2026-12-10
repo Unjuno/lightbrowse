@@ -405,6 +405,81 @@ class D1PlannerTests(unittest.TestCase):
         self.assertIn("type:field-19", client.requests[1][1])
         self.assertLessEqual(len(client.requests[1][1]), 17)
 
+    def test_unique_explicit_entry_skips_competing_current_page_route(self):
+        observation = Observation(
+            "wiki-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1"),
+            candidate_descriptions={
+                "wiki:e0": "textbox Search Wikipedia",
+                "wiki:e1": "textbox Wikipedia sandbox source editor",
+            },
+            candidate_roles={"wiki:e0": "searchbox", "wiki:e1": "textbox"},
+        )
+        goal = 'Enter "A short test draft" in the Wikipedia sandbox source editor.'
+        offered = offer_browser_actions(observation, goal)
+        entry_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:e1"
+        )
+        client = FakeChoiceClient(entry_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:e1"))
+        self.assertEqual(len(client.requests), 1)
+        route_choices = client.requests[0][1]
+        self.assertIn(entry_id, route_choices)
+        self.assertNotIn("use_current_page", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+
+    def test_explicit_entry_survives_page_route_with_many_other_controls(self):
+        candidate_ids = tuple(f"wiki:e{index}" for index in range(38))
+        descriptions = {
+            target: f"link Wikipedia navigation section {index}"
+            for index, target in enumerate(candidate_ids[:-1])
+        }
+        descriptions[candidate_ids[-1]] = "textarea Wikitext source editor"
+        roles = {target: "link" for target in candidate_ids[:-1]}
+        roles[candidate_ids[-1]] = "textarea"
+        observation = Observation(
+            "wiki-crowded-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=candidate_ids, candidate_descriptions=descriptions, candidate_roles=roles,
+        )
+        value = "A short unsent sandbox note."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = {
+            f"click:e{index}": (
+                f"Follow visible Wikipedia navigation section {index}",
+                Action("click", observation.observation_id, candidate_ids[index]),
+            )
+            for index in range(37)
+        }
+        offered["click:e37"] = (
+            "Focus the visible Wikipedia sandbox source editor",
+            Action("click", observation.observation_id, candidate_ids[-1]),
+        )
+        offered["type:e37:quoted-0"] = (
+            f"Replace text in the sandbox source editor with the exact text: {value}",
+            Action("type_text", observation.observation_id, candidate_ids[-1], {"text": value, "replace": True}),
+        )
+        offered["navigate-search"] = (
+            "Search the web",
+            Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": goal}),
+        )
+        offered["ask-user"] = (
+            "Ask the user to clarify",
+            Action("ask_user", observation.observation_id),
+        )
+        client = FakeChoiceClient(["use_current_page", "type:e37:quoted-0"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "wiki:e37")
+        self.assertIn("type:e37:quoted-0", client.requests[0][1])
+        self.assertIn("type:e37:quoted-0", client.requests[1][1])
+
+
     def test_scroll_history_identifies_a_newly_visible_editor(self):
         before = Observation("top", "https://example.test/edit", scroll_y=0)
         after = Observation(
@@ -610,6 +685,29 @@ class D1PlannerTests(unittest.TestCase):
         criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
         self.assertIn("click:link-about", criteria)
         self.assertNotIn("click:link-home", criteria)
+
+    def test_named_destination_exact_label_ignores_route_metadata_suffix(self):
+        requested = "Alder dune station gust report"
+        goal = f"Open the '{requested}' page."
+        observation = Observation(
+            "obs-archive-choice", "https://example.test/",
+            candidates=("archived", "requested"),
+            candidate_descriptions={
+                "archived": f"link Archived copy — {requested} destination=/retired",
+                "requested": f"link {requested} destination=/goal",
+            },
+            candidate_roles={"archived": "link", "requested": "link"},
+            candidate_link_paths={"archived": "/retired", "requested": "/goal"},
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:requested")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "requested"))
+        route_choices = client.requests[0][1]
+        self.assertIn("click:requested", route_choices)
+        self.assertNotIn("click:archived", route_choices)
 
     def test_named_destination_can_match_a_generic_link_label_by_same_origin_path(self):
         goal = "Open the 'Promise.all' page."
