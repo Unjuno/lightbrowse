@@ -7,14 +7,14 @@
 2. Use the protocol and data index below to reproduce a particular check.
 3. Consult [historical evaluation log](history.md) for dated runs and superseded results. It is provenance, not a second status ledger.
 
-- [Current release status](current-status.md) — dated evidence and open release gates. Treat this as the status ledger.
+- [Current release status](current-status.md) — concise release decision, latest gate evidence, and open blockers. Treat this as the status ledger.
 - [Historical evaluation log](history.md) — preserved run-by-run records; historical scores are not fresh acceptance results.
 - [Voice collection protocol](voice-collection-protocol.md) — consent, private storage, and the positive/negative human speech set.
 - [Japanese voice prompts](japanese-voice-recording-prompts.md) and [English voice prompts](english-voice-recording-prompts.md) — fixed task prompts and expected observations.
 - [Voice dataset assessment](voice-dataset-assessment.md) and [dataset review](voice-dataset-review.md) — corpus suitability and rights findings.
 - [Speech data suitability](speech-data-suitability.md) — reviewed sources and usage boundaries.
 - [Voice smoke notes](voice-smokes-2026-12-01.md) — synthetic development regressions, not human acceptance.
-Machine-readable evaluation artifacts are grouped under [`data/`](data/): versioned browser and recovery manifests, sanitized score summaries, and package/dependency audit snapshots. Their numbered versions are historical inputs, not necessarily current acceptance sets. Use the current status ledger to identify the latest accepted runs; full result traces remain outside Git. Historical generators are in [`scripts/archive/holdout_generators/`](../../scripts/archive/holdout_generators/).
+Machine-readable evaluation artifacts are grouped under [`data/`](data/): versioned browser and recovery manifests, sanitized score summaries, and package/dependency audit snapshots. Their numbered versions are historical inputs, not necessarily current acceptance sets. Use the current status ledger to identify the latest run and its gate state; full result traces remain outside Git. Historical run-by-run detail belongs in [history](history.md), and historical generators are in [`scripts/archive/holdout_generators/`](../../scripts/archive/holdout_generators/).
 
 ## Evaluation entry points
 

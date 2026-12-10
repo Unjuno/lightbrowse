@@ -134,6 +134,8 @@ class D1ActionSelection:
         route_choice = None
         route_raw = None
         direct_route_actions: dict[str, str] = {}
+        route_options: dict[str, str] = {}
+        selected_route_actions: dict[str, tuple[str, Action]] = {}
         explicit_playback = bool(re.search(r"一時停止|再生|\b(?:play|pause|resume)\b", goal, re.I))
         if self._strategy == "flat":
             # Evaluation option: let D1 choose the exact operation in one typed
@@ -930,11 +932,12 @@ class D1ActionSelection:
             # belong to the selected family. The model may choose the family
             # instead of that action; its exact-action follow-up must still be
             # able to select the same candidate.
-            selected_offers.update({
+            selected_route_actions = {
                 choice_id: grouped[selected_group][choice_id]
-                for choice_id in direct_route_actions
+                for choice_id in route_options
                 if choice_id in grouped[selected_group]
-            })
+            }
+            selected_offers.update(selected_route_actions)
         else:
             selected_group = next(iter(grouped), None)
             selected_offers = dict(grouped.get(selected_group, {}))
@@ -964,10 +967,9 @@ class D1ActionSelection:
             observation,
             goal=goal,
             priority_target_ids=tuple(
-                selected_offers[choice_id][1].target_id
-                for choice_id in direct_route_actions
-                if choice_id in selected_offers
-                and selected_offers[choice_id][1].target_id is not None
+                action.target_id
+                for _description, action in selected_route_actions.values()
+                if action.target_id is not None
             ),
         )
         descriptions = {choice_id: description for choice_id, (description, _) in selected_offers.items()}
