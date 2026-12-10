@@ -246,8 +246,11 @@ def validate(manifest: dict) -> list[str]:
             start_url = case.get("start_url", "")
             start = urlsplit(start_url)
             finals = case.get("allowed_final_urls", case.get("allowed_destinations", []))
+            initial_position = case.get("initial_scroll_position", "top")
             if direction not in {"top", "bottom"}:
                 fail("public scroll request must name the top or bottom page boundary")
+            if initial_position not in {"top", "bottom"}:
+                fail("public scroll initial position must be top or bottom")
             if (environment != "public" or not start_url or start_url not in finals
                     or start.scheme != "https" or not start.hostname or start.username or start.password):
                 fail("public scroll must remain on its declared HTTPS starting page")
@@ -267,6 +270,11 @@ def validate(manifest: dict) -> list[str]:
                     fail("public form entry must target a text-only editable control")
                 if not isinstance(entry.get("target_description_contains"), str) or not entry["target_description_contains"].strip():
                     fail("public form entry must identify the intended editable control")
+                if entry.get("host") == "en.wikipedia.org":
+                    if "do not submit" not in goal.casefold():
+                        fail("Wikipedia draft goals must explicitly say do not submit")
+                    if "source editor" not in entry["target_description_contains"].casefold():
+                        fail("Wikipedia draft policy must identify the source editor")
                 if not isinstance(entry.get("text"), str) or not entry["text"].strip() or entry["text"] not in goal:
                     fail("public form entry value must be nonempty and explicitly present in the goal")
                 matching_checks = [c for c in checks if c.get("field") == "form_value"

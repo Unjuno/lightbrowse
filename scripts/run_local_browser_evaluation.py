@@ -491,6 +491,27 @@ def load_public_start_page(browser, url, *, max_attempts=3):
     )
 
 
+def initialize_public_scroll_position(browser, position):
+    """Apply and verify a frozen public-page starting viewport before D1 observes it."""
+    if position not in {"top", "bottom"}:
+        raise ValueError("Initial public scroll position must be top or bottom")
+    target = (
+        "0" if position == "top"
+        else "Math.max(0, document.documentElement.scrollHeight - window.innerHeight)"
+    )
+    browser._run_js(
+        f"(() => {{ window.scrollTo(0, {target}); return true; }})()", 3000,
+    )
+    _wait_before_public_retry(100)
+    condition = (
+        "window.scrollY <= 2" if position == "top"
+        else "document.documentElement.scrollHeight - window.innerHeight - window.scrollY <= 2"
+    )
+    verified = browser._run_js(f"(() => {condition})()", 3000)
+    if verified is not True:
+        raise RuntimeError(f"Could not initialize the public page at the {position}")
+
+
 def load_local_start_page(browser, url, *, max_attempts=3):
     """Retry transient local-fixture startup failures before model execution."""
     for attempt in range(1, max_attempts + 1):
@@ -657,6 +678,9 @@ def run_case(
     try:
         if is_public:
             _, public_start_attempts = load_public_start_page(browser, case["start_url"])
+            initial_scroll_position = case.get("initial_scroll_position")
+            if initial_scroll_position is not None:
+                initialize_public_scroll_position(browser, initial_scroll_position)
         elif case.get("routes") is not None:
             history_server = serve_routes(case["routes"])
             origin = f"http://127.0.0.1:{history_server.server_port}"

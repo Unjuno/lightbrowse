@@ -1,14 +1,44 @@
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
 from scripts.run_local_browser_evaluation import (
-    load_local_start_page, load_public_start_page, serve_routes,
+    initialize_public_scroll_position, load_local_start_page,
+    load_public_start_page, serve_routes,
 )
 
 
 class EvaluationRouteFixtureTests(unittest.TestCase):
+    def test_initial_public_scroll_position_is_applied_and_verified(self):
+        browser = Mock()
+        browser._run_js.side_effect = [True, True]
+        with patch("scripts.run_local_browser_evaluation._wait_before_public_retry") as wait:
+            initialize_public_scroll_position(browser, "bottom")
+
+        self.assertIn(
+            "document.documentElement.scrollHeight - window.innerHeight",
+            browser._run_js.call_args_list[0].args[0],
+        )
+        self.assertIn(
+            "document.documentElement.scrollHeight - window.innerHeight - window.scrollY <= 2",
+            browser._run_js.call_args_list[1].args[0],
+        )
+        wait.assert_called_once_with(100)
+
+    def test_initial_public_scroll_position_rejects_unverified_boundary(self):
+        browser = Mock()
+        browser._run_js.side_effect = [True, False]
+        with patch("scripts.run_local_browser_evaluation._wait_before_public_retry"):
+            with self.assertRaisesRegex(RuntimeError, "bottom"):
+                initialize_public_scroll_position(browser, "bottom")
+
+    def test_initial_public_scroll_position_rejects_unknown_direction(self):
+        browser = Mock()
+        with self.assertRaisesRegex(ValueError, "top or bottom"):
+            initialize_public_scroll_position(browser, "middle")
+        browser._run_js.assert_not_called()
+
     def test_public_start_page_retries_only_setup_failures_before_model_run(self):
         marker = object()
         with patch(

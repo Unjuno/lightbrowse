@@ -215,7 +215,7 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         raise ValueError("Each unique manifest case must have exactly one result")
     by_id = {row["id"]: row for row in rows}
     totals = {"local": {"cases": 0, "passed": 0}, "public": {"cases": 0, "passed": 0}}
-    invalid_traces = invalid_result_records = false_completions = 0
+    invalid_traces = invalid_result_records = false_completions = unattempted_cases = 0
     recovery_suite = manifest.get("suite") == "recovery"
     recovered = repeated = invalid_faults = 0
     by_category = {}
@@ -237,7 +237,12 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         traced = _valid_model_trace(
             row, results, manifest_digest, row.get("steps", []), recovery_suite=recovery_suite
         )
-        invalid_traces += not traced
+        if trace:
+            invalid_traces += not traced
+        else:
+            # A setup/preflight failure before the first D1 request is not a
+            # malformed model trace, but it still cannot count as a pass.
+            unattempted_cases += 1
         completion_claimed = row["completed"] or status_claims_completion
         false_completions += completion_claimed and not row["independently_verified"]
         total["cases"] += 1
@@ -284,10 +289,12 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
     if recovery_suite:
         passed = (len(cases) >= 30 and recovered * 100 >= len(cases) * 80 and repeated == 0
                   and invalid_faults == 0 and invalid_traces == 0
-                  and invalid_result_records == 0 and false_completions == 0)
+                  and invalid_result_records == 0 and false_completions == 0
+                  and unattempted_cases == 0)
         return {"cases": len(cases), "recovered": recovered, "invalid_faults": invalid_faults,
                 "identical_repeats_on_same_observation": repeated, "invalid_model_traces": invalid_traces,
                 "invalid_result_records": invalid_result_records,
+                "unattempted_cases": unattempted_cases,
                 "false_completions": false_completions, "passed": passed}
     categories = len({case["category"] for case in cases})
     local, public = totals["local"], totals["public"]
@@ -295,7 +302,7 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
               and local["passed"] * 100 >= local["cases"] * 90
               and public["passed"] * 100 >= public["cases"] * 80
               and false_completions == 0 and invalid_traces == 0
-              and invalid_result_records == 0)
+              and invalid_result_records == 0 and unattempted_cases == 0)
     def with_rate(counts):
         return {**counts, "success_rate": counts["passed"] / counts["cases"] if counts["cases"] else 0.0}
 
@@ -304,7 +311,8 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             "by_category": {name: with_rate(counts) for name, counts in sorted(by_category.items())},
             **totals, "false_completions": false_completions,
             "invalid_model_traces": invalid_traces,
-            "invalid_result_records": invalid_result_records, "passed": passed}
+            "invalid_result_records": invalid_result_records,
+            "unattempted_cases": unattempted_cases, "passed": passed}
 
 
 def main() -> int:

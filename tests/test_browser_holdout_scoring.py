@@ -75,6 +75,24 @@ class BrowserHoldoutScoringTests(unittest.TestCase):
         self.assertEqual(report["invalid_model_traces"], 1)
         self.assertFalse(report["passed"])
 
+    def test_reports_setup_failure_without_mislabeling_it_as_a_model_trace(self):
+        private_key = Ed25519PrivateKey.generate()
+        public_key = base64.b64encode(
+            private_key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+        ).decode("ascii")
+        row = self._row("a", False, private_key)
+        row.update({"status": "error", "actions": [], "model_calls": [], "steps": []})
+        manifest = {"split": "fresh-held-out", "suite": "browser", "cases": [
+            {"id": "a", "environment": "public", "category": "navigation"},
+        ]}
+        results = self._result_header(public_key) | {"manifest_sha256": "frozen", "results": [row]}
+
+        report = score(manifest, results, "frozen")
+
+        self.assertEqual(report["invalid_model_traces"], 0)
+        self.assertEqual(report["unattempted_cases"], 1)
+        self.assertFalse(report["passed"])
+
     def test_counts_status_completion_claim_even_when_boolean_flag_is_false(self):
         private_key = Ed25519PrivateKey.generate()
         public_key = base64.b64encode(
