@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote_plus, urlsplit
 
-from PySide6.QtCore import QByteArray, QBuffer, QEventLoop, QIODevice, QPoint, QTimer, QUrl, Qt
+from PySide6.QtCore import QByteArray, QBuffer, QEventLoop, QIODevice, QPoint, QSize, QTimer, QUrl, Qt
 from PySide6.QtGui import QColor, QImage, QInputMethodEvent, QPainter
 from PySide6.QtTest import QTest
 from PySide6.QtWebEngineCore import QWebEngineLoadingInfo, QWebEnginePage, QWebEngineProfile, QWebEngineSettings
@@ -27,6 +27,7 @@ _SEARCH_PATHS = {
 
 
 _PAGE_QUIET_STATE_KEY = "__lightbrowsePageQuietObserver_v1"
+_MODEL_CAPTURE_MAX_SIZE = QSize(960, 720)
 
 
 def _mark_visual_grid(image: QImage) -> None:
@@ -148,6 +149,15 @@ class QtBrowser:
         image = pixmap.toImage()
         screenshot = None
         if _image_has_visual_content(image):
+            if image.width() > _MODEL_CAPTURE_MAX_SIZE.width() or image.height() > _MODEL_CAPTURE_MAX_SIZE.height():
+                # Keep the whole viewport while bounding D1's visual token cost.
+                # Aspect ratio is preserved; visual-grid clicks are still mapped
+                # proportionally back to the original Qt viewport dimensions.
+                image = image.scaled(
+                    _MODEL_CAPTURE_MAX_SIZE,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
             if mark_visual_grid:
                 _mark_visual_grid(image)
             buffer = QBuffer()

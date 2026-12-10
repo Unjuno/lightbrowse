@@ -1093,11 +1093,31 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         original = QImage.fromData(plain.screenshot)
         model_image = QImage.fromData(marked.screenshot)
         self.assertEqual(model_image.size(), original.size())
+        self.assertLessEqual(model_image.width(), 960)
+        self.assertLessEqual(model_image.height(), 720)
         self.assertEqual(marked.viewport_size, plain.viewport_size)
         self.assertEqual(model_image.pixelColor(model_image.width() // 3, 100).name(), "#345678")
         self.assertNotEqual(original.pixelColor(original.width() // 3, 100).name(), "#345678")
         live_view = self.view.grab().toImage()
         self.assertNotEqual(live_view.pixelColor(live_view.width() // 3, 100).name(), "#345678")
+
+    def test_large_viewport_capture_is_downscaled_without_changing_click_viewport(self):
+        original_size = self.view.size()
+        try:
+            self.view.resize(1200, 1000)
+            QTest.qWait(50)
+            observation = self.browser.observe(mark_visual_grid=True)
+            model_image = QImage.fromData(observation.screenshot)
+            self.assertLessEqual(model_image.width(), 960)
+            self.assertLessEqual(model_image.height(), 720)
+            self.assertEqual(observation.viewport_size, (1200, 1000))
+            self.assertAlmostEqual(
+                model_image.width() / model_image.height(),
+                1200 / 1000,
+                delta=0.02,
+            )
+        finally:
+            self.view.resize(original_size)
 
     def test_blank_browser_capture_is_not_considered_visual_evidence(self):
         blank = QImage(32, 32, QImage.Format.Format_RGB32)

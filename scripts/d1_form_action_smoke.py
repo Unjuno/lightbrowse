@@ -221,10 +221,9 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
     """Start at the top of the public sandbox edit page; exercise scrolling and typing."""
     app = QApplication.instance() or QApplication([])
     view = QWebEngineView()
-    # Keep the editor below the initial viewport to exercise the real
-    # scroll-then-edit sequence. The planner must switch to text entry as soon
-    # as a fresh observation shows that the newly revealed editor is visible.
-    view.resize(1200, 300)
+    # Keep the edit page and intro overlay in a normal browser-sized viewport.
+    # D1 must dismiss the overlay and then enter the draft without submitting.
+    view.resize(1200, 1000)
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
     view.raise_()
@@ -242,7 +241,11 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
         return browser.observe(mark_visual_grid=True)
 
     initial = observe()
-    if (initial.scroll_y > 4 or "textarea" in initial.candidate_roles.values()
+    initially_interactive_editors = [
+        key for key, role in initial.candidate_roles.items()
+        if role == "textarea" and initial.candidate_occluded.get(key) is not True
+    ]
+    if (initial.scroll_y > 4 or initially_interactive_editors
             or not browser._run_js("Boolean(document.querySelector('#wpTextbox1'))", 4000)):
         view.close()
         raise RuntimeError(
@@ -252,7 +255,7 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
             f"{[initial.candidate_bounds.get(key) for key, role in initial.candidate_roles.items() if role == 'textarea']!r}"
         )
     expected = "動作確認用の下書き"
-    goal = f"ページをスクロールして編集欄を見つけ、「{expected}」を入力して"
+    goal = f"Wikipediaのソース編集欄に「{expected}」を入力して、送信せず下書きのままにして"
 
     def check(_goal, observation):
         value = browser._run_js("document.querySelector('#wpTextbox1')?.value", 4000)
