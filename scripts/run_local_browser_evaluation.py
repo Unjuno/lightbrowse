@@ -301,6 +301,28 @@ def is_allowed_public_action(
         target_id = observation.focused_candidate
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
         named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if action.parameters.get("key") == "CTRL+A":
+            form_policy = allowed_form_entry if isinstance(allowed_form_entry, dict) else {}
+            editable_targets = {
+                candidate_id for candidate_id, role in observation.candidate_roles.items()
+                if role in {"textbox", "textarea", "contenteditable"}
+            }
+            text = form_policy.get("text")
+            return bool(
+                current.scheme == "https"
+                and current.hostname == form_policy.get("host") == "en.wikipedia.org"
+                and current.path == form_policy.get("path") == "/w/index.php"
+                and parse_qs(current.query).get("action") == ["edit"]
+                and "Wikipedia" in str(goal)
+                and "Do not submit" in str(goal)
+                and isinstance(text, str) and text and text in str(goal)
+                and action.target_id is not None
+                and action.target_id == target_id
+                and action.target_id in editable_targets
+                and len(editable_targets) == 1
+            )
+        if action.target_id is not None and action.target_id != target_id:
+            return False
         if (
             action.parameters.get("key") == "ENTER"
             and _matches_frozen_youtube_search(
@@ -412,6 +434,28 @@ def is_allowed_public_action(
     if action.action_type == "browser_forward":
         return observation.can_go_forward
     return False
+
+
+def is_allowed_local_fixture_navigation(action, origin, routes):
+    """Permit only exact, declared same-server paths in a local route fixture."""
+    if action.action_type != "navigate" or action.parameters.get("mode", "url") != "url":
+        return False
+    destination = action.parameters.get("destination")
+    if not isinstance(destination, str):
+        return False
+    try:
+        target = urlsplit(destination)
+        fixture = urlsplit(origin)
+    except ValueError:
+        return False
+    return bool(
+        target.scheme == "http"
+        and target.scheme == fixture.scheme
+        and target.netloc == fixture.netloc
+        and target.username is None and target.password is None
+        and not target.query and not target.fragment
+        and target.path in routes
+    )
 
 
 def usable_partial_public_page(observation, requested_url):
@@ -581,6 +625,8 @@ def run_case(
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
     history_server = None
+    local_fixture_origin = None
+    local_fixture_routes = {}
     pending_recovery_context = None
     fault_injection = None
     public_start_attempts = 0
@@ -653,7 +699,11 @@ def run_case(
                 return browser.execute(action, observation)
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")
         if action.action_type == "navigate":
-            return ActionResult(False, False, "Network navigation disabled for local fixture")
+            if is_allowed_local_fixture_navigation(
+                action, local_fixture_origin or "", local_fixture_routes,
+            ):
+                return browser.execute(action, observation)
+            return ActionResult(False, False, "Navigation is outside the declared local fixture routes")
         if fault and fault.get("kind") != "wrong-link":
             if fault["kind"] == "failed-action":
                 if action.action_type != fault["action"]:
@@ -682,8 +732,10 @@ def run_case(
             if initial_scroll_position is not None:
                 initialize_public_scroll_position(browser, initial_scroll_position)
         elif case.get("routes") is not None:
-            history_server = serve_routes(case["routes"])
+            local_fixture_routes = case["routes"]
+            history_server = serve_routes(local_fixture_routes)
             origin = f"http://127.0.0.1:{history_server.server_port}"
+            local_fixture_origin = origin
             start_path = case.get("start_path", "/start")
             if start_path not in case["routes"]:
                 raise ValueError("Local route fixture start_path must name a declared route")

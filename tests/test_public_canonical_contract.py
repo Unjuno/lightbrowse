@@ -377,6 +377,39 @@ class PublicCanonicalContractTests(unittest.TestCase):
             action, ambiguous, [observation.url], goal=goal, allowed_form_entry=policy,
         ))
 
+    def test_public_wikipedia_select_all_requires_exact_focused_unsent_editor(self):
+        goal = "Put 'Unsent field note saffron 932' in the Wikipedia source editor. Do not submit."
+        target = "wiki-edit:e0"
+        observation = Observation(
+            "wiki-edit", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=(target,), candidate_roles={target: "textbox"},
+            candidate_descriptions={target: "textbox div"}, focused_candidate=target,
+        )
+        policy = {
+            "host": "en.wikipedia.org", "path": "/w/index.php", "role": "textarea",
+            "text": "Unsent field note saffron 932",
+        }
+        action = Action("press_key", observation.observation_id, target, {"key": "CTRL+A"})
+        self.assertTrue(is_allowed_public_action(
+            action, observation, [observation.url], goal=goal, allowed_form_entry=policy,
+        ))
+        for changed_action, changed_observation, changed_goal, changed_policy in (
+            (Action("press_key", observation.observation_id, None, {"key": "CTRL+A"}),
+             observation, goal, policy),
+            (action, Observation(
+                observation.observation_id, observation.url, candidates=(target,),
+                candidate_roles={target: "textbox"}, focused_candidate=None,
+            ), goal, policy),
+            (Action("press_key", observation.observation_id, target, {"key": "ENTER"}),
+             observation, goal, policy),
+            (action, observation, goal.replace("Do not submit.", "Submit the draft."), policy),
+        ):
+            with self.subTest(action=changed_action.parameters, goal=changed_goal):
+                self.assertFalse(is_allowed_public_action(
+                    changed_action, changed_observation, [observation.url], goal=changed_goal,
+                    allowed_form_entry=changed_policy,
+                ))
+
     def test_public_youtube_task_allows_only_goal_text_in_visible_search_and_search_button(self):
         goal = "Search YouTube for 'Sintel' and play it."
         observation = Observation(

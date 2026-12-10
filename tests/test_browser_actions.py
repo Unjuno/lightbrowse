@@ -697,6 +697,7 @@ class BrowserActionTests(unittest.TestCase):
         self.assertIn("key:shift-tab", offered)
         self.assertIn("key:backspace", offered)
         self.assertEqual(offered["key:ctrl-a"][1].parameters["key"], "CTRL+A")
+        self.assertEqual(offered["key:ctrl-a"][1].target_id, "search-field")
         from lightbrowse.browser_actions import SUPPORTED_KEYS
         self.assertEqual(
             {entry[1].parameters["key"] for key, entry in offered.items() if key.startswith("key:")},

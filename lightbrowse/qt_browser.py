@@ -418,7 +418,23 @@ class QtBrowser:
             if result is not True:
                 return ActionResult(False, False, "select option is no longer available")
         elif action_type == "press_key":
-            self._press_key(str(action.parameters.get("key", "")))
+            key = str(action.parameters.get("key", ""))
+            if key.upper() == "CTRL+A":
+                target_id = action.target_id
+                if (
+                    not target_id
+                    or observation.focused_candidate != target_id
+                    or observation.candidate_roles.get(target_id)
+                    not in {"textbox", "textarea", "contenteditable", "searchbox"}
+                ):
+                    return ActionResult(False, False, "select-all requires the observed focused text field")
+                active_id = self._run_js(
+                    f"(() => document.activeElement?.getAttribute('data-lightbrowse-id') || null)()",
+                    timeout_ms,
+                )
+                if active_id != target_id:
+                    return ActionResult(False, False, "focused text field changed before select-all")
+            self._press_key(key)
         elif action_type == "media":
             element_id = self._require_target(action, observation)
             encoded_id = json.dumps(element_id)

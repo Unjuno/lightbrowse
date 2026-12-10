@@ -1518,10 +1518,6 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(refreshed.candidate_media_state[refreshed_video]["muted"])
 
     def test_ctrl_a_shortcut_selects_text_in_the_focused_web_field(self):
-        observation = self.browser.observe()
-        target = next(
-            key for key, role in observation.candidate_roles.items() if role == "textbox"
-        )
         self.browser._run_js(
             "(() => { const e=document.querySelector('#query'); window.focus(); e.focus(); return document.activeElement.id; })()",
             3000,
@@ -1530,7 +1526,14 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.view.setFocus()
         self.app.processEvents()
 
-        self.browser._press_key("CTRL+A")
+        observation = self.browser.observe()
+        target = observation.focused_candidate
+        self.assertIn(target, observation.candidates)
+        result = self.browser.execute(
+            Action("press_key", observation.observation_id, target, {"key": "CTRL+A"}),
+            observation,
+        )
+        self.assertTrue(result.success, result.message)
         selected = self.browser._run_js(
             "(() => { const e=document.querySelector('#query'); return {active:document.activeElement.id,start:e.selectionStart,end:e.selectionEnd,valueLength:e.value.length}; })()",
             3000,
@@ -1539,6 +1542,24 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(selected["start"], 0)
         self.assertEqual(selected["end"], selected["valueLength"])
         self.assertTrue(self.browser.observe().focused_text_selected_all)
+
+    def test_ctrl_a_requires_a_currently_focused_target_bound_to_observation(self):
+        self.browser._run_js("(() => { document.querySelector('#query').focus(); return true; })()", 3000)
+        observation = self.browser.observe()
+        target = observation.focused_candidate
+        action = Action("press_key", observation.observation_id, target, {"key": "CTRL+A"})
+        unbound = self.browser.execute(
+            Action("press_key", observation.observation_id, parameters={"key": "CTRL+A"}),
+            observation,
+        )
+        self.assertFalse(unbound.success)
+        self.assertIn("observed focused text field", unbound.message)
+
+        self.browser._run_js("(() => { document.querySelector('#query').blur(); return true; })()", 3000)
+        result = self.browser.execute(action, observation)
+
+        self.assertFalse(result.success)
+        self.assertIn("focused text field changed", result.message)
 
     def test_observation_does_not_copy_current_input_values_into_text(self):
         observation = self.browser.observe()

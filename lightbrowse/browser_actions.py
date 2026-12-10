@@ -277,6 +277,7 @@ def offer_browser_actions(
                 "Select all text in the focused field (Ctrl+A / 文字をすべて選択)" if key == "CTRL+A"
                 else f"Press {key} in the currently focused browser control",
                 "press_key",
+                target_id=observation.focused_candidate,
                 parameters={"key": key},
             )
     if focused_is_requested_search and observation.focused_candidate and not search_results_are_current_goal:

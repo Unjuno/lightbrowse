@@ -7,10 +7,35 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.run_local_browser_evaluation import main
+from lightbrowse.agent_loop import Action
+from scripts.run_local_browser_evaluation import is_allowed_local_fixture_navigation, main
 
 
 class BrowserEvaluationRunnerTests(unittest.TestCase):
+    def test_local_fixture_navigation_is_limited_to_declared_same_server_routes(self):
+        origin = "http://127.0.0.1:49123"
+        routes = {"/start": "<title>Start</title>", "/goal": "<title>Goal</title>"}
+        allowed = Action("navigate", "observation", parameters={
+            "mode": "url", "destination": f"{origin}/goal",
+        })
+        self.assertTrue(is_allowed_local_fixture_navigation(allowed, origin, routes))
+        for destination in (
+            f"{origin}/undeclared", f"{origin}/goal?redirect=https://example.com",
+            f"{origin}/goal#fragment", "http://127.0.0.1:49124/goal",
+            "https://example.com/goal", "http://user@127.0.0.1:49123/goal",
+            "http://[invalid/goal",
+        ):
+            with self.subTest(destination=destination):
+                action = Action("navigate", "observation", parameters={
+                    "mode": "url", "destination": destination,
+                })
+                self.assertFalse(is_allowed_local_fixture_navigation(action, origin, routes))
+
+        search = Action("navigate", "observation", parameters={
+            "mode": "search", "destination": f"{origin}/goal",
+        })
+        self.assertFalse(is_allowed_local_fixture_navigation(search, origin, routes))
+
     def test_runner_rejects_manifest_that_fails_the_independent_contract_validator(self):
         manifest = {
             "cases": [{
