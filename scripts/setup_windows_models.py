@@ -5,19 +5,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-
-LICENSE_URL = "https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE"
+from lightbrowse.provisioning import SETUP_SCRIPTS
+from lightbrowse.asset_terms import ASSET_TERMS_TEXT
 
 
 def _confirm_d1_terms(input_fn) -> bool:
-    print(
-        "D1 Omni 2B model terms before download:\n"
-        "- The model uses Liquid AI's LFM Open License v1.0, separate from Lightbrowse's Apache-2.0 source license.\n"
-        "- Commercial use by a legal entity with annual revenue of USD 10 million or more is not granted by this license.\n"
-        "- Redistribution, notices, and patent terms also apply.\n"
-        f"Review the full license: {LICENSE_URL}"
-    )
-    return input_fn("Type ACCEPT to agree to the model terms and begin downloading, or anything else to cancel: ").strip() == "ACCEPT"
+    print(ASSET_TERMS_TEXT)
+    return input_fn(
+        "Type ACCEPT to accept the D1 model terms and begin downloading the listed assets, or anything else to cancel: "
+    ).strip() == "ACCEPT"
 
 
 def main(argv=None, input_fn=None) -> int:
@@ -38,12 +34,7 @@ def main(argv=None, input_fn=None) -> int:
             return 2
     model_dir = args.model_dir.expanduser().resolve()
     scripts = Path(__file__).resolve().parent
-    for name in (
-        "download_windows_runtime.py",
-        "download_asr.py",
-        "download_reazon_asr.py",
-        "download_d1_2b.py",
-    ):
+    for name in SETUP_SCRIPTS:
         print(f"Running {name}", flush=True)
         command = [sys.executable, str(scripts / name), "--model-dir", str(model_dir)]
         if name == "download_windows_runtime.py":

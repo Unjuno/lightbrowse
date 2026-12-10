@@ -91,9 +91,18 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ge 8) {
     throw "Could not copy Lightbrowse distribution (robocopy exit $LASTEXITCODE)."
 }
+Assert-TreeMatches `
+    -Source $distributionPath `
+    -Destination $output `
+    -Description 'Base application distribution copy' | Out-Null
 
 $resources = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles 'resources') -File |
-    Where-Object { $_.Name -NotLike '*.debug.bin' -and $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' })
+    Where-Object {
+        $_.Name -NotLike '*.debug.bin' -and
+        $_.Name -NotLike '*.debug.pak' -and
+        $_.Name -ne 'qtwebengine_devtools_resources.debug.pak' -and
+        $_.Name -ne 'qtwebengine_devtools_resources.pak'
+    })
 $rootFiles = @(Get-Item -LiteralPath ($binaries | ForEach-Object { Join-Path $sdkFiles $_ })) + $resources
 $localePath = 'translations/qtwebengine_locales'
 $locales = @(Get-ChildItem -LiteralPath (Join-Path $sdkFiles $localePath) -File -Filter '*.pak')
@@ -149,19 +158,19 @@ $sbomCount = Assert-TreeMatches `
     -Destination $spdxOutput `
     -Description 'Qt WebEngine SPDX/SBOM'
 $qtReadme = @'
-The license texts were extracted from the matching Qt WebEngine 6.140.0 source archive, whose URL and SHA-256 are recorded in CORRESPONDING-SOURCE.txt. Their source copies and SHA-256 manifest are maintained in the Lightbrowse repository under licenses/QtWebEngine/source-materials/.
+The license texts were extracted from the Qt WebEngine 6.140.0 source archive candidate, whose URL and SHA-256 are recorded in SOURCE-CANDIDATE.txt. The packaged WebEngine binary has not been established as corresponding to this source archive. Their source copies and SHA-256 manifest are maintained in the Lightbrowse repository under licenses/QtWebEngine/source-materials/.
 The SPDX files enumerate third-party packages and extracted license data for the SDK build. They are provided for attribution and review; their presence alone is not a legal clearance or proof that every notice/source-offer requirement is met. See the Lightbrowse packaging documentation before redistribution.
 '@
 Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'README.txt') -Value $qtReadme -Encoding utf8
-$matchingSourceNotice = @'
-Qt WebEngine 6.140.0 corresponding source archive
+$sourceCandidateNotice = @'
+Qt WebEngine 6.140.0 upstream source archive candidate
 
 Official source archive: https://download.qt.io/official_releases/qtwebengine/6.140/6.140.0/src/qtwebengine-everywhere-src-6.140.0.tar.xz
 SHA-256: 82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3
 
-This identifies the matching upstream source archive for review and reproducible retrieval. It does not by itself establish that every source-offer, relinking, modification-notice, or other redistribution obligation for the complete application package has been met. See the package review documentation before redistribution.
+This is a hash-verified upstream source archive reference for the separately staged official Qt WebEngine SDK runtime. The SDK DLL hashes are checked against the official SDK archive, and the reviewed SDK SPDX records align with this source release. The original PySide wheel's WebEngine binary has a different Chromium version; the staged package replaces that binary. This pointer is not a durable source offer or recipient relinking kit and does not establish that all source, relinking, modification-notice, or other redistribution obligations have been met. See the package review documentation before redistribution.
 '@
-Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'CORRESPONDING-SOURCE.txt') -Value $matchingSourceNotice -Encoding utf8
+Set-Content -LiteralPath (Join-Path $qtLicenseOutput 'SOURCE-CANDIDATE.txt') -Value $sourceCandidateNotice -Encoding utf8
 
 $inventory = @(Get-ChildItem -LiteralPath $output -Recurse -File | Sort-Object FullName | ForEach-Object {
     [ordered]@{

@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 import unittest
@@ -5,1376 +6,304 @@ from dataclasses import replace
 
 from lightbrowse.agent_loop import Action, ActionResult, AgentStep, GoalCheck, Observation
 from lightbrowse.browser_actions import offer_browser_actions
-from lightbrowse.d1_decision import D1Choice, D1Planner, _bound_target_action_choices, build_systemone_request
-
-
-class FakeChoiceClient:
-    def __init__(self, choice_id):
-        self.choices = list(choice_id) if isinstance(choice_id, (list, tuple)) else [choice_id]
-        self.requests = []
-
-    def decide(self, request, offered_options):
-        self.requests.append((request, offered_options))
-        choice_id = self.choices.pop(0)
-        return D1Choice(choice_id, 0.9, 0, {"answers": {"choice": choice_id}})
-
-
-class FakePathChoiceClient(FakeChoiceClient):
-    def decide(self, request, offered_options):
-        choice = super().decide(request, offered_options)
-        return D1Choice(
-            choice.choice_id,
-            choice.confidence,
-            choice.output_tokens,
-            {"model": r"C:\\Users\\tester\\.models\\d1-omni\\model.gguf", **choice.raw_response},
-        )
-
-
-class FakeLowConfirmationClient(FakeChoiceClient):
-    def decide(self, request, offered_options):
-        choice = super().decide(request, offered_options)
-        if "Proposed click target:" in request["state"].get("decision_context", ""):
-            return D1Choice(
-                choice.choice_id,
-                0.64,
-                0,
-                {"answers": {"next_action": {"choice": choice.choice_id}}},
-            )
-        return choice
-
-
-class FakeVoiceDecisionClient(FakeChoiceClient):
-    def __init__(self, intent_probability, choices, transcript_fidelity=None):
-        super().__init__(choices)
-        self.intent_probability = intent_probability
-        self.transcript_fidelity = transcript_fidelity
-        self.intent_requests = []
-
-    def request(self, request):
-        self.intent_requests.append(request)
-        answers = {"browser_request": {"type": "noul", "noul": self.intent_probability}}
-        if "transcript_fidelity" in request["questions"]:
-            choice, probabilities = self.transcript_fidelity or (
-                "matches", {"matches": 0.9, "mismatch": 0.05, "uncertain": 0.05}
-            )
-            answers["transcript_fidelity"] = {
-                "type": "choice", "choice": choice, "probabilities": probabilities,
-                "confidence": probabilities[choice],
-            }
-        return {"answers": answers}
-
-
-class D1CompletionRecoveryTests(unittest.TestCase):
-    def test_successful_query_entry_is_not_offered_again_when_submission_is_available(self):
-        goal = "Search YouTube for 'Agent 327 Operation Barbershop Blender Studio' and play a matching video."
-        current = Observation(
-            "current", "https://www.youtube.com/", candidates=("current:e0", "current:e1"),
-            candidate_descriptions={"current:e0": "textbox Search", "current:e1": "button Search"},
-            candidate_roles={"current:e0": "searchbox", "current:e1": "button"},
-            focused_candidate="current:e0",
-        )
-        previous = AgentStep(
-            Action("type_text", "previous", "previous:e0", {
-                "text": "Agent 327 Operation Barbershop Blender Studio", "replace": True,
-            }),
-            Observation("previous", "https://www.youtube.com/"),
-            result=ActionResult(True, True),
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        )
-        client = FakeChoiceClient(["use_current_page", "submit-search:e0"])
-
-        action = D1Planner(client, lambda observation: offer_browser_actions(observation, goal)).decide(
-            goal, current, (previous,)
-        )
-
-        self.assertEqual(action.action_type, "submit_search")
-        direct_choices = client.requests[-1][1]
-        self.assertIn("submit-search:e0", direct_choices)
-        self.assertFalse(any(choice.startswith("type:") for choice in direct_choices))
-
-    def test_visual_click_confirmation_can_reject_an_unrelated_dom_target(self):
-        observation = Observation(
-            "visual-confirm-negative",
-            "https://example.test/",
-            title="Fixture",
-            candidates=("visual-confirm-negative:e0",),
-            candidate_descriptions={"visual-confirm-negative:e0": "link Documentation"},
-            candidate_roles={"visual-confirm-negative:e0": "link"},
-            candidate_bounds={"visual-confirm-negative:e0": (8, 8, 100, 24)},
-            screenshot=b"fixture-image",
-            viewport_size=(900, 600),
-        )
-        client = FakeChoiceClient(["click:e0", "ask-user"])
-        offered = {
-            "click:e0": (
-                "Click the currently visible link Documentation",
-                Action("click", observation.observation_id, "visual-confirm-negative:e0"),
-            ),
-            "ask-user": ("Ask the user to clarify the target", Action("ask_user", observation.observation_id)),
-        }
-
-        result = D1Planner(
-            client, lambda _observation: offered, verify_visual_clicks=True
-        ).decide("Click the yellow square on the right", observation, ())
-
-        self.assertEqual(result.action_type, "ask_user")
-        self.assertEqual(len(client.requests), 2)
-        confirmation = client.requests[1][0]
-        self.assertEqual(
-            list(confirmation["questions"]["next_action"]["criteria"]),
-            ["execute-confirmed-click", "ask-user"],
-        )
-        self.assertIn("yellow square", confirmation["state"]["goal"])
-
-    def test_visual_click_confirmation_preserves_a_confirmed_coordinate(self):
-        observation = Observation(
-            "visual-confirm-positive",
-            "https://example.test/",
-            screenshot=b"fixture-image",
-            viewport_size=(900, 600),
-        )
-        coordinate = {"x": 750, "y": 100, "observation_id": observation.observation_id}
-        client = FakeChoiceClient(["screen:r0:c0", "execute-confirmed-click"])
-        offered = {
-            "screen:r0:c0": (
-                "Click the upper-right screenshot grid cell",
-                Action("click", observation.observation_id, parameters={"coordinate": coordinate}),
-            ),
-            "ask-user": ("Ask the user to clarify the target", Action("ask_user", observation.observation_id)),
-        }
-
-        result = D1Planner(
-            client, lambda _observation: offered, verify_visual_clicks=True
-        ).decide("Click the yellow square on the right", observation, ())
-
-        self.assertEqual(result.action_type, "click")
-        self.assertEqual(result.parameters["coordinate"], coordinate)
-        self.assertEqual(result.parameters["visual_target_confirmation_probability"], 0.9)
-        self.assertEqual(len(client.requests), 2)
-        self.assertIn(
-            "upper-right screenshot grid cell",
-            client.requests[1][0]["state"]["decision_context"],
-        )
-
-    def test_visual_click_confirmation_below_confidence_boundary_asks_user(self):
-        observation = Observation(
-            "visual-confirm-low-confidence",
-            "https://example.test/",
-            screenshot=b"fixture-image",
-            viewport_size=(900, 600),
-        )
-        coordinate = {"x": 750, "y": 100, "observation_id": observation.observation_id}
-        client = FakeLowConfirmationClient(["screen:r0:c0", "execute-confirmed-click"])
-        offered = {
-            "screen:r0:c0": (
-                "Click the upper-right screenshot grid cell",
-                Action("click", observation.observation_id, parameters={"coordinate": coordinate}),
-            ),
-            "ask-user": ("Ask the user to clarify the target", Action("ask_user", observation.observation_id)),
-        }
-
-        result = D1Planner(
-            client, lambda _observation: offered, verify_visual_clicks=True
-        ).decide("Click the yellow square on the right", observation, ())
-
-        self.assertEqual(result.action_type, "ask_user")
-        self.assertEqual(len(client.requests), 2)
-
-    def test_candidate_cap_preserves_goal_relevant_targets_without_selecting_them(self):
-        target_ids = tuple(f"target-{index}" for index in range(20))
-        observation = Observation(
-            "many-links",
-            "https://example.test/",
-            candidates=target_ids,
-            candidate_descriptions={
-                target_id: "link Downloads" if target_id == "target-19" else f"link unrelated {index}"
-                for index, target_id in enumerate(target_ids)
-            },
-            candidate_roles={target_id: "link" for target_id in target_ids},
-            candidate_bounds={target_id: (100, 100, 40, 20) for target_id in target_ids},
-            viewport_size=(900, 600),
-        )
-        offered = {
-            f"click:{target_id}": (
-                f"Click {observation.candidate_descriptions[target_id]}",
-                Action("click", observation.observation_id, target_id),
-            )
-            for target_id in target_ids
-        }
-
-        bounded, omitted = _bound_target_action_choices(
-            offered,
-            observation,
-            goal="Python公式サイトからダウンロードページを開いて",
-        )
-
-        self.assertIn("click:target-19", bounded)
-        self.assertEqual(omitted, 4)
-        self.assertNotEqual(next(iter(bounded)), "click:target-19")
-
-    def test_candidate_cap_reserves_relevant_targets_before_spatial_diversity(self):
-        target_ids = tuple(f"target-{index}" for index in range(9))
-        observation = Observation(
-            "distributed-links", "https://example.test/", candidates=target_ids,
-            candidate_descriptions={
-                target_id: (
-                    "link Getting started guide"
-                    if index == 0 else f"link unrelated result {index}"
-                )
-                for index, target_id in enumerate(target_ids)
-            },
-            candidate_roles={target_id: "link" for target_id in target_ids},
-            candidate_bounds={
-                target_id: ((900 if index == 0 else 30 * index), 500 if index == 0 else 30, 20, 20)
-                for index, target_id in enumerate(target_ids)
-            },
-            viewport_size=(1000, 700),
-        )
-        offered = {
-            f"click:{target_id}": (
-                observation.candidate_descriptions[target_id],
-                Action("click", observation.observation_id, target_id),
-            )
-            for target_id in target_ids
-        }
-
-        bounded, _omitted = _bound_target_action_choices(
-            offered, observation, limit=4, goal="Open the getting started guide",
-        )
-
-        self.assertIn("click:target-0", bounded)
-        self.assertEqual(len(bounded), 4)
-
-    def test_initial_search_provider_is_selected_by_d1_not_a_fixed_web_search(self):
-        observation = Observation(
-            "start", "https://example.test/", title="Home",
-            candidates=("unrelated",), candidate_roles={"unrelated": "link"},
-            candidate_descriptions={"unrelated": "link Unrelated article"},
-        )
-        client = FakeChoiceClient(["address_bar", "navigate-search-youtube"])
-
-        def offer(obs):
-            return {
-                "navigate-search": (
-                    "Search the web",
-                    Action("navigate", obs.observation_id,
-                           parameters={"mode": "search", "destination": "music", "search_site": None}),
-                ),
-                "click:unrelated": (
-                    "Open the unrelated visible link",
-                    Action("click", obs.observation_id, "unrelated"),
-                ),
-                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-            }
-
-        action = D1Planner(client, offer).decide("Find and play an uplifting song", observation, ())
-
-        self.assertEqual(action.action_type, "navigate")
-        self.assertEqual(action.parameters["search_site"], "youtube")
-        route_options = client.requests[0][1]
-        self.assertIn("address_bar", route_options)
-        self.assertNotIn("navigate-search-google", route_options)
-        self.assertNotIn("navigate-search-youtube", route_options)
-        self.assertIn("click:unrelated", route_options)
-        action_options = client.requests[1][1]
-        self.assertIn("navigate-search-google", action_options)
-        self.assertIn("navigate-search-youtube", action_options)
-        self.assertIn("'music'", action_options["navigate-search-google"])
-        self.assertIn("'music'", action_options["navigate-search-youtube"])
-        self.assertIn("'music'", action_options["navigate-search-youtube"])
-        self.assertIn("matching video, song", action_options["navigate-search-youtube"])
-        self.assertIn("explicitly asked for a web search", client.requests[1][0]["state"]["decision_context"])
-        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
-        self.assertIn("for a requested playable song or video, prefer an offered media-focused provider", instructions)
-        self.assertIn("This is a preference, not a fixed route", instructions)
-
-    def test_explicit_search_goal_keeps_d1_choice_but_removes_unrelated_page_routes(self):
-        observation = Observation(
-            "start", "https://www.python.org/", title="Python.org",
-            candidates=("link-1", "link-2"),
-            candidate_roles={"link-1": "link", "link-2": "link"},
-            candidate_descriptions={"link-1": "link Downloads", "link-2": "link Community"},
-        )
-        client = FakeChoiceClient("navigate-search")
-
-        def offer(obs):
-            return {
-                "navigate-search": (
-                    "Search YouTube for lofi hip hop radio",
-                    Action("navigate", obs.observation_id,
-                           parameters={"mode": "search", "destination": "lofi hip hop radio", "search_site": "youtube"}),
-                ),
-                "click:downloads": (
-                    "Open Downloads",
-                    Action("click", obs.observation_id, "link-1"),
-                ),
-                "click:community": (
-                    "Open Community",
-                    Action("click", obs.observation_id, "link-2"),
-                ),
-                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-                "finish": ("Finish", Action("finish", obs.observation_id)),
-            }
-
-        selected = D1Planner(client, offer).decide(
-            "Search YouTube for lofi hip hop radio.", observation, (),
-        )
-
-        self.assertEqual(selected.action_type, "navigate")
-        self.assertEqual(selected.parameters["destination"], "lofi hip hop radio")
-        route_options = client.requests[0][1]
-        self.assertEqual(set(route_options), {"navigate-search"})
-        self.assertEqual(route_options["navigate-search"], "Search YouTube for lofi hip hop radio")
-
-    def test_negative_youtube_mention_is_not_reduced_to_a_search_action(self):
-        observation = Observation("start", "https://www.python.org/", title="Python.org")
-        client = FakeChoiceClient("ask-user")
-
-        def offer(obs):
-            return {
-                "navigate-search": (
-                    "Search the web for the full utterance",
-                    Action("navigate", obs.observation_id,
-                           parameters={"mode": "search", "destination": obs.title, "search_site": None}),
-                ),
-                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-            }
-
-        selected = D1Planner(client, offer).decide(
-            "Don't search YouTube for cats; I'm only mentioning it.", observation, (),
-        )
-
-        self.assertEqual(selected.action_type, "ask_user")
-        self.assertNotEqual(set(client.requests[0][1]), {"navigate-search"})
-
-    def test_search_provider_candidates_are_not_keyword_filtered_by_application(self):
-        observation = Observation("start", "https://example.test/", title="Home")
-        client = FakeChoiceClient("navigate-search-google")
-
-        def offer(obs):
-            return {
-                "navigate-search": (
-                    "Search the web",
-                    Action("navigate", obs.observation_id,
-                           parameters={"mode": "search", "destination": "downloads", "search_site": None}),
-                ),
-                "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-            }
-
-        action = D1Planner(client, offer).decide("Find Python downloads", observation, ())
-
-        self.assertEqual(action.parameters["search_site"], "google")
-        self.assertIn("navigate-search-google", client.requests[0][1])
-        self.assertIn("navigate-search-youtube", client.requests[0][1])
-
-    def test_dense_page_targets_are_bounded_and_truncation_is_explicit(self):
-        candidate_ids = tuple(f"obs:e{index}" for index in range(120))
-        descriptions = {candidate_id: f"link Result {index}" for index, candidate_id in enumerate(candidate_ids)}
-        roles = {candidate_id: "link" for candidate_id in candidate_ids}
-        bounds = {
-            candidate_id: ((index % 10) * 100, (index // 10) * 60, 80, 30)
-            for index, candidate_id in enumerate(candidate_ids)
-        }
-        observation = Observation(
-            "obs", "https://example.test/results", candidates=candidate_ids,
-            viewport_size=(1000, 720), candidate_descriptions=descriptions,
-            candidate_roles=roles, candidate_bounds=bounds,
-        )
-        offered = {
-            f"click:e{index}": (descriptions[candidate_id], Action("click", "obs", candidate_id))
-            for index, candidate_id in enumerate(candidate_ids)
-        }
-        offered["ask-user"] = ("Ask the user", Action("ask_user", "obs"))
-        offered["finish"] = ("Propose completion", Action("finish", "obs"))
-        client = FakeChoiceClient("click:e0")
-
-        action = D1Planner(client, lambda _obs: offered, strategy="flat").decide(
-            "Click the Python documentation link", observation, ()
-        )
-
-        self.assertEqual(action.action_type, "click")
-        submitted_options = client.requests[0][1]
-        self.assertLessEqual(sum(key.startswith("click:") for key in submitted_options), 16)
-        self.assertEqual(submitted_options["click:e0"], "link Result 0")
-        self.assertIn("104 target(s)", client.requests[0][0]["state"]["decision_context"])
-        self.assertIn("screenshot grid remains available", client.requests[0][0]["state"]["decision_context"])
-
-    def test_failed_action_is_reported_as_recovery_context_to_d1(self):
-        before = Observation("before", "https://example.test/start")
-        previous_result_observation = Observation(
-            "current", "https://html.duckduckgo.com/html/?q=music", title="DuckDuckGo"
-        )
-        current = replace(
-            previous_result_observation,
-            recovery_context="The previous navigate action made no progress.",
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "music"}),
-            before,
-            result=ActionResult(False, False, "navigation failed"),
-            observation_after=previous_result_observation,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("ask-user")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search again", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "music"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a cheerful song", current, history)
-
-        self.assertEqual(action.action_type, "ask_user")
-        context = client.requests[0][0]["state"]["decision_context"]
-        self.assertIn("previous browser action failed", context)
-        self.assertIn("one retry may be considered only from this fresh observation", context)
-        recent = client.requests[0][0]["state"]["recent_actions"][0]
-        self.assertFalse(recent["succeeded"])
-        self.assertFalse(recent["state_changed"])
-
-    def test_no_progress_action_is_reported_as_recovery_context_to_d1(self):
-        before = Observation("before", "https://example.test/start")
-        previous_result_observation = Observation("current", before.url, title="Start")
-        current = replace(
-            previous_result_observation,
-            recovery_context="The previous navigate action made no progress.",
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "music"}),
-            before,
-            result=ActionResult(True, False, "same page"),
-            observation_after=previous_result_observation,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("ask-user")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search again", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "music"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a cheerful song", current, history)
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertIn("previous browser action produced no observable state change", client.requests[0][0]["state"]["decision_context"])
-        recent = client.requests[0][0]["state"]["recent_actions"][0]
-        self.assertTrue(recent["succeeded"])
-        self.assertFalse(recent["state_changed"])
-
-    def test_no_progress_click_target_is_removed_before_d1_recovery_choice(self):
-        before = Observation(
-            "before", "https://search.example.test/",
-            candidates=("before:e0",),
-            candidate_descriptions={"before:e0": "link Getting started — pandas 3.1.1 documentation"},
-            candidate_roles={"before:e0": "link"},
-        )
-        current = Observation(
-            "current", before.url,
-            candidates=("current:e0", "current:e1"),
-            candidate_descriptions={
-                "current:e0": "link Getting started — pandas 3.1.1 documentation · Link preview",
-                "current:e1": "link Getting started — pandas 3.1.1 documentation pandas - Python",
-            },
-            candidate_roles={"current:e0": "link", "current:e1": "link"},
-        )
-        previous = AgentStep(
-            Action("click", before.observation_id, "before:e0"),
-            before,
-            result=ActionResult(True, False, "click produced no page change"),
-            observation_after=current,
-        )
-        offered = {
-            "click:e0": ("Click the exact title", Action("click", current.observation_id, "current:e0")),
-            "click:e1": ("Click the result card", Action("click", current.observation_id, "current:e1")),
-            "ask-user": ("Ask the user", Action("ask_user", current.observation_id)),
-        }
-        client = FakeChoiceClient("click:e1")
-
-        action = D1Planner(client, lambda _: offered, strategy="flat").decide(
-            "Open the official getting started documentation", current, (previous,)
-        )
-
-        submitted = client.requests[0][1]
-        context = client.requests[0][0]["state"]["decision_context"]
-        self.assertNotIn("click:e0", submitted)
-        self.assertIn("click:e1", submitted)
-        self.assertIn("ask-user", submitted)
-        self.assertIn("no observable page change", context)
-        self.assertEqual(action.target_id, "current:e1")
-
-    def test_search_without_results_gives_d1_recovery_evidence(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "current", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo",
-            candidates=("home-link",), candidate_roles={"home-link": "link"},
-            candidate_descriptions={"home-link": "link DuckDuckGo home"},
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "song"}),
-            before,
-            result=ActionResult(True, True, "navigated"),
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("ask-user")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search again", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a song", current, history)
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertIn("at most one link", client.requests[0][0]["state"]["decision_context"])
-
-    def test_d1_can_choose_google_as_recovery_after_empty_generic_search(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "current", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo",
-            candidates=("home-link",), candidate_roles={"home-link": "link"},
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "song", "search_site": None}),
-            before,
-            result=ActionResult(True, True, "navigated"),
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("navigate-search-google")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song", "search_site": None})),
-            "click:home": ("Open visible home link", Action("click", obs.observation_id, "home-link")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a song", current, history)
-
-        self.assertEqual(action.action_type, "navigate")
-        self.assertEqual(action.parameters["search_site"], "google")
-        self.assertIn("navigate-search-google", client.requests[0][1])
-        self.assertNotIn("address_bar", client.requests[0][1])
-        self.assertNotIn("navigate-search", client.requests[0][1])
-        self.assertIn(
-            "Choose the most suitable one of the offered alternate-provider actions",
-            client.requests[0][0]["questions"]["next_action"]["instructions"],
-        )
-
-    def test_d1_can_choose_youtube_for_sparse_media_discovery_recovery(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "current", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo",
-            candidates=("home-link",), candidate_roles={"home-link": "link"},
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "song", "search_site": None}),
-            before,
-            result=ActionResult(True, True, "navigated"),
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("navigate-search-youtube")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song", "search_site": None})),
-            "click:home": ("Open visible home link", Action("click", obs.observation_id, "home-link")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a song", current, history)
-
-        self.assertEqual(action.action_type, "navigate")
-        self.assertEqual(action.parameters["search_site"], "youtube")
-        self.assertIn("navigate-search-youtube", client.requests[0][1])
-        self.assertIn("navigate-search-google", client.requests[0][1])
-        self.assertIn("choose YouTube unless the current evidence gives a concrete reason it cannot help", client.requests[0][0]["questions"]["next_action"]["instructions"])
-
-    def test_non_media_recovery_does_not_offer_youtube(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "current", "https://html.duckduckgo.com/html/?q=python", title="DuckDuckGo",
-            candidates=("home-link",), candidate_roles={"home-link": "link"},
-        )
-        history = (AgentStep(
-            Action("navigate", before.observation_id, parameters={"mode": "search", "destination": "python"}),
-            before,
-            result=ActionResult(True, True, "navigated"),
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("navigate-search-google")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "python"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        planner.decide("Find Python downloads", current, history)
-
-        self.assertNotIn("navigate-search-youtube", client.requests[0][1])
-
-    def test_d1_is_not_offered_another_search_after_both_providers_return_sparse_pages(self):
-        start = Observation("start", "https://example.test/", title="Home")
-        google_page = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("g-home",), candidate_roles={"g-home": "link"},
-        )
-        youtube_page = Observation(
-            "youtube", "https://www.youtube.com/results?search_query=song", title="YouTube",
-            candidates=("y-home",), candidate_roles={"y-home": "link"},
-        )
-        current = Observation(
-            "current", "https://www.google.com/search?q=song", title="Google",
-            candidates=("g-home",), candidate_roles={"g-home": "link"},
-        )
-        history = (
-            AgentStep(
-                Action("navigate", "start", parameters={"mode": "search", "destination": "song"}),
-                start, ActionResult(True, True, "searched"), google_page, GoalCheck(False),
-            ),
-            AgentStep(
-                Action("navigate", "google", parameters={"mode": "search", "destination": "song", "search_site": "youtube"}),
-                google_page, ActionResult(True, True, "searched"), youtube_page, GoalCheck(False),
-            ),
-            AgentStep(
-                Action("navigate", "youtube", parameters={"mode": "search", "destination": "song", "search_site": "google"}),
-                youtube_page, ActionResult(True, True, "searched"), current, GoalCheck(False),
-            ),
-        )
-        client = FakeChoiceClient("ask-user")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song"})),
-            "click:ddg-home": ("Click the visible link", Action("click", obs.observation_id, "ddg-home")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a song", current, history)
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertNotIn("navigate-search", client.requests[0][1])
-        self.assertNotIn("navigate-search-youtube", client.requests[0][1])
-        self.assertIn("every relevant provider tried so far returned no usable results", client.requests[0][0]["state"]["decision_context"])
-
-    def test_sparse_google_search_offers_youtube_and_generic_search_for_d1_recovery(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-        )
-        history = (AgentStep(
-            Action("navigate", "before", parameters={
-                "mode": "search", "destination": "song", "search_site": "google",
-            }),
-            before, ActionResult(True, True, "searched"), current, GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("navigate-search-youtube")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": (
-                "Search DuckDuckGo",
-                Action("navigate", obs.observation_id, parameters={
-                    "mode": "search", "destination": "song", "search_site": None,
-                }),
-            ),
-            "click:google-home": (
-                "Open the visible home link",
-                Action("click", obs.observation_id, "google-home"),
-            ),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play an uplifting song", current, history)
-
-        self.assertEqual((action.action_type, action.parameters["search_site"]), ("navigate", "youtube"))
-        offered = client.requests[0][1]
-        self.assertNotIn("navigate-search-google", offered)
-        self.assertIn("navigate-search-youtube", offered)
-        self.assertIn("navigate-search", offered)
-        self.assertIn(
-            "choose YouTube unless the current evidence gives a concrete reason it cannot help",
-            client.requests[0][0]["questions"]["next_action"]["instructions"],
-        )
-
-    def test_failed_search_reload_keeps_untried_provider_recovery_available(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        google_result = Observation(
-            "google-result", "https://www.google.com/search?q=song", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-            page_load_failed=True,
-        )
-        google_after_reload = Observation(
-            "google-reloaded", "https://www.google.com/search?q=song&sei=tracking", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-            page_load_failed=True,
-        )
-        history = (
-            AgentStep(
-                Action("navigate", "before", parameters={
-                    "mode": "search", "destination": "song", "search_site": "google",
-                }),
-                before, ActionResult(True, True, "searched"), google_result, GoalCheck(False),
-            ),
-            AgentStep(
-                Action("reload", "google-result"),
-                google_result, ActionResult(False, True, "reload failed"), google_after_reload,
-                GoalCheck(False),
-            ),
-        )
-        client = FakeChoiceClient("navigate-search-youtube")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": (
-                "Search DuckDuckGo",
-                Action("navigate", obs.observation_id, parameters={
-                    "mode": "search", "destination": "song", "search_site": None,
-                }),
-            ),
-            "reload": ("Reload current page", Action("reload", obs.observation_id)),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play an uplifting song", google_after_reload, history)
-
-        self.assertEqual((action.action_type, action.parameters["search_site"]), ("navigate", "youtube"))
-        self.assertIn("navigate-search-youtube", client.requests[0][1])
-        self.assertIn(
-            "choose YouTube unless the current evidence gives a concrete reason it cannot help",
-            client.requests[0][0]["questions"]["next_action"]["instructions"],
-        )
-
-    def test_sparse_loaded_search_does_not_offer_reload_as_recovery(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-        )
-        history = (AgentStep(
-            Action("navigate", "before", parameters={
-                "mode": "search", "destination": "song", "search_site": "google",
-            }),
-            before, ActionResult(True, True, "searched"), current, GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("navigate-search-youtube")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": (
-                "Search DuckDuckGo",
-                Action("navigate", obs.observation_id, parameters={
-                    "mode": "search", "destination": "song", "search_site": None,
-                }),
-            ),
-            "reload": ("Reload current page", Action("reload", obs.observation_id)),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        planner.decide("Find and play an uplifting song", current, history)
-
-        self.assertNotIn("reload", client.requests[0][1])
-        self.assertIn("navigate-search-youtube", client.requests[0][1])
-
-    def test_failed_sparse_search_keeps_reload_available(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-            page_load_failed=True,
-        )
-        history = (AgentStep(
-            Action("navigate", "before", parameters={
-                "mode": "search", "destination": "song", "search_site": "google",
-            }),
-            before, ActionResult(True, True, "searched"), current, GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("reload")
-        planner = D1Planner(client, lambda obs: {
-            "reload": ("Reload current page", Action("reload", obs.observation_id)),
-            "navigate-search": (
-                "Search DuckDuckGo",
-                Action("navigate", obs.observation_id, parameters={
-                    "mode": "search", "destination": "song", "search_site": None,
-                }),
-            ),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play an uplifting song", current, history)
-
-        self.assertEqual(action.action_type, "reload")
-        self.assertIn("reload", client.requests[0][1])
-
-    def test_sparse_search_still_loading_offers_wait_not_reload_or_new_search(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        current = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("google-home",), candidate_roles={"google-home": "link"},
-            is_loading=True,
-        )
-        history = (AgentStep(
-            Action("navigate", "before", parameters={
-                "mode": "search", "destination": "song", "search_site": "google",
-            }),
-            before, ActionResult(True, True, "searched"), current, GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("wait-load")
-        planner = D1Planner(client, lambda obs: {
-            "reload": ("Reload current page", Action("reload", obs.observation_id)),
-            "wait-load": ("Wait for loading", Action("wait", obs.observation_id)),
-            "navigate-search": (
-                "Search DuckDuckGo",
-                Action("navigate", obs.observation_id, parameters={
-                    "mode": "search", "destination": "song", "search_site": None,
-                }),
-            ),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play an uplifting song", current, history)
-
-        self.assertEqual(action.action_type, "wait")
-        self.assertIn("wait-load", client.requests[0][1])
-        self.assertNotIn("reload", client.requests[0][1])
-        self.assertNotIn("navigate-search", client.requests[0][1])
-        self.assertIn("still loading", client.requests[0][0]["state"]["decision_context"])
-
-    def test_d1_is_offered_one_untried_provider_after_sparse_google_recovery(self):
-        before = Observation("before", "https://example.test/", title="Home")
-        ddg_page = Observation("ddg", "https://html.duckduckgo.com/html/?q=song", title="DuckDuckGo")
-        current = Observation(
-            "google", "https://www.google.com/search?q=song", title="Google",
-            candidates=("home-link",), candidate_roles={"home-link": "link"},
-        )
-        history = (
-            AgentStep(
-                Action("navigate", "before", parameters={"mode": "search", "destination": "song"}),
-                before, ActionResult(True, True, "searched"), ddg_page, GoalCheck(False),
-            ),
-            AgentStep(
-                Action("navigate", "ddg", parameters={"mode": "search", "destination": "song", "search_site": "google"}),
-                ddg_page, ActionResult(True, True, "searched"), current, GoalCheck(False),
-            ),
-        )
-        client = FakeChoiceClient("navigate-search-youtube")
-        planner = D1Planner(client, lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Find and play a song", current, history)
-
-        self.assertEqual(action.action_type, "navigate")
-        self.assertEqual(action.parameters["search_site"], "youtube")
-        self.assertIn("navigate-search-youtube", client.requests[0][1])
-        self.assertNotIn("navigate-search-google", client.requests[0][1])
-
-    def test_microphone_intent_gate_abstains_before_action_choice(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.49, "click:downloads")
-        planner = D1Planner(client, lambda obs: {
-            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, translate_goal=lambda _goal: "Open Downloads", require_intent_approval=True)
-
-        action = planner.decide("ダウンロードを開いて", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(action.parameters["intent_approval_probability"], 0.49)
-        self.assertEqual(len(client.intent_requests), 1)
-        self.assertEqual(client.requests, [])
-        state = client.intent_requests[0]["state"]
-        self.assertEqual(state["original_utterance"], "ダウンロードを開いて")
-        self.assertEqual(state["reference_translation"], "Open Downloads")
-        self.assertNotIn("observation", state)
-
-    def test_microphone_gate_checks_original_audio_before_any_browser_action(self):
-        observation = Observation("voice-audio", "https://example.test/")
-        client = FakeVoiceDecisionClient(
-            0.99,
-            "click:downloads",
-            transcript_fidelity=("mismatch", {"matches": 0.1, "mismatch": 0.85, "uncertain": 0.05}),
-        )
-        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
-        planner = D1Planner(
-            client,
-            lambda obs: {
-                "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-                "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
-            },
-            require_intent_approval=True,
-            input_audio_wav=audio,
-            input_language="ja",
-        )
-
-        action = planner.decide("Please enter video", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(action.parameters["voice_transcript_fidelity"]["choice"], "mismatch")
-        self.assertEqual(client.requests, [])
-        audio_part = client.intent_requests[0]["state"]["messages"][0]["content"][1]
-        self.assertEqual(audio_part["type"], "input_audio")
-        fidelity = client.intent_requests[0]["questions"]["transcript_fidelity"]
-        self.assertIn("元の日本語音声", fidelity["instructions"])
-        self.assertIn("かな・漢字", fidelity["instructions"])
-
-    def test_microphone_gate_checks_transcript_margin_and_passes_audio_to_action_choice(self):
-        observation = Observation("voice-audio", "https://example.test/")
-        client = FakeVoiceDecisionClient(
-            0.99,
-            "click:downloads",
-            transcript_fidelity=("matches", {"matches": 0.72, "mismatch": 0.18, "uncertain": 0.10}),
-        )
-        audio = b"RIFF\x04\x00\x00\x00WAVEtest"
-        planner = D1Planner(
-            client,
-            lambda obs: {
-                "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-                "ask-user": ("Review the transcript", Action("ask_user", obs.observation_id)),
-            },
-            require_intent_approval=True,
-            input_audio_wav=audio,
-        )
-
-        action = planner.decide("Please enter video", observation, ())
-
-        self.assertEqual(action.action_type, "click")
-        self.assertEqual(len(client.requests), 1)
-        content = client.requests[0][0]["state"]["messages"][0]["content"]
-        self.assertEqual(content[1]["type"], "input_audio")
-
-    def test_microphone_text_is_rejected_when_d1_proposal_disagrees_with_parsed_value(self):
-        class Client(FakeVoiceDecisionClient):
-            def __init__(self):
-                super().__init__(0.99, "type:search")
-                self.preflight_requests = []
-
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    self.preflight_requests.append(request)
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "mismatch",
-                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
-                    }}}
-                return super().request(request)
-
-        observation = Observation(
-            "voice-form", "https://example.test/", candidates=("search",),
-            candidate_roles={"search": "searchbox"},
-            candidate_descriptions={"search": "searchbox Search"},
-            screenshot=b"fixture-screenshot",
-        )
-        offered = {
-            "type:search": ("Replace text in Search", Action("type_text", "voice-form", "search", {"text": "猫の動画"})),
-            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form")),
-        }
-        client = Client()
-        planner = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            input_language="ja",
-        )
-
-        action = planner.decide("検索欄に猫のドームへと入力して", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(client.preflight_requests, [])
-        self.assertEqual(
-            json.loads(action.raw_response)["spoken_text_preflight"]["choice"],
-            "transcript_value_mismatch",
-        )
-
-    def test_microphone_text_cannot_enter_a_truncated_parsed_value(self):
-        observation = Observation(
-            "voice-form-truncated", "https://example.test/", candidates=("search",),
-            candidate_roles={"search": "searchbox"},
-            candidate_descriptions={"search": "searchbox Search"},
-        )
-        offered = {
-            "type:search": (
-                "Replace text in Search",
-                Action("type_text", "voice-form-truncated", "search", {"text": "猫の動"}),
-            ),
-            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form-truncated")),
-        }
-        client = FakeVoiceDecisionClient(0.99, "type:search")
-
-        action = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            input_language="ja",
-        ).decide("検索ボックスに猫の動画と入力して", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        trace = json.loads(action.raw_response)
-        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
-
-    def test_microphone_audio_preflight_compares_only_a_matching_transcript_value(self):
-        class Client(FakeVoiceDecisionClient):
-            def __init__(self):
-                super().__init__(0.99, "type:search")
-                self.preflight_requests = []
-
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    self.preflight_requests.append(request)
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "mismatch",
-                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
-                    }}}
-                return super().request(request)
-
-        observation = Observation(
-            "voice-form-matching", "https://example.test/", candidates=("search",),
-            candidate_roles={"search": "searchbox"},
-            candidate_descriptions={"search": "searchbox Search"},
-        )
-        offered = {
-            "type:search": (
-                "Replace text in Search",
-                Action("type_text", "voice-form-matching", "search", {"text": "猫の動画"}),
-            ),
-            "ask-user": ("Review the recognized text", Action("ask_user", "voice-form-matching")),
-        }
-        client = Client()
-        action = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            input_language="ja",
-        ).decide("検索欄に猫の動画と入力して", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(len(client.preflight_requests), 1)
-        request = client.preflight_requests[0]
-        self.assertEqual(request["state"]["proposed_text"], "猫の動画")
-        self.assertNotIn("recognized_transcript", request["state"])
-        self.assertIn(
-            "元の音声を直接聞いて",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "入力値だけ",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "候補全体",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn(
-            "単語の途中で切れた候補",
-            request["questions"]["proposed_text_fidelity"]["instructions"],
-        )
-        self.assertIn("日本語の音声", request["state"]["purpose"])
-        self.assertNotIn("speech-derived", request["state"]["purpose"])
-        self.assertIn("type:search", client.requests[0][1])
-
-    def test_microphone_type_action_carries_only_a_d1_audio_approved_value(self):
-        class Client(FakeVoiceDecisionClient):
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "matches",
-                        "probabilities": {"matches": 0.72, "mismatch": 0.18, "uncertain": 0.10},
-                    }}}
-                return super().request(request)
-
-        observation = Observation(
-            "voice-approved", "https://example.test/", candidates=("search",),
-            candidate_roles={"search": "searchbox"},
-            candidate_descriptions={"search": "searchbox Search"},
-        )
-        offered = {
-            "type:search": ("Replace text in Search", Action("type_text", "voice-approved", "search", {"text": "cat video"})),
-            "ask-user": ("Review the recognized text", Action("ask_user", "voice-approved")),
-        }
-
-        action = D1Planner(
-            Client(0.99, "type:search"), lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            input_language="en",
-        ).decide("Type cat video in the search box", observation, ())
-
-        self.assertEqual(action.action_type, "type_text")
-        self.assertEqual(action.parameters["spoken_value_preflight_approved"], "cat video")
-
-    def test_microphone_search_query_is_checked_against_audio_before_navigation(self):
-        class Client(FakeVoiceDecisionClient):
-            def __init__(self):
-                super().__init__(0.99, "navigate-search")
-                self.preflight_requests = []
-
-            def request(self, request):
-                if "proposed_text_fidelity" in request["questions"]:
-                    self.preflight_requests.append(request)
-                    return {"answers": {"proposed_text_fidelity": {
-                        "type": "choice", "choice": "mismatch",
-                        "probabilities": {"matches": 0.10, "mismatch": 0.85, "uncertain": 0.05},
-                    }}}
-                return super().request(request)
-
-        observation = Observation("voice-search", "https://example.test/", screenshot=b"fixture")
-        offered = {
-            "navigate-search": (
-                "Search for cats",
-                Action("navigate", "voice-search", parameters={"mode": "search", "destination": "cats"}),
-            ),
-            "ask-user": ("Review the request", Action("ask_user", "voice-search")),
-        }
-        client = Client()
-        action = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            strategy="flat",
-        ).decide("Search for cats", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(client.preflight_requests[0]["state"]["proposed_text"], "cats")
-
-    def test_microphone_search_query_cannot_be_truncated_from_parsed_request(self):
-        observation = Observation("voice-search-truncated", "https://example.test/", screenshot=b"fixture")
-        offered = {
-            "navigate-search": (
-                "Search for cats",
-                Action("navigate", "voice-search-truncated", parameters={
-                    "mode": "search", "destination": "cats",
-                }),
-            ),
-            "ask-user": (
-                "Review the recognized request",
-                Action("ask_user", "voice-search-truncated"),
-            ),
-        }
-        client = FakeVoiceDecisionClient(0.99, "navigate-search")
-
-        action = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            strategy="flat",
-        ).decide("Search for cute cats", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        trace = json.loads(action.raw_response)
-        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
-
-    def test_microphone_explicit_url_cannot_be_truncated_from_parsed_request(self):
-        observation = Observation("voice-url-truncated", "https://example.test/", screenshot=b"fixture")
-        offered = {
-            "navigate-url": (
-                "Open https://example.com/docs",
-                Action("navigate", "voice-url-truncated", parameters={
-                    "mode": "url", "destination": "https://example.com/",
-                }),
-            ),
-            "ask-user": (
-                "Review the recognized request",
-                Action("ask_user", "voice-url-truncated"),
-            ),
-        }
-        client = FakeVoiceDecisionClient(0.99, "navigate-url")
-
-        action = D1Planner(
-            client, lambda _observation: offered,
-            require_intent_approval=True,
-            input_audio_wav=b"RIFF\x04\x00\x00\x00WAVEtest",
-            strategy="flat",
-        ).decide("Open https://example.com/docs", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        trace = json.loads(action.raw_response)
-        self.assertEqual(trace["spoken_text_preflight"]["choice"], "transcript_value_mismatch")
-
-    def test_microphone_intent_gate_abstains_on_uncertain_model_score(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.581, "click:downloads")
-        planner = D1Planner(client, lambda obs: {
-            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
-
-        action = planner.decide("無関係な日本語の読み上げ文", observation, ())
-
-        self.assertEqual(action.action_type, "ask_user")
-        self.assertEqual(action.parameters["intent_approval_probability"], 0.581)
-        self.assertEqual(client.requests, [])
-
-    def test_microphone_intent_gate_allows_score_at_the_configured_boundary(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.65, "click:downloads")
-        planner = D1Planner(client, lambda obs: {
-            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
-
-        action = planner.decide("ダウンロードを開いて", observation, ())
-
-        self.assertEqual(action.action_type, "click")
-        self.assertEqual(len(client.requests), 1)
-
-    def test_microphone_intent_gate_allows_d1_to_select_the_action(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.65, "click:downloads")
-        planner = D1Planner(client, lambda obs: {
-            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
-
-        action = planner.decide("ダウンロードを開いて", observation, ())
-
-        self.assertEqual((action.action_type, action.target_id), ("click", "downloads"))
-        self.assertEqual(len(client.intent_requests), 1)
-        self.assertEqual(len(client.requests), 1)
-        self.assertIn("already passed D1's browser-intent decision", client.requests[0][0]["questions"]["next_action"]["instructions"])
-        self.assertNotIn("First decide whether the original utterance", client.requests[0][0]["questions"]["next_action"]["instructions"])
-        self.assertIn(
-            "Prior D1 voice-intent check approved this as a browser request",
-            client.requests[0][0]["state"]["decision_context"],
-        )
-
-    def test_microphone_intent_approval_is_reused_for_follow_up_steps_in_same_goal(self):
-        before = Observation("voice-start", "https://example.test/")
-        after = Observation("voice-next", "https://html.duckduckgo.com/html/?q=music", title="DuckDuckGo")
-        client = FakeVoiceDecisionClient(0.9, ["navigate-search", "navigate-search-google"])
-        offer = lambda obs: {
-            "navigate-search": ("Search the web", Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "music", "search_site": None})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }
-        planner = D1Planner(client, offer, require_intent_approval=True)
-        first = planner.decide("曲を探して", before, ())
-        history = (AgentStep(
-            first, before, ActionResult(True, True, "search submitted"), after, GoalCheck(False),
-        ),)
-
-        second = planner.decide("曲を探して", after, history)
-
-        self.assertEqual(first.parameters["intent_approval_probability"], 0.9)
-        self.assertEqual(second.parameters["intent_approval_probability"], 0.9)
-        self.assertEqual(second.parameters["search_site"], "google")
-        self.assertEqual(len(client.intent_requests), 1)
-        self.assertIn("already approved this microphone-origin utterance", client.requests[-1][0]["state"]["decision_context"])
-        self.assertIn("Do not reclassify it as incidental conversation", client.requests[-1][0]["questions"]["next_action"]["instructions"])
-
-    def test_microphone_intent_prompt_accepts_implicit_browser_goals(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.65, "click:downloads")
-        planner = D1Planner(client, lambda obs: {
-            "click:downloads": ("Open Downloads", Action("click", obs.observation_id, "downloads")),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
-
-        planner.decide("曲を再生して", observation, ())
-
-        instructions = client.intent_requests[0]["questions"]["browser_request"]["instructions"]
-        self.assertIn("The speaker does not need to mention a browser", instructions)
-        self.assertIn("playing media", instructions)
-        self.assertIn("Machine translation may mistranslate short Japanese action verbs", instructions)
-
-    def test_approved_broad_voice_goal_does_not_frame_missing_page_target_as_unclear(self):
-        observation = Observation("voice", "https://example.test/")
-        client = FakeVoiceDecisionClient(0.9, ["address_bar", "navigate-search"])
-        planner = D1Planner(client, lambda obs: {
-            "click:unrelated": (
-                "Open unrelated link",
-                Action("click", obs.observation_id, "unrelated"),
-            ),
-            "navigate-search": (
-                "Search the web for a suitable song",
-                Action("navigate", obs.observation_id, parameters={"mode": "search", "destination": "song"}),
-            ),
-            "ask-user": ("Ask for required clarification", Action("ask_user", obs.observation_id)),
-        }, require_intent_approval=True)
-
-        planner.decide("元気の出る曲をかけて", observation, ())
-
-        ask_description = client.requests[0][0]["questions"]["next_action"]["criteria"]["ask_user"]
-        self.assertIn("exploratory search", ask_description)
-        self.assertIn("do not ask for an exact title or site", ask_description)
-
-    def test_hierarchical_route_and_exact_action_choice_both_receive_screenshot(self):
-        observation = Observation(
-            "multimodal", "https://example.test/", candidates=("docs",), screenshot=b"image",
-        )
-        client = FakeChoiceClient(["media_player", "media:play"])
-        planner = D1Planner(client, lambda obs: {
-            "click:docs": ("Click documentation", Action("click", obs.observation_id, "docs")),
-            "media:play": ("Play video", Action("media", obs.observation_id, "video", {"command": "play"})),
-            "media:pause": ("Pause video", Action("media", obs.observation_id, "video", {"command": "pause"})),
-            "ask-user": ("Ask the user to clarify", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("Play the video", observation, ())
-
-        self.assertEqual(action.parameters["command"], "play")
-        self.assertIn("images", client.requests[0][0])
-        self.assertIn("images", client.requests[1][0])
-
-    def test_verified_unmet_state_after_an_action_does_not_offer_finish(self):
-        first = Observation("first", "https://example.test/start")
-        current = Observation("current", "https://example.test/watch", candidates=("video",))
-        history = (AgentStep(Action("navigate", "first"), first, observation_after=current,
-                             goal_check_after=GoalCheck(False)),)
-        client = FakeChoiceClient("media:play")
-        planner = D1Planner(client, lambda obs: {
-            "media:play": ("Play", Action("media", obs.observation_id, "video", {"command": "play"})),
-            "ask-user": ("Clarify", Action("ask_user", obs.observation_id)),
-            "finish": ("Finish", Action("finish", obs.observation_id)),
-        })
-        self.assertEqual(planner.decide("Play the video", current, history).action_type, "media")
-        self.assertNotIn("finish", client.requests[0][1])
-
-    def test_rejected_completion_is_not_offered_again_for_the_same_observation(self):
-        before = Observation("before", "https://example.test/")
-        current = Observation("current", before.url, candidates=("video",))
-        history = (AgentStep(
-            Action("finish", before.observation_id),
-            before,
-            observation_after=current,
-            goal_check_after=GoalCheck(False),
-        ),)
-        client = FakeChoiceClient("click:video")
-        planner = D1Planner(client, lambda obs: {
-            "click:video": ("Open the video result", Action("click", obs.observation_id, "video")),
-            "navigate-search": ("Search", Action("navigate", obs.observation_id)),
-            "ask-user": ("Clarify", Action("ask_user", obs.observation_id)),
-            "finish": ("Propose completion", Action("finish", obs.observation_id)),
-        })
-
-        action = planner.decide("Open the video result", current, history)
-
-        self.assertEqual(action.target_id, "video")
-        request, choices = client.requests[0]
-        self.assertNotIn("finish", choices)
-        self.assertIn("failed independent verification", request["state"]["decision_context"])
-
-    def test_media_route_keeps_play_and_pause_separate(self):
-        observation = Observation("watch", "https://example.test/watch", candidates=("video",))
-        client = FakeChoiceClient(["media_player", "media:video:play"])
-        planner = D1Planner(client, lambda obs: {
-            "click:video": ("Click video", Action("click", obs.observation_id, "video")),
-            "media:video:play": ("Play video", Action("media", obs.observation_id, "video", {"command": "play"})),
-            "media:video:pause": ("Pause video", Action("media", obs.observation_id, "video", {"command": "pause"})),
-            "ask-user": ("Clarify", Action("ask_user", obs.observation_id)),
-        })
-        action = planner.decide("Play the video", observation, ())
-        self.assertEqual(action.parameters["command"], "play")
-        self.assertEqual(set(client.requests[1][1]), {"media:video:play", "media:video:pause", "ask-user"})
-        direct_client = FakeChoiceClient("media:video:pause")
-        direct_planner = D1Planner(direct_client, planner._offer_actions)
-        paused = direct_planner.decide("Pause the video", observation, ())
-        self.assertEqual(paused.parameters["command"], "pause")
-        self.assertEqual(len(direct_client.requests), 1)
-
-    def test_japanese_song_play_request_offers_d1_the_play_choice_directly(self):
-        observation = Observation("watch-song", "https://example.test/watch", candidates=("video",))
-        client = FakeChoiceClient("media:video:play")
-        planner = D1Planner(client, lambda obs: {
-            "media:video:play": ("Play the visible video", Action("media", obs.observation_id, "video", {"command": "play"})),
-            "media:video:pause": ("Pause the visible video", Action("media", obs.observation_id, "video", {"command": "pause"})),
-            "ask-user": ("Ask the user", Action("ask_user", obs.observation_id)),
-        })
-
-        action = planner.decide("元気の出る曲をかけて", observation, ())
-
-        self.assertEqual(action.parameters["command"], "play")
-        self.assertEqual(len(client.requests), 1)
+from lightbrowse.d1_decision import (
+    MIN_MICROPHONE_INTENT_APPROVAL_PROBABILITY,
+    D1Choice, D1Planner,
+)
+from lightbrowse.d1_requests import _bound_target_action_choices, build_systemone_request
+
+from tests.d1_test_fakes import (
+    CategorizedVoiceDecisionClient, FakeChoiceClient, FakeLowConfirmationClient,
+    FakePathChoiceClient, FakeVoiceDecisionClient,
+)
 
 
 class D1PlannerTests(unittest.TestCase):
+    def test_explicit_media_commands_offer_page_and_media_routes_to_d1(self):
+        observation = Observation(
+            "playing-video", "https://fixture.lightbrowse.test/",
+            candidates=("video-0",), candidate_roles={"video-0": "video"},
+            candidate_descriptions={"video-0": "video Local media"},
+            candidate_media_state={"video-0": {"paused": False}},
+        )
+        offered = offer_browser_actions(observation, "Pause the video.")
+        client = FakeChoiceClient("media:video-0:pause")
+
+        action = D1Planner(client, lambda _observation: offered).decide(
+            "Pause the video.", observation, ()
+        )
+
+        self.assertEqual(action.action_type, "media")
+        self.assertEqual(action.parameters.get("command"), "pause")
+        route_choices = client.requests[0][1]
+        self.assertIn("media:video-0:pause", route_choices)
+        self.assertIn("media:video-0:play", route_choices)
+        self.assertNotIn("click:video-0", route_choices)
+        self.assertNotIn("ask_user", route_choices)
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("Never click a video or audio element to control playback", instructions)
+
+    def test_explicit_playback_routes_only_to_current_player_controls(self):
+        observation = Observation(
+            "youtube-watch", "https://www.youtube.com/watch?v=example",
+            title="Example video",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video Example video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {"paused": True, "currentTime": 0}},
+        )
+        goal = "https://www.youtube.com/watch?v=example を開いて動画を再生して"
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["media:e7:play"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "media")
+        self.assertEqual(action.parameters.get("command"), "play")
+        route_choices = client.requests[0][1]
+        self.assertIn("media:e7:play", route_choices)
+        self.assertIn("media:e7:pause", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+        self.assertNotIn("reload", route_choices)
+        self.assertNotIn("click:e7", route_choices)
+        self.assertNotIn("address_bar", route_choices)
+        self.assertNotIn("use_current_page", route_choices)
+        self.assertNotIn("history", route_choices)
+        self.assertNotIn("ask_user", route_choices)
+
+    def test_uninitialized_matching_player_offers_wait_search_or_ask(self):
+        observation = Observation(
+            "youtube-sintel", "https://www.youtube.com/watch?v=example",
+            title="Sintel - Full Animated Short Film - YouTube",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={
+                "watch:e7": {
+                    "paused": False, "currentTime": 0.4, "duration": 900,
+                    "readyState": 0, "networkState": 0, "errorCode": None,
+                    "clockAdvanced": False,
+                },
+            },
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel Blender Foundation official animated short film full video", "search_site": "youtube"})),
+            "media:e7:play": ("Play the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "play"})),
+            "media:e7:pause": ("Pause the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "pause"})),
+            "wait-player": ("Wait briefly for the player clock to advance", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        search_results = Observation(
+            "youtube-results", "https://www.youtube.com/results?search_query=Sintel",
+            candidates=("result:e2",),
+            candidate_descriptions={"result:e2": "link Sintel (2010) full animated short film"},
+            candidate_roles={"result:e2": "link"},
+            candidate_link_paths={"result:e2": "/watch"},
+        )
+        history = (AgentStep(
+            Action("click", search_results.observation_id, "result:e2"),
+            search_results,
+            result=ActionResult(True, True, "click executed"),
+            observation_after=observation,
+        ),)
+        client = FakeChoiceClient("wait-player")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, history)
+
+        self.assertEqual(action.action_type, "wait")
+        route_choices = client.requests[0][1]
+        self.assertIn("wait-player", route_choices)
+        self.assertIn("navigate-search", route_choices)
+        self.assertIn("ask_user", route_choices)
+
+    def test_loaded_unpaused_player_waits_before_repeating_playback(self):
+        observation = Observation(
+            "youtube-sintel-loaded", "https://www.youtube.com/watch?v=example",
+            title="Sintel - Full Animated Short Film - YouTube",
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {
+                "paused": False, "currentTime": 0.4, "duration": 900,
+                "readyState": 2, "networkState": 2, "errorCode": None,
+                "clockAdvanced": False,
+            }},
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel", "search_site": "youtube"})),
+            "media:e7:play": ("Play the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "play"})),
+            "media:e7:pause": ("Pause the visible video", Action("media", observation.observation_id, "watch:e7", {"command": "pause"})),
+            "wait-player": ("Wait for playback progress", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        client = FakeChoiceClient("wait-player")
+
+        D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(set(client.requests[0][1]), {"wait-player"})
+
+    def test_unchanged_wait_removes_repeat_and_leaves_recovery_to_d1(self):
+        previous = Observation(
+            "youtube-before-wait", "https://www.youtube.com/watch?v=example",
+            title="Sintel - YouTube",
+            candidates=("old-video",),
+            candidate_roles={"old-video": "video"},
+            candidate_media_state={"old-video": {
+                "paused": False, "currentTime": 0,
+                "readyState": 0, "networkState": 0, "errorCode": None,
+            }},
+        )
+        observation = Observation(
+            "youtube-after-wait", previous.url, title=previous.title,
+            candidates=("watch:e7",),
+            candidate_descriptions={"watch:e7": "video video"},
+            candidate_roles={"watch:e7": "video"},
+            candidate_media_state={"watch:e7": {
+                "paused": False, "currentTime": 0,
+                "readyState": 0, "networkState": 0, "errorCode": None,
+                "clockAdvanced": False,
+            }},
+        )
+        goal = "Search YouTube for 'Sintel Blender Foundation official animated short film full video' and play a matching video."
+        offered = {
+            "navigate-search": ("Search YouTube again", Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": "Sintel Blender Foundation official animated short film full video", "search_site": "youtube"})),
+            "wait-player": ("Wait for the player", Action("wait", observation.observation_id, parameters={"milliseconds": 1200})),
+            "ask-user": ("Ask the user", Action("ask_user", observation.observation_id)),
+        }
+        history = (AgentStep(
+            Action("wait", previous.observation_id, parameters={"milliseconds": 1200}),
+            previous,
+            result=ActionResult(True, False, "wait completed"),
+            observation_after=observation,
+        ),)
+        client = FakeChoiceClient("navigate-search")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, history)
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters.get("mode"), "search")
+        self.assertIn("navigate-search", client.requests[0][1])
+        self.assertNotIn("wait-player", client.requests[0][1])
+
+    def test_named_offscreen_same_origin_link_is_promoted_before_search_routes(self):
+        target = "docs:o0"
+        search = "docs:e9"
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=(target, search), candidate_roles={target: "link", search: "searchbox"},
+            candidate_descriptions={target: "link heapq — Heap queue algorithm", search: "searchbox Quick search"},
+            candidate_link_paths={target: "/3/library/heapq.html"},
+            candidate_visible={target: False},
+            candidate_search_same_origin={search: True},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("click:docs:o0", offered)
+        client = FakeChoiceClient("click:docs:o0")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "click")
+        route_choices = client.requests[0][1]
+        self.assertIn("click:docs:o0", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+        self.assertNotIn("type:e9:named-destination", route_choices)
+
+    def test_named_page_lookup_offers_current_site_search_as_a_d1_selected_route(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",),
+            candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("type:e9:quoted-0")
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.parameters["text"], "heapq")
+
+    def test_named_page_can_offer_d1_a_visible_site_search_even_after_many_links(self):
+        observation = Observation(
+            "rfc-home", "https://www.rfc-editor.org/", title="RFC Editor",
+            candidates=tuple([f"rfc:e{index}" for index in range(12)] + ["rfc:e12"]),
+            candidate_roles={**{f"rfc:e{index}": "link" for index in range(12)}, "rfc:e12": "searchbox"},
+            candidate_descriptions={
+                **{f"rfc:e{index}": f"link RFC section {index}" for index in range(12)},
+                "rfc:e12": "searchbox Find an RFC",
+            },
+            candidate_search_same_origin={"rfc:e12": True},
+            form_values={"rfc:e12": ""},
+        )
+        goal = "Open RFC 9308."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("type:e12:named-destination")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "rfc:e12")
+        self.assertEqual(action.parameters["text"], "RFC 9308")
+        self.assertIn("type:e12:named-destination", client.requests[0][1])
+        self.assertFalse(any(key.startswith("click:") for key in client.requests[0][1]))
+        self.assertNotIn("address_bar", client.requests[0][1])
+
+    def test_named_page_route_preserves_exact_focused_site_search_submission(self):
+        observation = Observation(
+            "rfc-home-filled", "https://www.rfc-editor.org/", title="RFC Editor",
+            candidates=tuple([f"rfc:e{index}" for index in range(12)] + ["rfc:e12"]),
+            candidate_roles={**{f"rfc:e{index}": "link" for index in range(12)}, "rfc:e12": "searchbox"},
+            candidate_descriptions={
+                **{f"rfc:e{index}": f"link RFC section {index}" for index in range(12)},
+                "rfc:e12": "searchbox Find an RFC",
+            },
+            candidate_search_same_origin={"rfc:e12": True},
+            focused_candidate="rfc:e12",
+            form_values={"rfc:e12": "RFC 9308"},
+        )
+        goal = "Open RFC 9308."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("submit-named-search:e12")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "submit_search")
+        self.assertEqual(action.parameters["query"], "RFC 9308")
+        self.assertIn("submit-named-search:e12", client.requests[0][1])
+        self.assertFalse(any(key.startswith("click:") for key in client.requests[0][1]))
+
+    def test_named_page_lookup_does_not_type_into_non_search_fields(self):
+        observation = Observation(
+            "form", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("form:e0",), candidate_roles={"form:e0": "textbox"},
+            candidate_descriptions={"form:e0": "textbox Feedback"},
+        )
+        goal = "Open the 'heapq' page."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        route_options = client.requests[0][1]
+        self.assertNotIn("type:e0:quoted-0", route_options)
+        self.assertIn("address_bar", route_options)
+
+    def test_named_page_lookup_can_offer_unquoted_destination_to_site_searchbox(self):
+        observation = Observation(
+            "docs", "https://docs.python.org/3/library/", title="Python Standard Library",
+            candidates=("docs:e9",), candidate_roles={"docs:e9": "searchbox"},
+            candidate_descriptions={"docs:e9": "searchbox Quick search"},
+        )
+        goal = "Open the heapq page."
+        offered = offer_browser_actions(observation, goal)
+        action = offered.get("type:e9:named-destination")
+
+        self.assertIsNotNone(action)
+        self.assertEqual(action[1].action_type, "type_text")
+        self.assertEqual(action[1].parameters["text"], "heapq")
+
     def test_unreviewed_voice_origin_is_context_for_d1_not_a_rule_selected_action(self):
         observation = Observation("voice-page", "https://example.test/")
         context = "Unreviewed automatic microphone transcript; ask_user if intent is unclear."
@@ -1470,6 +399,228 @@ class D1PlannerTests(unittest.TestCase):
                         client.requests[0][0]["questions"]["next_action"]["instructions"],
                     )
 
+    def test_concrete_entry_choice_survives_exact_action_target_limit(self):
+        target_ids = tuple(f"field-{index}" for index in range(20))
+        observation = Observation(
+            "dense-form", "https://example.test/form",
+            candidates=target_ids,
+            candidate_descriptions={target: "textarea" for target in target_ids},
+            candidate_roles={target: "textbox" for target in target_ids},
+            candidate_bounds={
+                target: (10.0, float(index * 20), 200.0, 18.0)
+                for index, target in enumerate(target_ids)
+            },
+            viewport_size=(900, 600),
+        )
+        goal = "Please type 'frosted glass' in the source editor."
+        offered = {
+            f"click:{target}": (
+                f"Focus visible text field {target}",
+                Action("click", observation.observation_id, target),
+            )
+            for target in target_ids
+        }
+        offered["type:field-19"] = (
+            "Enter the supplied text in the visible text field",
+            Action("type_text", observation.observation_id, "field-19", {"text": "frosted glass"}),
+        )
+        offered["navigate-search"] = (
+            "Search the web",
+            Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": goal}),
+        )
+        client = FakeChoiceClient(["use_current_page", "type:field-19"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "field-19")
+        self.assertIn("type:field-19", client.requests[0][1])
+        self.assertIn("type:field-19", client.requests[1][1])
+        self.assertLessEqual(len(client.requests[1][1]), 17)
+
+    def test_unique_explicit_entry_skips_competing_current_page_route(self):
+        observation = Observation(
+            "wiki-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1"),
+            candidate_descriptions={
+                "wiki:e0": "textbox Search Wikipedia",
+                "wiki:e1": "textbox Wikipedia sandbox source editor",
+            },
+            candidate_roles={"wiki:e0": "searchbox", "wiki:e1": "textbox"},
+        )
+        goal = 'Enter "A short test draft" in the Wikipedia sandbox source editor.'
+        offered = offer_browser_actions(observation, goal)
+        entry_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:e1"
+        )
+        client = FakeChoiceClient(entry_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:e1"))
+        self.assertEqual(len(client.requests), 1)
+        route_choices = client.requests[0][1]
+        self.assertIn(entry_id, route_choices)
+        self.assertNotIn("use_current_page", route_choices)
+        self.assertNotIn("navigate-search", route_choices)
+
+    def test_exact_editor_hint_routes_past_unrelated_site_search_box(self):
+        observation = Observation(
+            "wiki-explicit-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:search", "wiki:editor"),
+            candidate_descriptions={
+                "wiki:search": "searchbox Search Wikipedia",
+                "wiki:editor": "textbox Wikitext source editor",
+            },
+            candidate_roles={"wiki:search": "searchbox", "wiki:editor": "textbox"},
+        )
+        value = "Unsent editor observation check: record the blue cedar sample EC-731 and leave it as a draft."
+        goal = f'Type exactly "{value}" into the Wikitext source editor and leave the draft unsent.'
+        offered = offer_browser_actions(observation, goal)
+        editor_action_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:editor"
+        )
+        client = FakeChoiceClient(editor_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:editor"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn(editor_action_id, client.requests[0][1])
+        self.assertNotIn("type:wiki:search:quoted-0", client.requests[0][1])
+
+    def test_unique_visible_generic_editor_keeps_exact_text_action_as_model_choice(self):
+        observation = Observation(
+            "wiki-generic-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1", "wiki:e2"),
+            candidate_descriptions={
+                "wiki:e0": "link Read",
+                "wiki:e1": "link View history",
+                "wiki:e2": "textbox div",
+            },
+            candidate_roles={"wiki:e0": "link", "wiki:e1": "link", "wiki:e2": "textbox"},
+        )
+        value = "A short unsent field note for the archive desk."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        text_action_id = next(
+            choice_id for choice_id, (_description, action) in offered.items()
+            if action.action_type == "type_text" and action.target_id == "wiki:e2"
+        )
+        client = FakeChoiceClient(text_action_id)
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("type_text", "wiki:e2"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn(text_action_id, client.requests[0][1])
+        self.assertIn("use_current_page", client.requests[0][1])
+
+    def test_multiple_possible_editors_do_not_get_collapsed_to_one_by_role(self):
+        observation = Observation(
+            "wiki-ambiguous-editor", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=("wiki:e0", "wiki:e1"),
+            candidate_descriptions={"wiki:e0": "textbox div", "wiki:e1": "textarea div"},
+            candidate_roles={"wiki:e0": "textbox", "wiki:e1": "textarea"},
+        )
+        value = "A short unsent field note for review."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("ask_user")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "ask_user")
+        self.assertIn("use_current_page", client.requests[0][1])
+        self.assertNotIn("type:e0:quoted-0", client.requests[0][1])
+        self.assertNotIn("type:e1:quoted-0", client.requests[0][1])
+
+    def test_explicit_entry_survives_page_route_with_many_other_controls(self):
+        candidate_ids = tuple(f"wiki:e{index}" for index in range(38))
+        descriptions = {
+            target: f"link Wikipedia navigation section {index}"
+            for index, target in enumerate(candidate_ids[:-1])
+        }
+        descriptions[candidate_ids[-1]] = "textarea Wikitext source editor"
+        roles = {target: "link" for target in candidate_ids[:-1]}
+        roles[candidate_ids[-1]] = "textarea"
+        observation = Observation(
+            "wiki-crowded-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=candidate_ids, candidate_descriptions=descriptions, candidate_roles=roles,
+        )
+        value = "A short unsent sandbox note."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = {
+            f"click:e{index}": (
+                f"Follow visible Wikipedia navigation section {index}",
+                Action("click", observation.observation_id, candidate_ids[index]),
+            )
+            for index in range(37)
+        }
+        offered["click:e37"] = (
+            "Focus the visible Wikipedia sandbox source editor",
+            Action("click", observation.observation_id, candidate_ids[-1]),
+        )
+        offered["type:e37:quoted-0"] = (
+            f"Replace text in the sandbox source editor with the exact text: {value}",
+            Action("type_text", observation.observation_id, candidate_ids[-1], {"text": value, "replace": True}),
+        )
+        offered["navigate-search"] = (
+            "Search the web",
+            Action("navigate", observation.observation_id, parameters={"mode": "search", "destination": goal}),
+        )
+        offered["ask-user"] = (
+            "Ask the user to clarify",
+            Action("ask_user", observation.observation_id),
+        )
+        client = FakeChoiceClient(["use_current_page", "type:e37:quoted-0"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, "wiki:e37")
+        self.assertIn("type:e37:quoted-0", client.requests[0][1])
+        self.assertIn("type:e37:quoted-0", client.requests[1][1])
+
+    def test_concrete_entry_survives_target_with_more_actions_than_choice_limit(self):
+        candidate_ids = tuple(f"wiki:e{index}" for index in range(38))
+        descriptions = {
+            target: f"link Wikipedia navigation section {index}"
+            for index, target in enumerate(candidate_ids[:-1])
+        }
+        descriptions[candidate_ids[-1]] = "textbox div"
+        roles = {target: "link" for target in candidate_ids[:-1]}
+        roles[candidate_ids[-1]] = "textbox"
+        observation = Observation(
+            "wiki-focused-form", "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+            candidates=candidate_ids, candidate_descriptions=descriptions, candidate_roles=roles,
+            focused_candidate=candidate_ids[-1],
+        )
+        value = "An unsent verification note for the sandbox."
+        goal = f"Type '{value}' into the Wikipedia sandbox source editor. Do not submit."
+        offered = offer_browser_actions(observation, goal)
+        self.assertIn("type:e37:quoted-0", offered)
+        for index in range(18):
+            offered[f"key:e37:{index}"] = (
+                f"Press an unrelated editing shortcut {index}",
+                Action("press_key", observation.observation_id, candidate_ids[-1], {"key": "TAB"}),
+            )
+        self.assertGreater(
+            sum(action.target_id == candidate_ids[-1] for _description, action in offered.values()),
+            16,
+        )
+        client = FakeChoiceClient(["use_current_page", "type:e37:quoted-0"])
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "type_text")
+        self.assertEqual(action.target_id, candidate_ids[-1])
+        self.assertIn("type:e37:quoted-0", client.requests[0][1])
+        self.assertIn("type:e37:quoted-0", client.requests[1][1])
+
+
     def test_scroll_history_identifies_a_newly_visible_editor(self):
         before = Observation("top", "https://example.test/edit", scroll_y=0)
         after = Observation(
@@ -1528,7 +679,7 @@ class D1PlannerTests(unittest.TestCase):
         result = D1Planner(client, lambda _: offered).decide("Scroll to the bottom", observation, ())
         self.assertEqual(result.parameters["direction"], "bottom")
         self.assertEqual(len(client.requests), 1)
-        self.assertIn("scroll-down", client.requests[0][1])
+        self.assertEqual(set(client.requests[0][1]), {"scroll-bottom"})
         calls = json.loads(result.raw_response)["calls"]
         self.assertEqual(calls[0]["offered_ids"], list(client.requests[0][1]))
         self.assertEqual(calls[0]["selected_id"], "scroll-bottom")
@@ -1540,6 +691,216 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(calls[0]["confidence"], 0.9)
         self.assertEqual(calls[0]["output_tokens"], 0)
         self.assertGreaterEqual(calls[0]["seconds"], 0)
+
+    def test_explicit_page_edge_goal_tells_d1_not_to_navigate(self):
+        goal = "Return to the beginning of the倉庫入出庫台帳."
+        observation = Observation("obs-scroll-top", "https://example.test", can_scroll_up=True, can_scroll_down=True)
+        client = FakeChoiceClient("scroll-top")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        self.assertEqual(action.parameters["direction"], "top")
+        instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("viewport", instructions.casefold())
+        self.assertIn("do not navigate or search", instructions.casefold())
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertEqual(set(criteria), {"scroll-top"})
+
+    def test_explicit_previous_history_request_routes_only_to_browser_back(self):
+        goal = "Go to the previous page in my browsing history."
+        observation = Observation(
+            "obs-history-back", "https://example.test/current", can_go_back=True,
+            previous_history_url="https://example.test/previous",
+        )
+        client = FakeChoiceClient("browser-back")
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "browser_back")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"browser-back"},
+        )
+
+    def test_named_destination_in_address_route_can_use_descriptive_search(self):
+        goal = "Open the 'Downloads' page on the official Python website."
+        observation = Observation("obs-python-home", "https://www.python.org/")
+        client = FakeChoiceClient(["address_bar", "navigate-search"])
+        action = D1Planner(client, lambda current: offer_browser_actions(current, goal)).decide(
+            goal, observation, ()
+        )
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "search")
+        instructions = client.requests[-1][0]["questions"]["next_action"]["instructions"]
+        self.assertIn("Downloads", instructions)
+        self.assertIn("search", instructions.casefold())
+        self.assertIn("without asking the user for an exact url", instructions.casefold())
+        self.assertIn("related content", client.requests[0][0]["questions"]["next_action"]["instructions"].casefold())
+        self.assertNotIn("ask_user", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("follow_visible_link", client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertNotIn("ask-user", client.requests[-1][0]["questions"]["next_action"]["criteria"])
+
+    def test_explicit_url_goal_routes_to_the_exact_url_action(self):
+        goal = "Open this address: https://developer.mozilla.org/en-US/docs/Web/API/Node"
+        observation = Observation("obs-explicit-url", "https://example.test/")
+        client = FakeChoiceClient("navigate-url")
+        offered = offer_browser_actions(observation, goal)
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "navigate")
+        self.assertEqual(action.parameters["mode"], "url")
+        self.assertEqual(action.parameters["destination"], "https://developer.mozilla.org/en-US/docs/Web/API/Node")
+        self.assertEqual(
+            set(client.requests[0][0]["questions"]["next_action"]["criteria"]),
+            {"navigate-url"},
+        )
+
+    def test_visible_matching_youtube_results_are_offered_before_more_scrolling(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-results",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("exact-result", "related-result", "unrelated-result"),
+            candidate_descriptions={
+                "exact-result": "link Spring - Blender Open Movie",
+                "related-result": "link Spring Blender Open Movie Showreel",
+                "unrelated-result": "link Blender Studio animation tips",
+            },
+            candidate_roles={target: "link" for target in (
+                "exact-result", "related-result", "unrelated-result",
+            )},
+            candidate_link_paths={
+                "exact-result": "/watch",
+                "related-result": "/watch",
+                "unrelated-result": "/watch",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:exact-result")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "exact-result"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:exact-result", route_choices)
+        self.assertNotIn("scroll_page", route_choices)
+
+    def test_weak_youtube_title_match_does_not_suppress_more_result_discovery(self):
+        goal = "Search YouTube for 'Spring Blender Studio open movie' and play a matching video."
+        observation = Observation(
+            "obs-youtube-partial-result",
+            "https://www.youtube.com/results?search_query=Spring+Blender+Studio+open+movie",
+            candidates=("partial-result",),
+            candidate_descriptions={"partial-result": "link CGI Spring by Blender Studio"},
+            candidate_roles={"partial-result": "link"},
+            candidate_link_paths={"partial-result": "/watch"},
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("scroll_page", route_choices)
+
+    def test_named_destination_prefers_the_best_visible_partial_link(self):
+        goal = "Open the 'About Python' page."
+        observation = Observation(
+            "obs-about-python", "https://www.python.org/",
+            candidates=("link-home", "link-about"),
+            candidate_descriptions={"link-home": "link Python", "link-about": "link About"},
+            candidate_roles={"link-home": "link", "link-about": "link"},
+        )
+        client = FakeChoiceClient("click:link-about")
+        offered = offer_browser_actions(observation, goal)
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "link-about"))
+        criteria = client.requests[0][0]["questions"]["next_action"]["criteria"]
+        self.assertIn("click:link-about", criteria)
+        self.assertNotIn("click:link-home", criteria)
+
+    def test_named_destination_exact_label_ignores_route_metadata_suffix(self):
+        requested = "Alder dune station gust report"
+        goal = f"Open the '{requested}' page."
+        observation = Observation(
+            "obs-archive-choice", "https://example.test/",
+            candidates=("archived", "requested"),
+            candidate_descriptions={
+                "archived": f"link Archived copy — {requested} destination=/retired",
+                "requested": f"link {requested} destination=/goal",
+            },
+            candidate_roles={"archived": "link", "requested": "link"},
+            candidate_link_paths={"archived": "/retired", "requested": "/goal"},
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:requested")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "requested"))
+        route_choices = client.requests[0][1]
+        self.assertIn("click:requested", route_choices)
+        self.assertNotIn("click:archived", route_choices)
+
+    def test_named_destination_can_match_a_generic_link_label_by_same_origin_path(self):
+        goal = "Open the 'Promise.all' page."
+        observation = Observation(
+            "obs-promise-all", "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise",
+            candidates=("promise-all", "promise-constructor"),
+            candidate_descriptions={
+                "promise-all": "link a",
+                "promise-constructor": "link constructor",
+            },
+            candidate_roles={"promise-all": "link", "promise-constructor": "link"},
+            candidate_link_paths={
+                "promise-all": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all",
+                "promise-constructor": "/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/Promise",
+            },
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:promise-all")
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "promise-all"))
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("click:promise-all", route_choices)
+        self.assertNotIn("address_bar", route_choices)
+
+    def test_named_destination_keeps_visible_page_and_scroll_routes_available(self):
+        goal = "Open the 'closest' page."
+        observation = Observation(
+            "obs-element-methods", "https://developer.mozilla.org/en-US/docs/Web/API/Element",
+            candidates=("methods", "constructor"),
+            candidate_descriptions={
+                "methods": "link Instance methods",
+                "constructor": "link constructor",
+            },
+            candidate_roles={"methods": "link", "constructor": "link"},
+            candidate_link_paths={
+                "methods": "/en-US/docs/Web/API/Element",
+                "constructor": "/en-US/docs/Web/API/Element/Element",
+            },
+            can_scroll_down=True,
+        )
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient(["scroll_page", "scroll-down"])
+
+        action = D1Planner(client, lambda _current: offered).decide(goal, observation, ())
+
+        self.assertEqual(action.action_type, "scroll")
+        route_choices = set(client.requests[0][0]["questions"]["next_action"]["criteria"])
+        self.assertIn("address_bar", route_choices)
+        self.assertIn("follow_visible_link", route_choices)
+        self.assertIn("scroll_page", route_choices)
 
     def test_model_response_path_is_redacted_from_persisted_trace(self):
         observation = Observation("obs-path-redaction", "https://example.test")
@@ -1730,9 +1091,10 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(result.target_id, "link-a")
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-a", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-a"})
         route_instructions = client.requests[0][0]["questions"]["next_action"]["instructions"]
-        self.assertTrue(route_instructions.startswith("First decide whether the original utterance"))
+        self.assertTrue(route_instructions.startswith("The user submitted this as a direct text browser request"))
+        self.assertNotIn("First decide whether the original utterance", route_instructions)
         self.assertIn("Do not search for a topic that is only mentioned in passing", route_instructions)
         self.assertIn(
             "absence of the target from the current page alone is not a reason to ask the user",
@@ -1772,7 +1134,29 @@ class D1PlannerTests(unittest.TestCase):
 
         self.assertEqual((result.action_type, result.target_id), ("click", "downloads"))
         self.assertEqual(len(client.requests), 1)
-        self.assertEqual(set(client.requests[0][1]), {"click:downloads", "ask_user"})
+        self.assertEqual(set(client.requests[0][1]), {"click:downloads"})
+
+    def test_titled_link_goal_with_context_keeps_the_exact_title_as_a_choice(self):
+        observation = Observation(
+            "stdlib-index", "https://docs.python.org/3/library/",
+            candidates=("socket", "test-socket", "socketserver"),
+            candidate_descriptions={
+                "socket": "link socket — Low-level networking interface destination=/3/library/socket.html",
+                "test-socket": "link test.support.socket_helper — Utilities for socket tests destination=/3/library/test.html",
+                "socketserver": "link socketserver — A framework for network servers destination=/3/library/socketserver.html",
+            },
+            candidate_roles={"socket": "link", "test-socket": "link", "socketserver": "link"},
+        )
+        goal = "From the Python standard library index, open the link titled socket."
+        offered = offer_browser_actions(observation, goal)
+        client = FakeChoiceClient("click:socket")
+
+        action = D1Planner(client, lambda _observation: offered).decide(goal, observation, ())
+
+        self.assertEqual((action.action_type, action.target_id), ("click", "socket"))
+        self.assertEqual(len(client.requests), 1)
+        self.assertIn("click:socket", client.requests[0][1])
+        self.assertNotIn("click:test-socket", client.requests[0][1])
 
     def test_focused_select_all_request_offers_shortcut_without_unrelated_keys(self):
         observation = Observation(
@@ -1818,7 +1202,7 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual((result.action_type, result.target_id), ("click", "link-b"))
         self.assertEqual(len(client.requests), 1)
         route_choices = client.requests[0][1]
-        self.assertEqual(set(route_choices), {"click:link-b", "ask_user"})
+        self.assertEqual(set(route_choices), {"click:link-b"})
 
     def test_flat_strategy_lets_d1_choose_exact_action_in_one_request(self):
         observation = Observation(
@@ -1847,7 +1231,3 @@ class D1PlannerTests(unittest.TestCase):
         self.assertEqual(len(client.requests), 1)
         self.assertEqual(set(client.requests[0][1]), set(offered))
         self.assertNotIn("route", json.loads(result.raw_response))
-
-
-if __name__ == "__main__":
-    unittest.main()

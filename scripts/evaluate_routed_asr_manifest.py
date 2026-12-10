@@ -14,6 +14,7 @@ from pathlib import Path
 import time
 
 from lightbrowse.asr_assets import installed_asr_model, installed_japanese_asr_model
+from lightbrowse.asr_assets import ASR_FILES
 from lightbrowse.speech import (
     LanguageRoutedSpeechRecognizer,
     LocalSpeechRecognizer,
@@ -60,6 +61,17 @@ def prepare_audio(samples, normalization: str):
     raise ValueError(f"unsupported audio normalization: {normalization}")
 
 
+def resolve_whisper_model(model_cache: Path, model_path: Path | None) -> tuple[str, Path]:
+    """Resolve the pinned app model or an explicit local snapshot for diagnostics."""
+    if model_path is None:
+        return installed_asr_model(model_cache), model_cache.resolve()
+    resolved = model_path.resolve(strict=True)
+    missing = [name for name in ASR_FILES if not (resolved / name).is_file()]
+    if missing:
+        raise ValueError(f"model path is missing required files: {', '.join(missing)}")
+    return str(resolved), resolved.parent
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
@@ -68,6 +80,8 @@ def main() -> int:
     parser.add_argument("--model-store", type=Path, required=True,
                         help="Root containing asr/ Whisper and Reazon snapshots")
     parser.add_argument("--backend", choices=("router", "whisper", "reazon-ja"), default="router")
+    parser.add_argument("--whisper-model-path", type=Path,
+                        help="Explicit local CTranslate2 snapshot for diagnostic comparison")
     parser.add_argument("--normalization", choices=("none", "speech"), default="none",
                         help="Compare the current app speech-level normalization with raw audio")
     args = parser.parse_args()
@@ -77,11 +91,13 @@ def main() -> int:
     audio_root = args.audio_root.resolve(strict=True)
     model_store = args.model_store.resolve(strict=True)
     whisper_cache = model_store / "asr"
-    whisper_path = installed_asr_model(whisper_cache)
+    whisper_path, resolved_whisper_cache = resolve_whisper_model(
+        whisper_cache, args.whisper_model_path
+    )
     japanese_path = installed_japanese_asr_model(whisper_cache)
     whisper = LocalSpeechRecognizer(
         model_id=whisper_path,
-        model_cache=whisper_cache,
+        model_cache=resolved_whisper_cache,
         local_files_only=True,
     )
     japanese = ReazonJapaneseSpeechRecognizer(japanese_path)

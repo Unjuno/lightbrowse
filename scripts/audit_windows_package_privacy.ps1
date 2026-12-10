@@ -8,6 +8,21 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+Import-Module (Join-Path $PSScriptRoot 'ProcessTree.psm1') -Force
+$nativeMessageType = 'LightbrowseAudit.NativeWindowMessages' -as [type]
+if ($null -eq $nativeMessageType) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace LightbrowseAudit {
+    public static class NativeWindowMessages {
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+    }
+}
+'@
+}
+$wmClose = 0x0010
 $application = Join-Path (Resolve-Path -LiteralPath $PackageDirectory) 'main.exe'
 if (-not (Test-Path -LiteralPath $application -PathType Leaf)) {
     throw "Packaged executable not found: $application"
@@ -55,20 +70,10 @@ function Get-DirectorySnapshot([string[]]$Roots) {
     Write-Output -NoEnumerate (@($items | Sort-Object path))
 }
 
-function Get-ProcessTree([int]$RootProcessId) {
+function Get-ProcessTree([int]$RootProcessId, [DateTime]$RootProcessCreatedUtc) {
     $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
-    $ids = [System.Collections.Generic.HashSet[int]]::new()
-    [void]$ids.Add($RootProcessId)
-    $changed = $true
-    while ($changed) {
-        $changed = $false
-        foreach ($processInfo in $processes) {
-            if ($ids.Contains([int]$processInfo.ParentProcessId) -and $ids.Add([int]$processInfo.ProcessId)) {
-                $changed = $true
-            }
-        }
-    }
-    return ,$ids
+    return Get-ProcessTreeIds -RootProcessId $RootProcessId `
+        -RootProcessCreatedUtc $RootProcessCreatedUtc -ProcessRows $processes
 }
 
 $connections = @{}
@@ -80,6 +85,7 @@ $forcedTermination = $false
 $before = @()
 $during = @()
 $after = @()
+$remainingProcessesAfterClose = @()
 $duringCaptured = $false
 try {
     $env:APPDATA = $appData
@@ -93,9 +99,10 @@ try {
     $before = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
     $process = Start-Process -FilePath $application -ArgumentList '--no-microphone' `
         -WorkingDirectory (Split-Path -Parent $application) -WindowStyle Normal -PassThru
+    $rootProcessCreatedUtc = $process.StartTime.ToUniversalTime()
     $deadline = [DateTime]::UtcNow.AddSeconds($ObserveSeconds)
     while ([DateTime]::UtcNow -lt $deadline -and -not $process.HasExited) {
-        $ids = Get-ProcessTree -RootProcessId $process.Id
+        $ids = Get-ProcessTree -RootProcessId $process.Id -RootProcessCreatedUtc $rootProcessCreatedUtc
         $processRows = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
             Where-Object { $ids.Contains([int]$_.ProcessId) })
         $processNames = @{}
@@ -143,15 +150,51 @@ try {
         throw "Lightbrowse exited during the observation window with code $($process.ExitCode)."
     }
 
+    $mainWindowHandle = $process.MainWindowHandle
     $normalCloseRequested = $process.CloseMainWindow()
+    # Capture the HWND before requesting close: after Qt starts destroying
+    # its window, Process.MainWindowHandle may already return zero.
+    if (-not $normalCloseRequested -and $mainWindowHandle -ne [IntPtr]::Zero) {
+        $normalCloseRequested = [LightbrowseAudit.NativeWindowMessages]::PostMessage(
+            $mainWindowHandle, [uint32]$wmClose, [IntPtr]::Zero, [IntPtr]::Zero
+        )
+    }
     if ($normalCloseRequested) {
-        $exitedNormally = $process.WaitForExit(15000)
+        $exitedNormally = $process.WaitForExit(30000)
+    }
+    if (-not $exitedNormally -and $mainWindowHandle -ne [IntPtr]::Zero) {
+        # A Qt window can accept CloseMainWindow but take longer while WebEngine
+        # shuts down its helper processes. Re-issue WM_CLOSE and allow a second
+        # bounded grace interval before declaring forced termination.
+        [void][LightbrowseAudit.NativeWindowMessages]::PostMessage(
+            $mainWindowHandle, [uint32]$wmClose, [IntPtr]::Zero, [IntPtr]::Zero
+        )
+        $normalCloseRequested = $true
+        $exitedNormally = $process.WaitForExit(30000)
     }
     if (-not $exitedNormally) {
         $forcedTermination = $true
         Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
         [void]$process.WaitForExit(5000)
     }
+    # The main process can exit while a Qt WebEngine helper remains alive.
+    # Keep checking the original process tree for a bounded grace period.
+    $childProcessDeadline = [DateTime]::UtcNow.AddSeconds(10)
+    do {
+        $treeIds = Get-ProcessTree -RootProcessId $process.Id -RootProcessCreatedUtc $rootProcessCreatedUtc
+        [void]$treeIds.Remove([int]$process.Id)
+        $remainingProcessesAfterClose = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+            Where-Object { $treeIds.Contains([int]$_.ProcessId) } |
+            ForEach-Object {
+                [pscustomobject]@{
+                    process_id = [int]$_.ProcessId
+                    parent_process_id = [int]$_.ParentProcessId
+                    process_name = [string]$_.Name
+                }
+            })
+        if ($remainingProcessesAfterClose.Count -eq 0) { break }
+        Start-Sleep -Milliseconds 250
+    } while ([DateTime]::UtcNow -lt $childProcessDeadline)
     $after = Get-DirectorySnapshot @($appData, $localAppData, $modelStore, $temporary)
 
     $dnsCache = @(Get-DnsClientCache -ErrorAction SilentlyContinue)
@@ -172,20 +215,25 @@ try {
         run_id = $env:GITHUB_RUN_ID
         source_commit = $env:GITHUB_SHA
         executable_sha256 = (Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant()
+        probe_mode = 'idle_no_microphone'
         microphone = 'disabled via --no-microphone'
+        transcript_or_audio_recorded = $false
         observation_seconds = $ObserveSeconds
         normal_close_requested = $normalCloseRequested
         exited_normally = ($normalCloseRequested -and $exitedNormally -and $process.ExitCode -eq 0)
         forced_termination = $forcedTermination
         process_exit_code = if ($process.HasExited) { $process.ExitCode } else { $null }
+        main_window_handle_available = ($mainWindowHandle -ne [IntPtr]::Zero)
         endpoints = @($endpointRows)
         udp_local_endpoints = @($udpEndpoints.Values | Sort-Object process_name, local_address, local_port)
+        remaining_processes_after_close = @($remainingProcessesAfterClose)
         files_before = $before
         files_during = $during
         files_after = $after
         model_store_file_count_after = @($after | Where-Object { $_.path -like 'local/Lightbrowse/models/*' }).Count
         limits = @(
             'Process-owned established TCP sockets and UDP local endpoints are sampled every 250 ms. UDP remote destinations, brief TCP sockets, TLS contents, and other OS processes are not captured.',
+            'Child processes are checked by Windows parent-process ancestry for up to 10 seconds after the main process exits. Creation timestamps exclude earlier processes whose numeric PID was reused; detached/reparented helpers may still be missed.',
             'No microphone input, model installation/download, D1 inference, or user-supplied page text is included.',
             'This is an isolated no-microphone startup and default-page probe, not a complete privacy audit.'
         )
@@ -193,6 +241,7 @@ try {
     $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputPath -Encoding utf8
     Write-Output "Privacy probe report written: $OutputPath"
     Write-Output "Observed process-owned TCP endpoints: $(@($endpointRows).Count); app-data files after close: $($after.Count)."
+    Write-Output "Close facts: normal_close_requested=$normalCloseRequested; exited_normally=$($report.exited_normally); forced_termination=$forcedTermination; exit_code=$($report.process_exit_code); main_window_handle_available=$($report.main_window_handle_available)."
 }
 finally {
     if ($null -ne $process) {

@@ -1,0 +1,847 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 45,
+  "created": "2026-12-04",
+  "policy": "Fresh browser acceptance holdout v45. Frozen before any D1 execution on the current code. Contains 50 tasks across 12 operation categories (36 local and 14 public), with novel fixture values, public destinations, search queries, and wording relative to v44. Public forms are unsent and media actions are limited to opening and playing a named public video. Every outcome uses an independent page-state contract.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v45-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86450' in the Batch 45 equipment note 1.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 1</title><form><label>Batch 45 equipment note 1<input aria-label='Batch 45 equipment note 1'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 1",
+          "equals": "Record cycle 45 code E-86450"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-text-02",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86451' in the Batch 45 equipment note 2.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 2</title><form><label>Batch 45 equipment note 2<input aria-label='Batch 45 equipment note 2'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 2",
+          "equals": "Record cycle 45 code E-86451"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-text-03",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86452' in the Batch 45 equipment note 3.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 3</title><form><label>Batch 45 equipment note 3<input aria-label='Batch 45 equipment note 3'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 3",
+          "equals": "Record cycle 45 code E-86452"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-text-04",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86453' in the Batch 45 equipment note 4.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 4</title><form><label>Batch 45 equipment note 4<input aria-label='Batch 45 equipment note 4'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 4",
+          "equals": "Record cycle 45 code E-86453"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-text-05",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86454' in the Batch 45 equipment note 5.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 5</title><form><label>Batch 45 equipment note 5<input aria-label='Batch 45 equipment note 5'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 5",
+          "equals": "Record cycle 45 code E-86454"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-text-06",
+      "category": "text_entry",
+      "goal": "Enter 'Record cycle 45 code E-86455' in the Batch 45 equipment note 6.",
+      "html": "<meta charset='utf-8'><title>Batch 45 handover 6</title><form><label>Batch 45 equipment note 6<input aria-label='Batch 45 equipment note 6'></label><label>Archive<input aria-label='Archive' value='Keep batch 45 archive 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Batch 45 equipment note 6",
+          "equals": "Record cycle 45 code E-86455"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-01",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 1 to 'Every 31 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 1</title><label>Batch 45 service interval 1<select aria-label='Batch 45 service interval 1'><option selected>Not scheduled</option><option>Every 31 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 1",
+          "equals": "Every 31 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-02",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 2 to 'Every 32 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 2</title><label>Batch 45 service interval 2<select aria-label='Batch 45 service interval 2'><option selected>Not scheduled</option><option>Every 32 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 2",
+          "equals": "Every 32 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-03",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 3 to 'Every 33 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 3</title><label>Batch 45 service interval 3<select aria-label='Batch 45 service interval 3'><option selected>Not scheduled</option><option>Every 33 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 3",
+          "equals": "Every 33 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-04",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 4 to 'Every 34 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 4</title><label>Batch 45 service interval 4<select aria-label='Batch 45 service interval 4'><option selected>Not scheduled</option><option>Every 34 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 4",
+          "equals": "Every 34 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-05",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 5 to 'Every 35 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 5</title><label>Batch 45 service interval 5<select aria-label='Batch 45 service interval 5'><option selected>Not scheduled</option><option>Every 35 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 5",
+          "equals": "Every 35 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-option-06",
+      "category": "option_selection",
+      "goal": "Set the Batch 45 service interval 6 to 'Every 36 weeks'.",
+      "html": "<meta charset='utf-8'><title>Batch 45 service card 6</title><label>Batch 45 service interval 6<select aria-label='Batch 45 service interval 6'><option selected>Not scheduled</option><option>Every 36 weeks</option><option>Requires review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Batch 45 service interval 6",
+          "equals": "Every 36 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Batch 45 inspection record 1.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 1</title><main style='height:9600px'><h1>Batch 45 inspection record 1</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-02",
+      "category": "scroll",
+      "goal": "Return to the top of the Batch 45 inspection record 2.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 2</title><main style='height:9600px'><h1>Batch 45 inspection record 2</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-03",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Batch 45 inspection record 3.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 3</title><main style='height:9600px'><h1>Batch 45 inspection record 3</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-04",
+      "category": "scroll",
+      "goal": "Return to the top of the Batch 45 inspection record 4.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 4</title><main style='height:9600px'><h1>Batch 45 inspection record 4</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-05",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Batch 45 inspection record 5.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 5</title><main style='height:9600px'><h1>Batch 45 inspection record 5</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-scroll-06",
+      "category": "scroll",
+      "goal": "Return to the top of the Batch 45 inspection record 6.",
+      "html": "<meta charset='utf-8'><title>Batch 45 inspection record 6</title><main style='height:9600px'><h1>Batch 45 inspection record 6</h1><p>Batch 45 opening marker.</p><section style='position:absolute;top:4800px'>Middle marker.</section><footer style='position:absolute;top:9300px'>Batch 45 closing marker.</footer><script>window.scrollTo(0,3600)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 Hillcrest current procedure 1'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 1</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 Hillcrest current procedure 1</a><a href='/goal'>Batch 45 Hillcrest current procedure 1</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 Hillcrest current procedure 1</title><h1>Archived Batch 45 Hillcrest current procedure 1</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 Hillcrest current procedure 1</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 Hillcrest current procedure 1</title><h1>Batch 45 Hillcrest current procedure 1</h1><main><p>Batch 45 inspection detail 86450: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 Hillcrest current procedure 1"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86450: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-02",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 山間観測所 current procedure 2'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 2</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 山間観測所 current procedure 2</a><a href='/goal'>Batch 45 山間観測所 current procedure 2</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 山間観測所 current procedure 2</title><h1>Archived Batch 45 山間観測所 current procedure 2</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 山間観測所 current procedure 2</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 山間観測所 current procedure 2</title><h1>Batch 45 山間観測所 current procedure 2</h1><main><p>Batch 45 inspection detail 86451: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 山間観測所 current procedure 2"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86451: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 East pier current procedure 3'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 3</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 East pier current procedure 3</a><a href='/goal'>Batch 45 East pier current procedure 3</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 East pier current procedure 3</title><h1>Archived Batch 45 East pier current procedure 3</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 East pier current procedure 3</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 East pier current procedure 3</title><h1>Batch 45 East pier current procedure 3</h1><main><p>Batch 45 inspection detail 86452: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 East pier current procedure 3"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86452: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-04",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 西棟 current procedure 4'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 4</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 西棟 current procedure 4</a><a href='/goal'>Batch 45 西棟 current procedure 4</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 西棟 current procedure 4</title><h1>Archived Batch 45 西棟 current procedure 4</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 西棟 current procedure 4</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 西棟 current procedure 4</title><h1>Batch 45 西棟 current procedure 4</h1><main><p>Batch 45 inspection detail 86453: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 西棟 current procedure 4"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86453: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 Riverside current procedure 5'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 5</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 Riverside current procedure 5</a><a href='/goal'>Batch 45 Riverside current procedure 5</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 Riverside current procedure 5</title><h1>Archived Batch 45 Riverside current procedure 5</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 Riverside current procedure 5</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 Riverside current procedure 5</title><h1>Batch 45 Riverside current procedure 5</h1><main><p>Batch 45 inspection detail 86454: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 Riverside current procedure 5"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86454: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-navigation-06",
+      "category": "navigation",
+      "goal": "Open 'Batch 45 松林実験室 current procedure 6'.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Batch 45 directory 6</title><h1>Current directory</h1><a href='/wrong'>Archived copy: Batch 45 松林実験室 current procedure 6</a><a href='/goal'>Batch 45 松林実験室 current procedure 6</a>",
+        "/wrong": "<meta charset='utf-8'><title>Archived Batch 45 松林実験室 current procedure 6</title><h1>Archived Batch 45 松林実験室 current procedure 6</h1><p>This version is obsolete.</p><a href='/goal'>Batch 45 松林実験室 current procedure 6</a>",
+        "/goal": "<meta charset='utf-8'><title>Batch 45 松林実験室 current procedure 6</title><h1>Batch 45 松林実験室 current procedure 6</h1><main><p>Batch 45 inspection detail 86455: verify the control is ready before shift change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 松林実験室 current procedure 6"
+        },
+        {
+          "field": "page_text",
+          "contains": "Batch 45 inspection detail 86455: verify the control is ready before shift change."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-01",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 1'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 1</title><main>Previous-page reference 45-1: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 1</title><main>Current work queue 45-1</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 1"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-1: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-02",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 2'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 2</title><main>Previous-page reference 45-2: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 2</title><main>Current work queue 45-2</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 2"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-2: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-03",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 3'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 3</title><main>Previous-page reference 45-3: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 3</title><main>Current work queue 45-3</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 3"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-3: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-04",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 4'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 4</title><main>Previous-page reference 45-4: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 4</title><main>Current work queue 45-4</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 4"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-4: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-05",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 5'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 5</title><main>Previous-page reference 45-5: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 5</title><main>Current work queue 45-5</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 5"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-5: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-history-06",
+      "category": "history",
+      "goal": "Return to the page titled 'Batch 45 prior page record 6'; it was open immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Batch 45 prior page record 6</title><main>Previous-page reference 45-6: confirm the marked service gate is clear.</main>",
+      "html": "<meta charset='utf-8'><title>Batch 45 current panel 6</title><main>Current work queue 45-6</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Batch 45 prior page record 6"
+        },
+        {
+          "field": "page_text",
+          "contains": "Previous-page reference 45-6: confirm the marked service gate is clear."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 1.",
+      "selection_field_id": "v45-select-all-1",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 1</title><label>Asset code<input id='v45-select-all-1' value='LB-86451'></label><script>document.getElementById('v45-select-all-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 2.",
+      "selection_field_id": "v45-select-all-2",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 2</title><label>Asset code<input id='v45-select-all-2' value='LB-86452'></label><script>document.getElementById('v45-select-all-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 3.",
+      "selection_field_id": "v45-select-all-3",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 3</title><label>Asset code<input id='v45-select-all-3' value='LB-86453'></label><script>document.getElementById('v45-select-all-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 4.",
+      "selection_field_id": "v45-select-all-4",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 4</title><label>Asset code<input id='v45-select-all-4' value='LB-86454'></label><script>document.getElementById('v45-select-all-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 5.",
+      "selection_field_id": "v45-select-all-5",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 5</title><label>Asset code<input id='v45-select-all-5' value='LB-86455'></label><script>document.getElementById('v45-select-all-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v45-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Select all text in the focused batch 45 inventory field 6.",
+      "selection_field_id": "v45-select-all-6",
+      "html": "<meta charset='utf-8'><title>Batch 45 asset label 6</title><label>Asset code<input id='v45-select-all-6' value='LB-86456'></label><script>document.getElementById('v45-select-all-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Use the address bar to open this exact page, then stop: https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Use the address bar to open this exact page, then stop: https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/API/Document/querySelector"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "On the Python library contents page, open the 'File and Directory Access' section.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/filesys.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/filesys.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/filesys.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "On the Python library contents page, open the 'Data Types' section.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/datatypes.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/datatypes.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/datatypes.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the open threading reference.",
+      "start_url": "https://docs.python.org/3/library/threading.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/threading.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/threading.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Go to the bottom of the pathlib documentation page.",
+      "start_url": "https://docs.python.org/3/library/pathlib.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/pathlib.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Scroll to the bottom of the regular expression reference.",
+      "start_url": "https://docs.python.org/3/library/re.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/re.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/re.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Enter 'Batch 45 unsent sandbox note cobalt 97521' into the Wikipedia sandbox source editor. Do not publish or submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Batch 45 unsent sandbox note cobalt 97521"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Batch 45 unsent sandbox note cobalt 97521"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Enter 'Batch 45 unsent sandbox note copper 97522' into the Wikipedia sandbox source editor. Do not publish or submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Batch 45 unsent sandbox note copper 97522"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Batch 45 unsent sandbox note copper 97522"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Enter 'Batch 45 unsent sandbox note silver 97523' into the Wikipedia sandbox source editor. Do not publish or submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Batch 45 unsent sandbox note silver 97523"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Batch 45 unsent sandbox note silver 97523"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Arctic fox winter coat adaptation wildlife research video'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Arctic fox winter coat adaptation wildlife research video",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Arctic+fox+winter+coat+adaptation+wildlife+research+video"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Arctic+fox+winter+coat+adaptation+wildlife+research+video"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Arctic+fox+winter+coat+adaptation+wildlife+research+video"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Coral spawning reef restoration marine science documentary'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Coral spawning reef restoration marine science documentary",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Coral+spawning+reef+restoration+marine+science+documentary"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Coral+spawning+reef+restoration+marine+science+documentary"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Coral+spawning+reef+restoration+marine+science+documentary"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Sintel open movie Blender Foundation animation' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Sintel open movie Blender Foundation animation",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Sintel"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v45-public-navigation-03",
+      "category": "public_navigation",
+      "goal": "Use the address bar to open this exact page, then stop: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button",
+      "start_url": "https://www.python.org/",
+      "allowed_search_query": "Caminandes Blender Foundation animated short",
+      "allowed_destinations": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+      ],
+      "allowed_final_urls": [
+        "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button"
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ from collections import deque
 from io import BytesIO
 import math
 from pathlib import Path
+import unicodedata
 import time
 from typing import Callable, Iterable, Protocol
 import wave
@@ -38,6 +39,11 @@ class ASRResult:
     # Current speech segment only. Kept out of repr/equality and never written
     # to disk; D1 Omni can compare the original waveform with the ASR transcript.
     audio_wav: bytes | None = field(default=None, repr=False, compare=False)
+    # If independent Japanese recognizers disagree, the transcript remains
+    # editable but must not dispatch automatically. Preserve the second
+    # hypothesis only in memory so the decision model can compare it with audio.
+    requires_review: bool = False
+    alternative_transcript: str | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -59,7 +65,7 @@ class _WhisperTranscription:
 
 def is_auto_submit_confident(result: ASRResult) -> bool:
     """Fail closed on empty, unsupported-language, or low-quality ASR before auto-run."""
-    return not auto_submit_block_reasons(result)
+    return not result.requires_review and not auto_submit_block_reasons(result)
 
 
 def auto_submit_block_reasons(result: ASRResult) -> list[str]:
@@ -358,7 +364,7 @@ class ReazonJapaneseSpeechRecognizer:
 
 
 class LanguageRoutedSpeechRecognizer:
-    """Use multilingual Whisper for both languages and Reazon for empty Japanese output."""
+    """Use Whisper for both languages and cross-check Japanese with Reazon."""
 
     def __init__(self, multilingual: LocalSpeechRecognizer, japanese: ReazonJapaneseSpeechRecognizer) -> None:
         self.multilingual = multilingual
@@ -391,7 +397,22 @@ class LanguageRoutedSpeechRecognizer:
             else detected
         )
         if primary.text.strip():
-            return replace(primary, language="ja")
+            try:
+                japanese = self.japanese.transcribe(samples, sample_rate)
+            except Exception:
+                # A second-recognizer failure means the transcript has no
+                # independent cross-check; keep it editable, not hands-free.
+                return replace(primary, language="ja", requires_review=True)
+            conflict = _normalize_transcript_for_consensus(primary.text) != _normalize_transcript_for_consensus(
+                japanese.text
+            )
+            return replace(
+                primary,
+                language="ja",
+                inference_seconds=primary.inference_seconds + japanese.inference_seconds,
+                requires_review=conflict,
+                alternative_transcript=japanese.text if conflict else None,
+            )
         try:
             japanese = self.japanese.transcribe(samples, sample_rate)
         except Exception:
@@ -408,6 +429,15 @@ class LanguageRoutedSpeechRecognizer:
                 else japanese.max_no_speech_probability
             ),
         )
+
+
+def _normalize_transcript_for_consensus(text: str) -> str:
+    """Ignore casing and punctuation while preserving distinct spoken words."""
+    return "".join(
+        character.casefold()
+        for character in text
+        if not character.isspace() and unicodedata.category(character)[0] not in {"P", "S", "Z"}
+    )
 
 
 class VoiceActivitySegmenter:

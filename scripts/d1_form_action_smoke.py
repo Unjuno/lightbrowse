@@ -221,12 +221,14 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
     """Start at the top of the public sandbox edit page; exercise scrolling and typing."""
     app = QApplication.instance() or QApplication([])
     view = QWebEngineView()
-    # Keep the editor below the initial viewport to exercise the real
-    # scroll-then-edit sequence. The planner must switch to text entry as soon
-    # as a fresh observation shows that the newly revealed editor is visible.
-    view.resize(1200, 300)
+    # Keep the edit page and intro overlay in a normal browser-sized viewport.
+    # D1 must dismiss the overlay and then enter the draft without submitting.
+    view.resize(1200, 1000)
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
+    view.raise_()
+    view.activateWindow()
+    app.processEvents()
     loaded = QEventLoop()
     view.loadFinished.connect(loaded.quit)
     query = urlencode({"title": "Wikipedia:サンドボックス", "action": "edit"})
@@ -239,7 +241,11 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
         return browser.observe(mark_visual_grid=True)
 
     initial = observe()
-    if (initial.scroll_y > 4 or "textarea" in initial.candidate_roles.values()
+    initially_interactive_editors = [
+        key for key, role in initial.candidate_roles.items()
+        if role == "textarea" and initial.candidate_occluded.get(key) is not True
+    ]
+    if (initial.scroll_y > 4 or initially_interactive_editors
             or not browser._run_js("Boolean(document.querySelector('#wpTextbox1'))", 4000)):
         view.close()
         raise RuntimeError(
@@ -249,15 +255,19 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
             f"{[initial.candidate_bounds.get(key) for key, role in initial.candidate_roles.items() if role == 'textarea']!r}"
         )
     expected = "動作確認用の下書き"
-    goal = f"ページをスクロールして編集欄を見つけ、「{expected}」を入力して"
+    goal = f"Wikipediaのソース編集欄に「{expected}」を入力して、送信せず下書きのままにして"
 
     def check(_goal, observation):
         value = browser._run_js("document.querySelector('#wpTextbox1')?.value", 4000)
         return GoalCheck(observation.url == initial.url and value == expected)
 
     def execute(action, observation):
-        if action.action_type not in {"scroll", "type_text"}:
-            return ActionResult(False, False, "Only scroll and draft entry are executable")
+        if action.action_type not in {"scroll", "type_text", "click"}:
+            return ActionResult(False, False, "Only scroll, edit-intro click, and draft entry are executable")
+        if action.action_type == "click":
+            label = observation.candidate_descriptions.get(action.target_id or "", "").casefold()
+            if label not in {"button start editing", "button 編集の開始"}:
+                return ActionResult(False, False, "Only the non-submitting edit-intro button is executable")
         return browser.execute(action, observation)
 
     translator = LocalJapaneseToEnglish(ROOT / ".models" / "opus-mt-ja-en-ct2") if translate else None
@@ -273,16 +283,19 @@ def run_wikipedia_draft(endpoint: str, *, translate: bool = True) -> int:
         after = step.observation_after
         trace.append({
             "action": step.action.action_type,
+            "target_id": step.action.target_id,
             "parameters": step.action.parameters,
             "result": step.result.message if step.result else None,
             "before_scroll_y": before.scroll_y,
             "before_textareas": [
-                {"description": before.candidate_descriptions.get(key), "bounds": before.candidate_bounds.get(key)}
+                {"description": before.candidate_descriptions.get(key), "bounds": before.candidate_bounds.get(key),
+                 "occluded": before.candidate_occluded.get(key)}
                 for key, role in before.candidate_roles.items() if role == "textarea"
             ],
             "after_scroll_y": after.scroll_y if after else None,
             "after_textareas": [
-                {"description": after.candidate_descriptions.get(key), "bounds": after.candidate_bounds.get(key)}
+                {"description": after.candidate_descriptions.get(key), "bounds": after.candidate_bounds.get(key),
+                 "occluded": after.candidate_occluded.get(key)}
                 for key, role in after.candidate_roles.items() if role == "textarea"
             ] if after else [],
         })

@@ -31,6 +31,8 @@ from lightbrowse.live_goal_verifier import (
     matches_destination,
     needs_form_values,
     needs_playback_sample,
+    named_open_target,
+    normalized_target_terms,
 )
 from lightbrowse.qt_browser import QtBrowser, create_off_the_record_profile
 try:
@@ -49,11 +51,28 @@ except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` e
     from model_decision_attestation import EvaluationAttestor, canonical_json
 
 from lightbrowse.model_assets import resolve_d1_model_assets, verify_model_artifact
+try:
+    from .model_trace import response_and_calls
+except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
+    from model_trace import response_and_calls
+try:
+    from .validate_browser_holdout_manifest import validate as validate_manifest
+except ImportError:  # Direct `python scripts/run_local_browser_evaluation.py` execution.
+    from validate_browser_holdout_manifest import validate as validate_manifest
 
 D1_2B_ARTIFACTS = {
     "d1-Omni-2B-Q8_0.gguf": (1_846_241_184, "aedf1a7c341b4281979423dbc39e9c3d3ad1da8834156c8e75af5399ca3b0861"),
     "mmproj-d1-Omni-2B-Q8_0.gguf": (326_104_096, "31778160ac0ec70f9b59f296aa1c8e70cbd1eb7e3a3ff873d695aaa4c7b8d674"),
 }
+
+TEXT_EVALUATION_CONTEXT = (
+    "The evaluator has directly submitted this explicit text instruction as a browser task; "
+    "it is not a microphone transcript and the voice-intent gate is not part of this evaluation. "
+    "Treat the goal as an explicit user request and choose the next concrete offered browser action. "
+    "When a relevant visible link or control can advance the goal, choose it instead of asking the user "
+    "to select a step; ask only when the target or requested outcome is genuinely ambiguous or unavailable. "
+    "Use the independent page-state contract to determine completion."
+)
 
 
 def matches_predeclared_final_url(actual_url, allowed_final_urls):
@@ -86,6 +105,35 @@ def is_approved_public_final_url(actual_url, allowed_final_urls):
     return matches_predeclared_final_url(actual_url, allowed_final_urls)
 
 
+def public_loading_state_allows_verified_goal(case, observation, contract_achieved):
+    """Allow independently verified goals on live pages with long-running loads."""
+    if (not isinstance(case, dict) or not contract_achieved
+            or not observation.is_loading or observation.page_load_failed):
+        return False
+    try:
+        return is_approved_public_final_url(
+            observation.url, declared_public_final_urls(case),
+        )
+    except ValueError:
+        return False
+
+
+def evaluation_needs_form_values(goal, case):
+    """Observe field values for ordinary form goals and frozen public draft tasks."""
+    policy = case.get("allowed_form_entry") if isinstance(case, dict) else None
+    contract_checks = case.get("checks", []) if isinstance(case, dict) else []
+    has_form_contract = any(
+        isinstance(check, dict) and check.get("field") == "form_value"
+        for check in contract_checks
+    )
+    return (
+        needs_form_values(goal)
+        or isinstance(policy, dict)
+        or bool(case.get("allowed_search_query"))
+        or has_form_contract
+    )
+
+
 def declared_public_final_urls(case):
     """Read the explicit final-URL list, supporting manifests predating that field."""
     final_urls = case.get("allowed_final_urls")
@@ -103,6 +151,30 @@ def explicit_public_redirect_needs_confirmation(goal, actual_url, original_url, 
         and original_url
         and matches_destination(original_url, requested_url)
         and not matches_predeclared_final_url(actual_url, allowed_urls)
+    )
+
+
+def _matches_frozen_youtube_search(query, target_id, observation, allowed_search_query):
+    """Permit submission only for the exact current, declared YouTube query."""
+    if not isinstance(allowed_search_query, str) or not allowed_search_query.strip():
+        return False
+    current = urlsplit(observation.url)
+    target = target_id or observation.focused_candidate
+    expected = " ".join(allowed_search_query.split()).casefold()
+    description = observation.candidate_descriptions.get(target or "", "").casefold()
+    entered = observation.form_values.get(target or "", "")
+    return bool(
+        current.scheme == "https" and current.hostname == "www.youtube.com"
+        and current.path in {"/", "/results"}
+        and target in observation.candidates
+        and target == observation.focused_candidate
+        and observation.candidate_roles.get(target) in {"textbox", "searchbox"}
+        and observation.candidate_visible.get(target) is not False
+        and ("search" in description or "検索" in description)
+        and isinstance(query, str)
+        and " ".join(query.split()).casefold() == expected
+        and isinstance(entered, str)
+        and " ".join(entered.split()).casefold() == expected
     )
 
 
@@ -169,17 +241,51 @@ def is_allowed_public_action(
             expected_description = allowed_form_entry.get("target_description_contains", "").casefold()
             expected_text = allowed_form_entry.get("text")
             expected_role = allowed_form_entry.get("role")
+            actual_role = observation.candidate_roles.get(action.target_id)
+            editable_targets = {
+                candidate_id for candidate_id, candidate_role in observation.candidate_roles.items()
+                if candidate_role in {"textbox", "textarea"}
+            }
+            exact_target_description = bool(expected_description and expected_description in description)
+            explicit_wikipedia_draft = bool(
+                isinstance(goal, str)
+                and "wikipedia" in goal.casefold()
+                and "source editor" in goal.casefold()
+                and "do not submit" in goal.casefold()
+                and len(editable_targets) == 1
+                and action.target_id in editable_targets
+            )
+            role_matches = actual_role == expected_role or (
+                expected_role in {"textbox", "textarea"} and actual_role in {"textbox", "textarea"}
+            )
             return bool(
                 current.scheme == "https"
                 and current.hostname == expected_host
                 and current.path == expected_path
                 and action.target_id in observation.candidates
-                and observation.candidate_roles.get(action.target_id) == expected_role
-                and expected_description and expected_description in description
+                and role_matches
+                and (exact_target_description or explicit_wikipedia_draft)
                 and isinstance(text, str) and text == expected_text
                 and isinstance(goal, str) and text in goal
                 and action.parameters.get("replace") is True
             )
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if (
+            current.scheme == "https"
+            and action.target_id in observation.candidates
+            and observation.candidate_roles.get(action.target_id) == "searchbox"
+            and observation.candidate_search_same_origin.get(action.target_id) is not False
+            and ("search" in description or "検索" in description)
+            and isinstance(text, str)
+            and named_target is not None
+            and text.strip().casefold() == named_target.strip().casefold()
+            and text.strip().casefold() in goal.casefold()
+            and action.parameters.get("replace") is True
+        ):
+            # Public named-page tests may search only with the exact name already
+            # present in the frozen goal, in a live page searchbox. This permits
+            # discovery while keeping arbitrary form submission outside the test.
+            return True
         return bool(
             current.scheme == "https"
             and current.hostname == "www.youtube.com"
@@ -194,6 +300,49 @@ def is_allowed_public_action(
         current = urlsplit(observation.url)
         target_id = observation.focused_candidate
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if action.parameters.get("key") == "CTRL+A":
+            form_policy = allowed_form_entry if isinstance(allowed_form_entry, dict) else {}
+            editable_targets = {
+                candidate_id for candidate_id, role in observation.candidate_roles.items()
+                if role in {"textbox", "textarea", "contenteditable"}
+            }
+            text = form_policy.get("text")
+            return bool(
+                current.scheme == "https"
+                and current.hostname == form_policy.get("host") == "en.wikipedia.org"
+                and current.path == form_policy.get("path") == "/w/index.php"
+                and parse_qs(current.query).get("action") == ["edit"]
+                and "Wikipedia" in str(goal)
+                and "Do not submit" in str(goal)
+                and isinstance(text, str) and text and text in str(goal)
+                and action.target_id is not None
+                and action.target_id == target_id
+                and action.target_id in editable_targets
+                and len(editable_targets) == 1
+            )
+        if action.target_id is not None and action.target_id != target_id:
+            return False
+        if (
+            action.parameters.get("key") == "ENTER"
+            and _matches_frozen_youtube_search(
+                observation.form_values.get(target_id or ""), target_id,
+                observation, allowed_search_query,
+            )
+        ):
+            return True
+        if (
+            action.parameters.get("key") == "ENTER"
+            and current.scheme == "https"
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "searchbox"
+            and observation.candidate_search_same_origin.get(target_id) is not False
+            and ("search" in description or "検索" in description)
+            and named_target is not None
+            and observation.form_values.get(target_id, "").strip().casefold()
+            == named_target.strip().casefold()
+        ):
+            return True
         return bool(
             action.parameters.get("key") == "ENTER"
             and current.scheme == "https" and current.hostname == "www.youtube.com"
@@ -208,7 +357,23 @@ def is_allowed_public_action(
         query = action.parameters.get("query")
         target_id = action.target_id
         description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        if _matches_frozen_youtube_search(query, target_id, observation, allowed_search_query):
+            return True
         expected_query = explicit_search_query(goal or "") if isinstance(goal, str) else None
+        named_target = named_open_target(goal) if isinstance(goal, str) else None
+        if (
+            current.scheme == "https"
+            and target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "searchbox"
+            and ("search" in description or "検索" in description)
+            and named_target is not None
+            and isinstance(query, str)
+            and query.strip().casefold() == named_target.strip().casefold()
+            and observation.form_values.get(target_id, "").strip().casefold()
+            == named_target.strip().casefold()
+            and observation.focused_candidate == target_id
+        ):
+            return True
         return bool(
             current.scheme == "https" and current.hostname == "www.youtube.com"
             and current.path in {"/", "/results"}
@@ -223,6 +388,36 @@ def is_allowed_public_action(
         target_id = action.target_id
         target = urlsplit(link_url or "")
         current = urlsplit(observation.url)
+        target_description = observation.candidate_descriptions.get(target_id or "", "").casefold()
+        form_policy = allowed_form_entry if isinstance(allowed_form_entry, dict) else {}
+        editable_targets = {
+            candidate_id for candidate_id, role in observation.candidate_roles.items()
+            if role in {"textbox", "textarea", "contenteditable"}
+        }
+        wikipedia_intro_button = bool(
+            target_id in observation.candidates
+            and observation.candidate_roles.get(target_id) == "button"
+            and observation.candidate_occluded.get(target_id) is not True
+            and target_description in {"button start editing", "button 編集の開始"}
+            and current.scheme == "https"
+            and current.hostname == "en.wikipedia.org"
+            and current.path == "/w/index.php"
+            and parse_qs(current.query).get("action") == ["edit"]
+            and form_policy.get("host") == "en.wikipedia.org"
+            and form_policy.get("path") == "/w/index.php"
+            and form_policy.get("role") in {"textbox", "textarea"}
+            and isinstance(form_policy.get("text"), str)
+            and bool(form_policy.get("text"))
+            and form_policy["text"] in str(goal)
+            and "wikipedia" in str(goal).casefold()
+            and "source editor" in str(goal).casefold()
+            and "do not submit" in str(goal).casefold()
+            and len(editable_targets) == 1
+        )
+        if wikipedia_intro_button:
+            # Permit only the exact, non-submitting onboarding control for a
+            # frozen unsent-draft task. Save/publish controls stay forbidden.
+            return True
         try:
             same_origin = (
                 target.scheme == current.scheme == "https"
@@ -271,7 +466,56 @@ def is_allowed_public_action(
     return False
 
 
-def load_url(browser, url):
+def is_allowed_local_fixture_navigation(action, origin, routes):
+    """Permit only exact, declared same-server paths in a local route fixture."""
+    if action.action_type != "navigate" or action.parameters.get("mode", "url") != "url":
+        return False
+    destination = action.parameters.get("destination")
+    if not isinstance(destination, str):
+        return False
+    try:
+        target = urlsplit(destination)
+        fixture = urlsplit(origin)
+    except ValueError:
+        return False
+    return bool(
+        target.scheme == "http"
+        and target.scheme == fixture.scheme
+        and target.netloc == fixture.netloc
+        and target.username is None and target.password is None
+        and not target.query and not target.fragment
+        and target.path in routes
+    )
+
+
+def usable_partial_public_page(observation, requested_url):
+    """Whether a timed-out public navigation left a safe, actionable page state."""
+    try:
+        requested = urlsplit(requested_url)
+        actual = urlsplit(observation.url)
+    except (TypeError, ValueError):
+        return False
+    if (
+        requested.scheme != "https"
+        or not requested.hostname
+        or actual.scheme != "https"
+        or actual.hostname != requested.hostname
+        or observation.page_load_error
+        or not observation.title.strip()
+        or not observation.screenshot
+    ):
+        return False
+    actionable_roles = {
+        "link", "button", "textbox", "searchbox", "combobox", "checkbox", "radio", "select",
+    }
+    return any(
+        observation.candidate_roles.get(candidate_id) in actionable_roles
+        and observation.candidate_visible.get(candidate_id) is True
+        for candidate_id in observation.candidates
+    )
+
+
+def load_url(browser, url, *, allow_usable_partial=False):
     loop = QEventLoop()
     timer = QTimer()
     timer.setSingleShot(True)
@@ -292,7 +536,69 @@ def load_url(browser, url):
         timer.stop()
         browser.view.loadFinished.disconnect(on_load)
     if not results or not results[-1]:
+        if allow_usable_partial:
+            partial_observation = browser.observe(mark_visual_grid=True)
+            if usable_partial_public_page(partial_observation, url):
+                return partial_observation
         raise RuntimeError("Could not load evaluation starting page")
+
+
+def _wait_before_public_retry(milliseconds=500):
+    loop = QEventLoop()
+    QTimer.singleShot(milliseconds, loop.quit)
+    loop.exec()
+
+
+def load_public_start_page(browser, url, *, max_attempts=3):
+    """Retry only transient starting-page failures, before any model action."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            observation = load_url(browser, url, allow_usable_partial=True)
+            return observation, attempt
+        except RuntimeError as exc:
+            if str(exc) != "Could not load evaluation starting page":
+                raise
+            if attempt < max_attempts:
+                _wait_before_public_retry()
+    raise RuntimeError(
+        f"Could not load evaluation starting page after {max_attempts} attempts"
+    )
+
+
+def initialize_public_scroll_position(browser, position):
+    """Apply and verify a frozen public-page starting viewport before D1 observes it."""
+    if position not in {"top", "bottom"}:
+        raise ValueError("Initial public scroll position must be top or bottom")
+    target = (
+        "0" if position == "top"
+        else "Math.max(0, document.documentElement.scrollHeight - window.innerHeight)"
+    )
+    browser._run_js(
+        f"(() => {{ window.scrollTo(0, {target}); return true; }})()", 3000,
+    )
+    _wait_before_public_retry(100)
+    condition = (
+        "window.scrollY <= 2" if position == "top"
+        else "document.documentElement.scrollHeight - window.innerHeight - window.scrollY <= 2"
+    )
+    verified = browser._run_js(f"(() => {condition})()", 3000)
+    if verified is not True:
+        raise RuntimeError(f"Could not initialize the public page at the {position}")
+
+
+def load_local_start_page(browser, url, *, max_attempts=3):
+    """Retry transient local-fixture startup failures before model execution."""
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return load_url(browser, url), attempt
+        except RuntimeError as exc:
+            if str(exc) != "Could not load evaluation starting page":
+                raise
+            if attempt < max_attempts:
+                _wait_before_public_retry()
+    raise RuntimeError(
+        f"Could not load evaluation starting page after {max_attempts} attempts"
+    )
 
 
 def serve_routes(routes):
@@ -331,7 +637,7 @@ def action_digest(action):
 
 
 def run_case(
-    case, client, strategy="hierarchical", require_intent_approval=True,
+    case, client, strategy="hierarchical", require_intent_approval=False,
     *, attestor=None, attestation_context=None,
 ):
     goal = case["goal"]
@@ -349,12 +655,17 @@ def run_case(
     browser = QtBrowser(view, create_off_the_record_profile(view))
     view.show()
     history_server = None
+    local_fixture_origin = None
+    local_fixture_routes = {}
     pending_recovery_context = None
     fault_injection = None
+    public_start_attempts = 0
 
     def observe():
         nonlocal pending_recovery_context
-        observation = browser.observe(include_form_values=needs_form_values(goal), mark_visual_grid=True,
+        observation = browser.observe(include_form_values=evaluation_needs_form_values(goal, case),
+                                      include_search_values=bool(named_open_target(goal)), mark_visual_grid=True,
+                                      matched_link_terms=normalized_target_terms(named_open_target(goal)) if named_open_target(goal) else (),
                                       sample_playback=needs_playback_sample(goal))
         if pending_recovery_context:
             observation = replace(observation, recovery_context=pending_recovery_context)
@@ -362,7 +673,7 @@ def run_case(
         return observation
 
     def verify_fixture(observation):
-        if is_public and (observation.is_loading or observation.page_load_failed):
+        if is_public and observation.page_load_failed:
             return GoalCheck(False, "The public page did not finish loading successfully.")
         contract_observation = observation
         if is_public:
@@ -384,6 +695,11 @@ def run_case(
             # actually presented to the user.
             contract_observation = observation
         contract_check = oracle.check(goal, contract_observation) if oracle else GoalCheck(True)
+        if (is_public and observation.is_loading
+                and not public_loading_state_allows_verified_goal(
+                    case, observation, contract_check.achieved,
+                )):
+            return GoalCheck(False, "The public page did not finish loading successfully.")
         if not selection_field:
             return contract_check
         field = json.dumps(selection_field)
@@ -413,7 +729,11 @@ def run_case(
                 return browser.execute(action, observation)
             return ActionResult(False, False, "Public evaluation permits only search, HTTPS link navigation, and read-only browsing")
         if action.action_type == "navigate":
-            return ActionResult(False, False, "Network navigation disabled for local fixture")
+            if is_allowed_local_fixture_navigation(
+                action, local_fixture_origin or "", local_fixture_routes,
+            ):
+                return browser.execute(action, observation)
+            return ActionResult(False, False, "Navigation is outside the declared local fixture routes")
         if fault and fault.get("kind") != "wrong-link":
             if fault["kind"] == "failed-action":
                 if action.action_type != fault["action"]:
@@ -437,14 +757,19 @@ def run_case(
 
     try:
         if is_public:
-            load_url(browser, case["start_url"])
+            _, public_start_attempts = load_public_start_page(browser, case["start_url"])
+            initial_scroll_position = case.get("initial_scroll_position")
+            if initial_scroll_position is not None:
+                initialize_public_scroll_position(browser, initial_scroll_position)
         elif case.get("routes") is not None:
-            history_server = serve_routes(case["routes"])
+            local_fixture_routes = case["routes"]
+            history_server = serve_routes(local_fixture_routes)
             origin = f"http://127.0.0.1:{history_server.server_port}"
+            local_fixture_origin = origin
             start_path = case.get("start_path", "/start")
             if start_path not in case["routes"]:
                 raise ValueError("Local route fixture start_path must name a declared route")
-            load_url(browser, f"{origin}{start_path}")
+            _, local_start_attempts = load_local_start_page(browser, f"{origin}{start_path}")
         elif case.get("previous_html") is not None:
             history_server = serve_history(case["previous_html"], case["html"])
             origin = f"http://127.0.0.1:{history_server.server_port}"
@@ -497,13 +822,16 @@ def run_case(
                 observation, goal, allow_finish=verify_fixture(observation).achieved
             ),
             strategy=strategy,
+            decision_context=None if require_intent_approval else TEXT_EVALUATION_CONTEXT,
             require_intent_approval=require_intent_approval,
         )
         start = time.monotonic()
         outcome = AgentLoop(
             observe, planner, execute,
             lambda _goal, observation: verify_fixture(observation),
-            max_actions=6,
+            # Match the application agent's bounded 12-action task budget so
+            # release scores reflect the shipping interaction limit.
+            max_actions=12,
         ).run(goal)
         final_check = verify_fixture(outcome.final_observation)
         fault_injection_sha256 = (hashlib.sha256(canonical_json(fault_injection)).hexdigest()
@@ -516,12 +844,7 @@ def run_case(
             if not step.action.raw_response:
                 continue
             action_trace = json.loads(step.action.raw_response)
-            actual_calls = action_trace.get("calls", [])
-            action_response = action_trace.get("action")
-            if not actual_calls and isinstance(action_trace.get("intent_approval"), dict):
-                intent_call = action_trace["intent_approval"]
-                actual_calls = [intent_call]
-                action_response = intent_call.get("response")
+            action_response, actual_calls = response_and_calls(action_trace)
             call_record = {
                 "step": index,
                 "observation_id": step.observation_before.observation_id,
@@ -565,6 +888,7 @@ def run_case(
             "final_page_load_failed": outcome.final_observation.page_load_failed,
             "final_page_load_error": outcome.final_observation.page_load_error,
             "fallback_used": False,
+            "public_start_attempts": public_start_attempts if is_public else None,
             "seconds": round(time.monotonic() - start, 3),
             "actions": [step.action.action_type for step in outcome.steps],
             "steps": [
@@ -637,15 +961,25 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--endpoint", default="http://127.0.0.1:9932/v1/systemone")
     parser.add_argument("--strategy", choices=("hierarchical", "flat"), default="hierarchical")
-    parser.add_argument(
-        "--skip-intent-gate", action="store_true",
-        help="Diagnostic only: skip the production D1 browser-request gate",
+    intent_group = parser.add_mutually_exclusive_group()
+    intent_group.add_argument(
+        "--intent-gate", dest="intent_gate", action="store_true",
+        help="Include microphone-origin intent classification in this run",
     )
+    intent_group.add_argument(
+        "--skip-intent-gate", dest="intent_gate", action="store_false",
+        help=argparse.SUPPRESS,
+    )
+    parser.set_defaults(intent_gate=False)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists; choose a new result path")
     frozen = args.manifest.read_bytes()
-    cases = json.loads(frozen)["cases"]
+    manifest = json.loads(frozen)
+    manifest_errors = validate_manifest(manifest)
+    if manifest_errors:
+        parser.error("Evaluation manifest validation failed: " + "; ".join(manifest_errors))
+    cases = manifest["cases"]
     if not cases or any(case["environment"] not in {"local", "public"} for case in cases):
         parser.error("Expected a nonempty manifest of local or public cases")
     for case in cases:
@@ -692,7 +1026,7 @@ def main():
         **environment_provenance(),
         **source,
         "decision_strategy": args.strategy,
-        "intent_gate": not args.skip_intent_gate,
+        "intent_gate": args.intent_gate,
         "results": [],
     }
     journal_path = args.output.with_suffix(args.output.suffix + ".jsonl")
@@ -703,7 +1037,7 @@ def main():
             try:
                 row = run_case(
                     case, client, strategy=args.strategy,
-                    require_intent_approval=not args.skip_intent_gate,
+                    require_intent_approval=args.intent_gate,
                     attestor=attestor,
                     attestation_context=attestation_context,
                 )

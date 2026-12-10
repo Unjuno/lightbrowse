@@ -11,6 +11,7 @@ from scripts.record_voice_holdout import (
     validate_data_root,
 )
 from scripts.freeze_voice_holdout import freeze_collection
+from lightbrowse.voice_fixtures import VOICE_FIXTURE_CONTRACTS_SHA256
 
 
 class VoiceCollectionTests(unittest.TestCase):
@@ -41,6 +42,7 @@ class VoiceCollectionTests(unittest.TestCase):
         self.assertTrue(record["is_human_speech"])
         self.assertEqual(record["source_type"], "user_recorded")
         self.assertEqual(record["rights_basis"], "speaker_consent")
+        self.assertEqual(record["fixture_id"], "jp01")
         self.assertEqual(record["audio_sha256"], hashlib.sha256(b"unique audio").hexdigest())
         self.assertEqual(record["reference_sha256"], hashlib.sha256("地図のページを開いて".encode()).hexdigest())
 
@@ -152,7 +154,7 @@ class VoiceCollectionTests(unittest.TestCase):
             records = []
             for language in ("ja", "en"):
                 prompts = load_positive_prompts(language)
-                for speaker_number in range(1, 5):
+                for speaker_number in range(1, 3):
                     speaker_id = f"spk_{language}_{speaker_number}"
                     consent_id = f"consent-{language}-{speaker_number}"
                     consents.append({"consent_id": consent_id, "speaker_id": speaker_id, "language_session": language, "audio_upload": False, "repository_storage": False})
@@ -167,7 +169,7 @@ class VoiceCollectionTests(unittest.TestCase):
                         ))
                 for condition in ("conversation", "ambient_noise"):
                     for sample_number in range(25):
-                        speaker_number = sample_number % 4 + 1
+                        speaker_number = sample_number % 2 + 1
                         speaker_id = f"spk_{language}_{speaker_number}"
                         consent_id = f"consent-{language}-{speaker_number}"
                         name = f"{language}-{condition}-{sample_number:02d}.wav"
@@ -184,10 +186,20 @@ class VoiceCollectionTests(unittest.TestCase):
             (root / "consent-log.json").write_text(json.dumps({"consents": consents}), encoding="utf-8")
             frozen_path = root / "held-out.json"
 
+            positive = next(record for record in records if record["kind"] == "positive")
+            positive["fixture_id"] = "wrong-fixture"
+            collection.write_text(json.dumps({"split": "collection", "records": records}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fixture_id must equal"):
+                freeze_collection(collection, root, frozen_path)
+            self.assertFalse(frozen_path.exists())
+            positive["fixture_id"] = positive["prompt_id"]
+            collection.write_text(json.dumps({"split": "collection", "records": records}), encoding="utf-8")
+
             frozen = freeze_collection(collection, root, frozen_path)
 
             self.assertEqual(frozen["split"], "held-out")
-            self.assertEqual(len(frozen["records"]), 300)
+            self.assertEqual(frozen["fixture_contracts_sha256"], VOICE_FIXTURE_CONTRACTS_SHA256)
+            self.assertEqual(len(frozen["records"]), 200)
             self.assertEqual(frozen["source_collection_sha256"], hashlib.sha256(collection.read_bytes()).hexdigest())
             self.assertEqual(json.loads(frozen_path.read_text(encoding="utf-8")), frozen)
 

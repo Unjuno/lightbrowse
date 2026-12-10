@@ -1,0 +1,22 @@
+{
+  "run_id": "46988305773-local",
+  "source_commit": "48f78962ea6bef0d925265f19a038ba554e6c691",
+  "executable_sha256": "60b4d86528f05bbf13c85a5b7fa1b74d95b04c379037ab7d6f17d67040bdb1c4",
+  "microphone": "disabled via --no-microphone",
+  "observation_seconds": 20,
+  "normal_close_requested": true,
+  "exited_normally": true,
+  "forced_termination": false,
+  "process_exit_code": 0,
+  "endpoints": [],
+  "udp_local_endpoints": [],
+  "files_before": [],
+  "files_during": [],
+  "files_after": [],
+  "model_store_file_count_after": 0,
+  "limits": [
+    "Process-owned established TCP sockets and UDP local endpoints are sampled every 250 ms. UDP remote destinations, brief TCP sockets, TLS contents, and other OS processes are not captured.",
+    "No microphone input, model installation/download, D1 inference, or user-supplied page text is included.",
+    "This is an isolated no-microphone startup and default-page probe, not a complete privacy audit."
+  ]
+}

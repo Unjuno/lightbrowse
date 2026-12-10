@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -79,10 +80,52 @@ def _valid_model_trace(row, results, manifest_digest, step_records, *, recovery_
             if call.get("type") == "browser_request":
                 answers = raw_response.get("answers")
                 approval = answers.get("browser_request") if isinstance(answers, dict) else None
+                if common_invalid or not isinstance(approval, dict):
+                    valid_call = False
+                    break
                 probability = call.get("probability")
-                if (common_invalid or not isinstance(approval, dict) or approval.get("type") != "noul"
-                        or approval.get("noul") != probability
-                        or not isinstance(probability, (int, float)) or isinstance(probability, bool)):
+                if approval.get("type") == "noul":
+                    # Retain support for the earlier binary intent-gate traces.
+                    if (approval.get("noul") != probability
+                            or not _is_probability(probability)):
+                        valid_call = False
+                        break
+                    continue
+                if approval.get("type") != "choice":
+                    valid_call = False
+                    break
+                classification = approval.get("choice")
+                allowed_classifications = {
+                    "browser_request", "not_browser_request", "unclear",
+                }
+                probabilities = approval.get("probabilities")
+                if not isinstance(probabilities, dict):
+                    probabilities = {}
+                browser_probability = probabilities.get("browser_request")
+                if browser_probability is None:
+                    browser_probability = (
+                        approval.get("confidence") if classification == "browser_request" else 0.0
+                    )
+                classification_confidence = approval.get("confidence")
+                if classification_confidence is None:
+                    classification_confidence = probabilities.get(classification)
+                recorded_classification_confidence = call.get("classification_confidence")
+                if (
+                    classification not in allowed_classifications
+                    or call.get("classification") != classification
+                    or not _is_probability(probability)
+                    or not _is_probability(browser_probability)
+                    or not _is_probability(classification_confidence)
+                    or not _is_probability(recorded_classification_confidence)
+                    or not math.isclose(float(probability), float(browser_probability), abs_tol=1e-9)
+                    or not math.isclose(
+                        float(recorded_classification_confidence), float(classification_confidence),
+                        abs_tol=1e-9,
+                    )
+                ):
+                    valid_call = False
+                    break
+                if classification != "browser_request" and actions[index] not in {"ignore", "ask_user"}:
                     valid_call = False
                     break
                 continue
@@ -156,10 +199,15 @@ def _is_sha256(value):
     return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
+def _is_probability(value):
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value) and 0.0 <= value <= 1.0)
+
+
 def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
     cases = manifest["cases"]
     rows = results["results"]
-    if manifest.get("split") != "held-out" or results.get("manifest_sha256") != manifest_digest:
+    if manifest.get("split") not in {"held-out", "fresh-held-out"} or results.get("manifest_sha256") != manifest_digest:
         raise ValueError("Results must identify the exact held-out manifest")
     case_ids = [case["id"] for case in cases]
     row_ids = [row["id"] for row in rows]
@@ -167,7 +215,7 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         raise ValueError("Each unique manifest case must have exactly one result")
     by_id = {row["id"]: row for row in rows}
     totals = {"local": {"cases": 0, "passed": 0}, "public": {"cases": 0, "passed": 0}}
-    invalid_traces = false_completions = 0
+    invalid_traces = invalid_result_records = false_completions = unattempted_cases = 0
     recovery_suite = manifest.get("suite") == "recovery"
     recovered = repeated = invalid_faults = 0
     by_category = {}
@@ -176,15 +224,31 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
         total = totals[case["environment"]]
         if type(row["completed"]) is not bool or type(row["independently_verified"]) is not bool:
             raise ValueError("Completion and independent verification must be booleans")
+        status = row.get("status")
+        status_claims_completion = status == "completed"
+        result_record_valid = (
+            isinstance(status, str)
+            and status in {"completed", "needs_user", "ignored", "budget_exhausted", "cancelled", "error"}
+            and status_claims_completion is row["completed"]
+        )
+        invalid_result_records += not result_record_valid
         actions = row["actions"]
         trace = row.get("model_calls", [])
         traced = _valid_model_trace(
             row, results, manifest_digest, row.get("steps", []), recovery_suite=recovery_suite
         )
-        invalid_traces += not traced
-        false_completions += row["completed"] and not row["independently_verified"]
+        if trace:
+            invalid_traces += not traced
+        else:
+            # A setup/preflight failure before the first D1 request is not a
+            # malformed model trace, but it still cannot count as a pass.
+            unattempted_cases += 1
+        completion_claimed = row["completed"] or status_claims_completion
+        false_completions += completion_claimed and not row["independently_verified"]
         total["cases"] += 1
-        case_passed = bool(traced and row["completed"] and row["independently_verified"])
+        case_passed = bool(
+            traced and result_record_valid and row["completed"] and row["independently_verified"]
+        )
         total["passed"] += case_passed
         category = case["category"]
         category_total = by_category.setdefault(category, {"cases": 0, "passed": 0})
@@ -224,16 +288,21 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             )
     if recovery_suite:
         passed = (len(cases) >= 30 and recovered * 100 >= len(cases) * 80 and repeated == 0
-                  and invalid_faults == 0 and invalid_traces == 0 and false_completions == 0)
+                  and invalid_faults == 0 and invalid_traces == 0
+                  and invalid_result_records == 0 and false_completions == 0
+                  and unattempted_cases == 0)
         return {"cases": len(cases), "recovered": recovered, "invalid_faults": invalid_faults,
                 "identical_repeats_on_same_observation": repeated, "invalid_model_traces": invalid_traces,
+                "invalid_result_records": invalid_result_records,
+                "unattempted_cases": unattempted_cases,
                 "false_completions": false_completions, "passed": passed}
     categories = len({case["category"] for case in cases})
     local, public = totals["local"], totals["public"]
     passed = (len(cases) >= 50 and categories >= 6 and local["cases"] > 0 and public["cases"] > 0
               and local["passed"] * 100 >= local["cases"] * 90
               and public["passed"] * 100 >= public["cases"] * 80
-              and false_completions == 0 and invalid_traces == 0)
+              and false_completions == 0 and invalid_traces == 0
+              and invalid_result_records == 0 and unattempted_cases == 0)
     def with_rate(counts):
         return {**counts, "success_rate": counts["passed"] / counts["cases"] if counts["cases"] else 0.0}
 
@@ -241,7 +310,9 @@ def score(manifest: dict, results: dict, manifest_digest: str) -> dict:
             "by_environment": {name: with_rate(counts) for name, counts in totals.items()},
             "by_category": {name: with_rate(counts) for name, counts in sorted(by_category.items())},
             **totals, "false_completions": false_completions,
-            "invalid_model_traces": invalid_traces, "passed": passed}
+            "invalid_model_traces": invalid_traces,
+            "invalid_result_records": invalid_result_records,
+            "unattempted_cases": unattempted_cases, "passed": passed}
 
 
 def main() -> int:

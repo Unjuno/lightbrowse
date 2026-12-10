@@ -20,6 +20,10 @@ class EvaluationManifestValidatorTests(unittest.TestCase):
         case["allowed_final_urls"] = ["https://developer.mozilla.org/en-US/docs/Web/CSS"]
         self.assertTrue(any("remain on its declared HTTPS starting page" in error
                             for error in validate({"cases": [case]})))
+        case["allowed_final_urls"] = ["https://developer.mozilla.org/en-US/docs/Web/HTML"]
+        case["initial_scroll_position"] = "middle"
+        self.assertTrue(any("initial position must be top or bottom" in error
+                            for error in validate({"cases": [case]})))
 
     def test_public_form_entry_requires_one_exact_unsent_field_value(self):
         case = {
@@ -39,6 +43,12 @@ class EvaluationManifestValidatorTests(unittest.TestCase):
         case["allowed_form_entry"]["text"] = "other value"
         self.assertTrue(any("explicitly present in the goal" in error
                             for error in validate({"cases": [case]})))
+        case["allowed_form_entry"]["text"] = "Draft line 73"
+        case["allowed_form_entry"]["target_description_contains"] = "div"
+        case["goal"] = "Put 'Draft line 73' in the Wikipedia source editor and leave it unsent."
+        errors = validate({"cases": [case]})
+        self.assertTrue(any("explicitly say do not submit" in error for error in errors))
+        self.assertTrue(any("identify the source editor" in error for error in errors))
 
     def test_public_search_requires_frozen_query_and_exact_results_url(self):
         query = "museum restoration"

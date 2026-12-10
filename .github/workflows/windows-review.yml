@@ -47,7 +47,7 @@ jobs:
       QT_QPA_PLATFORM: offscreen
       QTWEBENGINE_CHROMIUM_FLAGS: --disable-gpu --disable-gpu-compositing
       PYTHONUTF8: "1"
-      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "3600"
+      LIGHTBROWSE_BUILD_TIMEOUT_SECONDS: "1800"
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +70,11 @@ jobs:
 
       - name: Run full source suite
         run: .\.venv\Scripts\python.exe -m unittest discover -q
+
+      - name: Test privacy audit process-tree logic
+        shell: pwsh -NoProfile -NonInteractive -File {0}
+        timeout-minutes: 2
+        run: .\tests\test_privacy_audit_process_tree.ps1
 
       - name: Install pinned Windows build tool
         run: uv pip install --python .venv\Scripts\python.exe -r requirements-build-win.txt
@@ -112,6 +117,22 @@ jobs:
           }
           $sourceLicenseMaterials = Join-Path $env:GITHUB_WORKSPACE 'licenses\QtWebEngine\source-materials'
           $distribution = Join-Path $env:RUNNER_TEMP 'lightbrowse-review-build\Lightbrowse.dist'
+          $preStageApplication = Join-Path $distribution 'main.exe'
+          if (-not (Test-Path -LiteralPath $preStageApplication -PathType Leaf)) {
+            throw "Build output is missing its executable: $preStageApplication"
+          }
+          Push-Location $distribution
+          try {
+            & $preStageApplication --packaged-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "Pre-SDK packaged app smoke failed with exit code $LASTEXITCODE."
+            }
+          }
+          finally {
+            Pop-Location
+          }
+          Write-Output 'Pre-SDK packaged app passed the WebEngine/JavaScript/render smoke.'
+
           .\scripts\stage_windows_webengine_sdk.ps1 `
             -Distribution $distribution `
             -SdkArchive $sdkArchive `
@@ -221,7 +242,7 @@ jobs:
           }
           Write-Output 'Uninstaller safely refused an unmarked directory and preserved its sentinel.'
 
-      - name: Prepare hash-verified Qt module and binding sources
+      - name: Prepare hash-verified Qt module and binding source candidates
         if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
@@ -241,11 +262,16 @@ jobs:
             throw 'Package privacy probe did not create its report.'
           }
           $privacyReport = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
-          foreach ($field in @('files_before', 'files_during', 'files_after', 'endpoints')) {
+          foreach ($field in @('files_before', 'files_during', 'files_after', 'endpoints', 'remaining_processes_after_close')) {
             $value = $privacyReport.$field
             if ($null -eq $value -or $value -isnot [array]) {
               throw "Package privacy probe field '$field' must be an explicit JSON array."
             }
+          }
+          foreach ($endpoint in $privacyReport.endpoints) {
+            $dnsNames = @($endpoint.matching_dns_cache_names -join ',')
+            Write-Output ("Observed endpoint: process={0}; port={1}; protocol={2}; dns={3}; samples={4}" -f `
+              $endpoint.process_name, $endpoint.remote_port, $endpoint.protocol, $dnsNames, $endpoint.samples)
           }
           if ($privacyReport.files_before.Count -ne 0 -or
               $privacyReport.files_during.Count -ne 0 -or
@@ -258,6 +284,10 @@ jobs:
           }
           if (-not $privacyReport.exited_normally -or $privacyReport.forced_termination) {
             throw 'Exact-package privacy probe did not close normally.'
+          }
+          if ($privacyReport.remaining_processes_after_close.Count -ne 0) {
+            $names = @($privacyReport.remaining_processes_after_close | ForEach-Object { $_.process_name } | Sort-Object -Unique)
+            throw "Exact-package privacy probe left child processes running after close: $($names -join ', ')."
           }
           Write-Output "Exact-package startup network/storage report written: $reportPath"
 
@@ -275,6 +305,7 @@ jobs:
             }
           }
           $inventory | Export-Csv -LiteralPath $inventoryPath -NoTypeInformation -Encoding utf8
+          $inventoryHash = (Get-FileHash -LiteralPath $inventoryPath -Algorithm SHA256).Hash.ToLowerInvariant()
           $application = Join-Path $package 'main.exe'
           $signature = Get-AuthenticodeSignature -LiteralPath $application
           $virtualKeyboardPayload = Get-ChildItem -LiteralPath $package -Recurse -File | Where-Object {
@@ -299,13 +330,13 @@ jobs:
           if (Test-Path -LiteralPath $sourceArchive -PathType Leaf) {
             $sourceSha256 = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($sourceSha256 -ne '82352854a1d01dfe6abeefaf023554e4722c1d7df48ba3ce0078f6c0a9c7e1a3') {
-              throw "Qt WebEngine corresponding-source companion hash mismatch: $sourceSha256"
+              throw "Qt WebEngine source candidate archive hash mismatch: $sourceSha256"
             }
           }
           if (Test-Path -LiteralPath $pysideSourceArchive -PathType Leaf) {
             $pysideSourceSha256 = (Get-FileHash -LiteralPath $pysideSourceArchive -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($pysideSourceSha256 -ne '099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751') {
-              throw "Qt for Python corresponding-source companion hash mismatch: $pysideSourceSha256"
+              throw "Qt for Python source candidate archive hash mismatch: $pysideSourceSha256"
             }
           }
           $expectedQtModuleSourceHashes = @{
@@ -321,7 +352,7 @@ jobs:
             if (Test-Path -LiteralPath $moduleArchive -PathType Leaf) {
               $actualModuleHash = (Get-FileHash -LiteralPath $moduleArchive -Algorithm SHA256).Hash.ToLowerInvariant()
               if ($actualModuleHash -ne $expectedQtModuleSourceHashes[$module]) {
-                throw "Qt module corresponding-source companion hash mismatch for ${module}: $actualModuleHash"
+                throw "Qt module source candidate archive hash mismatch for ${module}: $actualModuleHash"
               }
               $qtModuleSourceHashes[$module] = $actualModuleHash
             }
@@ -335,31 +366,44 @@ jobs:
             "main_exe_sha256=$((Get-FileHash -LiteralPath $application -Algorithm SHA256).Hash.ToLowerInvariant())"
             "main_exe_authenticode_status=$($signature.Status)"
             'qtwebengine_status=hash-verified Qt 6.140.0 WebEngine SDK staged; copyright/source materials included'
-            "qtwebengine_corresponding_source_status=$sourceSha256"
-            "qtwebengine_corresponding_source_sha256=$sourceSha256"
-            "pyside6_corresponding_source_status=$pysideSourceSha256"
-            "pyside6_corresponding_source_sha256=$pysideSourceSha256"
-            "qtbase_corresponding_source_sha256=$($qtModuleSourceHashes['qtbase'])"
-            "qtdeclarative_corresponding_source_sha256=$($qtModuleSourceHashes['qtdeclarative'])"
-            "qtimageformats_corresponding_source_sha256=$($qtModuleSourceHashes['qtimageformats'])"
-            "qtsvg_corresponding_source_sha256=$($qtModuleSourceHashes['qtsvg'])"
-            "qtpositioning_corresponding_source_sha256=$($qtModuleSourceHashes['qtpositioning'])"
-            "qtwebchannel_corresponding_source_sha256=$($qtModuleSourceHashes['qtwebchannel'])"
+            "qtwebengine_source_candidate_sha256=$sourceSha256"
+            "pyside6_source_candidate_sha256=$pysideSourceSha256"
+            "qtbase_source_candidate_sha256=$($qtModuleSourceHashes['qtbase'])"
+            "qtdeclarative_source_candidate_sha256=$($qtModuleSourceHashes['qtdeclarative'])"
+            "qtimageformats_source_candidate_sha256=$($qtModuleSourceHashes['qtimageformats'])"
+            "qtsvg_source_candidate_sha256=$($qtModuleSourceHashes['qtsvg'])"
+            "qtpositioning_source_candidate_sha256=$($qtModuleSourceHashes['qtpositioning'])"
+            "qtwebchannel_source_candidate_sha256=$($qtModuleSourceHashes['qtwebchannel'])"
             'distribution_status=unsigned review artifact; not approved for public distribution'
           ) | Set-Content -LiteralPath $summaryPath -Encoding utf8
           Write-Output "Package inventory written: $inventoryPath"
           Write-Output "Package summary written: $summaryPath"
 
+          $privacyReportPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-package-privacy-probe.json'
+          $privacyReport = Get-Content -LiteralPath $privacyReportPath -Raw | ConvertFrom-Json
+          $privacyReport | Add-Member -NotePropertyName package_inventory_sha256 -NotePropertyValue $inventoryHash -Force
+          $privacyReport | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath $privacyReportPath -Encoding utf8
+
           $nativeInventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-native-pe-inventory.csv'
           .\scripts\audit_native_package.ps1 -PackageRoot $package -OutputCsv $nativeInventoryPath
+          $nativeCrosswalkPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-native-component-crosswalk.csv'
+          & .\.venv\Scripts\python.exe .\scripts\create_native_component_crosswalk.py `
+            $package `
+            $inventoryPath `
+            $nativeInventoryPath `
+            (Join-Path $package 'licenses\Python\components.json') `
+            $nativeCrosswalkPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Could not bind the packaged native binaries to candidate component records.'
+          }
           $licenseAuditRoot = Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials'
           New-Item -ItemType Directory -Path $licenseAuditRoot | Out-Null
           $packageLicenses = Join-Path $package 'licenses'
           if (-not (Test-Path -LiteralPath (Join-Path $packageLicenses 'Python\components.json') -PathType Leaf)) {
             throw 'Package is missing its Python runtime license component manifest.'
           }
-          if (-not (Test-Path -LiteralPath (Join-Path $packageLicenses 'QtWebEngine\CORRESPONDING-SOURCE.txt') -PathType Leaf)) {
-            throw 'Package is missing the Qt WebEngine corresponding-source reference.'
+          if (-not (Test-Path -LiteralPath (Join-Path $packageLicenses 'QtWebEngine\SOURCE-CANDIDATE.txt') -PathType Leaf)) {
+            throw 'Package is missing the Qt WebEngine source-candidate reference.'
           }
           Copy-Item -LiteralPath $packageLicenses -Destination $licenseAuditRoot -Recurse
           $licenseInventoryPath = Join-Path $env:RUNNER_TEMP 'lightbrowse-license-materials-index.csv'
@@ -373,7 +417,23 @@ jobs:
           }
           $licenseInventory | Export-Csv -LiteralPath $licenseInventoryPath -NoTypeInformation -Encoding utf8
           Write-Output "Native PE inventory written: $nativeInventoryPath"
+          Write-Output "Native component crosswalk written: $nativeCrosswalkPath (review required; not legal clearance)"
           Write-Output "License materials copied for review: $($licenseFiles.Count) files"
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_license_inventory.py `
+            $package `
+            $inventoryPath `
+            $licenseInventoryPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Staged license files or Python component references do not match the built package.'
+          }
+          & .\.venv\Scripts\python.exe .\scripts\verify_package_audit_binding.py `
+            $package `
+            $inventoryPath `
+            $summaryPath `
+            $privacyReportPath
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Privacy report provenance does not match the exact package inventory and source run.'
+          }
 
       - name: Upload compact package audit report
         if: success()
@@ -385,17 +445,18 @@ jobs:
             ${{ runner.temp }}/lightbrowse-review-package-summary.txt
             ${{ runner.temp }}/lightbrowse-package-privacy-probe.json
             ${{ runner.temp }}/lightbrowse-native-pe-inventory.csv
+            ${{ runner.temp }}/lightbrowse-native-component-crosswalk.csv
             ${{ runner.temp }}/lightbrowse-license-materials-index.csv
             ${{ runner.temp }}/lightbrowse-license-materials/
           if-no-files-found: error
           compression-level: 6
           retention-days: 30
 
-      - name: Upload Qt module and binding-source companion
+      - name: Upload Qt module and binding-source candidates
         if: success() && github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lightbrowse-qt-module-source-companion-${{ github.run_id }}
+          name: lightbrowse-qt-module-source-candidates-${{ github.run_id }}
           path: ${{ runner.temp }}/lightbrowse-qtwebengine-source-companion/
           if-no-files-found: error
           compression-level: 0

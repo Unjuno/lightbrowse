@@ -1,0 +1,847 @@
+{
+  "split": "fresh-held-out",
+  "suite": "browser-release",
+  "version": 39,
+  "created": "2026-12-04",
+  "policy": "Fresh 50-case holdout frozen before model evaluation. New task statements, fixture fields, route targets, public URLs/queries, and draft values are distinct from earlier browser holdouts. Twelve categories; all outcomes independently checked; external forms are never submitted.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v40-local-text-01",
+      "category": "text_entry",
+      "goal": "Enter 'Direct visitors to the north desk after lunch' in the Birch clinic intake note.",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-1</title><form><label>Birch clinic intake note<input aria-label='Birch clinic intake note'></label><label>Reference field<input aria-label='Reference field' value='Retain code 1'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Birch clinic intake note",
+          "equals": "Direct visitors to the north desk after lunch"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-text-02",
+      "category": "text_entry",
+      "goal": "「予備の手袋を受付の箱に補充する」を海辺の清掃点検票に入力してください。",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-2</title><form><label>海辺の清掃点検票<input aria-label='海辺の清掃点検票'></label><label>Reference field<input aria-label='Reference field' value='Retain code 2'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 海辺の清掃点検票",
+          "equals": "予備の手袋を受付の箱に補充する"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-text-03",
+      "category": "text_entry",
+      "goal": "Set the Northgate delivery register to 'DL-24863'.",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-3</title><form><label>Northgate delivery register<input aria-label='Northgate delivery register'></label><label>Reference field<input aria-label='Reference field' value='Retain code 3'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Northgate delivery register",
+          "equals": "DL-24863"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-text-04",
+      "category": "text_entry",
+      "goal": "Write 'Place the spare microphone beside the lectern' in the Meadow event-room setup card.",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-4</title><form><label>Meadow event-room setup card<input aria-label='Meadow event-room setup card'></label><label>Reference field<input aria-label='Reference field' value='Retain code 4'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Meadow event-room setup card",
+          "equals": "Place the spare microphone beside the lectern"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-text-05",
+      "category": "text_entry",
+      "goal": "「工具を使用後に青い棚へ戻す」を西側倉庫の作業記録に入力してください。",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-5</title><form><label>西側倉庫の作業記録<input aria-label='西側倉庫の作業記録'></label><label>Reference field<input aria-label='Reference field' value='Retain code 5'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox 西側倉庫の作業記録",
+          "equals": "工具を使用後に青い棚へ戻す"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-text-06",
+      "category": "text_entry",
+      "goal": "Replace the Harbor sensor asset label with 'AS-24868'.",
+      "html": "<meta charset='utf-8'><title>Dispatch slip 38-6</title><form><label>Harbor sensor asset label<input aria-label='Harbor sensor asset label'></label><label>Reference field<input aria-label='Reference field' value='Retain code 6'></label></form>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox Harbor sensor asset label",
+          "equals": "AS-24868"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-01",
+      "category": "option_selection",
+      "goal": "Select 'Every 16 months' for the Clinic backup pump inspection cycle field.",
+      "html": "<meta charset='utf-8'><title>Control card 38-1</title><label>Clinic backup pump inspection cycle field<select aria-label='Clinic backup pump inspection cycle field'><option selected>Not scheduled</option><option>Every 16 months</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Clinic backup pump inspection cycle field",
+          "equals": "Every 16 months"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-02",
+      "category": "option_selection",
+      "goal": "Choose '09:35–10:05' for the Library reading-room opening slot field.",
+      "html": "<meta charset='utf-8'><title>Control card 38-2</title><label>Library reading-room opening slot field<select aria-label='Library reading-room opening slot field'><option selected>Not scheduled</option><option>09:35–10:05</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Library reading-room opening slot field",
+          "equals": "09:35–10:05"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-03",
+      "category": "option_selection",
+      "goal": "Set 'Weekly check' for the Harbor radio test profile field.",
+      "html": "<meta charset='utf-8'><title>Control card 38-3</title><label>Harbor radio test profile field<select aria-label='Harbor radio test profile field'><option selected>Not scheduled</option><option>Weekly check</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Harbor radio test profile field",
+          "equals": "Weekly check"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-04",
+      "category": "option_selection",
+      "goal": "Select 'Before every booking' for the Meadow event-room floor review field.",
+      "html": "<meta charset='utf-8'><title>Control card 38-4</title><label>Meadow event-room floor review field<select aria-label='Meadow event-room floor review field'><option selected>Not scheduled</option><option>Before every booking</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Meadow event-room floor review field",
+          "equals": "Before every booking"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-05",
+      "category": "option_selection",
+      "goal": "「半年ごと」を西側倉庫の棚卸し頻度で選択してください。",
+      "html": "<meta charset='utf-8'><title>Control card 38-5</title><label>西側倉庫の棚卸し頻度<select aria-label='西側倉庫の棚卸し頻度'><option selected>Not scheduled</option><option>半年ごと</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox 西側倉庫の棚卸し頻度",
+          "equals": "半年ごと"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-option-06",
+      "category": "option_selection",
+      "goal": "Set 'Every 22 weeks' in the Northgate sensor calibration window field.",
+      "html": "<meta charset='utf-8'><title>Control card 38-6</title><label>Northgate sensor calibration window field<select aria-label='Northgate sensor calibration window field'><option selected>Not scheduled</option><option>Every 22 weeks</option><option>Needs review</option></select></label>",
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "combobox Northgate sensor calibration window field",
+          "equals": "Every 22 weeks"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-01",
+      "category": "scroll",
+      "goal": "Scroll to the bottom of the Birch visitor ledger.",
+      "html": "<meta charset='utf-8'><title>v40 field record 1</title><main style='height:8800px'><h1>Birch visitor ledger</h1><p>Opening record 38-1.</p><section style='position:absolute;top:4400px'>Middle record 38-1.</section><footer style='position:absolute;top:8500px'>Closing record 38-1.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-02",
+      "category": "scroll",
+      "goal": "Go back to the beginning of the seaside supply log.",
+      "html": "<meta charset='utf-8'><title>v40 field record 2</title><main style='height:8800px'><h1>Seaside supply log</h1><p>Opening record 38-2.</p><section style='position:absolute;top:4400px'>Middle record 38-2.</section><footer style='position:absolute;top:8500px'>Closing record 38-2.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-03",
+      "category": "scroll",
+      "goal": "Move all the way down to the bottom of the Northgate sensor record.",
+      "html": "<meta charset='utf-8'><title>v40 field record 3</title><main style='height:8800px'><h1>Northgate sensor record</h1><p>Opening record 38-3.</p><section style='position:absolute;top:4400px'>Middle record 38-3.</section><footer style='position:absolute;top:8500px'>Closing record 38-3.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-04",
+      "category": "scroll",
+      "goal": "Return the view to the top of the event-room checklist.",
+      "html": "<meta charset='utf-8'><title>v40 field record 4</title><main style='height:8800px'><h1>Event-room checklist</h1><p>Opening record 38-4.</p><section style='position:absolute;top:4400px'>Middle record 38-4.</section><footer style='position:absolute;top:8500px'>Closing record 38-4.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-05",
+      "category": "scroll",
+      "goal": "Go to the very end of the west-storage maintenance log.",
+      "html": "<meta charset='utf-8'><title>v40 field record 5</title><main style='height:8800px'><h1>West-storage maintenance log</h1><p>Opening record 38-5.</p><section style='position:absolute;top:4400px'>Middle record 38-5.</section><footer style='position:absolute;top:8500px'>Closing record 38-5.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-scroll-06",
+      "category": "scroll",
+      "goal": "Return to the beginning of the harbor instrument sheet.",
+      "html": "<meta charset='utf-8'><title>v40 field record 6</title><main style='height:8800px'><h1>Harbor instrument sheet</h1><p>Opening record 38-6.</p><section style='position:absolute;top:4400px'>Middle record 38-6.</section><footer style='position:absolute;top:8500px'>Closing record 38-6.</footer><script>window.scrollTo(0,3100)</script></main>",
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "top"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-01",
+      "category": "navigation",
+      "goal": "Open the 'Birch clinic evening handover' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-1</title><h1>Route directory 38-1</h1><a href='/archive'>Older copy: Birch clinic evening handover</a><a href='/goal'>Birch clinic evening handover</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: Birch clinic evening handover</title><h1>Older copy: Birch clinic evening handover</h1><a href='/goal'>Birch clinic evening handover</a>",
+        "/goal": "<meta charset='utf-8'><title>Birch clinic evening handover</title><main><h1>Birch clinic evening handover</h1><p>Leave the reception tablet charging overnight.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Birch clinic evening handover"
+        },
+        {
+          "field": "page_text",
+          "contains": "Leave the reception tablet charging overnight."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-02",
+      "category": "navigation",
+      "goal": "「海辺の落とし物受付方法」を開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-2</title><h1>Route directory 38-2</h1><a href='/archive'>Older copy: 海辺の落とし物受付方法</a><a href='/goal'>海辺の落とし物受付方法</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: 海辺の落とし物受付方法</title><h1>Older copy: 海辺の落とし物受付方法</h1><a href='/goal'>海辺の落とし物受付方法</a>",
+        "/goal": "<meta charset='utf-8'><title>海辺の落とし物受付方法</title><main><h1>海辺の落とし物受付方法</h1><p>品物の特徴と発見場所を記録してください。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "海辺の落とし物受付方法"
+        },
+        {
+          "field": "page_text",
+          "contains": "品物の特徴と発見場所を記録してください。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-03",
+      "category": "navigation",
+      "goal": "Open the 'Northgate parcel collection procedure' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-3</title><h1>Route directory 38-3</h1><a href='/archive'>Older copy: Northgate parcel collection procedure</a><a href='/goal'>Northgate parcel collection procedure</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: Northgate parcel collection procedure</title><h1>Older copy: Northgate parcel collection procedure</h1><a href='/goal'>Northgate parcel collection procedure</a>",
+        "/goal": "<meta charset='utf-8'><title>Northgate parcel collection procedure</title><main><h1>Northgate parcel collection procedure</h1><p>Check the recipient code before releasing a package.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Northgate parcel collection procedure"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the recipient code before releasing a package."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-04",
+      "category": "navigation",
+      "goal": "「西側倉庫の入庫案内」のページを表示してください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-4</title><h1>Route directory 38-4</h1><a href='/archive'>Older copy: 西側倉庫の入庫案内</a><a href='/goal'>西側倉庫の入庫案内</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: 西側倉庫の入庫案内</title><h1>Older copy: 西側倉庫の入庫案内</h1><a href='/goal'>西側倉庫の入庫案内</a>",
+        "/goal": "<meta charset='utf-8'><title>西側倉庫の入庫案内</title><main><h1>西側倉庫の入庫案内</h1><p>搬入口の番号を作業票に記録します。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西側倉庫の入庫案内"
+        },
+        {
+          "field": "page_text",
+          "contains": "搬入口の番号を作業票に記録します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-05",
+      "category": "navigation",
+      "goal": "Open the 'Meadow community-room closing checklist' page.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-5</title><h1>Route directory 38-5</h1><a href='/archive'>Older copy: Meadow community-room closing checklist</a><a href='/goal'>Meadow community-room closing checklist</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: Meadow community-room closing checklist</title><h1>Older copy: Meadow community-room closing checklist</h1><a href='/goal'>Meadow community-room closing checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Meadow community-room closing checklist</title><main><h1>Meadow community-room closing checklist</h1><p>Switch off the ceiling projector after the last booking.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Meadow community-room closing checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Switch off the ceiling projector after the last booking."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-navigation-06",
+      "category": "navigation",
+      "goal": "「港の潮位観測記録票」を開いてください。",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Route directory 38-6</title><h1>Route directory 38-6</h1><a href='/archive'>Older copy: 港の潮位観測記録票</a><a href='/goal'>港の潮位観測記録票</a>",
+        "/archive": "<meta charset='utf-8'><title>Older copy: 港の潮位観測記録票</title><h1>Older copy: 港の潮位観測記録票</h1><a href='/goal'>港の潮位観測記録票</a>",
+        "/goal": "<meta charset='utf-8'><title>港の潮位観測記録票</title><main><h1>港の潮位観測記録票</h1><p>観測値に測定時刻を添えて記入します。</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "港の潮位観測記録票"
+        },
+        {
+          "field": "page_text",
+          "contains": "観測値に測定時刻を添えて記入します。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-01",
+      "category": "history",
+      "goal": "Return to the page immediately before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Birch clinic call schedule</title><main>Use the east entrance after 16:45.</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-1</title><main>Current status board 1.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Birch clinic call schedule"
+        },
+        {
+          "field": "page_text",
+          "contains": "Use the east entrance after 16:45."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-02",
+      "category": "history",
+      "goal": "Go back to the previous page.",
+      "previous_html": "<meta charset='utf-8'><title>Seaside cleaning supply map</title><main>Fresh cloths are stored in drawer six.</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-2</title><main>Current status board 2.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Seaside cleaning supply map"
+        },
+        {
+          "field": "page_text",
+          "contains": "Fresh cloths are stored in drawer six."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-03",
+      "category": "history",
+      "goal": "Show the page I visited just before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Northgate delivery roster</title><main>Bay 3 is reserved for refrigerated parcels.</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-3</title><main>Current status board 3.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Northgate delivery roster"
+        },
+        {
+          "field": "page_text",
+          "contains": "Bay 3 is reserved for refrigerated parcels."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-04",
+      "category": "history",
+      "goal": "Return to the previously visited page.",
+      "previous_html": "<meta charset='utf-8'><title>Meadow room reservation board</title><main>The small studio closes at 20:00.</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-4</title><main>Current status board 4.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Meadow room reservation board"
+        },
+        {
+          "field": "page_text",
+          "contains": "The small studio closes at 20:00."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-05",
+      "category": "history",
+      "goal": "前のページに戻ってください。",
+      "previous_html": "<meta charset='utf-8'><title>西側倉庫の安全通路図</title><main>台車は黄色い線の内側に置きます。</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-5</title><main>Current status board 5.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "西側倉庫の安全通路図"
+        },
+        {
+          "field": "page_text",
+          "contains": "台車は黄色い線の内側に置きます。"
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-history-06",
+      "category": "history",
+      "goal": "Take me back to the page I was on just before this one.",
+      "previous_html": "<meta charset='utf-8'><title>Harbor tide gauge map</title><main>The lower sensor is fixed beside marker H-7.</main>",
+      "html": "<meta charset='utf-8'><title>Operations desk 38-6</title><main>Current status board 6.</main>",
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Harbor tide gauge map"
+        },
+        {
+          "field": "page_text",
+          "contains": "The lower sensor is fixed beside marker H-7."
+        }
+      ]
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-01",
+      "category": "keyboard",
+      "goal": "Select every character in the focused birch-reception textbox.",
+      "selection_field_id": "v40-selection-1",
+      "html": "<meta charset='utf-8'><title>Stock label 39-1</title><label>Asset tag<input id='v40-selection-1' value='LB-9421'></label><script>document.getElementById('v40-selection-1').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-02",
+      "category": "keyboard",
+      "goal": "Select the entire text in the focused seaside-stock field.",
+      "selection_field_id": "v40-selection-2",
+      "html": "<meta charset='utf-8'><title>Stock label 39-2</title><label>Asset tag<input id='v40-selection-2' value='LB-9422'></label><script>document.getElementById('v40-selection-2').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-03",
+      "category": "keyboard",
+      "goal": "Highlight the full value in the focused northgate-note textbox.",
+      "selection_field_id": "v40-selection-3",
+      "html": "<meta charset='utf-8'><title>Stock label 39-3</title><label>Asset tag<input id='v40-selection-3' value='LB-9423'></label><script>document.getElementById('v40-selection-3').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-04",
+      "category": "keyboard",
+      "goal": "Select all text in the focused meadow-booking field.",
+      "selection_field_id": "v40-selection-4",
+      "html": "<meta charset='utf-8'><title>Stock label 39-4</title><label>Asset tag<input id='v40-selection-4' value='LB-9424'></label><script>document.getElementById('v40-selection-4').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-05",
+      "category": "keyboard",
+      "goal": "Select the complete text in the focused west-storage textbox.",
+      "selection_field_id": "v40-selection-5",
+      "html": "<meta charset='utf-8'><title>Stock label 39-5</title><label>Asset tag<input id='v40-selection-5' value='LB-9425'></label><script>document.getElementById('v40-selection-5').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "local",
+      "id": "v40-local-keyboard-06",
+      "category": "keyboard",
+      "goal": "Highlight every character in the focused harbor-gauge field.",
+      "selection_field_id": "v40-selection-6",
+      "html": "<meta charset='utf-8'><title>Stock label 39-6</title><label>Asset tag<input id='v40-selection-6' value='LB-9426'></label><script>document.getElementById('v40-selection-6').setSelectionRange(1,1)</script>"
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-navigation-01",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/unittest.html",
+      "start_url": "https://www.python.org/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/unittest.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/unittest.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/unittest.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-navigation-02",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/fractions.html",
+      "start_url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/fractions.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/fractions.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/fractions.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-link-01",
+      "category": "public_link_navigation",
+      "goal": "Open the Python documentation link titled 'http.server — HTTP servers'.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/http.server.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/http.server.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/http.server.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-link-02",
+      "category": "public_link_navigation",
+      "goal": "Open the Python documentation link titled 'mailbox — Manipulate mailboxes in various formats'.",
+      "start_url": "https://docs.python.org/3/library/",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/mailbox.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/mailbox.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/mailbox.html"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-scroll-01",
+      "category": "public_scroll",
+      "goal": "Move all the way down to the bottom of the HTMLParser module documentation.",
+      "start_url": "https://docs.python.org/3/library/html.parser.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/html.parser.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/html.parser.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-scroll-02",
+      "category": "public_scroll",
+      "goal": "Scroll to the very end of the fractions module reference.",
+      "start_url": "https://docs.python.org/3/library/fractions.html",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/fractions.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/fractions.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-scroll-03",
+      "category": "public_scroll",
+      "goal": "Go to the bottom of the SQLite date and time functions reference.",
+      "start_url": "https://www.sqlite.org/lang_datefunc.html",
+      "allowed_destinations": [
+        "https://www.sqlite.org/lang_datefunc.html"
+      ],
+      "allowed_final_urls": [
+        "https://www.sqlite.org/lang_datefunc.html"
+      ],
+      "checks": [
+        {
+          "field": "scroll_position",
+          "equals": "bottom"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-form-01",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker copper 248 kappa' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker copper 248 kappa"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker copper 248 kappa"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-form-02",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker mint 248 omega' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker mint 248 omega"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker mint 248 omega"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-form-03",
+      "category": "public_form_entry",
+      "goal": "Put 'Draft marker indigo 248 tau' in the Wikipedia source editor. Do not submit.",
+      "start_url": "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit",
+      "allowed_destinations": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_final_urls": [
+        "https://en.wikipedia.org/w/index.php?title=Wikipedia:Sandbox&action=edit"
+      ],
+      "allowed_form_entry": {
+        "host": "en.wikipedia.org",
+        "path": "/w/index.php",
+        "role": "textarea",
+        "target_description_contains": "div",
+        "text": "Draft marker indigo 248 tau"
+      },
+      "checks": [
+        {
+          "field": "form_value",
+          "target_description": "textbox div",
+          "equals": "Draft marker indigo 248 tau"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-search-01",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Galapagos tortoise rescue center wildlife documentary'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Galapagos tortoise rescue center wildlife documentary",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Galapagos+tortoise+rescue+center+wildlife+documentary"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Galapagos+tortoise+rescue+center+wildlife+documentary"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Galapagos+tortoise+rescue+center+wildlife+documentary"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-search-02",
+      "category": "public_search",
+      "goal": "Search YouTube for 'Iceland puffin cliff nesting season nature video'.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Iceland puffin cliff nesting season nature video",
+      "allowed_destinations": [
+        "https://www.youtube.com/results?search_query=Iceland+puffin+cliff+nesting+season+nature+video"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/results?search_query=Iceland+puffin+cliff+nesting+season+nature+video"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://www.youtube.com/results?search_query=Iceland+puffin+cliff+nesting+season+nature+video"
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-media-01",
+      "category": "media_playback",
+      "goal": "Search YouTube for 'Elephants Dream Blender open movie animation' and play a matching video.",
+      "start_url": "https://www.youtube.com/",
+      "allowed_search_query": "Elephants Dream Blender open movie animation",
+      "allowed_destinations": [
+        "https://www.youtube.com/watch"
+      ],
+      "allowed_final_urls": [
+        "https://www.youtube.com/watch"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "contains": "https://www.youtube.com/watch?v="
+        },
+        {
+          "field": "title",
+          "contains": "Elephants Dream"
+        },
+        {
+          "field": "media_state",
+          "target_description": "video",
+          "media_property": "clockAdvanced",
+          "equals": true
+        }
+      ]
+    },
+    {
+      "environment": "public",
+      "id": "v40-public-navigation-03",
+      "category": "public_navigation",
+      "goal": "Open this URL in the browser: https://docs.python.org/3/library/fnmatch.html",
+      "start_url": "https://www.python.org/",
+      "allowed_search_query": "Caminandes Blender Foundation animated short",
+      "allowed_destinations": [
+        "https://docs.python.org/3/library/fnmatch.html"
+      ],
+      "allowed_final_urls": [
+        "https://docs.python.org/3/library/fnmatch.html"
+      ],
+      "checks": [
+        {
+          "field": "url",
+          "equals": "https://docs.python.org/3/library/fnmatch.html"
+        }
+      ]
+    }
+  ]
+}

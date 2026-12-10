@@ -1,0 +1,98 @@
+# Development setup
+
+See the [script index](../scripts/README.md) for setup, packaging, and evaluation tools.
+
+Windows 11 and CPython 3.14.10 are the currently verified Windows baseline; the source declares compatibility with CPython 3.11–3.14. A microphone is needed for voice input. Install the project and test tools into a project-local environment from the checked-in lock file (requires `uv`):
+
+```powershell
+uv sync --locked --extra dev --python 3.14.10
+```
+
+Model weights and local runtime files belong in `.models/` and are intentionally ignored by Git. D1 Omni uses the local `llama.cpp` `/v1/systemone` typed-choice API; its response is a discrete choice, not generated prose. The app must not silently substitute a rule-based action when D1 is unavailable or returns an invalid choice.
+
+The provisional default is D1 Omni 2B Q8_0 because the 600M candidate made false page-action choices on exposed Japanese speech diagnostics. The combined setup lists the pinned D1, Whisper, ReazonSpeech, and llama.cpp assets and their license terms before downloading. D1's LFM Open License v1.0 requires explicit acceptance; type `ACCEPT` to continue. Declining stops before downloading the runtime or any model:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\setup_windows_models.py --model-dir .models
+```
+
+The combined setup invokes the pinned downloader, which resumes partial transfers, verifies both GGUF files and the exact license text by SHA-256, and places the license under `.models/d1-omni-2b/`. The two weight files total about 2.17 GB. faster-whisper-small is identified as MIT at its [pinned model revision](https://huggingface.co/Systran/faster-whisper-small/tree/536b0662742c02347bc0e980a01041f333bce120); ReazonSpeech K2 v2 is identified as Apache-2.0 at its [pinned model revision](https://huggingface.co/reazon-research/reazonspeech-k2-v2/tree/291488c8151be24d7da4bf7af26e533fad96e407); the CPU/Vulkan llama.cpp runtimes use the MIT license text pinned alongside each runtime. These model/runtime terms do not clear the bundled app's native dependencies for redistribution. Review the [D1 model card](https://huggingface.co/LiquidAI/d1-Omni-2B) and [pinned D1 license](https://huggingface.co/LiquidAI/d1-Omni-2B-GGUF/blob/36707287af55fc9ab03e34bda6a6cc82075499b1/LICENSE).
+
+The model store defaults to `.models/` beside the source checkout. A standalone Windows build defaults to `%LOCALAPPDATA%\Lightbrowse\models`, outside the application folder so it remains writable; `LIGHTBROWSE_MODELS_DIR` can override it. The same store holds D1 weights/projector, the llama.cpp runtime, and ASR cache. In the standalone app, select **Install local AI models**, review the displayed terms, and choose **Accept D1 terms and download**. The app shows setup progress and starts D1 and microphone listening after all pinned assets are verified. The downloads require a network connection and several gigabytes of free storage. For a source checkout, use:
+
+```powershell
+$env:LIGHTBROWSE_MODELS_DIR = 'D:\LightbrowseModels'
+.\.venv\Scripts\python.exe scripts\setup_windows_models.py --model-dir $env:LIGHTBROWSE_MODELS_DIR
+```
+
+The runtime setup verifies the pinned Windows CPU archive and the matching llama.cpp MIT license before installing them under the model store. An existing hash-verified runtime is backfilled with its license if it is missing; a modified license is rejected. The ASR setup caches the pinned model for local loading at startup. Launch Lightbrowse from the same PowerShell session so it inherits the model-store path.
+
+For a non-interactive setup, pass `--accept-d1-license` only after reviewing the full license linked above; the flag is an explicit acceptance. The pinned D1 downloader is an internal setup component; use the combined setup command above rather than invoking it directly.
+
+The local multilingual speech recognizer detects Japanese or English. D1 receives both languages in their original form. A local Japanese→English translation bridge is retained as an experimental evaluation utility but is not part of the default browser path. Speech is transcribed locally and shown in the editable field. **Hands-free voice control is enabled by default:** clear Japanese or English speech is sent automatically to local D1 without pressing Run. D1 decides whether it is a browser request and chooses each browser action; empty, unclear, or low-quality recognition remains editable and does not dispatch. Before D1-selected speech-derived text is typed, searched, or opened as a URL, D1 compares the exact proposed value with the original in-memory audio. If it cannot confirm the value, Lightbrowse asks for correction and does not perform that page change. Turn off **Hands-free voice control** to review and explicitly submit the transcript instead. Typed requests go directly to D1. Physical microphone trials show inconsistent Japanese and English recognition, and the held-out release gates are not met.
+
+The microphone selector lists available system inputs, including separate Windows MME, DirectSound, and WASAPI endpoints when exposed by PortAudio. Lightbrowse captures at the selected device's native rate and resamples in memory for VAD/ASR. Pause listening before changing the selected device; no audio or device choice is persisted.
+
+The setup command downloads pinned faster-whisper-small and ReazonSpeech Japanese ASR weights into the model store's `asr/` directory. Whisper detects the language and handles English. Japanese speech is transcribed by Whisper and cross-checked with ReazonSpeech K2 v2. If the Japanese transcripts differ, hands-free mode sends both hypotheses and the in-memory audio to local D1 for a separate intent and value check. D1 may use a candidate only after comparing the exact proposed value with the original audio; if it cannot validate one, Lightbrowse asks the user and performs no page change. If the cross-check itself fails, the transcript stays editable and is not automatically submitted. Both recognizers run locally on CPU. When the microphone starts, Lightbrowse opens only the locally provisioned files. Run model setup before the first launch. Captured audio is transcribed locally.
+
+To use the smaller, faster base model for language detection and English transcription, set `LIGHTBROWSE_ASR_MODEL=base` in the same PowerShell session used for setup and launch. Japanese still uses Whisper plus the ReazonSpeech cross-check. For an existing model store, rerun the ASR download steps:
+
+```powershell
+$env:LIGHTBROWSE_ASR_MODEL = 'base'
+.\.venv\Scripts\python.exe scripts\download_asr.py --model-dir $env:LIGHTBROWSE_MODELS_DIR
+.\.venv\Scripts\python.exe scripts\download_reazon_asr.py --model-dir $env:LIGHTBROWSE_MODELS_DIR
+```
+
+Use `LIGHTBROWSE_ASR_MODEL=small`, or clear the variable, to return to the default.
+
+Run the automated suite with:
+
+```powershell
+.\.venv\Scripts\python -m unittest discover -v
+```
+
+Use `uv run --locked pytest -q` to run the suite with the locked environment. `uv sync --locked --extra dev` installs the default `dev` dependency group and the `dev` extra.
+
+See the [uv sync documentation](https://docs.astral.sh/uv/concepts/projects/sync/) for how locked dependencies, extras, and the default `dev` group are selected.
+
+`requirements-lock-win.txt` is a pinned Windows runtime-dependency export; it excludes development dependencies and the project itself. To install it with pip, install the project separately:
+
+```powershell
+.\.venv\Scripts\python -m pip install -r requirements-lock-win.txt
+.\.venv\Scripts\python -m pip install -e .
+```
+
+The locked Windows CPU dependency set was clean-installed and tested on CPython 3.14.10; the full suite also passes on CPython 3.11.9. Refresh lock files only after a clean install and the full suite.
+
+An experimental Windows standalone build can be produced with `scripts\build_windows.ps1`; see the [Windows packaging guide](packaging/windows-guide.md). It excludes all local model/runtime assets and is not cleared for redistribution.
+
+For headless Qt WebEngine test runs, disable GPU compositing to avoid intermittent white captures from the offscreen renderer:
+
+```powershell
+$env:QT_QPA_PLATFORM = 'offscreen'
+$env:QTWEBENGINE_CHROMIUM_FLAGS = '--disable-gpu --disable-gpu-compositing'
+.\.venv\Scripts\python -m unittest discover -s tests -v
+```
+
+By default, the app starts its local 2B server on `127.0.0.1:9932`, restricted to loopback and localhost CORS origins. D1 requests are restricted to a loopback `/v1/systemone` URL; the HTTP client disables environment proxies and rejects redirects so local inference requests cannot be forwarded through those mechanisms. This port avoids colliding with an older 600M server on 9931 in the development setup. Lightbrowse verifies the model identity of an already-running server before use and stops with an error if another model is occupying 9932. For evaluation with another already-running local llama.cpp D1 server, set `LIGHTBROWSE_D1_ENDPOINT` to its loopback `/v1/systemone` URL, for example:
+
+```powershell
+$env:LIGHTBROWSE_D1_ENDPOINT = 'http://127.0.0.1:55218/v1/systemone'
+.\.venv\Scripts\python.exe -m lightbrowse.app
+```
+
+When this variable is set, Lightbrowse checks the configured server but does not start, stop, or manage that external process. Non-loopback URLs and non-`/v1/systemone` paths are rejected. This is an evaluation hook; D1 weights are not bundled, and current latency and held-out accuracy have not met release criteria.
+
+Run a Hugging Face speech sample through local ASR and then D1 against a harmless synthetic two-link browser fixture. The `navigate` and `ask_user` modes measure a D1 decision only and never execute it:
+
+```powershell
+.\.venv\Scripts\python scripts\hf_audio_d1_smoke.py C:\path\to\sample.mp3 --expected ask_user
+```
+
+Use `--expected navigate` for an explicitly actionable search instruction. Both decision-only modes leave the browser page untouched. The form-action smoke exercises local searchbox, select-option, and contenteditable fixtures; navigation is blocked by the harness:
+
+```powershell
+.\.venv\Scripts\python scripts\d1_form_action_smoke.py
+```
+
+The sample should be unrelated to browser use, so the expected model choice is `ask_user`; the script does not open the microphone. Start the local D1 `/v1/systemone` server first. This single negative smoke and the test suite do not satisfy the held-out voice/browser gates. See [current evidence](evaluation/current-status.md) for known failures and remaining release requirements.

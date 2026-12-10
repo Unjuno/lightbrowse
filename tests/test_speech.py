@@ -86,6 +86,25 @@ class ASRModelProvisioningTests(unittest.TestCase):
 
 
 class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
+    def test_conflicting_japanese_asr_values_require_review_before_hands_free_dispatch(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索欄に電気予報と入力して", "ja", 0.98, 0.4, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索欄に天気予報と入力して", "ja", 1.0, 0.3, -0.1, 0.0)
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+
+        self.assertEqual(result.text, "検索欄に電気予報と入力して")
+        self.assertTrue(result.requires_review)
+        self.assertEqual(result.alternative_transcript, "検索欄に天気予報と入力して")
+        self.assertAlmostEqual(result.inference_seconds, 0.7)
+        self.assertFalse(is_auto_submit_confident(result))
+
     def test_warm_up_loads_multilingual_backend_without_loading_japanese_backend(self):
         warmed = []
 
@@ -101,14 +120,14 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
 
         self.assertEqual(warmed, ["multilingual"])
 
-    def test_japanese_prefers_multilingual_whisper_transcript(self):
+    def test_japanese_keeps_whisper_text_when_reazon_agrees(self):
         class Multilingual:
             def transcribe(self, _samples, _sample_rate):
                 return ASRResult("検索ボックスに猫のドームと入力", "ja", 0.94, 2.0, -0.2, 0.01)
 
         class Japanese:
             def transcribe(self, _samples, _sample_rate):
-                raise AssertionError("Reazon should only be the empty-transcript fallback")
+                return ASRResult("検索ボックスに猫のドームと入力。", "ja", 1.0, 0.2, -0.1, 0.0)
 
         result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
             np.ones(160, dtype=np.float32), 16000
@@ -116,8 +135,27 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         self.assertEqual(result.text, "検索ボックスに猫のドームと入力")
         self.assertEqual(result.language, "ja")
         self.assertEqual(result.language_probability, 0.94)
-        self.assertEqual(result.inference_seconds, 2.0)
+        self.assertEqual(result.inference_seconds, 2.2)
         self.assertEqual(result.max_no_speech_probability, 0.01)
+        self.assertFalse(result.requires_review)
+        self.assertTrue(is_auto_submit_confident(result))
+
+    def test_japanese_reazon_failure_requires_manual_review_of_whisper_text(self):
+        class Multilingual:
+            def transcribe(self, _samples, _sample_rate):
+                return ASRResult("検索欄に猫の動画と入力", "ja", 0.94, 2.0, -0.2, 0.01)
+
+        class Japanese:
+            def transcribe(self, _samples, _sample_rate):
+                raise RuntimeError("backend unavailable")
+
+        result = LanguageRoutedSpeechRecognizer(Multilingual(), Japanese()).transcribe(
+            np.ones(160, dtype=np.float32), 16000
+        )
+
+        self.assertEqual(result.text, "検索欄に猫の動画と入力")
+        self.assertTrue(result.requires_review)
+        self.assertFalse(is_auto_submit_confident(result))
 
     def test_japanese_uses_reazon_only_when_whisper_returns_no_text(self):
         class Multilingual:
@@ -134,6 +172,7 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         self.assertEqual(result.text, "日本語の結果")
         self.assertEqual(result.language_probability, 0.94)
         self.assertEqual(result.inference_seconds, 2.2)
+        self.assertFalse(result.requires_review)
 
     def test_english_uses_whisper_and_does_not_run_japanese_recognizer(self):
         class Multilingual:
@@ -194,6 +233,8 @@ class LanguageRoutedSpeechRecognizerTests(unittest.TestCase):
         self.assertEqual(result.language, "ja")
         self.assertAlmostEqual(result.language_probability, 0.98)
         self.assertEqual(result.max_no_speech_probability, 0.01)
+        self.assertTrue(result.requires_review)
+        self.assertFalse(is_auto_submit_confident(result))
         self.assertEqual(decoded, [True])
 
     def test_english_route_consumes_the_same_whisper_segments_after_language_detection(self):

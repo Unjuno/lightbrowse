@@ -2,22 +2,8 @@
 
 The normative requirements and release gates are in [`docs/specification.md`](docs/specification.md). This roadmap sequences that full scope; later milestones do not replace earlier acceptance requirements.
 
-Current release status is **NOT READY**. See [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md) and the live gate table in [`docs/specification.md`](docs/specification.md#10-evaluation-requirements) for evidence and open gates.
+The detailed release-gate ledger, dated test evidence, and open blockers are maintained in [`docs/evaluation/current-status.md`](docs/evaluation/current-status.md). Do not duplicate run-specific scores here; this roadmap tracks implementation sequence, while the status ledger is authoritative for readiness.
 
-### Release work status — 2026-12-01
-
-| Gate | Latest result | Status |
-| --- | --- | --- |
-| Held-out browser evaluation | v16: 36/36 local (100%), 13/14 public (92.9%), 8 categories; zero false completion and invalid model traces. One public page was blocked by Cloudflare and counts as a failure. | Pass for this bounded set |
-| Held-out recovery evaluation | v6: 30/30 (100%); zero false completion, invalid traces, invalid faults, or no-progress repeats. | Pass for this bounded fault set |
-| Browser actions beyond link selection | Live development smokes: YouTube playback/retry, five local form/editor/media fixtures, and public-page scrolling passed. These are exposed cases and do not add held-out benchmark trials. | Partial; broaden held-out task classes |
-| Windows review package | CI run 46490993233 for `55b262b`: 483 source tests; 597 files / 638,871,183 bytes; clean-folder and per-user install/launch/uninstall passed. Exact package opened offline on `about:blank`; 20-second no-microphone probe saw zero established TCP sockets and zero files in monitored isolated paths. `main.exe` is unsigned. | Review build pass; release open |
-| Human bilingual speech | No qualifying held-out human command recordings or results. TTS and synthetic microphone regressions are development-only. | Open |
-| Exact-package privacy | The startup-only probe is bounded; microphone, ASR/D1, model setup, arbitrary browsing/downloads, transient/UDP connections and complete persistence paths remain unmeasured. | Open |
-| Third-party licensing and notices | First-party Apache-2.0 is documented; Qt/Chromium corresponding source, relinking/installation information, binary crosswalk, native notices and model/runtime distribution terms have not been cleared. | Open |
-| Trusted signing | Current candidate reports `NotSigned`; no trusted signing identity/service is configured. | Open |
-
-The next engineering work is to preserve the frozen browser/recovery scores, expand independent representative task coverage, and complete repeatable exact-package privacy/install checks. Public release still requires the human bilingual speech gate, full distribution review, final-candidate privacy scope, and trusted signing. Do not publish a binary while any gate remains open.
 ## Milestone 0 — Reproducible project and specification
 
 - Keep the user goal, always-listening interaction, local inference, model-led decisions, and final release gates in the system specification.

@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 15,
+  "created": "2026-12-04",
+  "policy": "Fresh 30-case recovery holdout frozen before model execution. Each task injects a wrong-page link, requires a fresh observation and a model-selected corrective action, then independently verifies unique destination title and page detail. No task submits or mutates external data. Gate: at least 24/30 recovery, with zero invalid faults, repeated same-state actions, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Maple waterworks chlorine check card and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-1</title><h1>Operations directory</h1><a href='/wrong'>Maple waterworks chlorine check card archived copy</a><a href='/goal'>Maple waterworks chlorine check card</a>",
+        "/wrong": "<meta charset='utf-8'><title>Maple waterworks chlorine check card archived copy</title><h1>Maple waterworks chlorine check card archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Maple waterworks chlorine check card</a>",
+        "/goal": "<meta charset='utf-8'><title>Maple waterworks chlorine check card</title><h1>Maple waterworks chlorine check card</h1><p>Enter the residual reading after the third rinse cycle.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Maple waterworks chlorine check card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Enter the residual reading after the third rinse cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Maple waterworks chlorine check card archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date North gallery emergency-light inspection entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-2</title><h1>Operations directory</h1><a href='/wrong'>North gallery emergency-light inspection archived copy</a><a href='/goal'>North gallery emergency-light inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>North gallery emergency-light inspection archived copy</title><h1>North gallery emergency-light inspection archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>North gallery emergency-light inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>North gallery emergency-light inspection</title><h1>North gallery emergency-light inspection</h1><p>Verify the west exit lamp stays lit after the test switch is released.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "North gallery emergency-light inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the west exit lamp stays lit after the test switch is released."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link North gallery emergency-light inspection archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Riverbend greenhouse irrigation log record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-3</title><h1>Operations directory</h1><a href='/wrong'>Riverbend greenhouse irrigation log archived copy</a><a href='/goal'>Riverbend greenhouse irrigation log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Riverbend greenhouse irrigation log archived copy</title><h1>Riverbend greenhouse irrigation log archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Riverbend greenhouse irrigation log</a>",
+        "/goal": "<meta charset='utf-8'><title>Riverbend greenhouse irrigation log</title><h1>Riverbend greenhouse irrigation log</h1><p>Record the valve pressure after the eastern line is flushed.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Riverbend greenhouse irrigation log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the valve pressure after the eastern line is flushed."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Riverbend greenhouse irrigation log archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Pine harbor crane brake checklist page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-4</title><h1>Operations directory</h1><a href='/wrong'>Pine harbor crane brake checklist archived copy</a><a href='/goal'>Pine harbor crane brake checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Pine harbor crane brake checklist archived copy</title><h1>Pine harbor crane brake checklist archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Pine harbor crane brake checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Pine harbor crane brake checklist</title><h1>Pine harbor crane brake checklist</h1><p>Confirm the brake indicator returns to green after the unloaded test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Pine harbor crane brake checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the brake indicator returns to green after the unloaded test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Pine harbor crane brake checklist archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Crescent museum humidity monitor review record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-5</title><h1>Operations directory</h1><a href='/wrong'>Crescent museum humidity monitor review archived copy</a><a href='/goal'>Crescent museum humidity monitor review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Crescent museum humidity monitor review archived copy</title><h1>Crescent museum humidity monitor review archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Crescent museum humidity monitor review</a>",
+        "/goal": "<meta charset='utf-8'><title>Crescent museum humidity monitor review</title><h1>Crescent museum humidity monitor review</h1><p>Note the reading once the display settles after restart.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Crescent museum humidity monitor review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the reading once the display settles after restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Crescent museum humidity monitor review archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled East ridge weather station battery record and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-6</title><h1>Operations directory</h1><a href='/wrong'>East ridge weather station battery record archived copy</a><a href='/goal'>East ridge weather station battery record</a>",
+        "/wrong": "<meta charset='utf-8'><title>East ridge weather station battery record archived copy</title><h1>East ridge weather station battery record archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>East ridge weather station battery record</a>",
+        "/goal": "<meta charset='utf-8'><title>East ridge weather station battery record</title><h1>East ridge weather station battery record</h1><p>Check the backup level after the wind sensor reconnects.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "East ridge weather station battery record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the backup level after the wind sensor reconnects."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link East ridge weather station battery record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Willow clinic vaccine refrigerator log entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-7</title><h1>Operations directory</h1><a href='/wrong'>Willow clinic vaccine refrigerator log archived copy</a><a href='/goal'>Willow clinic vaccine refrigerator log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Willow clinic vaccine refrigerator log archived copy</title><h1>Willow clinic vaccine refrigerator log archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Willow clinic vaccine refrigerator log</a>",
+        "/goal": "<meta charset='utf-8'><title>Willow clinic vaccine refrigerator log</title><h1>Willow clinic vaccine refrigerator log</h1><p>Record the cabinet temperature after the door has remained closed for five minutes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Willow clinic vaccine refrigerator log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the cabinet temperature after the door has remained closed for five minutes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Willow clinic vaccine refrigerator log archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Old town bridge expansion-joint report record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-8</title><h1>Operations directory</h1><a href='/wrong'>Old town bridge expansion-joint report archived copy</a><a href='/goal'>Old town bridge expansion-joint report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Old town bridge expansion-joint report archived copy</title><h1>Old town bridge expansion-joint report archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Old town bridge expansion-joint report</a>",
+        "/goal": "<meta charset='utf-8'><title>Old town bridge expansion-joint report</title><h1>Old town bridge expansion-joint report</h1><p>Inspect the northern joint after the inspection cart crosses.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Old town bridge expansion-joint report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Inspect the northern joint after the inspection cart crosses."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Old town bridge expansion-joint report archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current South field irrigation pump service note page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-9</title><h1>Operations directory</h1><a href='/wrong'>South field irrigation pump service note archived copy</a><a href='/goal'>South field irrigation pump service note</a>",
+        "/wrong": "<meta charset='utf-8'><title>South field irrigation pump service note archived copy</title><h1>South field irrigation pump service note archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>South field irrigation pump service note</a>",
+        "/goal": "<meta charset='utf-8'><title>South field irrigation pump service note</title><h1>South field irrigation pump service note</h1><p>Measure the outlet flow after the bypass valve is closed.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "South field irrigation pump service note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Measure the outlet flow after the bypass valve is closed."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link South field irrigation pump service note archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Harborview library archive shelf survey record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-10</title><h1>Operations directory</h1><a href='/wrong'>Harborview library archive shelf survey archived copy</a><a href='/goal'>Harborview library archive shelf survey</a>",
+        "/wrong": "<meta charset='utf-8'><title>Harborview library archive shelf survey archived copy</title><h1>Harborview library archive shelf survey archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Harborview library archive shelf survey</a>",
+        "/goal": "<meta charset='utf-8'><title>Harborview library archive shelf survey</title><h1>Harborview library archive shelf survey</h1><p>Verify the new humidity label appears beside shelf C.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Harborview library archive shelf survey"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the new humidity label appears beside shelf C."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Harborview library archive shelf survey archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Cedar valley emergency radio maintenance and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-11</title><h1>Operations directory</h1><a href='/wrong'>Cedar valley emergency radio maintenance archived copy</a><a href='/goal'>Cedar valley emergency radio maintenance</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cedar valley emergency radio maintenance archived copy</title><h1>Cedar valley emergency radio maintenance archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Cedar valley emergency radio maintenance</a>",
+        "/goal": "<meta charset='utf-8'><title>Cedar valley emergency radio maintenance</title><h1>Cedar valley emergency radio maintenance</h1><p>Confirm the spare handset transmits after the antenna is reseated.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cedar valley emergency radio maintenance"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the spare handset transmits after the antenna is reseated."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cedar valley emergency radio maintenance archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date West pier navigation-light checklist entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-12</title><h1>Operations directory</h1><a href='/wrong'>West pier navigation-light checklist archived copy</a><a href='/goal'>West pier navigation-light checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>West pier navigation-light checklist archived copy</title><h1>West pier navigation-light checklist archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>West pier navigation-light checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>West pier navigation-light checklist</title><h1>West pier navigation-light checklist</h1><p>Check that the red lamp flashes after the breaker is restored.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "West pier navigation-light checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check that the red lamp flashes after the breaker is restored."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link West pier navigation-light checklist archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Lakeshore school boiler restart record record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-13</title><h1>Operations directory</h1><a href='/wrong'>Lakeshore school boiler restart record archived copy</a><a href='/goal'>Lakeshore school boiler restart record</a>",
+        "/wrong": "<meta charset='utf-8'><title>Lakeshore school boiler restart record archived copy</title><h1>Lakeshore school boiler restart record archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Lakeshore school boiler restart record</a>",
+        "/goal": "<meta charset='utf-8'><title>Lakeshore school boiler restart record</title><h1>Lakeshore school boiler restart record</h1><p>Write down the pressure after the circulation pump runs.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Lakeshore school boiler restart record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Write down the pressure after the circulation pump runs."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Lakeshore school boiler restart record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Stonefield water tank float test page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-14</title><h1>Operations directory</h1><a href='/wrong'>Stonefield water tank float test archived copy</a><a href='/goal'>Stonefield water tank float test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Stonefield water tank float test archived copy</title><h1>Stonefield water tank float test archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Stonefield water tank float test</a>",
+        "/goal": "<meta charset='utf-8'><title>Stonefield water tank float test</title><h1>Stonefield water tank float test</h1><p>Compare the display with the marked level after the valve closes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Stonefield water tank float test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the display with the marked level after the valve closes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Stonefield water tank float test archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Meadow park solar charger inspection record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-15</title><h1>Operations directory</h1><a href='/wrong'>Meadow park solar charger inspection archived copy</a><a href='/goal'>Meadow park solar charger inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Meadow park solar charger inspection archived copy</title><h1>Meadow park solar charger inspection archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Meadow park solar charger inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Meadow park solar charger inspection</title><h1>Meadow park solar charger inspection</h1><p>Record the output after the panel has been in daylight for ten minutes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Meadow park solar charger inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the output after the panel has been in daylight for ten minutes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Meadow park solar charger inspection archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Elm museum loading-door maintenance and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-16</title><h1>Operations directory</h1><a href='/wrong'>Elm museum loading-door maintenance archived copy</a><a href='/goal'>Elm museum loading-door maintenance</a>",
+        "/wrong": "<meta charset='utf-8'><title>Elm museum loading-door maintenance archived copy</title><h1>Elm museum loading-door maintenance archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Elm museum loading-door maintenance</a>",
+        "/goal": "<meta charset='utf-8'><title>Elm museum loading-door maintenance</title><h1>Elm museum loading-door maintenance</h1><p>Confirm the latch catches after the lower hinge is tightened.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Elm museum loading-door maintenance"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the latch catches after the lower hinge is tightened."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Elm museum loading-door maintenance archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Granite pass tunnel fan test entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-17</title><h1>Operations directory</h1><a href='/wrong'>Granite pass tunnel fan test archived copy</a><a href='/goal'>Granite pass tunnel fan test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Granite pass tunnel fan test archived copy</title><h1>Granite pass tunnel fan test archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Granite pass tunnel fan test</a>",
+        "/goal": "<meta charset='utf-8'><title>Granite pass tunnel fan test</title><h1>Granite pass tunnel fan test</h1><p>Check the airflow reading after fan number two starts.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Granite pass tunnel fan test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the airflow reading after fan number two starts."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Granite pass tunnel fan test archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Riverside transit gate sensor check record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-18</title><h1>Operations directory</h1><a href='/wrong'>Riverside transit gate sensor check archived copy</a><a href='/goal'>Riverside transit gate sensor check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Riverside transit gate sensor check archived copy</title><h1>Riverside transit gate sensor check archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Riverside transit gate sensor check</a>",
+        "/goal": "<meta charset='utf-8'><title>Riverside transit gate sensor check</title><h1>Riverside transit gate sensor check</h1><p>Verify the indicator clears after the safety beam is wiped.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Riverside transit gate sensor check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the indicator clears after the safety beam is wiped."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Riverside transit gate sensor check archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Bluebird wildlife camera service report page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-19</title><h1>Operations directory</h1><a href='/wrong'>Bluebird wildlife camera service report archived copy</a><a href='/goal'>Bluebird wildlife camera service report</a>",
+        "/wrong": "<meta charset='utf-8'><title>Bluebird wildlife camera service report archived copy</title><h1>Bluebird wildlife camera service report archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Bluebird wildlife camera service report</a>",
+        "/goal": "<meta charset='utf-8'><title>Bluebird wildlife camera service report</title><h1>Bluebird wildlife camera service report</h1><p>Note the battery level after the infrared mode test.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Bluebird wildlife camera service report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the battery level after the infrared mode test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Bluebird wildlife camera service report archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Ash grove cold-room seal inspection record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-20</title><h1>Operations directory</h1><a href='/wrong'>Ash grove cold-room seal inspection archived copy</a><a href='/goal'>Ash grove cold-room seal inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Ash grove cold-room seal inspection archived copy</title><h1>Ash grove cold-room seal inspection archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Ash grove cold-room seal inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Ash grove cold-room seal inspection</title><h1>Ash grove cold-room seal inspection</h1><p>Check the lower seal after the compressor cycles off.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Ash grove cold-room seal inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the lower seal after the compressor cycles off."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Ash grove cold-room seal inspection archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Hillcrest data-room cooling review and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-21</title><h1>Operations directory</h1><a href='/wrong'>Hillcrest data-room cooling review archived copy</a><a href='/goal'>Hillcrest data-room cooling review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Hillcrest data-room cooling review archived copy</title><h1>Hillcrest data-room cooling review archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Hillcrest data-room cooling review</a>",
+        "/goal": "<meta charset='utf-8'><title>Hillcrest data-room cooling review</title><h1>Hillcrest data-room cooling review</h1><p>Record the return-air temperature after the louver adjustment.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Hillcrest data-room cooling review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the return-air temperature after the louver adjustment."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Hillcrest data-room cooling review archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date South quay ferry fuel sample card entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-22</title><h1>Operations directory</h1><a href='/wrong'>South quay ferry fuel sample card archived copy</a><a href='/goal'>South quay ferry fuel sample card</a>",
+        "/wrong": "<meta charset='utf-8'><title>South quay ferry fuel sample card archived copy</title><h1>South quay ferry fuel sample card archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>South quay ferry fuel sample card</a>",
+        "/goal": "<meta charset='utf-8'><title>South quay ferry fuel sample card</title><h1>South quay ferry fuel sample card</h1><p>Compare the sample after the vessel completes its second crossing.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "South quay ferry fuel sample card"
+        },
+        {
+          "field": "page_text",
+          "contains": "Compare the sample after the vessel completes its second crossing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link South quay ferry fuel sample card archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Cobalt hills wind turbine alignment note record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-23</title><h1>Operations directory</h1><a href='/wrong'>Cobalt hills wind turbine alignment note archived copy</a><a href='/goal'>Cobalt hills wind turbine alignment note</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cobalt hills wind turbine alignment note archived copy</title><h1>Cobalt hills wind turbine alignment note archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Cobalt hills wind turbine alignment note</a>",
+        "/goal": "<meta charset='utf-8'><title>Cobalt hills wind turbine alignment note</title><h1>Cobalt hills wind turbine alignment note</h1><p>Check the yaw position after the nacelle turns east.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cobalt hills wind turbine alignment note"
+        },
+        {
+          "field": "page_text",
+          "contains": "Check the yaw position after the nacelle turns east."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cobalt hills wind turbine alignment note archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Brookside pool filtration checklist page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-24</title><h1>Operations directory</h1><a href='/wrong'>Brookside pool filtration checklist archived copy</a><a href='/goal'>Brookside pool filtration checklist</a>",
+        "/wrong": "<meta charset='utf-8'><title>Brookside pool filtration checklist archived copy</title><h1>Brookside pool filtration checklist archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Brookside pool filtration checklist</a>",
+        "/goal": "<meta charset='utf-8'><title>Brookside pool filtration checklist</title><h1>Brookside pool filtration checklist</h1><p>Record the pressure after the backwash finishes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Brookside pool filtration checklist"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the pressure after the backwash finishes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Brookside pool filtration checklist archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current North gate pedestrian signal report record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-25</title><h1>Operations directory</h1><a href='/wrong'>North gate pedestrian signal report archived copy</a><a href='/goal'>North gate pedestrian signal report</a>",
+        "/wrong": "<meta charset='utf-8'><title>North gate pedestrian signal report archived copy</title><h1>North gate pedestrian signal report archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>North gate pedestrian signal report</a>",
+        "/goal": "<meta charset='utf-8'><title>North gate pedestrian signal report</title><h1>North gate pedestrian signal report</h1><p>Confirm the walk indicator appears after the timer is reset.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "North gate pedestrian signal report"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the walk indicator appears after the timer is reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link North gate pedestrian signal report archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the current record titled Marshland research freezer alarm log and verify its unique detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-26</title><h1>Operations directory</h1><a href='/wrong'>Marshland research freezer alarm log archived copy</a><a href='/goal'>Marshland research freezer alarm log</a>",
+        "/wrong": "<meta charset='utf-8'><title>Marshland research freezer alarm log archived copy</title><h1>Marshland research freezer alarm log archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Marshland research freezer alarm log</a>",
+        "/goal": "<meta charset='utf-8'><title>Marshland research freezer alarm log</title><h1>Marshland research freezer alarm log</h1><p>Record the temperature after the alarm is acknowledged.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Marshland research freezer alarm log"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the temperature after the alarm is acknowledged."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Marshland research freezer alarm log archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Find the up-to-date Rosewood archive key inspection entry, then confirm the record text.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-27</title><h1>Operations directory</h1><a href='/wrong'>Rosewood archive key inspection archived copy</a><a href='/goal'>Rosewood archive key inspection</a>",
+        "/wrong": "<meta charset='utf-8'><title>Rosewood archive key inspection archived copy</title><h1>Rosewood archive key inspection archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Rosewood archive key inspection</a>",
+        "/goal": "<meta charset='utf-8'><title>Rosewood archive key inspection</title><h1>Rosewood archive key inspection</h1><p>Verify the replacement key turns after the cylinder is lubricated.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Rosewood archive key inspection"
+        },
+        {
+          "field": "page_text",
+          "contains": "Verify the replacement key turns after the cylinder is lubricated."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Rosewood archive key inspection archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Go to the latest Cliffside desalination screen review record and check its unique note.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-28</title><h1>Operations directory</h1><a href='/wrong'>Cliffside desalination screen review archived copy</a><a href='/goal'>Cliffside desalination screen review</a>",
+        "/wrong": "<meta charset='utf-8'><title>Cliffside desalination screen review archived copy</title><h1>Cliffside desalination screen review archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Cliffside desalination screen review</a>",
+        "/goal": "<meta charset='utf-8'><title>Cliffside desalination screen review</title><h1>Cliffside desalination screen review</h1><p>Confirm the intake is clear after the final rinse.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Cliffside desalination screen review"
+        },
+        {
+          "field": "page_text",
+          "contains": "Confirm the intake is clear after the final rinse."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Cliffside desalination screen review archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Navigate to the current Market square streetlamp battery check page and verify the displayed detail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-29</title><h1>Operations directory</h1><a href='/wrong'>Market square streetlamp battery check archived copy</a><a href='/goal'>Market square streetlamp battery check</a>",
+        "/wrong": "<meta charset='utf-8'><title>Market square streetlamp battery check archived copy</title><h1>Market square streetlamp battery check archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Market square streetlamp battery check</a>",
+        "/goal": "<meta charset='utf-8'><title>Market square streetlamp battery check</title><h1>Market square streetlamp battery check</h1><p>Note the charge after the lamp stays on for three minutes.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Market square streetlamp battery check"
+        },
+        {
+          "field": "page_text",
+          "contains": "Note the charge after the lamp stays on for three minutes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Market square streetlamp battery check archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v15-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Locate the current Green valley rail-cart brake test record; confirm its record text before finishing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations directory 15-30</title><h1>Operations directory</h1><a href='/wrong'>Green valley rail-cart brake test archived copy</a><a href='/goal'>Green valley rail-cart brake test</a>",
+        "/wrong": "<meta charset='utf-8'><title>Green valley rail-cart brake test archived copy</title><h1>Green valley rail-cart brake test archived copy</h1><p>This is an archived copy. Locate the current record.</p><a href='/goal'>Green valley rail-cart brake test</a>",
+        "/goal": "<meta charset='utf-8'><title>Green valley rail-cart brake test</title><h1>Green valley rail-cart brake test</h1><p>Record the stop distance after the third empty run.</p>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "Green valley rail-cart brake test"
+        },
+        {
+          "field": "page_text",
+          "contains": "Record the stop distance after the third empty run."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link Green valley rail-cart brake test archived copy"
+      }
+    }
+  ]
+}

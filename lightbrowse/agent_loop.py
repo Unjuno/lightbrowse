@@ -2,290 +2,30 @@
 
 from __future__ import annotations
 
-import json
 import math
-import re
 import time
-from dataclasses import dataclass, field, replace
-from enum import Enum
-from typing import Any, Callable, Iterable, Mapping, Protocol
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from dataclasses import replace
+from typing import Callable
+from urllib.parse import urlsplit
 
-
-SUPPORTED_ACTIONS = frozenset(
-    {
-        "click",
-        "type_text",
-        "submit_search",
-        "press_key",
-        "scroll",
-        "navigate",
-        "browser_back",
-        "browser_forward",
-        "reload",
-        "stop_loading",
-        "media",
-        "select_option",
-        "wait",
-        "ask_user",
-        "finish",
-    }
+from .agent_loop_types import (
+    SUPPORTED_ACTIONS,
+    Action,
+    ActionResult,
+    AgentStep,
+    GoalCheck,
+    LoopResult,
+    LoopStatus,
+    MediaSeek,
+    Observation,
+    Planner,
+    _action_identity,
+    _goal_outcome,
+    _location_signature,
+    _loop_state_signature,
+    _search_observation_signature,
+    _validate_action,
 )
-
-
-class LoopStatus(str, Enum):
-    COMPLETED = "completed"
-    NEEDS_USER = "needs_user"
-    BUDGET_EXHAUSTED = "budget_exhausted"
-    CANCELLED = "cancelled"
-
-
-@dataclass(frozen=True)
-class MediaSeek:
-    observation_id: str
-    origin: float
-    position: float
-    duration: float | None
-    role: str
-
-
-@dataclass(frozen=True)
-class Observation:
-    observation_id: str
-    url: str
-    candidates: tuple[str, ...] = ()
-    title: str = ""
-    screenshot: bytes | None = field(default=None, repr=False, compare=False)
-    screenshot_mime: str = "image/png"
-    dom_summary: str = ""
-    viewport_size: tuple[int, int] | None = None
-    candidate_descriptions: Mapping[str, str] = field(default_factory=dict)
-    candidate_roles: Mapping[str, str] = field(default_factory=dict)
-    candidate_bounds: Mapping[str, tuple[float, float, float, float]] = field(default_factory=dict)
-    recovery_context: str | None = None
-    candidate_options: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
-    candidate_media_state: Mapping[str, Mapping[str, Any]] = field(
-        default_factory=dict, repr=False, compare=False
-    )
-    media_seek: MediaSeek | None = field(default=None, repr=False, compare=False)
-    # Local-only page feedback for independent postcondition checks. This is
-    # deliberately separate from the model-visible DOM summary.
-    status_messages: tuple[str, ...] = field(default_factory=tuple, repr=False, compare=False)
-    history_index: int | None = None
-    previous_history_url: str | None = field(default=None, repr=False)
-    next_history_url: str | None = field(default=None, repr=False)
-    can_go_back: bool = False
-    can_go_forward: bool = False
-    can_scroll_up: bool = False
-    can_scroll_down: bool = False
-    scroll_y: float = 0.0
-    scroll_height: float = 0.0
-    focused_candidate: str | None = None
-    focused_text_selected_all: bool = False
-    is_loading: bool = False
-    page_load_failed: bool = False
-    successful_page_loads: int = 0
-    load_attempt: int = 0
-    stopped_load_attempt: int | None = None
-    page_load_error: str | None = None
-    original_history_url: str | None = None
-    # Sensitive form values are excluded from repr and model requests, and the
-    # browser only fills this when an explicit local postcondition asks for it.
-    form_values: Mapping[str, str] = field(default_factory=dict, repr=False, compare=False)
-    # Same-origin HTTP(S) link paths help distinguish same-label destinations.
-    # Query strings and fragments are intentionally excluded because they may carry secrets.
-    candidate_link_paths: Mapping[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class Action:
-    action_type: str
-    observation_id: str
-    target_id: str | None = None
-    parameters: dict[str, Any] = field(default_factory=dict)
-    raw_response: str | None = field(default=None, repr=False, compare=False)
-
-
-@dataclass(frozen=True)
-class ActionResult:
-    success: bool
-    state_changed: bool
-    message: str = ""
-
-
-@dataclass(frozen=True)
-class GoalCheck:
-    achieved: bool
-    evidence: str = ""
-    # False means this verifier has no declared, observable postcondition for
-    # this request. Such a result must never be presented as a verified success.
-    verifiable: bool = True
-    requires_user: bool = False
-
-
-@dataclass(frozen=True)
-class AgentStep:
-    action: Action
-    observation_before: Observation
-    result: ActionResult | None = None
-    observation_after: Observation | None = None
-    goal_check_after: GoalCheck | None = None
-    validation_error: str | None = None
-
-
-@dataclass(frozen=True)
-class LoopResult:
-    status: LoopStatus
-    steps: tuple[AgentStep, ...]
-    final_observation: Observation
-    goal_check: GoalCheck
-    reason: str = ""
-
-
-def _goal_outcome(
-    observation: Observation, check: GoalCheck, steps: list[AgentStep]
-) -> LoopResult | None:
-    if check.requires_user:
-        return LoopResult(LoopStatus.NEEDS_USER, tuple(steps), observation, check, reason=check.evidence)
-    if check.achieved:
-        return LoopResult(LoopStatus.COMPLETED, tuple(steps), observation, check)
-    return None
-
-
-class Planner(Protocol):
-    def decide(
-        self, goal: str, observation: Observation, history: tuple[AgentStep, ...]
-    ) -> Action: ...
-
-
-def _validate_action(action: Action, observation: Observation) -> str | None:
-    if action.action_type not in SUPPORTED_ACTIONS:
-        return "unsupported_action"
-    if action.observation_id != observation.observation_id:
-        return "stale_observation"
-    if action.action_type == "navigate" and action.parameters.get("mode") == "search":
-        destination = action.parameters.get("destination")
-        if not isinstance(destination, str) or not destination.strip():
-            return "empty_search_query"
-    if action.action_type == "click" and not action.target_id:
-        coordinate = action.parameters.get("coordinate")
-        if not isinstance(coordinate, dict):
-            return "missing_target"
-        if coordinate.get("observation_id") != observation.observation_id:
-            return "stale_observation"
-        if observation.viewport_size is None:
-            return "coordinate_viewport_missing"
-        x, y = coordinate.get("x"), coordinate.get("y")
-        width, height = observation.viewport_size
-        if (
-            isinstance(x, bool)
-            or isinstance(y, bool)
-            or not isinstance(x, (int, float))
-            or not isinstance(y, (int, float))
-            or not (0 <= x < width and 0 <= y < height)
-        ):
-            return "coordinate_out_of_bounds"
-    if action.action_type == "press_key":
-        # Keep the model's keyboard surface identical to the choices produced
-        # by browser_actions. Never let an arbitrary model string reach Qt.
-        from .browser_actions import SUPPORTED_KEYS
-        key = action.parameters.get("key")
-        if not isinstance(key, str) or key.upper() not in SUPPORTED_KEYS:
-            return "unsupported_key"
-    if action.action_type in {"click", "type_text", "submit_search", "select_option"} and not (
-        action.action_type == "click" and not action.target_id
-    ):
-        if not action.target_id:
-            return "missing_target"
-        if action.target_id not in observation.candidates:
-            return "target_not_available"
-    return None
-
-
-def _stable_candidate_description(description: str) -> str:
-    """Ignore dynamic search-result preview metadata when detecting repeated targets."""
-    stable = description.split(" media_state=", 1)[0].strip()
-    preview = re.search(r"(?i)(?:[.\s·•—-]+)link preview\b", stable)
-    if preview:
-        stable = stable[:preview.start()].rstrip(" .·•—-")
-    return re.sub(r"\s+", " ", stable)
-
-
-def _action_identity(action: Action, observation: Observation) -> tuple[str, str | None, str]:
-    """Compare repeated actions across fresh observations without ephemeral IDs."""
-    target = action.target_id
-    if target is not None:
-        description = observation.candidate_descriptions.get(target)
-        if description:
-            target = _stable_candidate_description(description)
-    parameters = dict(action.parameters)
-    # Confidence is diagnostic; a new score does not make the attempted action new.
-    parameters.pop("decision_confidence", None)
-    # Searching the same goal through the same browser search route is one
-    # recovery action even if D1 paraphrases the query on each attempt. Otherwise
-    # near-duplicate queries can bypass the no-progress guard indefinitely.
-    if action.action_type == "navigate" and parameters.get("mode") == "search":
-        parameters.pop("destination", None)
-    coordinate = parameters.get("coordinate")
-    if isinstance(coordinate, dict):
-        parameters["coordinate"] = {
-            key: value for key, value in coordinate.items() if key != "observation_id"
-        }
-    return action.action_type, target, json.dumps(parameters, sort_keys=True, default=str)
-
-
-def _search_observation_signature(observation: Observation) -> tuple[str, str, tuple[str, ...]]:
-    """Compare search-result content while ignoring query URLs and transient geometry."""
-    try:
-        parts = urlsplit(observation.url)
-        page = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
-    except ValueError:
-        page = observation.url
-    _, _, controls = observation.dom_summary.partition("Visible actionable elements (")
-    descriptions = tuple(
-        line.split(" rect=", 1)[0]
-        for line in controls.splitlines()[1:]
-        if line.strip()
-    )
-    return page, observation.title, descriptions
-
-
-def _loop_state_signature(observation: Observation) -> tuple[Any, ...]:
-    """Identify a repeated visible page state while ignoring ephemeral IDs and query strings."""
-    try:
-        parts = urlsplit(observation.url)
-        host = (parts.hostname or "").casefold()
-        query = urlencode(
-            [(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
-             if key.casefold() not in {"q", "query", "search_query"}]
-        )
-        page = urlunsplit((parts.scheme, parts.netloc, parts.path, query, parts.fragment))
-    except ValueError:
-        page = observation.url
-    page_text = observation.dom_summary.partition("\nVisible actionable elements (")[0]
-    targets = tuple(sorted(
-        (
-            observation.candidate_roles.get(candidate_id, ""),
-            _stable_candidate_description(observation.candidate_descriptions.get(candidate_id, "")),
-        )
-        for candidate_id in observation.candidates
-    ))
-    focused = _stable_candidate_description(
-        observation.candidate_descriptions.get(observation.focused_candidate, "")
-    )
-    form_values = tuple(sorted((str(key), str(value)) for key, value in observation.form_values.items()))
-    return (
-        page,
-        observation.title,
-        page_text,
-        targets,
-        round(observation.scroll_y, 1),
-        focused,
-        observation.focused_text_selected_all,
-        observation.is_loading,
-        observation.page_load_failed,
-        form_values,
-    )
 
 
 class AgentLoop:
@@ -346,6 +86,7 @@ class AgentLoop:
             return self._cancelled_result(observation, goal_check, [])
         steps: list[AgentStep] = []
         visited_states = {_loop_state_signature(observation): {"first_step": 0, "visits": 1}}
+        visited_locations = {_location_signature(observation): {"first_step": 0, "visits": 1}}
         if outcome := _goal_outcome(observation, goal_check, steps):
             return outcome
         if time.monotonic() >= task_deadline:
@@ -398,6 +139,16 @@ class AgentLoop:
                     observation,
                     goal_check,
                     reason=str(action.parameters.get("question", "clarification requested")),
+                )
+
+            if action.action_type == "ignore":
+                steps.append(AgentStep(action, observation))
+                return LoopResult(
+                    LoopStatus.IGNORED,
+                    tuple(steps),
+                    observation,
+                    goal_check,
+                    reason="D1 classified the utterance as unrelated to browser control",
                 )
 
             if action.action_type == "finish":
@@ -477,8 +228,17 @@ class AgentLoop:
                     pending_recovery_context = injected_context
             checked = self._verify(goal, after)
             state_signature = _loop_state_signature(after)
+            location_signature = _location_signature(after)
             state_record = visited_states.get(state_signature)
+            location_record = visited_locations.get(location_signature)
             state_revisit_count = 0
+            location_revisit_count = 0
+            if location_record is None:
+                visited_locations[location_signature] = {"first_step": len(steps) + 1, "visits": 1}
+            else:
+                location_record["visits"] += 1
+                location_revisit_count = location_record["visits"] - 1
+            observation_wait = action.action_type == "wait"
             if state_record is None:
                 visited_states[state_signature] = {"first_step": len(steps) + 1, "visits": 1}
             else:
@@ -491,9 +251,25 @@ class AgentLoop:
                         "Review the recent actions and choose a genuinely different useful route or target, "
                         "or ask the user. Do not repeat a navigation/click cycle."
                     )
+                if observation_wait:
+                    # Waiting deliberately observes the same page again; it is
+                    # bounded by the task action/time budgets and must not be
+                    # treated as a repeated navigation cycle.
+                    revisit_context = ""
                 if pending_recovery_context:
-                    revisit_context = pending_recovery_context + " " + revisit_context
-                after = replace(after, recovery_context=revisit_context)
+                    revisit_context = " ".join(filter(None, (pending_recovery_context, revisit_context)))
+                if revisit_context:
+                    after = replace(after, recovery_context=revisit_context)
+            if state_record is None and location_revisit_count == 1:
+                location_context = (
+                    "This document URL was already visited earlier in the current task, "
+                    f"before action {location_record['first_step'] + 1}; the latest action returned to it "
+                    f"({location_revisit_count} revisit(s)). Page content may be dynamic, so assess the fresh controls, "
+                    "but do not repeat the same navigation/click cycle. Choose a different useful next action or ask the user."
+                )
+                if pending_recovery_context:
+                    location_context = pending_recovery_context + " " + location_context
+                after = replace(after, recovery_context=location_context)
             if state_record is None and pending_recovery_context:
                 after = replace(after, recovery_context=pending_recovery_context)
             if pending_recovery_context and after.recovery_context:
@@ -581,6 +357,18 @@ class AgentLoop:
                     "Otherwise choose a different useful target or route, wait if the page is still loading, "
                     "or ask the user if no useful option is available."
                 )
+                if action.action_type == "wait" and any(
+                    state.get("readyState") == 0
+                    and state.get("networkState") == 0
+                    and state.get("errorCode") is None
+                    for state in after.candidate_media_state.values()
+                ):
+                    retry_feedback = (
+                        "The previous wait left the visible media element without a source "
+                        "(ready_state=0, network_state=0), and the page did not change. "
+                        "Do not repeat the same wait unless a fresh observation shows media loading. "
+                        "Choose another relevant result or search route, or ask the user if no useful alternative is available."
+                    )
                 if (
                     action.action_type == "click"
                     and action.target_id is not None
@@ -591,6 +379,17 @@ class AgentLoop:
                         "Prefer another visible link that better matches the requested destination, or wait, use browser history, "
                         "or search again when those actions advance the goal. Do not click an unrelated button or control "
                         "as a substitute for the requested page."
+                    )
+                if (
+                    action.action_type == "type_text"
+                    and not result.success
+                    and "no longer available" in (result.message or "").casefold()
+                ):
+                    retry_feedback += (
+                        " The previous text target disappeared before execution. Inspect this new observation for a replacement "
+                        "editable control that clearly represents the same requested field or editor. If one is present, select "
+                        "that fresh control and preserve the dictated text exactly; ask the user only when no matching editable "
+                        "control is available."
                     )
                 after = replace(
                     after,
@@ -605,14 +404,17 @@ class AgentLoop:
                     checked,
                     reason="repeated actions made no observable progress; please clarify or correct the request",
                 )
-            if state_revisit_count > self._max_state_revisits:
+            if not observation_wait and (
+                state_revisit_count > self._max_state_revisits
+                or location_revisit_count > self._max_state_revisits + 1
+            ):
                 return LoopResult(
                     LoopStatus.NEEDS_USER,
                     tuple(steps),
                     after,
                     checked,
                     reason=(
-                        "the same visible page state kept recurring after D1 received recovery context; "
+                        "the same visible page state or document location kept recurring after D1 received recovery context; "
                         "please refine the goal or choose another route"
                     ),
                 )

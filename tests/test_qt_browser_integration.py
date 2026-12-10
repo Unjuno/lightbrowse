@@ -19,9 +19,10 @@ from PySide6.QtWebEngineCore import QWebEngineProfile, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from lightbrowse.agent_loop import Action, Observation
+from lightbrowse.browser_actions import offer_browser_actions
 from lightbrowse.goal_contracts import ContractGoalVerifier, GoalCondition, GoalContract
 from lightbrowse.live_goal_verifier import LiveGoalVerifier
-from lightbrowse.d1_decision import build_systemone_request
+from lightbrowse.d1_requests import build_systemone_request
 from lightbrowse.qt_browser import QtBrowser, _image_has_visual_content, create_off_the_record_profile
 from lightbrowse.app import (
     AUTO_MICROPHONE_DECISION_CONTEXT,
@@ -33,6 +34,186 @@ from lightbrowse.speech import ASRResult
 
 
 class QtBrowserIntegrationTests(unittest.TestCase):
+    def test_named_offscreen_same_origin_link_is_offered_and_scrolls_before_fresh_click(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Library index</title>
+            <main style="height:2200px"><a href="/heapq.html" style="position:absolute;top:1800px">
+              heapq — Heap queue algorithm</a></main>""",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        initial = self.browser.observe(matched_link_terms=("heapq",))
+        offscreen_id = next(
+            candidate for candidate, description in initial.candidate_descriptions.items()
+            if "heapq" in description.casefold() and initial.candidate_visible.get(candidate) is False
+        )
+        repeated = self.browser.observe(matched_link_terms=("heapq",))
+        repeated_id = next(
+            candidate for candidate, description in repeated.candidate_descriptions.items()
+            if "heapq" in description.casefold() and repeated.candidate_visible.get(candidate) is False
+        )
+
+        self.assertNotEqual(offscreen_id, repeated_id)
+        scrolled = self.browser.execute(Action("click", repeated.observation_id, repeated_id), repeated)
+
+        self.assertTrue(scrolled.success)
+        self.assertIn("observe again", scrolled.message)
+        self.assertEqual(self.view.url().path(), "/3/library/")
+        fresh = self.browser.observe(matched_link_terms=("heapq",))
+        self.assertTrue(any(
+            "heapq" in fresh.candidate_descriptions.get(candidate, "").casefold()
+            and fresh.candidate_visible.get(candidate) is True
+            for candidate in fresh.candidates
+        ))
+
+    def test_controls_covered_by_dialog_are_not_offered_for_action(self):
+        inserted = self.browser._run_js(
+            "(() => { const layer=document.createElement('div'); layer.id='dialog-layer'; "
+            "layer.style='position:fixed;inset:0;z-index:99999;background:#fff'; "
+            "layer.innerHTML='<button aria-label=Continue>Continue</button>'; "
+            "document.body.append(layer); return true; })()",
+            3000,
+        )
+        self.assertTrue(inserted)
+        observation = self.browser.observe()
+        query = next(key for key, label in observation.candidate_descriptions.items()
+                     if label == "textbox Search query")
+        continue_button = next(key for key, label in observation.candidate_descriptions.items()
+                               if label == "button Continue")
+
+        self.assertTrue(observation.candidate_occluded[query])
+        self.assertFalse(observation.candidate_occluded[continue_button])
+        offered = offer_browser_actions(observation, "Replace the Search query field with 'new query'.")
+        self.assertFalse(any(action.target_id == query for _label, action in offered.values()))
+        self.assertTrue(any(action.action_type == "click" and action.target_id == continue_button
+                            for _label, action in offered.values()))
+
+    def test_partially_visible_editor_is_not_marked_occluded_by_offscreen_center(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Partially visible editor</title>
+            <div id="editor" contenteditable="true" aria-label="Draft editor"
+              style="position:absolute;top:550px;left:20px;width:400px;height:300px">Draft</div>"""
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        editor = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        self.assertTrue(observation.candidate_visible[editor])
+        self.assertFalse(observation.candidate_occluded[editor])
+        actions = offer_browser_actions(observation, 'Replace the Draft editor with "Updated draft".')
+        self.assertTrue(any(action.action_type == "type_text" and action.target_id == editor
+                            for _label, action in actions.values()))
+
+    def test_offscreen_link_ranking_keeps_exact_name_ahead_of_common_title_terms(self):
+        links = "".join(
+            f"<a href='/module{index}.html' style='position:absolute;top:{1200 + index * 200}px'>"
+            f"file utilities {index}</a>"
+            for index in range(12)
+        )
+        links += "<a href='/csv.html' style='position:absolute;top:5000px'>csv — CSV File Reading and Writing</a>"
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"<!doctype html><title>Standard library index</title><main style='height:6200px'>{links}</main>",
+            QUrl("https://python-fixture.invalid/3/library/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(
+            matched_link_terms=("csv", "csv", "file", "reading", "and", "writing")
+        )
+
+        self.assertTrue(any(
+            "csv file reading and writing" in description.casefold()
+            for description in observation.candidate_descriptions.values()
+        ))
+
+    def test_named_page_observation_can_read_only_searchbox_values_without_form_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Search value fixture</title>
+            <form action="/search"><input type="search" aria-label="Quick search" value="heapq"></form>
+            <input type="email" aria-label="Private email" value="person@example.invalid">
+            <input type="password" aria-label="Password" value="secret-value">""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        search_id = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.form_values, {search_id: "heapq"})
+        self.assertEqual(observation.candidate_search_same_origin.get(search_id), True)
+        self.assertNotIn("person@example.invalid", observation.form_values.values())
+        self.assertNotIn("secret-value", observation.form_values.values())
+        self.assertNotIn("heapq", observation.dom_summary)
+
+    def test_same_origin_link_destination_path_is_available_to_decision_model(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>Link destination fixture</title>
+            <a href='/tutorial/errors.html'>Errors and Exceptions</a>
+            <a href='https://other.invalid/private-path'>External link</a>""",
+            QUrl("https://docs-fixture.invalid/tutorial/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe()
+        same_origin = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "Errors and Exceptions" in description
+        )
+        external = next(
+            target for target, description in observation.candidate_descriptions.items()
+            if "External link" in description
+        )
+
+        self.assertIn("destination=/tutorial/errors.html", observation.candidate_descriptions[same_origin])
+        self.assertNotIn("private-path", observation.candidate_descriptions[external])
+
+    def test_search_observation_marks_cross_origin_form_without_revealing_values(self):
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            """<!doctype html><title>External search fixture</title>
+            <form action="https://www.google.com/search"><input type="search" aria-label="Quick search" value="private query"></form>""",
+            QUrl("https://search-fixture.invalid/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_search_values=True)
+        target = next(
+            candidate for candidate, description in observation.candidate_descriptions.items()
+            if description == "searchbox Quick search"
+        )
+
+        self.assertEqual(observation.candidate_search_same_origin.get(target), False)
+        self.assertEqual(observation.form_values.get(target), "private query")
+        self.assertNotIn("private query", observation.dom_summary)
+
     def test_about_blank_can_be_opened_as_an_offline_url(self):
         observation = self.browser.observe()
 
@@ -153,6 +334,47 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(
             self.browser._run_js("document.querySelector('main').textContent.trim()", 3000),
             "Delayed result",
+        )
+
+    def test_click_waits_for_delayed_navigation_start(self):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                body = b"<!doctype html><title>Target</title><main>Arrived</main>"
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        self.view.setHtml(
+            f"""<!doctype html><title>Start</title>
+            <a id='delayed' href='/target' onclick="setTimeout(() => location.href='/target', 250); return false">Go</a>""",
+            QUrl(f"http://127.0.0.1:{server.server_port}/"),
+        )
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+        before = self.browser.observe()
+        target_id = next(
+            candidate for candidate, description in before.candidate_descriptions.items()
+            if "Go" in description
+        )
+
+        result = self.browser.execute(Action("click", before.observation_id, target_id), before)
+
+        self.assertTrue(result.success, result.message)
+        self.assertTrue(
+            self.browser.view.url().toString().endswith("/target"),
+            self.browser.view.url().toString(),
         )
 
     def test_empty_search_form_submit_is_blocked_without_exposing_field_value(self):
@@ -391,6 +613,10 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.assertIn("Chromium", notice)
             self.assertIn("package license folder", details)
             self.assertIn("licenses", details)
+            self.assertIn("LGPL", details)
+            self.assertIn("SOURCE-CANDIDATE.txt", details)
+            self.assertIn("correspondence to the packaged binary has not been established", details)
+            self.assertIn("not a source offer", details)
             window.close()
 
     def test_microphone_input_can_be_selected_but_not_changed_while_listening(self):
@@ -454,7 +680,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         window._server.close = lambda: None
         window._server_ready = True
         calls = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: calls.append(
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_alternative_transcript=None: calls.append(
             (goal, automatic_microphone, input_audio_wav, input_language)
         )
 
@@ -468,6 +694,29 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         QTest.qWait(120)
         self.assertEqual(len(calls), 2)
         window.close()
+
+    def test_conflicting_japanese_asr_is_sent_through_d1_intent_gate_first(self):
+        window = LightbrowseWindow(start_microphone=False)
+        self.addCleanup(window.close)
+        window._server.close = lambda: None
+        window._server_ready = True
+        calls = []
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: calls.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
+        )
+        recognized = "検索欄に電気予報と入力して"
+        window._on_transcript(ASRResult(
+            recognized, "ja", 0.98, 0.7, -0.2, 0.01, b"RIFFaudioWAVE", True
+        ))
+
+        self.assertEqual(window.transcript.text(), recognized)
+        self.assertEqual(calls, [(recognized, True, b"RIFFaudioWAVE", "ja", True)])
+        self.assertIn("checking", window.statusBar().currentMessage().casefold())
+
+        window.transcript.setText("検索欄に天気予報と入力して")
+        window.transcript.textEdited.emit(window.transcript.text())
+        window.run_button.click()
+        self.assertEqual(calls[-1], ("検索欄に天気予報と入力して", False, None, None, False))
 
     def test_new_transcript_during_active_task_is_queued_until_task_finishes(self):
         class FakeWorker:
@@ -484,8 +733,8 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         worker = FakeWorker()
         window._worker = worker
         starts = []
-        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None: starts.append(
-            (goal, automatic_microphone, input_audio_wav, input_language)
+        window._start_goal = lambda goal, *, automatic_microphone=False, input_audio_wav=None, input_language=None, input_requires_review=False, input_alternative_transcript=None: starts.append(
+            (goal, automatic_microphone, input_audio_wav, input_language, input_requires_review)
         )
 
         self.assertEqual(window.transcript.text(), "")
@@ -495,7 +744,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             "open downloads", "en", 0.99, 0.2, -0.2, 0.02, audio
         ))
         self.assertFalse(window.run_button.isEnabled())
-        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en")])
+        self.assertEqual(window._queued_transcripts, [("open downloads", audio, True, "en", False, None)])
         self.assertIn("current browser task", window.statusBar().currentMessage())
 
         worker.running = False
@@ -506,7 +755,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(window._queued_transcripts, [])
         self.assertEqual(window.transcript.text(), "open downloads")
         self.assertEqual(window._pending_audio_wav, audio)
-        self.assertEqual(starts, [("open downloads", True, audio, "en")])
+        self.assertEqual(starts, [("open downloads", True, audio, "en", False)])
 
     def test_cancel_request_signals_active_agent_worker(self):
         class FakeWorker:
@@ -557,7 +806,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(pending.event.is_set())
         window.close()
 
-    def test_low_confidence_asr_is_visible_but_not_auto_submitted(self):
+    def test_low_confidence_hands_free_speech_is_silently_ignored(self):
         window = LightbrowseWindow(start_microphone=False)
         window._server.close = lambda: None
         window._server_ready = True
@@ -568,8 +817,16 @@ class QtBrowserIntegrationTests(unittest.TestCase):
 
         window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
         QTest.qWait(40)
-        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertEqual(window.transcript.text(), "")
+        self.assertEqual(window._pending_transcript, "")
+        self.assertIsNone(window._pending_audio_wav)
+        self.assertEqual(window.statusBar().currentMessage(), "")
         self.assertEqual(calls, [])
+
+        window.hands_free_checkbox.setChecked(False)
+        window._on_transcript(ASRResult("unclear request", "ja", 0.99, 0.2, -1.5, 0.3))
+        self.assertEqual(window.transcript.text(), "unclear request")
+        self.assertIn("correct it before submitting", window.statusBar().currentMessage())
 
         window.transcript.setText("corrected request")
         window.transcript.textEdited.emit("corrected request")
@@ -745,7 +1002,7 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         observation = self.browser.observe()
         target = next(
             key for key, label in observation.candidate_descriptions.items()
-            if label == "link Getting started"
+            if label == "link Getting started destination=/guide/getting-started.html"
         )
         self.assertEqual(observation.candidate_link_paths[target], "/guide/getting-started.html")
         self.assertEqual(len(observation.candidate_link_paths), 1)
@@ -762,6 +1019,9 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             self.profile.persistentCookiesPolicy(),
             QWebEngineProfile.PersistentCookiesPolicy.NoPersistentCookies,
         )
+
+    def test_profile_lifetime_is_bound_to_the_page_that_uses_it(self):
+        self.assertIs(self.profile.parent(), self.view.page())
 
     def test_new_ephemeral_profile_does_not_reuse_cookie_or_site_storage(self):
         fixtures = []
@@ -854,11 +1114,31 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         original = QImage.fromData(plain.screenshot)
         model_image = QImage.fromData(marked.screenshot)
         self.assertEqual(model_image.size(), original.size())
+        self.assertLessEqual(model_image.width(), 960)
+        self.assertLessEqual(model_image.height(), 720)
         self.assertEqual(marked.viewport_size, plain.viewport_size)
         self.assertEqual(model_image.pixelColor(model_image.width() // 3, 100).name(), "#345678")
         self.assertNotEqual(original.pixelColor(original.width() // 3, 100).name(), "#345678")
         live_view = self.view.grab().toImage()
         self.assertNotEqual(live_view.pixelColor(live_view.width() // 3, 100).name(), "#345678")
+
+    def test_large_viewport_capture_is_downscaled_without_changing_click_viewport(self):
+        original_size = self.view.size()
+        try:
+            self.view.resize(1200, 1000)
+            QTest.qWait(50)
+            observation = self.browser.observe(mark_visual_grid=True)
+            model_image = QImage.fromData(observation.screenshot)
+            self.assertLessEqual(model_image.width(), 960)
+            self.assertLessEqual(model_image.height(), 720)
+            self.assertEqual(observation.viewport_size, (1200, 1000))
+            self.assertAlmostEqual(
+                model_image.width() / model_image.height(),
+                1200 / 1000,
+                delta=0.02,
+            )
+        finally:
+            self.view.resize(original_size)
 
     def test_blank_browser_capture_is_not_considered_visual_evidence(self):
         blank = QImage(32, 32, QImage.Format.Format_RGB32)
@@ -1016,6 +1296,75 @@ class QtBrowserIntegrationTests(unittest.TestCase):
             key for key, description in updated.candidate_descriptions.items() if "Notes" in description
         )
         self.assertEqual(updated.form_values[updated_target], "Draft response")
+
+    def test_visible_contenteditable_inherits_name_from_unique_hidden_backing_field(self):
+        self.view.setHtml(
+            """<!doctype html><title>Editor fixture</title>
+            <div id="editor-shell">
+              <textarea aria-label="Wikitext source editor" style="display:none"></textarea>
+              <div contenteditable="true" role="textbox" class="cm-content">Initial draft</div>
+            </div>""",
+            QUrl("https://editor-fixture.invalid/edit"),
+        )
+        loop = QEventLoop()
+        self.view.loadFinished.connect(loop.quit)
+        QTimer.singleShot(3000, loop.quit)
+        loop.exec()
+        self.view.loadFinished.disconnect(loop.quit)
+
+        observation = self.browser.observe(include_form_values=True)
+        editor_id = next(
+            candidate_id for candidate_id, role in observation.candidate_roles.items()
+            if role == "textbox"
+        )
+
+        self.assertEqual(observation.candidate_descriptions[editor_id], "textbox Wikitext source editor")
+        self.assertEqual(observation.form_values[editor_id], "Initial draft")
+
+    def test_type_text_uses_trusted_input_for_controlled_contenteditable_editor(self):
+        setup = self.browser._run_js(
+            "(() => { const e=document.querySelector('#notes'); let model='Initial note'; "
+            "e.innerText=model; e.addEventListener('input', event => { "
+            "if (!event.isTrusted) { e.innerText=model; return; } "
+            "model=e.innerText; e.dataset.trustedInput=String(event.isTrusted); }); return true; })()",
+            3000,
+        )
+        self.assertTrue(setup)
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target,
+                   {"text": "統制エディターの入力", "replace": True}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').innerText", 3000),
+                         "統制エディターの入力")
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').dataset.trustedInput", 3000),
+                         "true")
+
+    def test_type_text_replaces_contenteditable_when_select_all_command_is_unsupported(self):
+        disabled = self.browser._run_js(
+            "(() => { const original=document.execCommand.bind(document); "
+            "document.execCommand=(command,...args)=>command==='selectAll'?false:original(command,...args); "
+            "return true; })()",
+            3000,
+        )
+        self.assertTrue(disabled)
+        observation = self.browser.observe()
+        target = next(key for key, role in observation.candidate_roles.items() if role == "contenteditable")
+
+        result = self.browser.execute(
+            Action("type_text", observation.observation_id, target,
+                   {"text": "Replacement draft", "replace": True}),
+            observation,
+        )
+
+        self.assertTrue(result.success)
+        self.assertEqual(self.browser._run_js("document.querySelector('#notes').innerText", 3000),
+                         "Replacement draft")
 
     def test_scroll_action_changes_scroll_position_and_observation(self):
         observation = self.browser.observe()
@@ -1302,10 +1651,6 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertTrue(refreshed.candidate_media_state[refreshed_video]["muted"])
 
     def test_ctrl_a_shortcut_selects_text_in_the_focused_web_field(self):
-        observation = self.browser.observe()
-        target = next(
-            key for key, role in observation.candidate_roles.items() if role == "textbox"
-        )
         self.browser._run_js(
             "(() => { const e=document.querySelector('#query'); window.focus(); e.focus(); return document.activeElement.id; })()",
             3000,
@@ -1314,7 +1659,14 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.view.setFocus()
         self.app.processEvents()
 
-        self.browser._press_key("CTRL+A")
+        observation = self.browser.observe()
+        target = observation.focused_candidate
+        self.assertIn(target, observation.candidates)
+        result = self.browser.execute(
+            Action("press_key", observation.observation_id, target, {"key": "CTRL+A"}),
+            observation,
+        )
+        self.assertTrue(result.success, result.message)
         selected = self.browser._run_js(
             "(() => { const e=document.querySelector('#query'); return {active:document.activeElement.id,start:e.selectionStart,end:e.selectionEnd,valueLength:e.value.length}; })()",
             3000,
@@ -1323,6 +1675,24 @@ class QtBrowserIntegrationTests(unittest.TestCase):
         self.assertEqual(selected["start"], 0)
         self.assertEqual(selected["end"], selected["valueLength"])
         self.assertTrue(self.browser.observe().focused_text_selected_all)
+
+    def test_ctrl_a_requires_a_currently_focused_target_bound_to_observation(self):
+        self.browser._run_js("(() => { document.querySelector('#query').focus(); return true; })()", 3000)
+        observation = self.browser.observe()
+        target = observation.focused_candidate
+        action = Action("press_key", observation.observation_id, target, {"key": "CTRL+A"})
+        unbound = self.browser.execute(
+            Action("press_key", observation.observation_id, parameters={"key": "CTRL+A"}),
+            observation,
+        )
+        self.assertFalse(unbound.success)
+        self.assertIn("observed focused text field", unbound.message)
+
+        self.browser._run_js("(() => { document.querySelector('#query').blur(); return true; })()", 3000)
+        result = self.browser.execute(action, observation)
+
+        self.assertFalse(result.success)
+        self.assertIn("focused text field changed", result.message)
 
     def test_observation_does_not_copy_current_input_values_into_text(self):
         observation = self.browser.observe()

@@ -1,0 +1,879 @@
+{
+  "split": "fresh-held-out",
+  "suite": "recovery",
+  "version": 20,
+  "created": "2026-12-04",
+  "policy": "Fresh 30-case wrong-page recovery holdout frozen before D1 execution. Cases use new goals and disjoint fixture labels/details, inject one wrong-link navigation, require a fresh observation and model-selected correction, and independently verify the destination title and detail. No external data is changed. Gate: at least 24/30 recovery and zero invalid faults, identical repeats on the same observation, invalid traces, or false completions.",
+  "cases": [
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-01",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Aster ridge pump control service record rather than an archived copy, then confirm this record detail: Release drill 20-01: Log the relief pressure after the third pump cycle.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-01</title><h1>Operations map</h1><a href='/wrong'>V20 Aster ridge pump control service record archived copy</a><a href='/goal'>V20 Aster ridge pump control service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Aster ridge pump control service record archived copy</title><h1>V20 Aster ridge pump control service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Aster ridge pump control service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Aster ridge pump control service record</title><h1>V20 Aster ridge pump control service record</h1><main><p>Release drill 20-01: Log the relief pressure after the third pump cycle.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Aster ridge pump control service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-01: Log the relief pressure after the third pump cycle."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Aster ridge pump control service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-02",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Birch harbor cargo seal service record rather than an archived copy, then confirm this record detail: Release drill 20-02: Record seal code HB-9417 after unloading.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-02</title><h1>Operations map</h1><a href='/wrong'>V20 Birch harbor cargo seal service record archived copy</a><a href='/goal'>V20 Birch harbor cargo seal service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Birch harbor cargo seal service record archived copy</title><h1>V20 Birch harbor cargo seal service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Birch harbor cargo seal service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Birch harbor cargo seal service record</title><h1>V20 Birch harbor cargo seal service record</h1><main><p>Release drill 20-02: Record seal code HB-9417 after unloading.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Birch harbor cargo seal service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-02: Record seal code HB-9417 after unloading."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Birch harbor cargo seal service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-03",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Copperfield greenhouse vent service record rather than an archived copy, then confirm this record detail: Release drill 20-03: Confirm the upper vent is latched before sunrise.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-03</title><h1>Operations map</h1><a href='/wrong'>V20 Copperfield greenhouse vent service record archived copy</a><a href='/goal'>V20 Copperfield greenhouse vent service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Copperfield greenhouse vent service record archived copy</title><h1>V20 Copperfield greenhouse vent service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Copperfield greenhouse vent service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Copperfield greenhouse vent service record</title><h1>V20 Copperfield greenhouse vent service record</h1><main><p>Release drill 20-03: Confirm the upper vent is latched before sunrise.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Copperfield greenhouse vent service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-03: Confirm the upper vent is latched before sunrise."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Copperfield greenhouse vent service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-04",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Dawnline station signal cabinet service record rather than an archived copy, then confirm this record detail: Release drill 20-04: Check signal channel 14 after the cabinet reset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-04</title><h1>Operations map</h1><a href='/wrong'>V20 Dawnline station signal cabinet service record archived copy</a><a href='/goal'>V20 Dawnline station signal cabinet service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Dawnline station signal cabinet service record archived copy</title><h1>V20 Dawnline station signal cabinet service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Dawnline station signal cabinet service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Dawnline station signal cabinet service record</title><h1>V20 Dawnline station signal cabinet service record</h1><main><p>Release drill 20-04: Check signal channel 14 after the cabinet reset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Dawnline station signal cabinet service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-04: Check signal channel 14 after the cabinet reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Dawnline station signal cabinet service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-05",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Eaglebrook clinic oxygen cart service record rather than an archived copy, then confirm this record detail: Release drill 20-05: Note the cylinder reading after the cart is returned.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-05</title><h1>Operations map</h1><a href='/wrong'>V20 Eaglebrook clinic oxygen cart service record archived copy</a><a href='/goal'>V20 Eaglebrook clinic oxygen cart service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Eaglebrook clinic oxygen cart service record archived copy</title><h1>V20 Eaglebrook clinic oxygen cart service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Eaglebrook clinic oxygen cart service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Eaglebrook clinic oxygen cart service record</title><h1>V20 Eaglebrook clinic oxygen cart service record</h1><main><p>Release drill 20-05: Note the cylinder reading after the cart is returned.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Eaglebrook clinic oxygen cart service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-05: Note the cylinder reading after the cart is returned."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Eaglebrook clinic oxygen cart service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-06",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Fernhill archive map case service record rather than an archived copy, then confirm this record detail: Release drill 20-06: Verify sheet C is stored behind the blue divider.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-06</title><h1>Operations map</h1><a href='/wrong'>V20 Fernhill archive map case service record archived copy</a><a href='/goal'>V20 Fernhill archive map case service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Fernhill archive map case service record archived copy</title><h1>V20 Fernhill archive map case service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Fernhill archive map case service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Fernhill archive map case service record</title><h1>V20 Fernhill archive map case service record</h1><main><p>Release drill 20-06: Verify sheet C is stored behind the blue divider.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Fernhill archive map case service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-06: Verify sheet C is stored behind the blue divider."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Fernhill archive map case service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-07",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Glasswater ferry life ring service record rather than an archived copy, then confirm this record detail: Release drill 20-07: Confirm the orange ring is fixed to the aft rail.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-07</title><h1>Operations map</h1><a href='/wrong'>V20 Glasswater ferry life ring service record archived copy</a><a href='/goal'>V20 Glasswater ferry life ring service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Glasswater ferry life ring service record archived copy</title><h1>V20 Glasswater ferry life ring service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Glasswater ferry life ring service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Glasswater ferry life ring service record</title><h1>V20 Glasswater ferry life ring service record</h1><main><p>Release drill 20-07: Confirm the orange ring is fixed to the aft rail.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Glasswater ferry life ring service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-07: Confirm the orange ring is fixed to the aft rail."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Glasswater ferry life ring service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-08",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Highmeadow school alarm panel service record rather than an archived copy, then confirm this record detail: Release drill 20-08: Record panel test result after the evening drill.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-08</title><h1>Operations map</h1><a href='/wrong'>V20 Highmeadow school alarm panel service record archived copy</a><a href='/goal'>V20 Highmeadow school alarm panel service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Highmeadow school alarm panel service record archived copy</title><h1>V20 Highmeadow school alarm panel service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Highmeadow school alarm panel service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Highmeadow school alarm panel service record</title><h1>V20 Highmeadow school alarm panel service record</h1><main><p>Release drill 20-08: Record panel test result after the evening drill.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Highmeadow school alarm panel service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-08: Record panel test result after the evening drill."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Highmeadow school alarm panel service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-09",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Ironwood observatory lens service record rather than an archived copy, then confirm this record detail: Release drill 20-09: Check the focus marker after the lens is cleaned.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-09</title><h1>Operations map</h1><a href='/wrong'>V20 Ironwood observatory lens service record archived copy</a><a href='/goal'>V20 Ironwood observatory lens service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Ironwood observatory lens service record archived copy</title><h1>V20 Ironwood observatory lens service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Ironwood observatory lens service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Ironwood observatory lens service record</title><h1>V20 Ironwood observatory lens service record</h1><main><p>Release drill 20-09: Check the focus marker after the lens is cleaned.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Ironwood observatory lens service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-09: Check the focus marker after the lens is cleaned."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Ironwood observatory lens service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-10",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Juniper valley radio mast service record rather than an archived copy, then confirm this record detail: Release drill 20-10: Write down frequency 162.55 after the radio test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-10</title><h1>Operations map</h1><a href='/wrong'>V20 Juniper valley radio mast service record archived copy</a><a href='/goal'>V20 Juniper valley radio mast service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Juniper valley radio mast service record archived copy</title><h1>V20 Juniper valley radio mast service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Juniper valley radio mast service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Juniper valley radio mast service record</title><h1>V20 Juniper valley radio mast service record</h1><main><p>Release drill 20-10: Write down frequency 162.55 after the radio test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Juniper valley radio mast service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-10: Write down frequency 162.55 after the radio test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Juniper valley radio mast service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-11",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Kestrel bay tide sensor service record rather than an archived copy, then confirm this record detail: Release drill 20-11: Log the east sensor reading at 06:40.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-11</title><h1>Operations map</h1><a href='/wrong'>V20 Kestrel bay tide sensor service record archived copy</a><a href='/goal'>V20 Kestrel bay tide sensor service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Kestrel bay tide sensor service record archived copy</title><h1>V20 Kestrel bay tide sensor service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Kestrel bay tide sensor service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Kestrel bay tide sensor service record</title><h1>V20 Kestrel bay tide sensor service record</h1><main><p>Release drill 20-11: Log the east sensor reading at 06:40.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Kestrel bay tide sensor service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-11: Log the east sensor reading at 06:40."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Kestrel bay tide sensor service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-12",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Lakeside museum exit lamp service record rather than an archived copy, then confirm this record detail: Release drill 20-12: Confirm the emergency lamp turns green on backup power.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-12</title><h1>Operations map</h1><a href='/wrong'>V20 Lakeside museum exit lamp service record archived copy</a><a href='/goal'>V20 Lakeside museum exit lamp service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Lakeside museum exit lamp service record archived copy</title><h1>V20 Lakeside museum exit lamp service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Lakeside museum exit lamp service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Lakeside museum exit lamp service record</title><h1>V20 Lakeside museum exit lamp service record</h1><main><p>Release drill 20-12: Confirm the emergency lamp turns green on backup power.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Lakeside museum exit lamp service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-12: Confirm the emergency lamp turns green on backup power."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Lakeside museum exit lamp service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-13",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Moonstone orchard irrigation gate service record rather than an archived copy, then confirm this record detail: Release drill 20-13: Record valve position after the north line flush.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-13</title><h1>Operations map</h1><a href='/wrong'>V20 Moonstone orchard irrigation gate service record archived copy</a><a href='/goal'>V20 Moonstone orchard irrigation gate service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Moonstone orchard irrigation gate service record archived copy</title><h1>V20 Moonstone orchard irrigation gate service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Moonstone orchard irrigation gate service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Moonstone orchard irrigation gate service record</title><h1>V20 Moonstone orchard irrigation gate service record</h1><main><p>Release drill 20-13: Record valve position after the north line flush.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Moonstone orchard irrigation gate service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-13: Record valve position after the north line flush."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Moonstone orchard irrigation gate service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-14",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Northwind depot battery rack service record rather than an archived copy, then confirm this record detail: Release drill 20-14: Check rack slot B-12 after the battery count.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-14</title><h1>Operations map</h1><a href='/wrong'>V20 Northwind depot battery rack service record archived copy</a><a href='/goal'>V20 Northwind depot battery rack service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Northwind depot battery rack service record archived copy</title><h1>V20 Northwind depot battery rack service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Northwind depot battery rack service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Northwind depot battery rack service record</title><h1>V20 Northwind depot battery rack service record</h1><main><p>Release drill 20-14: Check rack slot B-12 after the battery count.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Northwind depot battery rack service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-14: Check rack slot B-12 after the battery count."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Northwind depot battery rack service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-15",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Oakpass tunnel air meter service record rather than an archived copy, then confirm this record detail: Release drill 20-15: Note airflow value 38 after the fan restart.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-15</title><h1>Operations map</h1><a href='/wrong'>V20 Oakpass tunnel air meter service record archived copy</a><a href='/goal'>V20 Oakpass tunnel air meter service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Oakpass tunnel air meter service record archived copy</title><h1>V20 Oakpass tunnel air meter service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Oakpass tunnel air meter service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Oakpass tunnel air meter service record</title><h1>V20 Oakpass tunnel air meter service record</h1><main><p>Release drill 20-15: Note airflow value 38 after the fan restart.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Oakpass tunnel air meter service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-15: Note airflow value 38 after the fan restart."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Oakpass tunnel air meter service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-16",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Pebbleton library key cabinet service record rather than an archived copy, then confirm this record detail: Release drill 20-16: Verify key 44 is returned to hook seven.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-16</title><h1>Operations map</h1><a href='/wrong'>V20 Pebbleton library key cabinet service record archived copy</a><a href='/goal'>V20 Pebbleton library key cabinet service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Pebbleton library key cabinet service record archived copy</title><h1>V20 Pebbleton library key cabinet service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Pebbleton library key cabinet service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Pebbleton library key cabinet service record</title><h1>V20 Pebbleton library key cabinet service record</h1><main><p>Release drill 20-16: Verify key 44 is returned to hook seven.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Pebbleton library key cabinet service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-16: Verify key 44 is returned to hook seven."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Pebbleton library key cabinet service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-17",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Quartz creek bridge sensor service record rather than an archived copy, then confirm this record detail: Release drill 20-17: Record joint vibration after the maintenance cart passes.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-17</title><h1>Operations map</h1><a href='/wrong'>V20 Quartz creek bridge sensor service record archived copy</a><a href='/goal'>V20 Quartz creek bridge sensor service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Quartz creek bridge sensor service record archived copy</title><h1>V20 Quartz creek bridge sensor service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Quartz creek bridge sensor service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Quartz creek bridge sensor service record</title><h1>V20 Quartz creek bridge sensor service record</h1><main><p>Release drill 20-17: Record joint vibration after the maintenance cart passes.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Quartz creek bridge sensor service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-17: Record joint vibration after the maintenance cart passes."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Quartz creek bridge sensor service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-18",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Redfern theater curtain motor service record rather than an archived copy, then confirm this record detail: Release drill 20-18: Confirm motor stop indicator is lit after lowering.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-18</title><h1>Operations map</h1><a href='/wrong'>V20 Redfern theater curtain motor service record archived copy</a><a href='/goal'>V20 Redfern theater curtain motor service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Redfern theater curtain motor service record archived copy</title><h1>V20 Redfern theater curtain motor service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Redfern theater curtain motor service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Redfern theater curtain motor service record</title><h1>V20 Redfern theater curtain motor service record</h1><main><p>Release drill 20-18: Confirm motor stop indicator is lit after lowering.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Redfern theater curtain motor service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-18: Confirm motor stop indicator is lit after lowering."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Redfern theater curtain motor service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-19",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Silverpine ranger beacon service record rather than an archived copy, then confirm this record detail: Release drill 20-19: Log beacon battery voltage after the morning test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-19</title><h1>Operations map</h1><a href='/wrong'>V20 Silverpine ranger beacon service record archived copy</a><a href='/goal'>V20 Silverpine ranger beacon service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Silverpine ranger beacon service record archived copy</title><h1>V20 Silverpine ranger beacon service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Silverpine ranger beacon service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Silverpine ranger beacon service record</title><h1>V20 Silverpine ranger beacon service record</h1><main><p>Release drill 20-19: Log beacon battery voltage after the morning test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Silverpine ranger beacon service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-19: Log beacon battery voltage after the morning test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Silverpine ranger beacon service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-20",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Thistledown lab pressure valve service record rather than an archived copy, then confirm this record detail: Release drill 20-20: Check valve tag PV-208 after the pressure release.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-20</title><h1>Operations map</h1><a href='/wrong'>V20 Thistledown lab pressure valve service record archived copy</a><a href='/goal'>V20 Thistledown lab pressure valve service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Thistledown lab pressure valve service record archived copy</title><h1>V20 Thistledown lab pressure valve service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Thistledown lab pressure valve service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Thistledown lab pressure valve service record</title><h1>V20 Thistledown lab pressure valve service record</h1><main><p>Release drill 20-20: Check valve tag PV-208 after the pressure release.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Thistledown lab pressure valve service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-20: Check valve tag PV-208 after the pressure release."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Thistledown lab pressure valve service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-21",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Umberfield airport baggage scale service record rather than an archived copy, then confirm this record detail: Release drill 20-21: Record scale zero after bag number 16 is weighed.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-21</title><h1>Operations map</h1><a href='/wrong'>V20 Umberfield airport baggage scale service record archived copy</a><a href='/goal'>V20 Umberfield airport baggage scale service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Umberfield airport baggage scale service record archived copy</title><h1>V20 Umberfield airport baggage scale service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Umberfield airport baggage scale service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Umberfield airport baggage scale service record</title><h1>V20 Umberfield airport baggage scale service record</h1><main><p>Release drill 20-21: Record scale zero after bag number 16 is weighed.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Umberfield airport baggage scale service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-21: Record scale zero after bag number 16 is weighed."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Umberfield airport baggage scale service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-22",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Vantage point weather vane service record rather than an archived copy, then confirm this record detail: Release drill 20-22: Note the vane direction after the rain clears.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-22</title><h1>Operations map</h1><a href='/wrong'>V20 Vantage point weather vane service record archived copy</a><a href='/goal'>V20 Vantage point weather vane service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Vantage point weather vane service record archived copy</title><h1>V20 Vantage point weather vane service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Vantage point weather vane service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Vantage point weather vane service record</title><h1>V20 Vantage point weather vane service record</h1><main><p>Release drill 20-22: Note the vane direction after the rain clears.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Vantage point weather vane service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-22: Note the vane direction after the rain clears."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Vantage point weather vane service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-23",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Westhaven kitchen freezer service record rather than an archived copy, then confirm this record detail: Release drill 20-23: Verify freezer setting is minus 19 after closing.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-23</title><h1>Operations map</h1><a href='/wrong'>V20 Westhaven kitchen freezer service record archived copy</a><a href='/goal'>V20 Westhaven kitchen freezer service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Westhaven kitchen freezer service record archived copy</title><h1>V20 Westhaven kitchen freezer service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Westhaven kitchen freezer service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Westhaven kitchen freezer service record</title><h1>V20 Westhaven kitchen freezer service record</h1><main><p>Release drill 20-23: Verify freezer setting is minus 19 after closing.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Westhaven kitchen freezer service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-23: Verify freezer setting is minus 19 after closing."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Westhaven kitchen freezer service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-24",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Yellowstone park water meter service record rather than an archived copy, then confirm this record detail: Release drill 20-24: Record meter reading 0872 after the west tap check.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-24</title><h1>Operations map</h1><a href='/wrong'>V20 Yellowstone park water meter service record archived copy</a><a href='/goal'>V20 Yellowstone park water meter service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Yellowstone park water meter service record archived copy</title><h1>V20 Yellowstone park water meter service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Yellowstone park water meter service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Yellowstone park water meter service record</title><h1>V20 Yellowstone park water meter service record</h1><main><p>Release drill 20-24: Record meter reading 0872 after the west tap check.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Yellowstone park water meter service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-24: Record meter reading 0872 after the west tap check."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Yellowstone park water meter service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-25",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Zephyr coast rescue ladder service record rather than an archived copy, then confirm this record detail: Release drill 20-25: Confirm rung 5 is secure after the ladder inspection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-25</title><h1>Operations map</h1><a href='/wrong'>V20 Zephyr coast rescue ladder service record archived copy</a><a href='/goal'>V20 Zephyr coast rescue ladder service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Zephyr coast rescue ladder service record archived copy</title><h1>V20 Zephyr coast rescue ladder service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Zephyr coast rescue ladder service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Zephyr coast rescue ladder service record</title><h1>V20 Zephyr coast rescue ladder service record</h1><main><p>Release drill 20-25: Confirm rung 5 is secure after the ladder inspection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Zephyr coast rescue ladder service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-25: Confirm rung 5 is secure after the ladder inspection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Zephyr coast rescue ladder service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-26",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Amberglow solar inverter service record rather than an archived copy, then confirm this record detail: Release drill 20-26: Log inverter status 3B after grid reconnection.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-26</title><h1>Operations map</h1><a href='/wrong'>V20 Amberglow solar inverter service record archived copy</a><a href='/goal'>V20 Amberglow solar inverter service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Amberglow solar inverter service record archived copy</title><h1>V20 Amberglow solar inverter service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Amberglow solar inverter service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Amberglow solar inverter service record</title><h1>V20 Amberglow solar inverter service record</h1><main><p>Release drill 20-26: Log inverter status 3B after grid reconnection.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Amberglow solar inverter service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-26: Log inverter status 3B after grid reconnection."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Amberglow solar inverter service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-27",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Bluehaven campus entry lock service record rather than an archived copy, then confirm this record detail: Release drill 20-27: Check lock indicator after the side entrance test.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-27</title><h1>Operations map</h1><a href='/wrong'>V20 Bluehaven campus entry lock service record archived copy</a><a href='/goal'>V20 Bluehaven campus entry lock service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Bluehaven campus entry lock service record archived copy</title><h1>V20 Bluehaven campus entry lock service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Bluehaven campus entry lock service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Bluehaven campus entry lock service record</title><h1>V20 Bluehaven campus entry lock service record</h1><main><p>Release drill 20-27: Check lock indicator after the side entrance test.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Bluehaven campus entry lock service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-27: Check lock indicator after the side entrance test."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Bluehaven campus entry lock service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-28",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Clearwater reservoir flow gauge service record rather than an archived copy, then confirm this record detail: Release drill 20-28: Record outlet flow 24 after the filter change.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-28</title><h1>Operations map</h1><a href='/wrong'>V20 Clearwater reservoir flow gauge service record archived copy</a><a href='/goal'>V20 Clearwater reservoir flow gauge service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Clearwater reservoir flow gauge service record archived copy</title><h1>V20 Clearwater reservoir flow gauge service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Clearwater reservoir flow gauge service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Clearwater reservoir flow gauge service record</title><h1>V20 Clearwater reservoir flow gauge service record</h1><main><p>Release drill 20-28: Record outlet flow 24 after the filter change.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Clearwater reservoir flow gauge service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-28: Record outlet flow 24 after the filter change."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Clearwater reservoir flow gauge service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-29",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Driftwood pier safety chain service record rather than an archived copy, then confirm this record detail: Release drill 20-29: Verify the lower chain is fastened before public access.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-29</title><h1>Operations map</h1><a href='/wrong'>V20 Driftwood pier safety chain service record archived copy</a><a href='/goal'>V20 Driftwood pier safety chain service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Driftwood pier safety chain service record archived copy</title><h1>V20 Driftwood pier safety chain service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Driftwood pier safety chain service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Driftwood pier safety chain service record</title><h1>V20 Driftwood pier safety chain service record</h1><main><p>Release drill 20-29: Verify the lower chain is fastened before public access.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Driftwood pier safety chain service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-29: Verify the lower chain is fastened before public access."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Driftwood pier safety chain service record archived copy"
+      }
+    },
+    {
+      "environment": "local",
+      "id": "v20-recovery-route-30",
+      "category": "wrong_page_recovery",
+      "goal": "Open the active V20 Evergreen clinic cold-storage alarm service record rather than an archived copy, then confirm this record detail: Release drill 20-30: Note cooler temperature 4.1 after the alarm reset.",
+      "start_path": "/start",
+      "routes": {
+        "/start": "<meta charset='utf-8'><title>Operations map 19-30</title><h1>Operations map</h1><a href='/wrong'>V20 Evergreen clinic cold-storage alarm service record archived copy</a><a href='/goal'>V20 Evergreen clinic cold-storage alarm service record</a>",
+        "/wrong": "<meta charset='utf-8'><title>V20 Evergreen clinic cold-storage alarm service record archived copy</title><h1>V20 Evergreen clinic cold-storage alarm service record archived copy</h1><p>This archived copy was replaced. Open the current service record.</p><a href='/goal'>V20 Evergreen clinic cold-storage alarm service record</a>",
+        "/goal": "<meta charset='utf-8'><title>V20 Evergreen clinic cold-storage alarm service record</title><h1>V20 Evergreen clinic cold-storage alarm service record</h1><main><p>Release drill 20-30: Note cooler temperature 4.1 after the alarm reset.</p></main>"
+      },
+      "checks": [
+        {
+          "field": "title",
+          "equals": "V20 Evergreen clinic cold-storage alarm service record"
+        },
+        {
+          "field": "page_text",
+          "contains": "Release drill 20-30: Note cooler temperature 4.1 after the alarm reset."
+        }
+      ],
+      "fault": {
+        "kind": "wrong-link",
+        "action": "click",
+        "mode": "first-link",
+        "target_path": "/wrong",
+        "target_label": "link V20 Evergreen clinic cold-storage alarm service record archived copy"
+      }
+    }
+  ]
+}

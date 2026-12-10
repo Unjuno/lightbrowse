@@ -69,36 +69,41 @@ if ($env:LIGHTBROWSE_BUILD_OUTPUT -or $VirtualEnvironment) {
 
 try {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-    if (Test-Path -LiteralPath $vswhere) {
-        $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-        if ($installation) {
-            $developerCommand = Join-Path $installation 'Common7\Tools\VsDevCmd.bat'
-            if (Test-Path -LiteralPath $developerCommand) {
-                $developerEnvironment = & $env:ComSpec /d /s /c ('call "' + $developerCommand + '" -no_logo -arch=x64 -host_arch=x64 >nul && set')
-                if ($LASTEXITCODE -ne 0) {
-                    throw "Could not load the Visual Studio developer environment (exit code $LASTEXITCODE)."
-                }
-                foreach ($entry in $developerEnvironment) {
-                    if ($entry -match '^([^=]+)=(.*)$') {
-                        [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
-                    }
-                }
-                if (-not $env:WindowsSDKVersion) {
-                    throw 'Visual Studio did not expose a Windows SDK to the build process.'
-                }
-                if (-not $env:VCToolsVersion -or [version]$env:VCToolsVersion -lt [version]'14.44') {
-                    throw "Use the supported Visual Studio 2022 MSVC 14.44 toolset or later; found $($env:VCToolsVersion)."
-                }
-                Write-Output "Loaded Visual Studio developer environment: Windows SDK $($env:WindowsSDKVersion), MSVC $($env:VCToolsVersion)."
-            }
+    if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) {
+        throw 'Visual Studio Installer locator (vswhere.exe) was not found.'
+    }
+    $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (-not $installation) {
+        throw 'No Visual Studio installation with x64 C++ build tools was found.'
+    }
+    $developerCommand = Join-Path $installation 'Common7\Tools\VsDevCmd.bat'
+    if (-not (Test-Path -LiteralPath $developerCommand -PathType Leaf)) {
+        throw 'Visual Studio VsDevCmd.bat was not found.'
+    }
+    $developerEnvironment = & $env:ComSpec /d /s /c ('call "' + $developerCommand + '" -no_logo -arch=x64 -host_arch=x64 >nul && set')
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not load the Visual Studio developer environment (exit code $LASTEXITCODE)."
+    }
+    foreach ($entry in $developerEnvironment) {
+        if ($entry -match '^([^=]+)=(.*)$') {
+            [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
         }
     }
+    if (-not $env:WindowsSDKVersion) {
+        throw 'Visual Studio did not expose a Windows SDK to the build process.'
+    }
+    if (-not $env:VCToolsVersion -or [version]$env:VCToolsVersion -lt [version]'14.44') {
+        throw "Use the supported Visual Studio 2022 MSVC 14.44 toolset or later; found $($env:VCToolsVersion)."
+    }
+    Write-Output "Loaded Visual Studio developer environment: Windows SDK $($env:WindowsSDKVersion), MSVC $($env:VCToolsVersion)."
 
     $pcmSource = Join-Path (Join-Path $outputDirectory '.models') ('asr-source-' + [guid]::NewGuid().ToString('N'))
+    Write-Output "Staging PCM-only faster-whisper source at $pcmSource."
     & $python (Join-Path $PSScriptRoot 'prepare_pcm_asr.py') $pcmSource
     if ($LASTEXITCODE -ne 0) {
         throw 'Could not stage the PCM-only faster-whisper source.'
     }
+    Write-Output 'PCM-only faster-whisper source staging completed.'
     $env:PYTHONPATH = if ($originalPythonPath) { "$pcmSource;$originalPythonPath" } else { $pcmSource }
 
     $buildStdout = Join-Path $outputDirectory 'lightbrowse-package-build.stdout.log'
@@ -116,6 +121,7 @@ try {
         ('"' + (Join-Path $repoRoot 'main.py') + '"')
     )
     Remove-Item -LiteralPath $buildStdout, $buildStderr -Force -ErrorAction SilentlyContinue
+    Write-Output "Launching pinned PySide6 deploy tool: $deploy"
     $buildProcess = Start-Process -FilePath $deploy -ArgumentList $buildArguments -WorkingDirectory $repoRoot `
         -PassThru -NoNewWindow -RedirectStandardOutput $buildStdout -RedirectStandardError $buildStderr
     $buildStartedAt = Get-Date
@@ -125,8 +131,27 @@ try {
         if ($buildProcess.HasExited) { break }
         $elapsed = [int]((Get-Date) - $buildStartedAt).TotalSeconds
         Write-Output "Package build process still running after $elapsed seconds (PID $($buildProcess.Id)). Recent compiler output:"
+        $processes = @(Get-CimInstance Win32_Process -ErrorAction SilentlyContinue)
+        $trackedIds = [System.Collections.Generic.HashSet[int]]::new()
+        [void]$trackedIds.Add([int]$buildProcess.Id)
+        $processTree = [System.Collections.Generic.List[object]]::new()
+        $changed = $true
+        while ($changed) {
+            $changed = $false
+            foreach ($process in $processes) {
+                if ($trackedIds.Contains([int]$process.ParentProcessId) -and $trackedIds.Add([int]$process.ProcessId)) {
+                    $processTree.Add($process)
+                    $changed = $true
+                }
+            }
+        }
+        foreach ($process in $processTree) {
+            Write-Output "Build child: $($process.Name) PID $($process.ProcessId), parent $($process.ParentProcessId), working set $([int64]$process.WorkingSetSize) bytes, command: $($process.CommandLine)"
+        }
         foreach ($logPath in @($buildStdout, $buildStderr)) {
             if (Test-Path -LiteralPath $logPath) {
+                $logItem = Get-Item -LiteralPath $logPath
+                Write-Output "Build log $([System.IO.Path]::GetFileName($logPath)): $($logItem.Length) bytes"
                 Get-Content -LiteralPath $logPath -Tail 8 | ForEach-Object { Write-Output $_ }
             }
         }
@@ -154,6 +179,31 @@ try {
             throw 'Could not remove unused Qt WebEngine DevTools debug resources.'
         }
         Write-Output "Removed unused Qt WebEngine DevTools debug resources ($debugPakBytes bytes)."
+    }
+    $devtoolsFrontendPak = Join-Path (Split-Path -Parent $app) 'qtwebengine_devtools_resources.pak'
+    if (Test-Path -LiteralPath $devtoolsFrontendPak -PathType Leaf) {
+        $frontendPakBytes = (Get-Item -LiteralPath $devtoolsFrontendPak).Length
+        Remove-Item -LiteralPath $devtoolsFrontendPak
+        if (Test-Path -LiteralPath $devtoolsFrontendPak) {
+            throw 'Could not remove unused Qt WebEngine DevTools frontend resources.'
+        }
+        Write-Output "Removed unused Qt WebEngine DevTools frontend resources ($frontendPakBytes bytes)."
+    }
+    $webEngineDebugPaks = @(
+        'qtwebengine_resources.debug.pak',
+        'qtwebengine_resources_100p.debug.pak',
+        'qtwebengine_resources_200p.debug.pak'
+    )
+    foreach ($debugPakName in $webEngineDebugPaks) {
+        $debugPak = Join-Path (Split-Path -Parent $app) $debugPakName
+        if (Test-Path -LiteralPath $debugPak -PathType Leaf) {
+            $debugPakBytes = (Get-Item -LiteralPath $debugPak).Length
+            Remove-Item -LiteralPath $debugPak
+            if (Test-Path -LiteralPath $debugPak) {
+                throw "Could not remove unused Qt WebEngine debug resource pack: $debugPakName"
+            }
+            Write-Output "Removed unused Qt WebEngine debug resource pack $debugPakName ($debugPakBytes bytes)."
+        }
     }
     $licenseSource = Join-Path $repoRoot 'LICENSE'
     if (-not (Test-Path -LiteralPath $licenseSource -PathType Leaf)) {
@@ -215,7 +265,7 @@ try {
         throw 'The Japanese ASR ONNX Runtime library is missing from the standalone folder.'
     }
     Write-Output "Built: $app"
-    Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging-windows.md.'
+    Write-Output 'The model/runtime assets are intentionally not included. See docs/packaging/windows-guide.md.'
 }
 finally {
     Get-ChildItem Env: | Where-Object { -not $originalEnvironment.ContainsKey($_.Name) } | ForEach-Object {

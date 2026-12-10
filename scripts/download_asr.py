@@ -14,10 +14,17 @@ def main():
         repo, revision = configured_asr_model()
     except ValueError as exc:
         parser.error(str(exc))
-    snapshot = snapshot_download(
-        repo, revision=revision, allow_patterns=list(ASR_FILES),
-        cache_dir=args.model_dir.expanduser().resolve() / "asr",
+    snapshot = Path(
+        snapshot_download(
+            repo,
+            revision=revision,
+            allow_patterns=list(ASR_FILES),
+            cache_dir=args.model_dir.expanduser().resolve() / "asr",
+        )
     )
+    missing = [name for name in ASR_FILES if not (snapshot / name).is_file()]
+    if missing:
+        raise RuntimeError(f"Multilingual ASR snapshot is incomplete: {', '.join(missing)}")
     print(f"ASR weights ready in {snapshot}")
 
 
